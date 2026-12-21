@@ -65,10 +65,17 @@ jobs:
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
             echo "Restored debug.keystore from debug.keystore.base64."
           else
-            echo "::error::Missing debug.keystore.base64 (and DEBUG_KEYSTORE_BASE64 secret)."
-            exit 1
+            echo "::warning::debug.keystore.base64 not found in repo. Generating a fresh debug.keystore — add the SHA-1/SHA-256 below to Firebase Console (com.wawasan.hub) so Google Sign-In works on this APK."
+            keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
+          FINGERPRINTS="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:")"
+          echo "$FINGERPRINTS"
+          {
+            echo "### Debug Keystore Fingerprints (add to Firebase Console if using Google Sign-In)"
+            echo '```'
+            echo "$FINGERPRINTS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify google-services.json exists
         shell: bash
