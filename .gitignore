@@ -17,6 +17,7 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+.build-outputs/
 .reference_wawasan/
 wawasan-hub-reference-only.zip
 public/assets/aistudio/
