@@ -1,0 +1,78 @@
+name: Build Android Debug APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 37.0 and Build-Tools 37.0.0
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          ANDROID_SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -d "$ANDROID_SDK_PATH/platforms/android-37.0" ] && [ ! -e "$ANDROID_SDK_PATH/platforms/android-37" ]; then
+            ln -s "$ANDROID_SDK_PATH/platforms/android-37.0" "$ANDROID_SDK_PATH/platforms/android-37"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare debug.keystore (matches Firebase SHA-1)
+        shell: bash
+        env:
+          DEBUG_KEYSTORE_SECRET: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_SECRET" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_SECRET" | tr -d '\r\n ' | base64 -d > debug.keystore
+            echo "Restored debug.keystore from GitHub secret."
+          elif [ -f "debug.keystore.base64" ]; then
+            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64."
+          else
+            echo "::error::Missing debug.keystore.base64 (and DEBUG_KEYSTORE_BASE64 secret)."
+            exit 1
+          fi
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
+
+      - name: Verify google-services.json exists
+        shell: bash
+        run: |
+          if [ ! -f "app/google-services.json" ]; then
+            echo "::error::Missing app/google-services.json — Google Sign-In and Firestore require this file."
+            exit 1
+          fi
+
+      - name: Build Debug APK
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: restoran-wawasan-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error

@@ -1,0 +1,973 @@
+package com.example.feature.documents
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.RequestQuote
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.core.designsystem.WawasanStatusBadge
+import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.localization.AppLanguage
+import com.example.domain.model.DocumentFilter
+import com.example.domain.model.LiveDataState
+import com.example.domain.model.OfficialPdfType
+import com.example.domain.model.OrderRecord
+import com.example.domain.model.OrderStatus
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.WawasanTheme
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DocumentsScreen(
+    isAdmin: Boolean,
+    isActionRunning: Boolean,
+    ordersState: LiveDataState<List<OrderRecord>>,
+    language: AppLanguage,
+    initialFilter: DocumentFilter = DocumentFilter.ALL,
+    onOpenOfficialPdf: (OrderRecord, OfficialPdfType, String) -> Unit,
+    onUpdateOrderStatus: (OrderRecord, OrderStatus) -> Unit,
+    onTogglePaymentStatus: (OrderRecord, Boolean) -> Unit,
+    onUpdateDeliveryStage: (OrderRecord, String) -> Unit,
+    onOpenEmailComposer: (OrderRecord) -> Unit,
+    onSendWhatsapp: (OrderRecord, String, String) -> Unit,
+    onRetrySync: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selectedFilter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedOrder by remember { mutableStateOf<OrderRecord?>(null) }
+    var whatsappOrder by remember { mutableStateOf<OrderRecord?>(null) }
+    var pendingConfirm by remember { mutableStateOf<PendingAdminConfirm?>(null) }
+
+    val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
+
+    val filteredOrders = remember(ordersState, selectedFilter, searchQuery) {
+        val all = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
+        val query = searchQuery.trim().lowercase()
+        all.filter { order ->
+            val matchesFilter = when (selectedFilter) {
+                DocumentFilter.ALL -> true
+                DocumentFilter.INVOICES -> order.hasIssuedInvoice
+                DocumentFilter.QUOTATIONS -> !order.hasIssuedInvoice || order.quoteNo.isNotBlank()
+                DocumentFilter.PENDING -> order.status == OrderStatus.PENDING ||
+                    order.status == OrderStatus.APPROVED ||
+                    order.status == OrderStatus.CANCEL_REQUESTED
+            }
+            if (!matchesFilter) return@filter false
+            if (query.isBlank()) return@filter true
+            order.displayClientTitle.lowercase().contains(query) ||
+                order.name.lowercase().contains(query) ||
+                order.issuedInvoiceNumber.lowercase().contains(query) ||
+                order.storedInvoiceNumber.lowercase().contains(query) ||
+                order.quoteNo.lowercase().contains(query) ||
+                order.companyCode.lowercase().contains(query) ||
+                order.id.lowercase().contains(query)
+        }
+    }
+
+    val counts = remember(ordersState) {
+        val all = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
+        mapOf(
+            DocumentFilter.ALL to all.size,
+            DocumentFilter.INVOICES to all.count { it.hasIssuedInvoice },
+            DocumentFilter.QUOTATIONS to all.count { !it.hasIssuedInvoice || it.quoteNo.isNotBlank() },
+            DocumentFilter.PENDING to all.count {
+                it.status == OrderStatus.PENDING ||
+                    it.status == OrderStatus.APPROVED ||
+                    it.status == OrderStatus.CANCEL_REQUESTED
+            },
+        )
+    }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 760.dp)
+                .testTag("documents_list"),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.documents_title),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = stringResource(id = R.string.documents_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = WawasanTheme.colors.textMuted,
+                    )
+                }
+            }
+
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("documents_search_input"),
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = WawasanTheme.colors.textMuted,
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = stringResource(id = R.string.documents_detail_close),
+                                )
+                            }
+                        }
+                    },
+                    placeholder = {
+                        Text(
+                            text = stringResource(id = R.string.documents_search_placeholder),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = WawasanTheme.colors.border,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                )
+            }
+
+            item {
+                val filterItems = listOf(
+                    DocumentFilter.ALL to R.string.documents_filter_all,
+                    DocumentFilter.INVOICES to R.string.documents_filter_invoices,
+                    DocumentFilter.QUOTATIONS to R.string.documents_filter_quotations,
+                    DocumentFilter.PENDING to R.string.documents_filter_pending,
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(filterItems) { (filter, labelRes) ->
+                        val count = counts[filter] ?: 0
+                        val selected = selectedFilter == filter
+                        FilterChip(
+                            selected = selected,
+                            onClick = { selectedFilter = filter },
+                            modifier = Modifier.testTag("documents_filter_${filter.name.lowercase()}"),
+                            label = {
+                                Text(
+                                    text = if (ordersState is LiveDataState.Ready) {
+                                        "${stringResource(id = labelRes)} ($count)"
+                                    } else {
+                                        stringResource(id = labelRes)
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WawasanTheme.colors.accentSoft,
+                                selectedLabelColor = WawasanTheme.colors.accentSoftContent,
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = WawasanTheme.colors.border,
+                                selectedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            when (ordersState) {
+                LiveDataState.Loading -> {
+                    item {
+                        WawasanSurfaceCard {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.5.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(id = R.string.documents_loading),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = WawasanTheme.colors.textMuted,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                is LiveDataState.Error -> {
+                    item {
+                        WawasanSurfaceCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            id = if (ordersState.permissionDenied) {
+                                                R.string.documents_error_permission
+                                            } else {
+                                                R.string.documents_error_generic
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                                TextButton(
+                                    onClick = onRetrySync,
+                                    modifier = Modifier.testTag("documents_retry_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text(text = stringResource(id = R.string.action_retry))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                is LiveDataState.Ready -> {
+                    if (filteredOrders.isEmpty()) {
+                        item {
+                            WawasanSurfaceCard {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Description,
+                                        contentDescription = null,
+                                        tint = WawasanTheme.colors.textMuted,
+                                        modifier = Modifier.size(36.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(id = R.string.documents_empty_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = stringResource(id = R.string.documents_empty_body),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = WawasanTheme.colors.textMuted,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(filteredOrders, key = { it.id }) { order ->
+                            OrderDocumentCard(
+                                order = order,
+                                onClick = { selectedOrder = order },
+                                onQuickPdf = { docType ->
+                                    onOpenOfficialPdf(order, docType, defaultPdfLang)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text(
+                    text = stringResource(id = R.string.documents_receipt_excluded_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WawasanTheme.colors.textMuted,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                )
+            }
+        }
+    }
+
+    val orderForSheet = selectedOrder
+    if (orderForSheet != null) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { selectedOrder = null },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            OrderDetailSheetContent(
+                order = orderForSheet,
+                isAdmin = isAdmin,
+                isActionRunning = isActionRunning,
+                onOpenInvoicePdf = {
+                    selectedOrder = null
+                    onOpenOfficialPdf(orderForSheet, OfficialPdfType.INVOICE, defaultPdfLang)
+                },
+                onOpenQuotationPdf = {
+                    selectedOrder = null
+                    onOpenOfficialPdf(orderForSheet, OfficialPdfType.QUOTATION, defaultPdfLang)
+                },
+                onRequestStatusChange = { target ->
+                    selectedOrder = null
+                    pendingConfirm = PendingAdminConfirm.StatusChange(orderForSheet, target)
+                },
+                onRequestPaymentToggle = { markPaid ->
+                    selectedOrder = null
+                    pendingConfirm = PendingAdminConfirm.PaymentToggle(orderForSheet, markPaid)
+                },
+                onUpdateDeliveryStage = { stage ->
+                    selectedOrder = null
+                    onUpdateDeliveryStage(orderForSheet, stage)
+                },
+                onOpenEmailComposer = {
+                    selectedOrder = null
+                    onOpenEmailComposer(orderForSheet)
+                },
+                onOpenWhatsappDialog = {
+                    selectedOrder = null
+                    whatsappOrder = orderForSheet
+                },
+                onDismiss = { selectedOrder = null },
+            )
+        }
+    }
+
+    val confirm = pendingConfirm
+    if (confirm != null) {
+        AlertDialog(
+            onDismissRequest = { pendingConfirm = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text(text = stringResource(id = R.string.admin_confirm_title)) },
+            text = {
+                Text(
+                    text = when (confirm) {
+                        is PendingAdminConfirm.StatusChange -> stringResource(
+                            id = R.string.admin_confirm_status_body,
+                            confirm.order.documentReferenceLabel,
+                            stringResource(id = confirm.target.labelResId()),
+                        )
+                        is PendingAdminConfirm.PaymentToggle -> stringResource(
+                            id = if (confirm.markPaid) {
+                                R.string.admin_confirm_paid_body
+                            } else {
+                                R.string.admin_confirm_unpaid_body
+                            },
+                            confirm.order.issuedInvoiceNumber.ifBlank { confirm.order.documentReferenceLabel },
+                        )
+                    },
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        when (confirm) {
+                            is PendingAdminConfirm.StatusChange -> onUpdateOrderStatus(confirm.order, confirm.target)
+                            is PendingAdminConfirm.PaymentToggle -> onTogglePaymentStatus(confirm.order, confirm.markPaid)
+                        }
+                        pendingConfirm = null
+                    },
+                    modifier = Modifier.testTag("admin_confirm_dialog_ok"),
+                ) {
+                    Text(text = stringResource(id = R.string.action_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirm = null }) {
+                    Text(text = stringResource(id = R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    val waOrder = whatsappOrder
+    if (waOrder != null) {
+        AdminWhatsappDialog(
+            order = waOrder,
+            defaultLang = defaultPdfLang,
+            onSend = { phone, lang ->
+                whatsappOrder = null
+                onSendWhatsapp(waOrder, phone, lang)
+            },
+            onDismiss = { whatsappOrder = null },
+        )
+    }
+}
+
+private sealed interface PendingAdminConfirm {
+    data class StatusChange(val order: OrderRecord, val target: OrderStatus) : PendingAdminConfirm
+    data class PaymentToggle(val order: OrderRecord, val markPaid: Boolean) : PendingAdminConfirm
+}
+
+@Composable
+fun OrderDocumentCard(
+    order: OrderRecord,
+    onClick: () -> Unit,
+    onQuickPdf: ((OfficialPdfType) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    WawasanSurfaceCard(
+        onClick = onClick,
+        modifier = modifier.testTag("order_card_${order.id}"),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (order.hasIssuedInvoice) {
+                    WawasanTheme.colors.accentSoft
+                } else {
+                    WawasanTheme.colors.surfaceElevated
+                },
+                modifier = Modifier.size(42.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (order.hasIssuedInvoice) {
+                            Icons.Outlined.ReceiptLong
+                        } else {
+                            Icons.Outlined.RequestQuote
+                        },
+                        contentDescription = null,
+                        tint = if (order.hasIssuedInvoice) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            WawasanTheme.colors.textMuted
+                        },
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = order.documentReferenceLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = if (order.hasIssuedInvoice) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            WawasanTheme.colors.textMuted
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = order.displayTotalMyr,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Text(
+                    text = order.displayClientTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CalendarToday,
+                            contentDescription = null,
+                            tint = WawasanTheme.colors.textMuted,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = order.displayEventDate,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WawasanTheme.colors.textMuted,
+                        )
+                    }
+                    if (order.quantity > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Groups,
+                                contentDescription = null,
+                                tint = WawasanTheme.colors.textMuted,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = stringResource(id = R.string.documents_detail_pax_format, order.quantity),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WawasanTheme.colors.textMuted,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    WawasanStatusBadge(
+                        text = stringResource(id = order.status.labelResId()),
+                        highlighted = order.status.isPositiveHighlight(),
+                    )
+                    if (order.hasIssuedInvoice) {
+                        WawasanStatusBadge(
+                            text = stringResource(
+                                id = if (order.isPaid) R.string.documents_badge_paid else R.string.documents_badge_unpaid,
+                            ),
+                            highlighted = order.isPaid,
+                        )
+                    }
+                    if (order.invoiceBatchNo.isNotBlank()) {
+                        WawasanStatusBadge(text = stringResource(id = R.string.documents_badge_batch))
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (onQuickPdf != null) {
+                        val docType = if (order.hasIssuedInvoice) {
+                            OfficialPdfType.INVOICE
+                        } else {
+                            OfficialPdfType.QUOTATION
+                        }
+                        Surface(
+                            onClick = { onQuickPdf(docType) },
+                            shape = CircleShape,
+                            color = WawasanTheme.colors.accentSoft,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                            modifier = Modifier.testTag("order_pdf_button_${order.id}"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PictureAsPdf,
+                                    contentDescription = stringResource(
+                                        id = if (docType == OfficialPdfType.INVOICE) {
+                                            R.string.documents_action_view_invoice
+                                        } else {
+                                            R.string.documents_action_view_quotation
+                                        },
+                                    ),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "PDF",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = WawasanTheme.colors.accentSoftContent,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OrderDetailSheetContent(
+    order: OrderRecord,
+    isAdmin: Boolean,
+    isActionRunning: Boolean,
+    onOpenInvoicePdf: () -> Unit,
+    onOpenQuotationPdf: () -> Unit,
+    onRequestStatusChange: (OrderStatus) -> Unit,
+    onRequestPaymentToggle: (Boolean) -> Unit,
+    onUpdateDeliveryStage: (String) -> Unit,
+    onOpenEmailComposer: () -> Unit,
+    onOpenWhatsappDialog: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = order.displayClientTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = order.documentReferenceLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            WawasanStatusBadge(
+                text = stringResource(id = order.status.labelResId()),
+                highlighted = order.status.isPositiveHighlight(),
+            )
+        }
+
+        HorizontalDivider(color = WawasanTheme.colors.border)
+
+        DetailLine(stringResource(id = R.string.documents_detail_total), order.displayTotalMyr, mono = true)
+        DetailLine(stringResource(id = R.string.documents_detail_event_date), order.displayEventDate)
+        if (order.issuedInvoiceNumber.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_invoice_no), order.issuedInvoiceNumber, mono = true)
+        }
+        if (order.quoteNo.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_quote_no), order.quoteNo, mono = true)
+        }
+        if (order.invoiceDeliveryStatus.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.admin_invoice_delivery_label), order.invoiceDeliveryStatus, mono = true)
+        }
+        if (order.hasValidPetronasCodeFormat) {
+            DetailLine(stringResource(id = R.string.documents_detail_code), order.companyCode, mono = true)
+        }
+        if (order.name.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_contact), order.name)
+        }
+        if (order.email.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_email), order.email)
+        }
+        if (order.contact.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_phone), order.contact, mono = true)
+        }
+        if (order.location.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_location), order.location)
+        }
+        if (order.billingAddress.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_billing_address), order.billingAddress)
+        }
+        if (order.menu.isNotBlank() || order.meals.isNotEmpty()) {
+            val summary = listOfNotNull(
+                order.menu.takeIf { it.isNotBlank() },
+                order.meals.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                order.quantity.takeIf { it > 0 }?.let { "$it pax" },
+            ).joinToString(" · ")
+            DetailLine(stringResource(id = R.string.documents_detail_menu), summary)
+        }
+        if (order.notes.isNotBlank()) {
+            DetailLine(stringResource(id = R.string.documents_detail_notes), order.notes)
+        }
+
+        HorizontalDivider(color = WawasanTheme.colors.border)
+
+        if (order.hasIssuedInvoice) {
+            Button(
+                onClick = onOpenInvoicePdf,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("sheet_open_invoice_pdf_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PictureAsPdf,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(text = stringResource(id = R.string.documents_action_view_invoice))
+            }
+        } else {
+            Text(
+                text = stringResource(id = R.string.documents_invoice_not_issued_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = WawasanTheme.colors.textMuted,
+            )
+        }
+
+        OutlinedButton(
+            onClick = onOpenQuotationPdf,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("sheet_open_quotation_pdf_button"),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.RequestQuote,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.size(8.dp))
+            Text(text = stringResource(id = R.string.documents_action_view_quotation))
+        }
+
+        if (isAdmin) {
+            HorizontalDivider(color = WawasanTheme.colors.border)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AdminPanelSettings,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(id = R.string.admin_section_actions),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            // Payment Status & Official Delivery (Email / WhatsApp) for issued invoices
+            if (order.canTogglePayment || order.canEmailIssuedInvoice) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (order.canTogglePayment) {
+                        val targetPaid = !order.isPaid
+                        OutlinedButton(
+                            onClick = { onRequestPaymentToggle(targetPaid) },
+                            enabled = !isActionRunning,
+                            modifier = Modifier.testTag("admin_toggle_payment_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Payments,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(
+                                text = stringResource(
+                                    id = if (targetPaid) R.string.admin_action_mark_paid else R.string.admin_action_mark_unpaid,
+                                ),
+                            )
+                        }
+                    }
+                    if (order.canEmailIssuedInvoice) {
+                        OutlinedButton(
+                            onClick = onOpenEmailComposer,
+                            enabled = !isActionRunning,
+                            modifier = Modifier.testTag("admin_email_invoice_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Email,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(text = stringResource(id = R.string.admin_action_email_invoice))
+                        }
+                        OutlinedButton(
+                            onClick = onOpenWhatsappDialog,
+                            enabled = !isActionRunning,
+                            modifier = Modifier.testTag("admin_whatsapp_invoice_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Chat,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(text = stringResource(id = R.string.admin_action_whatsapp))
+                        }
+                    }
+                }
+            }
+
+            // Delivery stage controls (separate from billing status!)
+            if (order.canUpdateDeliveryStage) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (order.effectiveDeliveryStage != "on_the_way") {
+                        OutlinedButton(
+                            onClick = { onUpdateDeliveryStage("on_the_way") },
+                            enabled = !isActionRunning,
+                            modifier = Modifier.testTag("admin_stage_otw_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.LocalShipping,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(text = stringResource(id = R.string.admin_action_on_the_way))
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { onUpdateDeliveryStage("delivered") },
+                        enabled = !isActionRunning,
+                        modifier = Modifier.testTag("admin_stage_delivered_button"),
+                    ) {
+                        Text(text = stringResource(id = R.string.admin_action_delivered))
+                    }
+                }
+            }
+
+            // Server-valid order status transitions
+            val transitions = order.allowedQuickStatusTransitions
+            if (transitions.isNotEmpty()) {
+                Text(
+                    text = stringResource(id = R.string.admin_action_status_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = WawasanTheme.colors.textMuted,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    transitions.forEach { target ->
+                        FilterChip(
+                            selected = false,
+                            enabled = !isActionRunning,
+                            onClick = { onRequestStatusChange(target) },
+                            label = { Text(text = stringResource(id = target.labelResId())) },
+                            modifier = Modifier.testTag("admin_status_chip_${target.raw}"),
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = stringResource(id = R.string.admin_action_guardrail_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = WawasanTheme.colors.textMuted,
+            )
+        }
+
+        TextButton(
+            onClick = onDismiss,
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            Text(text = stringResource(id = R.string.documents_detail_close))
+        }
+    }
+}
+
+@Composable
+private fun DetailLine(
+    label: String,
+    value: String,
+    mono: Boolean = false,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = WawasanTheme.colors.textMuted,
+        )
+        Text(
+            text = value,
+            style = if (mono) {
+                MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFontFamily)
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}

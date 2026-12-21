@@ -1,0 +1,133 @@
+package com.example.di
+
+import android.content.Context
+import com.example.BuildConfig
+import com.example.core.config.BackendConfig
+import com.example.core.preferences.AppPreferencesRepository
+import com.example.core.preferences.DataStoreAppPreferencesRepository
+import com.example.data.firebase.FirebaseIntegrationGateway
+import com.example.data.firebase.Phase2FirebaseIntegrationGateway
+import com.example.data.remote.AuthTokenProvider
+import com.example.data.remote.FirebaseIdTokenInterceptor
+import com.example.data.remote.InMemoryAuthTokenProvider
+import com.example.data.remote.WawasanApiService
+import com.example.data.repository.AdminActionRepository
+import com.example.data.repository.AuthRepository
+import com.example.data.repository.ClientDirectoryRepository
+import com.example.data.repository.FirebaseWawasanAuthRepository
+import com.example.data.repository.FirestoreClientDirectoryRepository
+import com.example.data.repository.FirestoreOrderRepository
+import com.example.data.repository.OrderRepository
+import com.example.data.repository.PdfDocumentRepository
+import com.example.data.repository.RemoteAdminActionRepository
+import com.example.data.repository.RemotePdfDocumentRepository
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
+import java.util.concurrent.TimeUnit
+
+/**
+ * Manual constructor-injection container for Phase 3 server-authorized admin operations.
+ */
+interface AppContainer {
+    val preferencesRepository: AppPreferencesRepository
+    val authTokenProvider: AuthTokenProvider
+    val firebaseGateway: FirebaseIntegrationGateway
+    val apiService: WawasanApiService
+    val authRepository: AuthRepository
+    val orderRepository: OrderRepository
+    val clientDirectoryRepository: ClientDirectoryRepository
+    val pdfDocumentRepository: PdfDocumentRepository
+    val adminActionRepository: AdminActionRepository
+}
+
+class DefaultAppContainer(context: Context) : AppContainer {
+
+    private val appContext = context.applicationContext
+
+    override val preferencesRepository: AppPreferencesRepository by lazy {
+        DataStoreAppPreferencesRepository(appContext)
+    }
+
+    override val authTokenProvider: AuthTokenProvider by lazy {
+        InMemoryAuthTokenProvider()
+    }
+
+    override val firebaseGateway: FirebaseIntegrationGateway by lazy {
+        Phase2FirebaseIntegrationGateway()
+    }
+
+    private val moshi: Moshi by lazy {
+        Moshi.Builder()
+            .addLast(KotlinJsonAdapterFactory())
+            .build()
+    }
+
+    private val okHttpClient: OkHttpClient by lazy {
+        val loggingInterceptor = HttpLoggingInterceptor().apply {
+            // Never use HEADERS or BODY to prevent leaking Bearer ID tokens or PII.
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BASIC
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
+        }
+        OkHttpClient.Builder()
+            .addInterceptor(FirebaseIdTokenInterceptor(authTokenProvider))
+            .addInterceptor(loggingInterceptor)
+            .connectTimeout(25, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val retrofit: Retrofit by lazy {
+        val baseUrl = BackendConfig.BACKEND_BASE_URL.let { url ->
+            if (url.endsWith("/")) url else "$url/"
+        }
+        Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+    }
+
+    override val apiService: WawasanApiService by lazy {
+        retrofit.create(WawasanApiService::class.java)
+    }
+
+    override val authRepository: AuthRepository by lazy {
+        FirebaseWawasanAuthRepository(
+            apiService = apiService,
+            tokenProvider = authTokenProvider,
+        )
+    }
+
+    override val orderRepository: OrderRepository by lazy {
+        FirestoreOrderRepository()
+    }
+
+    override val clientDirectoryRepository: ClientDirectoryRepository by lazy {
+        FirestoreClientDirectoryRepository()
+    }
+
+    override val pdfDocumentRepository: PdfDocumentRepository by lazy {
+        RemotePdfDocumentRepository(
+            context = appContext,
+            apiService = apiService,
+            tokenProvider = authTokenProvider,
+        )
+    }
+
+    override val adminActionRepository: AdminActionRepository by lazy {
+        RemoteAdminActionRepository(
+            context = appContext,
+            apiService = apiService,
+            tokenProvider = authTokenProvider,
+            moshi = moshi,
+        )
+    }
+}

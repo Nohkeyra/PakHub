@@ -1,0 +1,130 @@
+package com.example.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+
+enum class AppThemeMode {
+    DARK,
+    LIGHT,
+}
+
+@Immutable
+data class WawasanExtendedColors(
+    val border: Color,
+    val surfaceElevated: Color,
+    val textMuted: Color,
+    val accentSoft: Color,
+    val accentSoftContent: Color,
+    val statusPending: Color,
+    val statusSuccess: Color,
+    val isDark: Boolean,
+)
+
+private val DarkExtendedColors = WawasanExtendedColors(
+    border = WawasanDarkBorder,
+    surfaceElevated = WawasanDarkSurfaceElevated,
+    textMuted = WawasanDarkTextMuted,
+    accentSoft = WawasanDarkAccentContainer,
+    accentSoftContent = WawasanDarkOnAccentContainer,
+    statusPending = WawasanDarkAccent,
+    statusSuccess = WawasanDarkSuccess,
+    isDark = true,
+)
+
+private val LightExtendedColors = WawasanExtendedColors(
+    border = WawasanLightBorder,
+    surfaceElevated = WawasanLightSurfaceElevated,
+    textMuted = WawasanLightTextMuted,
+    accentSoft = WawasanLightAccentContainer,
+    accentSoftContent = WawasanLightOnAccentContainer,
+    statusPending = WawasanLightAccent,
+    statusSuccess = WawasanLightSuccess,
+    isDark = false,
+)
+
+val LocalWawasanColors = staticCompositionLocalOf { DarkExtendedColors }
+
+private val WawasanDarkColorScheme = darkColorScheme(
+    primary = WawasanDarkAccent,
+    onPrimary = WawasanDarkOnAccent,
+    primaryContainer = WawasanDarkAccentContainer,
+    onPrimaryContainer = WawasanDarkOnAccentContainer,
+    secondary = WawasanDarkSecondary,
+    onSecondary = WawasanDarkBackground,
+    secondaryContainer = WawasanDarkSurfaceElevated,
+    onSecondaryContainer = WawasanDarkText,
+    tertiary = WawasanDarkAccent,
+    onTertiary = WawasanDarkOnAccent,
+    background = WawasanDarkBackground,
+    onBackground = WawasanDarkText,
+    surface = WawasanDarkSurface,
+    onSurface = WawasanDarkText,
+    surfaceVariant = WawasanDarkSurfaceElevated,
+    onSurfaceVariant = WawasanDarkTextMuted,
+    outline = WawasanDarkBorder,
+    outlineVariant = WawasanDarkBorder,
+    error = WawasanDarkError,
+    onError = WawasanDarkBackground,
+)
+
+private val WawasanLightColorScheme = lightColorScheme(
+    primary = WawasanLightAccent,
+    onPrimary = WawasanLightOnAccent,
+    primaryContainer = WawasanLightAccentContainer,
+    onPrimaryContainer = WawasanLightOnAccentContainer,
+    secondary = WawasanLightSecondary,
+    onSecondary = WawasanLightOnAccent,
+    secondaryContainer = WawasanLightSurfaceElevated,
+    onSecondaryContainer = WawasanLightText,
+    tertiary = WawasanLightAccent,
+    onTertiary = WawasanLightOnAccent,
+    background = WawasanLightBackground,
+    onBackground = WawasanLightText,
+    surface = WawasanLightSurface,
+    onSurface = WawasanLightText,
+    surfaceVariant = WawasanLightSurfaceElevated,
+    onSurfaceVariant = WawasanLightTextMuted,
+    outline = WawasanLightBorder,
+    outlineVariant = WawasanLightBorder,
+    error = WawasanLightError,
+    onError = WawasanLightOnAccent,
+)
+
+object WawasanTheme {
+    val colors: WawasanExtendedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalWawasanColors.current
+}
+
+/**
+ * Restoran Wawasan centralized theme.
+ *
+ * Defaults strictly to [AppThemeMode.DARK] and disables dynamic colors so the
+ * official Restoran Wawasan palette remains consistent across all Android versions.
+ */
+@Composable
+fun RestoranWawasanTheme(
+    themeMode: AppThemeMode = AppThemeMode.DARK,
+    content: @Composable () -> Unit,
+) {
+    val isDark = themeMode == AppThemeMode.DARK
+    val colorScheme = if (isDark) WawasanDarkColorScheme else WawasanLightColorScheme
+    val extendedColors = if (isDark) DarkExtendedColors else LightExtendedColors
+
+    CompositionLocalProvider(LocalWawasanColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = WawasanTypography,
+            shapes = WawasanShapes,
+            content = content,
+        )
+    }
+}

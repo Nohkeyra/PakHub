@@ -1,0 +1,6 @@
+{
+  "name": "Restoran Wawasan",
+  "description": "Native Android foundation for Restoran Wawasan reusing the existing backend and Firebase project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

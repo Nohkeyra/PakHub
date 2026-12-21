@@ -1,0 +1,282 @@
+<resources>
+    <string name="app_name">Restoran Wawasan</string>
+    <string name="brand_tagline">Sejak 1986 · Android Natif</string>
+    <string name="brand_emblem_desc">Logo rasmi Restoran Wawasan</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Papan Pemuka</string>
+    <string name="nav_documents">Dokumen</string>
+    <string name="nav_clients">Pelanggan</string>
+    <string name="nav_settings">Tetapan</string>
+
+    <!-- Common -->
+    <string name="action_back">Kembali</string>
+    <string name="action_toggle_theme">Tukar tema</string>
+    <string name="action_toggle_language">Tukar bahasa</string>
+    <string name="action_retry">Cuba Semula</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_confirm">Sahkan</string>
+    <string name="action_check_backend">Semak Pelayan</string>
+    <string name="status_phase_1">Fasa 1</string>
+    <string name="status_connected">Disambung</string>
+    <string name="status_pending_approval">Menunggu Fasa 2</string>
+    <string name="status_not_connected">Belum Disambung</string>
+    <string name="status_server_controlled">Dikawal Pelayan</string>
+    <string name="status_read_only">Konfigurasi Baca Sahaja</string>
+
+    <!-- Language & Theme -->
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_light">Cerah</string>
+    <string name="language_en">English</string>
+    <string name="language_ms">Bahasa Melayu</string>
+    <string name="language_short_en">EN</string>
+    <string name="language_short_ms">BM</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_screen_heading">Log Masuk ke Wawasan Hub</string>
+    <string name="auth_screen_subtitle">Sambung menggunakan akaun Google sedia ada pada projek Firebase restoran-wawasan. Peranan admin disahkan oleh pelayan Render.</string>
+    <string name="auth_google_button">Teruskan dengan Google</string>
+    <string name="auth_signing_in">Sedang log masuk…</string>
+    <string name="auth_error_generic">Gagal log masuk dengan Google. Sila cuba semula.</string>
+    <string name="auth_security_note">Tiada log masuk tanpa nama, kata laluan admin dikongsi, atau pintasan peranan setempat dibenarkan.</string>
+    <string name="auth_role_verifying">Mengesahkan peranan…</string>
+    <string name="auth_role_admin">Admin Disahkan</string>
+    <string name="auth_role_admin_claims_refreshed">Admin Disahkan (Claim Disegerakkan)</string>
+    <string name="auth_role_member">Akaun Ahli</string>
+    <string name="auth_role_unreachable">Pelayan Tidak Dicapai</string>
+    <string name="auth_role_member_hint">Berjaya log masuk ke Firebase. Fungsi admin memerlukan e-mel disahkan yang tersenarai di Render.</string>
+    <string name="auth_role_unreachable_hint">Tidak dapat mencapai restoran-wawasan-bio.onrender.com (Render sedang bangun atau luar talian). Sila cuba semula.</string>
+    <string name="auth_email_verified">Disahkan</string>
+    <string name="auth_email_unverified">Belum Disahkan</string>
+    <string name="auth_sign_out">Log Keluar (Peranti Ini)</string>
+    <string name="auth_sign_out_all">Log Keluar Semua Peranti</string>
+    <string name="auth_sign_out_all_title">Log keluar pada semua peranti?</string>
+    <string name="auth_sign_out_all_body">Ini akan membatalkan semua sesi admin aktif pada setiap telefon dan pelayar melalui /api/admin/logout-all.</string>
+    <string name="auth_sign_out_all_failed">Gagal membatalkan semua peranti. Sila cuba semula apabila dalam talian.</string>
+
+    <!-- Backend Health -->
+    <string name="health_title">Status Pelayan Render</string>
+    <string name="health_unknown">Tekan untuk uji /api/health secara langsung</string>
+    <string name="health_checking">Menyemak Render &amp; Firestore…</string>
+    <string name="health_ok">Aktif · Firestore Disambung</string>
+    <string name="health_ok_db_issue">API Aktif · Pangkalan Data Terputus</string>
+    <string name="health_unavailable">Tidak Tersedia atau Sedang Bangun</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_welcome_format">Selamat datang, %1$s</string>
+    <string name="dashboard_greeting">Fasa 2 Baca Sahaja Langsung</string>
+    <string name="dashboard_intro">Tempahan langsung dari Firestore (default) dan PDF rasmi dari Render kini aktif. Tiada penulisan terus daripada klien dibenarkan.</string>
+    <string name="dashboard_section_session">Sesi Aktif</string>
+    <string name="dashboard_section_kpis">Ringkasan Langsung</string>
+    <string name="dashboard_section_recent">Tempahan Terkini</string>
+    <string name="dashboard_section_modules">Modul Aplikasi</string>
+    <string name="dashboard_section_readiness">Status Integrasi</string>
+    <string name="dashboard_kpi_orders">Jumlah Tempahan</string>
+    <string name="dashboard_kpi_active">Aktif</string>
+    <string name="dashboard_kpi_invoices">Invois Rasmi</string>
+    <string name="dashboard_kpi_billed">Jumlah Dibilkan</string>
+    <string name="dashboard_kpi_unpaid_format">%1$d belum bayar</string>
+    <string name="dashboard_recent_empty">Tiada tempahan ditemui untuk akaun ini lagi.</string>
+    <string name="dashboard_see_all">Lihat semua</string>
+
+    <!-- Module Cards -->
+    <string name="module_invoices_title">Invois Rasmi</string>
+    <string name="module_invoices_subtitle">Format nombor pelayan RWyyxxxx · PDF dijana pelayan</string>
+    <string name="module_quotations_title">Sebut Harga</string>
+    <string name="module_quotations_subtitle">Pratonton sebut harga rasmi melalui enjin PDF Render</string>
+    <string name="module_petronas_title">Direktori PETRONAS</string>
+    <string name="module_petronas_subtitle">Preset syarikat langsung &amp; kod 4 digit (baca sahaja)</string>
+    <string name="module_admin_title">Admin &amp; Sesi</string>
+    <string name="module_admin_subtitle">Semak peranan, claim token &amp; status pelayan</string>
+
+    <!-- Scope Guardrails -->
+    <string name="scope_notice_title">Perlindungan Pengeluaran Aktif</string>
+    <string name="scope_rule_no_receipts">Resit rasmi berada di luar skop aplikasi ini.</string>
+    <string name="scope_rule_no_local_logic">Tiada penomboran invois tempatan, penjanaan PDF, atau data API palsu.</string>
+    <string name="scope_rule_existing_system">Aplikasi web, aplikasi Capacitor, dan Firestore (default) kekal baca sahaja.</string>
+
+    <!-- Readiness Checklist -->
+    <string name="readiness_firebase_title">Projek Firebase (restoran-wawasan)</string>
+    <string name="readiness_firebase_desc">com.wawasan.hub dipautkan dengan SHA-1 debug disahkan</string>
+    <string name="readiness_api_title">API Express Render</string>
+    <string name="readiness_api_desc">/api/admin/verify, /logout, /api/health &amp; /api/invoice/:id/pdf aktif</string>
+    <string name="readiness_auth_title">Logo Jenama Rasmi</string>
+    <string name="readiness_auth_desc">Logo rasmi Restoran Wawasan Sejak 1986 &amp; ikon pelancar dipasang</string>
+    <string name="readiness_firestore_title">Segerak Langsung Firestore (default)</string>
+    <string name="readiness_firestore_desc">Pendengar snapshot baca sahaja selari dengan firestore.rules</string>
+    <string name="status_phase_2">Fasa 2</string>
+
+    <!-- Documents Screen -->
+    <string name="documents_title">Dokumen</string>
+    <string name="documents_subtitle">Tempahan, Invois &amp; Sebut Harga Langsung</string>
+    <string name="documents_search_placeholder">Cari pelanggan, no. RW, sebut harga atau ID…</string>
+    <string name="documents_filter_all">Semua</string>
+    <string name="documents_filter_invoices">Invois</string>
+    <string name="documents_filter_quotations">Sebut Harga</string>
+    <string name="documents_filter_pending">Menunggu</string>
+    <string name="documents_loading">Menyegerakkan tempahan dari Firestore…</string>
+    <string name="documents_empty_title">Tiada Dokumen Sepadan</string>
+    <string name="documents_empty_body">Cuba kosongkan carian atau pilih penapis lain. Resit rasmi dikecualikan daripada aplikasi ini.</string>
+    <string name="documents_error_permission">Akses ditolak oleh peraturan Firestore. Sahkan peranan akaun anda dan cuba semula.</string>
+    <string name="documents_error_generic">Tidak dapat menyegerakkan tempahan sekarang. Semak sambungan dan cuba semula.</string>
+    <string name="documents_badge_invoice">Invois Rasmi</string>
+    <string name="documents_badge_quotation">Sebut Harga</string>
+    <string name="documents_badge_paid">Dibayar</string>
+    <string name="documents_badge_unpaid">Belum Bayar</string>
+    <string name="documents_badge_batch">Gabungan</string>
+    <string name="documents_detail_pax_format">%1$d pax</string>
+    <string name="documents_detail_event_date">Tarikh Majlis</string>
+    <string name="documents_detail_contact">Pegawai Dihubungi</string>
+    <string name="documents_detail_email">E-mel</string>
+    <string name="documents_detail_phone">Telefon</string>
+    <string name="documents_detail_location">Lokasi Penghantaran</string>
+    <string name="documents_detail_billing_address">Alamat Bil</string>
+    <string name="documents_detail_menu">Menu &amp; Hidangan</string>
+    <string name="documents_detail_notes">Catatan</string>
+    <string name="documents_detail_total">Jumlah Keseluruhan</string>
+    <string name="documents_detail_code">Kod Syarikat</string>
+    <string name="documents_detail_invoice_no">No. Invois Rasmi</string>
+    <string name="documents_detail_quote_no">No. Sebut Harga</string>
+    <string name="documents_detail_status">Status</string>
+    <string name="documents_detail_close">Tutup</string>
+    <string name="documents_action_view_invoice">Lihat PDF Invois Rasmi</string>
+    <string name="documents_action_view_quotation">Lihat PDF Sebut Harga</string>
+    <string name="documents_invoice_not_issued_hint">PDF invois akhir tersedia selepas tempahan dibilkan oleh pelayan.</string>
+    <string name="documents_receipt_excluded_note">Mod baca sahaja · Resit rasmi dikecualikan daripada aplikasi ini.</string>
+    <string name="status_order_pending">Menunggu</string>
+    <string name="status_order_approved">Diluluskan</string>
+    <string name="status_order_billed">Dibilkan</string>
+    <string name="status_order_in_transit">Dalam Penghantaran</string>
+    <string name="status_order_delivered">Dihantar</string>
+    <string name="status_order_completed">Selesai</string>
+    <string name="status_order_cancel_requested">Mohon Batal</string>
+    <string name="status_order_cancelled">Dibatalkan</string>
+    <string name="status_order_rejected">Ditolak</string>
+    <string name="status_order_unknown">Tidak Diketahui</string>
+
+    <!-- PDF Viewer -->
+    <string name="pdf_viewer_loading">Memuat turun PDF rasmi dari Render…</string>
+    <string name="pdf_viewer_loading_hint">Muat turun pertama mungkin mengambil masa sedikit jika Render sedang bangun.</string>
+    <string name="pdf_viewer_invoice_label">PDF Invois Rasmi</string>
+    <string name="pdf_viewer_quotation_label">PDF Sebut Harga</string>
+    <string name="pdf_viewer_share">Kongsi PDF</string>
+    <string name="pdf_viewer_page_format">Halaman %1$d daripada %2$d</string>
+    <string name="pdf_viewer_prev_page">Halaman sebelum</string>
+    <string name="pdf_viewer_next_page">Halaman seterusnya</string>
+    <string name="pdf_viewer_zoom_hint">Cubit atau ketik dua kali untuk zum</string>
+    <string name="pdf_viewer_error_title">Gagal Membuka PDF</string>
+    <string name="pdf_viewer_error_unauthorized">Kebenaran ditolak. Sahkan semula sesi anda dan cuba semula.</string>
+    <string name="pdf_viewer_error_not_found">PDF rasmi tidak ditemui pada pelayan untuk tempahan ini.</string>
+    <string name="pdf_viewer_error_not_issued">Invois rasmi akhir belum dikeluarkan untuk tempahan ini.</string>
+    <string name="pdf_viewer_error_invalid">Pelayan tidak memulangkan dokumen PDF yang sah.</string>
+    <string name="pdf_viewer_error_network">Ralat rangkaian atau pelayan semasa memuat turun PDF. Sila cuba semula.</string>
+    <string name="pdf_viewer_render_error">Android tidak dapat memaparkan fail PDF ini.</string>
+    <string name="pdf_share_chooser_title">Kongsi Dokumen Rasmi</string>
+
+    <!-- Clients Screen -->
+    <string name="clients_title">Pelanggan</string>
+    <string name="clients_subtitle">Akaun Korporat &amp; Kod PETRONAS</string>
+    <string name="clients_search_placeholder">Cari syarikat, preset atau kod 4 digit…</string>
+    <string name="clients_loading">Menyegerakkan direktori pelanggan…</string>
+    <string name="clients_empty_title">Tiada Preset Syarikat Disimpan</string>
+    <string name="clients_empty_body">Tiada preset syarikat sepadan dengan carian atau akaun anda. Rekod pelanggan diurus melalui sistem sedia ada.</string>
+    <string name="clients_error_permission">Akses ditolak oleh peraturan Firestore. Sahkan peranan akaun anda dan cuba semula.</string>
+    <string name="clients_error_generic">Tidak dapat memuatkan direktori syarikat sekarang.</string>
+    <string name="clients_section_my_profile">Profil Syarikat Saya</string>
+    <string name="clients_section_directory">Preset Syarikat</string>
+    <string name="clients_admin_scope_note">Memaparkan semua preset syarikat dari Firestore (baca sahaja).</string>
+    <string name="clients_member_scope_note">Memaparkan profil dan preset milik akaun anda sahaja.</string>
+    <string name="clients_code_label">Kod PETRONAS</string>
+    <string name="clients_orders_count_format">%1$d tempahan</string>
+    <string name="clients_spec_code">Padanan tepat kod 4 digit kekal disahkan oleh pelayan</string>
+    <string name="clients_detail_delivery">Alamat Penghantaran</string>
+    <string name="clients_detail_billing">Alamat Bil</string>
+    <string name="clients_detail_contact">Pegawai Utama</string>
+    <string name="clients_detail_department">Jabatan / Bahagian</string>
+
+    <!-- Phase 3 Admin Actions -->
+    <string name="admin_section_actions">Tindakan Admin (API Pelayan)</string>
+    <string name="admin_action_mark_paid">Tanda Dibayar</string>
+    <string name="admin_action_mark_unpaid">Tanda Belum Bayar</string>
+    <string name="admin_action_on_the_way">Dalam Perjalanan</string>
+    <string name="admin_action_delivered">Tanda Dihantar</string>
+    <string name="admin_action_email_invoice">Hantar E-mel Invois</string>
+    <string name="admin_action_whatsapp">Hantar melalui WhatsApp</string>
+    <string name="admin_action_status_label">Kemas Kini Status Tempahan</string>
+    <string name="admin_confirm_title">Sahkan Tindakan Pelayan</string>
+    <string name="admin_confirm_status_body">Tukar status tempahan %1$s kepada %2$s di pelayan?</string>
+    <string name="admin_confirm_paid_body">Tandakan invois %1$s sebagai DIBAYAR di pelayan?</string>
+    <string name="admin_confirm_unpaid_body">Kembalikan invois %1$s kepada BELUM BAYAR di pelayan?</string>
+    <string name="admin_feedback_status_updated">Status tempahan dikemas kini di pelayan.</string>
+    <string name="admin_feedback_payment_paid">Invois ditanda sebagai DIBAYAR.</string>
+    <string name="admin_feedback_payment_unpaid">Invois ditanda sebagai BELUM BAYAR.</string>
+    <string name="admin_feedback_delivery_updated">Peringkat penghantaran dikemas kini.</string>
+    <string name="admin_feedback_email_queued">E-mel invois rasmi telah dimasukkan ke giliran penghantaran.</string>
+    <string name="admin_feedback_whatsapp_sent">Mesej WhatsApp invois rasmi telah dihantar.</string>
+    <string name="admin_email_dialog_title">E-mel Invois Rasmi</string>
+    <string name="admin_email_recipient_label">E-mel Penerima</string>
+    <string name="admin_email_mode_standard">Standard</string>
+    <string name="admin_email_mode_petronas">PETRONAS Collector</string>
+    <string name="admin_email_prepare_button">Sedia Pratonton Pelayan</string>
+    <string name="admin_email_preparing">Menjana pratonton di pelayan…</string>
+    <string name="admin_email_subject_label">Subjek</string>
+    <string name="admin_email_attachment_label">Lampiran</string>
+    <string name="admin_email_inspect_pdf">Semak PDF Pratonton Sebenar</string>
+    <string name="admin_email_confirm_send">Sahkan &amp; Hantar E-mel</string>
+    <string name="admin_email_sending">Memproses di Render…</string>
+    <string name="admin_whatsapp_dialog_title">Hantar Invois Rasmi (WhatsApp)</string>
+    <string name="admin_whatsapp_phone_label">No. Telefon Penerima (cth. 60123456789)</string>
+    <string name="admin_whatsapp_send_button">Hantar Mesej</string>
+    <string name="admin_whatsapp_note">Teks mesej &amp; nombor invois diambil terus daripada rekod tempahan di pelayan.</string>
+    <string name="admin_delivery_stage_otw">Dalam perjalanan</string>
+    <string name="admin_delivery_stage_delivered">Dihantar</string>
+    <string name="admin_invoice_delivery_label">Status E-mel</string>
+    <string name="admin_action_guardrail_note">Semua kemas kini dijalankan melalui API Admin Render yang disahkan. Penulisan terus ke Firestore kekal disekat.</string>
+    <string name="status_phase_3">Fasa 3</string>
+
+    <!-- Payment Advice Inbox -->
+    <string name="advice_title">Peti Masuk Payment Advice</string>
+    <string name="advice_subtitle">E-mel bukti bayaran masuk yang dipadankan oleh Render</string>
+    <string name="advice_module_title">Peti Masuk Payment Advice</string>
+    <string name="advice_module_subtitle">Semak e-mel bayaran &amp; padanan invois RW rasmi</string>
+    <string name="advice_unreviewed_count_format">%1$d perlu disemak</string>
+    <string name="advice_filter_all">Semua</string>
+    <string name="advice_filter_needs_review">Perlu Disemak</string>
+    <string name="advice_filter_matched">Sepadan</string>
+    <string name="advice_filter_reviewed">Disemak</string>
+    <string name="advice_status_received">Diterima</string>
+    <string name="advice_status_needs_review">Perlu Disemak</string>
+    <string name="advice_status_matched">Sepadan</string>
+    <string name="advice_status_reviewed">Disemak</string>
+    <string name="advice_loading">Memuatkan e-mel payment advice…</string>
+    <string name="advice_empty_title">Tiada E-mel Payment Advice</string>
+    <string name="advice_empty_body">Tiada mesej payment advice sepadan dengan penapis ini buat masa ini.</string>
+    <string name="advice_error_load">Gagal memuatkan peti masuk payment advice daripada Render.</string>
+    <string name="advice_error_permission">Sesi admin diperlukan untuk mengakses peti masuk payment advice.</string>
+    <string name="advice_invoices_mentioned">No. Invois RW Disebut</string>
+    <string name="advice_invoices_matched">Invois Sepadan</string>
+    <string name="advice_reason_label">Nota Semakan</string>
+    <string name="advice_action_mark_reviewed">Tanda Disemak</string>
+    <string name="advice_feedback_reviewed">Payment advice ditanda sebagai disemak.</string>
+    <string name="advice_action_refresh">Segar semula peti masuk</string>
+    <string name="advice_action_open_inbox">Buka Peti Masuk</string>
+    <string name="advice_no_subject">(Tiada subjek)</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Tetapan</string>
+    <string name="settings_subtitle">Akaun, Keutamaan &amp; Persekitaran</string>
+    <string name="settings_section_account">Akaun Log Masuk</string>
+    <string name="settings_section_appearance">Penampilan</string>
+    <string name="settings_section_language">Bahasa</string>
+    <string name="settings_section_environment">Sasaran Pengeluaran Sedia Ada</string>
+    <string name="settings_theme_label">Mod Tema</string>
+    <string name="settings_theme_helper">Espresso gelap ialah tema jenama lalai</string>
+    <string name="settings_language_label">Bahasa Paparan</string>
+    <string name="settings_language_helper">Sumber English dan Bahasa Melayu disertakan</string>
+    <string name="settings_backend_label">URL Pelayan Express</string>
+    <string name="settings_firebase_label">ID Projek Firebase</string>
+    <string name="settings_database_label">Pangkalan Data Firestore</string>
+    <string name="settings_version_label">Tahap Binaan</string>
+    <string name="settings_package_label">ID Pakej Android</string>
+    <string name="settings_verify_role_button">Sahkan Semula Peranan</string>
+</resources>

@@ -1,0 +1,225 @@
+package com.example.data.repository
+
+import com.example.domain.model.OrderRecord
+import com.example.domain.model.OrderStatus
+import com.google.firebase.Firebase
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+interface OrderRepository {
+    fun observeOrders(uid: String, isAdmin: Boolean): Flow<OrderStreamResult>
+}
+
+sealed interface OrderStreamResult {
+    data class Success(val orders: List<OrderRecord>) : OrderStreamResult
+    data class Failure(val permissionDenied: Boolean, val detail: String) : OrderStreamResult
+}
+
+/**
+ * Strictly read-only Firestore `(default)` listener aligned with production `firestore.rules`.
+ * - Admin: reads up to 400 orders and excludes `deletedByAdmin == true`.
+ * - Member: queries `whereEqualTo("userId", uid)` to satisfy rule proof and excludes `deletedByUser == true`.
+ * No client writes ever occur here.
+ */
+class FirestoreOrderRepository(
+    private val firestoreProvider: () -> FirebaseFirestore = { Firebase.firestore },
+) : OrderRepository {
+
+    override fun observeOrders(uid: String, isAdmin: Boolean): Flow<OrderStreamResult> = callbackFlow {
+        val firestore = firestoreProvider()
+        val query = if (isAdmin) {
+            firestore.collection("orders").limit(400)
+        } else {
+            firestore.collection("orders").whereEqualTo("userId", uid)
+        }
+
+        val registration = query.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                trySend(
+                    OrderStreamResult.Failure(
+                        permissionDenied = error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED,
+                        detail = error.message ?: error.code.name,
+                    ),
+                )
+                return@addSnapshotListener
+            }
+
+            val parsed = snapshot?.documents
+                .orEmpty()
+                .mapNotNull { doc -> parseOrder(doc) }
+                .filter { order ->
+                    if (isAdmin) !order.deletedByAdmin else !order.deletedByUser
+                }
+                .sortedWith(
+                    compareByDescending<OrderRecord> { it.createdAtMillis ?: Long.MIN_VALUE }
+                        .thenBy { it.id },
+                )
+
+            trySend(OrderStreamResult.Success(parsed))
+        }
+
+        awaitClose { registration.remove() }
+    }
+
+    private fun parseOrder(doc: DocumentSnapshot): OrderRecord? {
+        val data = doc.data ?: return null
+        val rawStatus = data.str("status")
+        val quantity = data.intVal("quantity")
+            .takeIf { it > 0 }
+            ?: data.intVal("guests").takeIf { it > 0 }
+            ?: data.intVal("pax")
+
+        val eventDateRaw = data.dateString("eventDate")
+            .ifBlank { data.dateString("date") }
+            .ifBlank { data.str("dateTime") }
+
+        val mealsList = (data["meals"] as? List<*>)
+            ?.mapNotNull { it as? String }
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+
+        val paxByMealMap = (data["paxByMeal"] as? Map<*, *>)
+            ?.entries
+            ?.mapNotNull { (k, v) ->
+                val key = k as? String ?: return@mapNotNull null
+                val count = (v as? Number)?.toInt() ?: return@mapNotNull null
+                key to count
+            }
+            ?.toMap()
+            .orEmpty()
+
+        val menuByMealMap = (data["menuByMeal"] as? Map<*, *>)
+            ?.entries
+            ?.mapNotNull { (k, v) ->
+                val key = k as? String ?: return@mapNotNull null
+                val value = v as? String ?: return@mapNotNull null
+                key to value
+            }
+            ?.toMap()
+            .orEmpty()
+
+        val pricesMap = (data["prices"] as? Map<*, *>)
+            ?.entries
+            ?.mapNotNull { (k, v) ->
+                val key = k as? String ?: return@mapNotNull null
+                val value = (v as? Number)?.toDouble() ?: return@mapNotNull null
+                if (!value.isFinite()) return@mapNotNull null
+                key to value
+            }
+            ?.toMap()
+            .orEmpty()
+
+        return OrderRecord(
+            id = doc.id,
+            userId = data.str("userId").ifBlank { data.str("uid") },
+            to = data.str("to").ifBlank { data.str("company") },
+            department = data.str("department"),
+            division = data.str("division"),
+            attn = data.str("attn"),
+            name = data.str("name"),
+            contact = data.str("contact").ifBlank { data.str("phone") },
+            email = data.str("email"),
+            billingAddress = data.str("billingAddress"),
+            location = data.str("location"),
+            locationDetails = data.str("locationDetails"),
+            eventDateRaw = eventDateRaw,
+            createdAtMillis = data.timestampMillis("createdAt")
+                ?: data.timestampMillis("updatedAt"),
+            quantity = quantity,
+            paxByMeal = paxByMealMap,
+            meals = mealsList,
+            preparationType = data.str("preparationType"),
+            menu = data.str("menu"),
+            menuByMeal = menuByMealMap,
+            notes = data.str("notes"),
+            prices = pricesMap,
+            deliveryCharge = data.doubleOrNull("deliveryCharge"),
+            serviceChargeRate = data.doubleOrNull("serviceChargeRate"),
+            serviceChargeAmount = data.doubleOrNull("serviceChargeAmount"),
+            totalAmount = data.doubleOrNull("totalAmount"),
+            invoiceNo = data.str("invoiceNo"),
+            officialInvoiceNo = data.str("officialInvoiceNo"),
+            invoiceBatchNo = data.str("invoiceBatchNo"),
+            consolidatedInvoiceNo = data.str("consolidatedInvoiceNo"),
+            quoteNo = data.str("quoteNo"),
+            companyCode = data.str("companyCode"),
+            billingMode = data.str("billingMode"),
+            status = OrderStatus.fromRaw(rawStatus),
+            rawStatus = rawStatus,
+            paymentStatus = data.str("paymentStatus"),
+            billedAt = data.dateString("billedAt"),
+            invoiceDeliveryStatus = data.str("invoiceDeliveryStatus"),
+            deliveryStage = data.str("deliveryStage"),
+            deliveryStageAt = data.dateString("deliveryStageAt"),
+            deletedByAdmin = data["deletedByAdmin"] == true,
+            deletedByUser = data["deletedByUser"] == true,
+        )
+    }
+
+    private fun Map<String, Any>.str(key: String): String =
+        (this[key] as? String)?.trim().orEmpty()
+
+    private fun Map<String, Any>.intVal(key: String): Int =
+        (this[key] as? Number)?.toInt() ?: 0
+
+    private fun Map<String, Any>.doubleOrNull(key: String): Double? =
+        when (val value = this[key]) {
+            is Number -> value.toDouble().takeIf { it.isFinite() }
+            is String -> value.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+            else -> null
+        }
+
+    private fun Map<String, Any>.dateString(key: String): String =
+        when (val value = this[key]) {
+            is String -> value.trim()
+            is Timestamp -> isoDateFormat().format(value.toDate())
+            is Date -> isoDateFormat().format(value)
+            else -> ""
+        }
+
+    private fun Map<String, Any>.timestampMillis(key: String): Long? =
+        when (val value = this[key]) {
+            is Timestamp -> value.toDate().time
+            is Date -> value.time
+            is Number -> value.toLong()
+            is String -> parseIsoMillis(value.trim())
+            is Map<*, *> -> {
+                val seconds = (value["seconds"] as? Number)?.toLong()
+                    ?: (value["_seconds"] as? Number)?.toLong()
+                seconds?.times(1000L)
+            }
+            else -> null
+        }
+
+    private fun parseIsoMillis(raw: String): Long? {
+        if (raw.isBlank()) return null
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd",
+        )
+        for (pattern in patterns) {
+            runCatching {
+                SimpleDateFormat(pattern, Locale.ROOT).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                }.parse(raw)?.time
+            }.getOrNull()?.let { return it }
+        }
+        return null
+    }
+
+    private fun isoDateFormat(): SimpleDateFormat =
+        SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur")
+        }
+}
