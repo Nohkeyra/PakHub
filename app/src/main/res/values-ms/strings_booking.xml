@@ -124,4 +124,5 @@
     <string name="box_preview_description">Set box berisi %1$s</string>
     <string name="box_preview_unavailable">Kotak 3D tidak dapat dipaparkan pada telefon ini.</string>
     <string name="box_preview_bowls">Hidangan berkuah dibungkus dalam mangkuk kertas, jadi tidak ditunjukkan di sini.</string>
+    <string name="box_preview_no_picture">Gambar hidangan ini tidak dapat ditunjukkan sekarang.</string>
 </resources>

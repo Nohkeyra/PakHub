@@ -25,9 +25,9 @@ internal class KraftBoxTextureView(
     private val onUnavailable: () -> Unit,
     onClosed: () -> Unit,
 ) : TextureView(context), TextureView.SurfaceTextureListener {
-    /** Outlives the surface, so the carton comes back as it was after the app was in the background. */
-    private val renderer = KraftBoxRenderer(onClosed = { post(onClosed) })
+    private val reportClosed = Runnable { onClosed() }
 
+    /** Outlives the surface, so the carton comes back as it was after the app was in the background. */
     @Volatile
     private var wanted = BoxView()
     private var loop: Loop? = null
@@ -65,27 +65,39 @@ internal class KraftBoxTextureView(
         private val thread = HandlerThread("kraft-box").apply { start() }
         private val handler = Handler(thread.looper)
         private var screen: Screen? = null
+
+        // Never shared: the thread of an earlier surface may still be finishing its last frame.
+        private var renderer = KraftBoxRenderer(onClosed = { post(reportClosed) })
+        private var width = width
+        private var height = height
+        private var hasRetried = false
         private var isWaiting = false
         private var lastFrame = 0L
 
         init {
-            handler.post {
-                try {
-                    screen = Screen(surface)
-                    renderer.create()
-                    renderer.resize(width, height)
-                    request()
-                } catch (error: RuntimeException) {
-                    fail(error)
-                }
+            handler.post(::open)
+        }
+
+        private fun open() {
+            try {
+                screen = Screen(surface)
+                renderer.create()
+                renderer.resize(width, height)
+                request()
+            } catch (error: RuntimeException) {
+                fail(error)
             }
         }
 
-        fun wake() = run { handler.post { request() } }
+        fun wake() {
+            handler.post(::request)
+        }
 
-        fun resize(width: Int, height: Int) = run {
+        fun resize(newWidth: Int, newHeight: Int) {
             handler.post {
-                renderer.resize(width, height)
+                width = newWidth
+                height = newHeight
+                renderer.resize(newWidth, newHeight)
                 request()
             }
         }
@@ -112,6 +124,7 @@ internal class KraftBoxTextureView(
             try {
                 val isMoving = renderer.draw(wanted, seconds)
                 screen.swap()
+                hasRetried = false
                 lastFrame = if (isMoving) now else 0L
                 if (isMoving) request()
             } catch (error: RuntimeException) {
@@ -119,9 +132,17 @@ internal class KraftBoxTextureView(
             }
         }
 
+        /** Android may take the context away at any time, so one fresh start comes before giving up. */
         private fun fail(error: RuntimeException) {
-            Log.w("KraftBox", "3D is not available", error)
             close()
+            if (!hasRetried) {
+                hasRetried = true
+                Log.i("KraftBox", "Starting again", error)
+                renderer = KraftBoxRenderer(onClosed = { post(reportClosed) })
+                open()
+                return
+            }
+            Log.w("KraftBox", "3D is not available", error)
             post(onUnavailable)
         }
 

@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -69,6 +70,9 @@ import com.example.domain.booking.ServingStyle
 import com.example.feature.booking.dishImageModel
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 
@@ -90,49 +94,63 @@ fun BoxPreviewSheet(draft: BookingDraft, english: Boolean, startWithLast: Boolea
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
+        val side = Modifier.padding(horizontal = 20.dp)
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(
-                text = stringResource(R.string.box_preview_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                dishes.forEach { option ->
-                    FilterChip(
-                        selected = option.id == dish.id,
-                        onClick = {
-                            chosenId = option.id
-                            isClosed = false
-                        },
-                        label = { Text(option.name(english)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WawasanTheme.colors.accentSoft,
-                            selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                        ),
-                    )
-                }
-            }
-            KraftBoxStage(dish, english, isClosed, onToggle = { isClosed = !isClosed })
-            if (draft.dishes.any { !it.isDrink && BoxPacking.usesBowl(it) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.box_preview_bowls),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WawasanTheme.colors.textMuted,
+                    text = stringResource(R.string.box_preview_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = side.semantics { heading() },
                 )
+                // The row runs to the edge of the screen, so a cut-off name shows there is more.
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).then(side),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    dishes.forEach { option ->
+                        FilterChip(
+                            selected = option.id == dish.id,
+                            onClick = {
+                                chosenId = option.id
+                                isClosed = false
+                            },
+                            label = { Text(option.name(english)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WawasanTheme.colors.accentSoft,
+                                selectedLabelColor = WawasanTheme.colors.accentSoftContent,
+                            ),
+                        )
+                    }
+                }
+                if (draft.dishes.any { !it.isDrink && BoxPacking.usesBowl(it) }) Note(R.string.box_preview_bowls, side)
             }
+            KraftBoxStage(dish, english, isClosed, onToggle = { isClosed = !isClosed }, modifier = side)
         }
     }
 }
 
 @Composable
-private fun KraftBoxStage(dish: MenuDish, english: Boolean, isClosed: Boolean, onToggle: () -> Unit) {
+private fun Note(text: Int, modifier: Modifier = Modifier) = Text(
+    text = stringResource(text),
+    style = MaterialTheme.typography.bodySmall,
+    color = WawasanTheme.colors.textMuted,
+    modifier = modifier.fillMaxWidth(),
+)
+
+private enum class DishPicture { LOADING, READY, MISSING }
+
+@Composable
+private fun KraftBoxStage(
+    dish: MenuDish,
+    english: Boolean,
+    isClosed: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val image = dishImageModel(dish.image)
@@ -143,13 +161,23 @@ private fun KraftBoxStage(dish: MenuDish, english: Boolean, isClosed: Boolean, o
     var isUnavailable by remember { mutableStateOf(false) }
     var view by remember { mutableStateOf(BoxView(instant = instant)) }
 
+    var picture by remember { mutableStateOf(DishPicture.LOADING) }
+
     LaunchedEffect(image) {
+        // The old dish must not stand in for a new one that is slow to arrive.
+        val waiting = launch {
+            delay(200)
+            picture = DishPicture.LOADING
+            view = view.copy(food = null)
+        }
         val food = image?.let {
             val request = ImageRequest.Builder(context).data(it).allowHardware(false).build()
             val bitmap = (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
             bitmap?.let { withContext(Dispatchers.Default) { BoxPictures.food(it) } }
         }
+        waiting.cancelAndJoin()
         view = view.copy(food = food)
+        picture = if (food == null) DishPicture.MISSING else DishPicture.READY
     }
 
     if (isUnavailable) {
@@ -161,15 +189,17 @@ private fun KraftBoxStage(dish: MenuDish, english: Boolean, isClosed: Boolean, o
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        return
+        return@Column
     }
 
     val description = stringResource(R.string.box_preview_description, dish.name(english))
+    // A phone on its side still needs room for the button below.
+    val stageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).coerceIn(160f, 320f).dp
     val toggle by rememberUpdatedState(onToggle)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(320.dp)
+            .height(stageHeight)
             .clip(MaterialTheme.shapes.medium)
             .background(
                 Brush.verticalGradient(listOf(WawasanTheme.colors.surfaceElevated, WawasanTheme.colors.border)),
@@ -193,18 +223,14 @@ private fun KraftBoxStage(dish: MenuDish, english: Boolean, isClosed: Boolean, o
             update = { it.show(view.copy(closed = isClosed)) },
             modifier = Modifier.fillMaxSize(),
         )
-        if (!isReady) CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+        if (!isReady || picture == DishPicture.LOADING) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+        }
     }
-    Text(
-        text = stringResource(R.string.box_preview_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = WawasanTheme.colors.textMuted,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    Note(if (picture == DishPicture.MISSING) R.string.box_preview_no_picture else R.string.box_preview_hint)
     OutlinedButton(
         onClick = onToggle,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("box_toggle"),
+        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("box_toggle"),
         shape = MaterialTheme.shapes.medium,
     ) { Text(stringResource(if (isClosed) R.string.box_preview_open_box else R.string.box_preview_close_box)) }
 }

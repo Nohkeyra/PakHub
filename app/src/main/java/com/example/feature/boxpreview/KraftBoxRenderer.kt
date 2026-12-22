@@ -77,7 +77,7 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
     private val model = FloatArray(16)
     private val scratch = FloatArray(16)
 
-    /** Builds everything on the graphics chip. Safe to call again after the context was lost. */
+    /** Builds everything on the graphics chip. A lost context needs a new renderer. */
     fun create() {
         main = program(MAIN_VERTEX, MAIN_FRAGMENT)
         depth = program(DEPTH_VERTEX, DEPTH_FRAGMENT)
@@ -101,11 +101,6 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
         Matrix.orthoM(projection, 0, -SHADOW_REACH, SHADOW_REACH, -SHADOW_REACH, SHADOW_REACH, 2f, 10f)
         Matrix.multiplyMM(light, 0, projection, 0, view, 0)
 
-        foodMesh = null
-        foodTexture = 0
-        oldFoodTexture = 0
-        food?.let(::loadFood)
-        isShadowOld = true
         check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "The graphics chip refused the carton" }
     }
 
@@ -152,7 +147,10 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
                 if (!instant) bounceAge = 0f
                 onClosed()
             }
-        } else if (bounceAge < 1f) {
+        }
+        if (!wanted.closed) {
+            bounceAge = 1f
+        } else if (fold == target && bounceAge < 1f) {
             bounceAge = minOf(1f, bounceAge + seconds / 0.425f)
         }
         if (wanted.food !== food) {
