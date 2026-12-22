@@ -28,8 +28,11 @@
 | Widget skrin utama | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
-| App update, menu asal, senarai semakan invois, tempahan bertindih | Belum dibina |
-| Animasi 3D dan panduan guna Pu | Belum dibina |
+| App update | Belum dibina; tempat simpan APK belum diputuskan |
+| Reset menu, baiki gambar, semakan invois, tempahan bertindih, OTW berkelompok, cuba semula kerja gagal | Belum dibina |
+| Lokasi disimpan, pilihan notifikasi, beberapa invois dalam satu PDF, dasar privasi | Belum dibina |
+| Kotak kraft 3D dalam pratonton tempahan | Seterusnya |
+| Panduan guna | Belum dibina |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 
 ## Peraturan yang mesti kekal sama
