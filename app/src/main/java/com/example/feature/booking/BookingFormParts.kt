@@ -1,0 +1,226 @@
+package com.example.feature.booking
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.domain.booking.BookingIssue
+import com.example.domain.booking.BookingMeal
+import com.example.domain.booking.BookingPolicy
+import com.example.ui.theme.WawasanTheme
+
+@Composable
+fun FormSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    issue: BookingIssue? = null,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+            if (hint != null) {
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+            }
+        }
+        content()
+        if (issue != null) IssueText(issue)
+    }
+}
+
+@Composable
+fun IssueText(issue: BookingIssue) {
+    Text(
+        text = issueMessage(issue),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+    )
+}
+
+/** One selectable tile. [multiple] switches it from a radio button to a checkbox for TalkBack. */
+@Composable
+fun ChoiceTile(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    multiple: Boolean = false,
+) {
+    val interaction = if (multiple) {
+        Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+    } else {
+        Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+    }
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) WawasanTheme.colors.accentSoft else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else WawasanTheme.colors.border,
+        ),
+    ) {
+        Column(
+            modifier = interaction
+                .heightIn(min = 104.dp)
+                .padding(horizontal = 8.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.primary else WawasanTheme.colors.textMuted,
+                modifier = Modifier.size(26.dp),
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (selected) WawasanTheme.colors.accentSoftContent else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) WawasanTheme.colors.accentSoftContent else WawasanTheme.colors.textMuted,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+fun BookingTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    issue: BookingIssue? = null,
+    maxLength: Int = 200,
+    minLines: Int = 1,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onValueChange(it.take(maxLength)) },
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        isError = issue != null,
+        supportingText = issue?.let { { Text(issueMessage(it)) } },
+        singleLine = minLines == 1,
+        minLines = minLines,
+        keyboardOptions = keyboardOptions,
+        shape = MaterialTheme.shapes.medium,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            errorContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedBorderColor = WawasanTheme.colors.border,
+        ),
+    )
+}
+
+/** Suggestions directly under a text field, so the keyboard stays open. */
+@Composable
+fun SuggestionList(items: List<Pair<String, String>>, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+    if (items.isEmpty()) return
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = WawasanTheme.colors.surfaceElevated,
+        border = BorderStroke(1.dp, WawasanTheme.colors.border),
+    ) {
+        Column {
+            items.forEachIndexed { index, (title, subtitle) ->
+                if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(index) }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WawasanTheme.colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@StringRes
+fun BookingMeal.labelRes(): Int = when (this) {
+    BookingMeal.BREAKFAST -> R.string.booking_meal_breakfast
+    BookingMeal.LUNCH -> R.string.booking_meal_lunch
+    BookingMeal.HI_TEA -> R.string.booking_meal_hi_tea
+}
+
+@Composable
+fun issueMessage(issue: BookingIssue): String = when (issue) {
+    BookingIssue.EVENT_TYPE_REQUIRED -> stringResource(R.string.booking_issue_event_type)
+    BookingIssue.MEAL_REQUIRED -> stringResource(R.string.booking_issue_meal)
+    BookingIssue.PAX_REQUIRED -> stringResource(R.string.booking_issue_pax)
+    BookingIssue.PAX_TOO_MANY -> stringResource(R.string.booking_issue_pax_max, BookingPolicy.MAX_PAX)
+    BookingIssue.BUFFET_MINIMUM -> stringResource(R.string.booking_issue_buffet, BookingPolicy.MIN_BUFFET_PAX)
+    BookingIssue.COMPANY_REQUIRED -> stringResource(R.string.booking_issue_company)
+    BookingIssue.NAME_REQUIRED -> stringResource(R.string.booking_issue_name)
+    BookingIssue.PHONE_INVALID -> stringResource(R.string.booking_issue_phone)
+    BookingIssue.EMAIL_INVALID -> stringResource(R.string.booking_issue_email)
+    BookingIssue.DATE_REQUIRED -> stringResource(R.string.booking_issue_date)
+    BookingIssue.RESTRICTED_DAY_MINIMUM -> {
+        stringResource(R.string.booking_issue_restricted_day, BookingPolicy.MIN_RESTRICTED_DAY_PAX)
+    }
+    BookingIssue.TIME_INVALID -> stringResource(R.string.booking_issue_time)
+    BookingIssue.TIME_PAST -> stringResource(R.string.booking_issue_time_past)
+    BookingIssue.TIME_NOTICE -> stringResource(
+        R.string.booking_issue_notice,
+        BookingPolicy.ADVANCE_BOOKING_PAX,
+        BookingPolicy.ADVANCE_BOOKING_HOURS,
+    )
+    BookingIssue.LOCATION_REQUIRED -> stringResource(R.string.booking_issue_location)
+}

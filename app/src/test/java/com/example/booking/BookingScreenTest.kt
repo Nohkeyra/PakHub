@@ -1,0 +1,179 @@
+package com.example.booking
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import coil.Coil
+import coil.ImageLoader
+import com.example.core.localization.AppLanguage
+import com.example.core.localization.LocalizedContent
+import com.example.data.remote.LocationSuggestionDto
+import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BookingEventType
+import com.example.domain.booking.BookingField
+import com.example.domain.booking.BookingIssue
+import com.example.domain.booking.BookingMeal
+import com.example.domain.booking.MenuDish
+import com.example.feature.booking.BookingScreen
+import com.example.ui.BookingActions
+import com.example.ui.BookingConfirmation
+import com.example.ui.BookingUiState
+import com.example.ui.QuotationEmailStatus
+import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.RestoranWawasanTheme
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Draws every booking step and saves a picture of it in `build/screens`. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi", application = android.app.Application::class)
+class BookingScreenTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+    private val menu: List<MenuDish> by lazy {
+        val type = Types.newParameterizedType(List::class.java, MenuDish::class.java)
+        val json = context.assets.open("default_menu.json").bufferedReader().readText()
+        Moshi.Builder().build().adapter<List<MenuDish>>(type).fromJson(json)!!
+    }
+    private val actions = RecordingActions()
+
+    private val draft by lazy {
+        BookingDraft(
+            eventType = BookingEventType.OFFICE,
+            meals = listOf(BookingMeal.BREAKFAST, BookingMeal.LUNCH),
+            pax = 60,
+            dishes = menu.filter { it.category == "breakfast" }.take(1) + menu.filter { it.category == "lunch" }.take(2),
+            company = "Contoh Sdn Bhd",
+            name = "Ahmad bin Abdullah",
+            phone = "012-345 6789",
+            email = "ahmad@example.com",
+            date = "2027-01-06",
+            time = "12:30",
+            location = "Menara Contoh, Presint 2, Putrajaya",
+        )
+    }
+
+    @Before
+    fun drawImagesImmediately() {
+        Coil.setImageLoader(
+            ImageLoader.Builder(context).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build(),
+        )
+    }
+
+    @Test
+    fun eventStep() {
+        show("1-majlis", BookingUiState(draft = draft))
+        compose.onNodeWithTag("booking_primary").performClick()
+        assertEquals(listOf("next"), actions.calls)
+    }
+
+    @Test
+    fun datePicker() {
+        show("7-kalendar", BookingUiState(step = 3, draft = draft))
+        compose.onNodeWithTag("booking_date").performClick()
+        // The dialog has its own window; it must still use the language chosen in the app.
+        compose.onNodeWithText("Batal").assertIsDisplayed()
+    }
+
+    @Test
+    fun menuStep() {
+        show("2-menu", BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false))
+        compose.onNodeWithTag("dish_${draft.dishes.first().id}").performClick()
+        assertEquals(listOf("dish ${draft.dishes.first().id}"), actions.calls)
+    }
+
+    @Test
+    fun menuStepLight() = show(
+        "2-menu-siang",
+        BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false),
+        AppThemeMode.LIGHT,
+    )
+
+    @Test
+    fun detailsStep() = show(
+        "3-butiran",
+        BookingUiState(
+            step = 3,
+            draft = draft.copy(date = "2026-12-25", pax = 40),
+            issues = mapOf(BookingField.DATE to BookingIssue.RESTRICTED_DAY_MINIMUM),
+        ),
+    )
+
+    @Test
+    fun reviewStep() {
+        show("4-semak", BookingUiState(step = 4, draft = draft))
+        compose.onNodeWithTag("booking_primary").performClick()
+        assertEquals(listOf("submit bm"), actions.calls)
+    }
+
+    @Test
+    fun unconfirmed() = show("5-belum-sah", BookingUiState(step = 4, draft = draft, hasUnconfirmedRequest = true))
+
+    @Test
+    fun confirmed() = show(
+        "6-siap",
+        BookingUiState(
+            step = 4,
+            confirmation = BookingConfirmation("id", "QT260001", QuotationEmailStatus.SENT, "ahmad@example.com"),
+        ),
+    )
+
+    private fun show(name: String, state: BookingUiState, theme: AppThemeMode = AppThemeMode.DARK) {
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(theme) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        BookingScreen(state, actions, AppLanguage.BAHASA_MELAYU, onViewOrders = {})
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val folder = File("build/screens").apply { mkdirs() }
+        File(folder, "$name.jpg").outputStream().use { output ->
+            compose.runOnUiThread {
+                val view = compose.activity.window.decorView
+                val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(picture))
+                picture.compress(Bitmap.CompressFormat.JPEG, 70, output)
+            }
+        }
+    }
+
+    private class RecordingActions : BookingActions {
+        val calls = mutableListOf<String>()
+        override fun edit(change: (BookingDraft) -> BookingDraft) { calls += "edit" }
+        override fun toggleDish(dish: MenuDish) { calls += "dish ${dish.id}" }
+        override fun searchLocation(text: String) { calls += "search" }
+        override fun pickLocation(suggestion: LocationSuggestionDto) { calls += "pick" }
+        override fun next() { calls += "next" }
+        override fun back() { calls += "back" }
+        override fun goTo(step: Int) { calls += "goTo $step" }
+        override fun retryMenu() { calls += "retry" }
+        override fun submit(lang: String) { calls += "submit $lang" }
+        override fun discardUnconfirmed() { calls += "discard" }
+        override fun startNew() { calls += "new" }
+    }
+}

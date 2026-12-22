@@ -60,6 +60,7 @@ import com.example.domain.model.PaymentAdviceItem
 import com.example.domain.model.PdfViewerUiState
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.advice.PaymentAdviceScreen
+import com.example.feature.booking.BookingScreen
 import com.example.feature.clients.ClientsScreen
 import com.example.feature.dashboard.DashboardScreen
 import com.example.feature.documents.AdminEmailPreviewDialog
@@ -67,6 +68,8 @@ import com.example.feature.documents.DocumentsScreen
 import com.example.feature.documents.OfficialPdfViewerOverlay
 import com.example.feature.settings.SettingsScreen
 import com.example.ui.AdminFeedbackMessage
+import com.example.ui.BookingActions
+import com.example.ui.BookingUiState
 import com.example.ui.EnvironmentSnapshot
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.AppThemeMode
@@ -80,6 +83,8 @@ fun WawasanAppShell(
     dashboardSummary: DashboardSummary,
     presetsState: LiveDataState<List<CompanyPresetRecord>>,
     profileState: LiveDataState<UserProfileRecord?>,
+    bookingState: BookingUiState,
+    bookingActions: BookingActions,
     pdfViewerState: PdfViewerUiState,
     emailPreviewState: InvoiceEmailPreviewUiState,
     paymentAdviceState: LiveDataState<List<PaymentAdviceItem>>,
@@ -114,6 +119,8 @@ fun WawasanAppShell(
     onConfirmSendEmail: (OrderRecord, InvoiceEmailPreviewPayloadDto) -> Unit,
     onDismissEmailPreview: () -> Unit,
     onSendWhatsapp: (OrderRecord, String, String) -> Unit,
+    onRequestCancellation: (OrderRecord) -> Unit,
+    onRemindRestaurant: (OrderRecord) -> Unit,
     onDismissFeedback: () -> Unit,
     onSignOutCurrentDevice: () -> Unit,
     onSignOutAllDevices: () -> Unit,
@@ -309,6 +316,14 @@ fun WawasanAppShell(
                                 onBack = { navController.popBackStack() },
                             )
                         }
+                        composable(WawasanDestination.Booking.route) {
+                            BookingScreen(
+                                state = bookingState,
+                                actions = bookingActions,
+                                language = language,
+                                onViewOrders = { navigateToTopLevel(WawasanDestination.Documents) },
+                            )
+                        }
                         composable(WawasanDestination.Documents.route) {
                             DocumentsScreen(
                                 isAdmin = isAdmin,
@@ -321,6 +336,8 @@ fun WawasanAppShell(
                                 onUpdateDeliveryStage = onUpdateDeliveryStage,
                                 onOpenEmailComposer = onOpenEmailComposer,
                                 onSendWhatsapp = onSendWhatsapp,
+                                onRequestCancellation = onRequestCancellation,
+                                onRemindRestaurant = onRemindRestaurant,
                                 onRetrySync = onRetryFirestoreSync,
                             )
                         }

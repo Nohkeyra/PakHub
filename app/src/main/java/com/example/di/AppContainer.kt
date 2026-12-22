@@ -7,12 +7,15 @@ import com.example.core.preferences.AppPreferencesRepository
 import com.example.core.preferences.DataStoreAppPreferencesRepository
 import com.example.data.firebase.FirebaseIntegrationGateway
 import com.example.data.firebase.Phase2FirebaseIntegrationGateway
+import com.example.data.local.BookingDraftStore
+import com.example.data.local.PreferencesBookingDraftStore
 import com.example.data.remote.AuthTokenProvider
 import com.example.data.remote.FirebaseIdTokenInterceptor
 import com.example.data.remote.InMemoryAuthTokenProvider
 import com.example.data.remote.WawasanApiService
 import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.AuthRepository
+import com.example.data.repository.BookingRepository
 import com.example.data.repository.ClientDirectoryRepository
 import com.example.data.repository.FirebaseWawasanAuthRepository
 import com.example.data.repository.FirestoreClientDirectoryRepository
@@ -20,6 +23,7 @@ import com.example.data.repository.FirestoreOrderRepository
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.PdfDocumentRepository
 import com.example.data.repository.RemoteAdminActionRepository
+import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -42,6 +46,8 @@ interface AppContainer {
     val clientDirectoryRepository: ClientDirectoryRepository
     val pdfDocumentRepository: PdfDocumentRepository
     val adminActionRepository: AdminActionRepository
+    val bookingRepository: BookingRepository
+    val bookingDraftStore: BookingDraftStore
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -129,5 +135,18 @@ class DefaultAppContainer(context: Context) : AppContainer {
             tokenProvider = authTokenProvider,
             moshi = moshi,
         )
+    }
+
+    override val bookingRepository: BookingRepository by lazy {
+        RemoteBookingRepository(
+            context = appContext,
+            apiService = apiService,
+            tokenProvider = authTokenProvider,
+            moshi = moshi,
+        )
+    }
+
+    override val bookingDraftStore: BookingDraftStore by lazy {
+        PreferencesBookingDraftStore(appContext, moshi)
     }
 }

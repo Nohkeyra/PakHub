@@ -194,6 +194,10 @@ data class OrderRecord(
             else -> emptyList()
         }
 
+    /** Mirrors the transitions to `cancel_requested` in `src/lib/orderStatus.ts`. */
+    val canRequestCancellation: Boolean
+        get() = status == OrderStatus.PENDING || status == OrderStatus.APPROVED || status == OrderStatus.BILLED
+
     val canEmailIssuedInvoice: Boolean
         get() = hasIssuedInvoice && status in EMAIL_ELIGIBLE_STATUSES
 

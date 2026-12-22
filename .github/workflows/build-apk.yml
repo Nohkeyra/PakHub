@@ -4,7 +4,6 @@ on:
   push:
     branches: [ main, master ]
   pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
@@ -97,11 +96,11 @@ jobs:
             echo "::warning::Keystore SHA-1 $SHA1 is not registered in app/google-services.json. Google Sign-In will fail on this APK. Set the DEBUG_KEYSTORE_BASE64 secret to the registered keystore."
           fi
 
-      - name: Build Debug APK
+      - name: Test and build debug APK
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --continue
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7

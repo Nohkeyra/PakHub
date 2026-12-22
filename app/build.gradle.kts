@@ -109,7 +109,7 @@ dependencies {
   // Local Room DB intentionally disabled — backend & existing Firestore remain authoritative
   // implementation(libs.androidx.room.ktx)
   // implementation(libs.androidx.room.runtime)
-  // implementation(libs.coil.compose)
+  implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
   // Phase 2: Existing Firestore (default) read-only real-time listeners
