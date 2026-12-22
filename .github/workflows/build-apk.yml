@@ -153,6 +153,17 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: python3 tools/emulator_smoke.py app-daily.apk
 
+      - name: TEMP print emulator
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 -c "
+          import glob,base64,io
+          from PIL import Image
+          for f in sorted(glob.glob('emulator-pictures/*.png')):
+              i=Image.open(f).convert('RGB'); i.thumbnail((720,1600)); b=io.BytesIO(); i.save(b,'JPEG',quality=70); print('SCREEN emu-'+f.split('/')[-1][:-4]+'.jpg',base64.b64encode(b.getvalue()).decode())
+          "
+
       - name: Upload emulator pictures
         if: always()
         uses: actions/upload-artifact@v7

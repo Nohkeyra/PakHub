@@ -72,7 +72,7 @@ def main():
     picture("1-welcome")
 
     tap("Lihat menu dan tempah|See the menu and book")
-    tap("Majlis peribadi|Private event|Persendirian|Private.*")
+    tap("Majlis katering|Private event")
     picture("2-booking")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
