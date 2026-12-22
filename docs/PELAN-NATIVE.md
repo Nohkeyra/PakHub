@@ -10,7 +10,7 @@
 
 | Fungsi Pu | PakHub |
 |---|---|
-| Log masuk Google | Kod siap; perlu SHA-1 kunci baharu di Firebase |
+| Log masuk Google | Siap, belum diuji di telefon |
 | Log masuk, daftar dan lupa kata laluan dengan e-mel | Siap |
 | Senarai order, PDF invois dan sebut harga | Siap |
 | Tukar status, tanda bayar, peringkat penghantaran | Siap |
