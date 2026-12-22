@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import com.example.core.auth.findActivity
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.data.remote.CreateOrderRequestDto
@@ -44,6 +45,8 @@ import com.example.ui.EnvironmentSnapshot
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -116,6 +119,22 @@ class ButtonsTest {
     }
 
     // --- tests ---
+
+    @Test
+    fun `translated screens still reach the activity`() {
+        var found: android.app.Activity? = null
+        var title = ""
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                found = context.findActivity()
+                title = context.getString(com.example.R.string.documents_title)
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(compose.activity, found)
+        assertEquals("Dokumen", title)
+    }
 
     @Test
     fun `admin tabs and every row of the More menu open the right screen`() {
@@ -230,6 +249,13 @@ class ButtonsTest {
 
     @Test
     fun `guest opens the menu and the sign-in page`() {
+        val app = compose.activity.applicationContext
+        if (FirebaseApp.getApps(app).isEmpty()) {
+            FirebaseApp.initializeApp(
+                app,
+                FirebaseOptions.Builder().setApplicationId("1:1:android:1").setApiKey("test").setProjectId("test").build(),
+            )
+        }
         val container = TestContainer(compose.activity.applicationContext)
         compose.setContent {
             Themed { GuestArea(container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, { calls += "theme" }, { calls += "language" }, {}) }

@@ -1,12 +1,23 @@
 package com.example.core.localization
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+
+/**
+ * Translated resources around the activity itself. A bare configuration context has no link to
+ * the activity, and Google sign-in, permission requests and the app lock all need that link.
+ */
+private class LocalizedContext(base: Context, private val localized: Resources) : ContextWrapper(base) {
+    override fun getResources(): Resources = localized
+}
 
 /**
  * Provides a localized [Configuration] and [Context] for instant, flicker-free
@@ -26,7 +37,7 @@ fun LocalizedContent(
         }
     }
     val localizedContext = remember(baseContext, localizedConfiguration) {
-        baseContext.createConfigurationContext(localizedConfiguration)
+        LocalizedContext(baseContext, baseContext.createConfigurationContext(localizedConfiguration).resources)
     }
 
     // Dialogs and bottom sheets open their own window, which reads the language from the
