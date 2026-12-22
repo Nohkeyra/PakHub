@@ -55,6 +55,7 @@ import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.SAVED_COMPANIES
 import com.example.domain.model.formatMalaysiaDate
+import com.example.feature.delivery.MapPickerDialog
 import com.example.ui.theme.WawasanTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -72,6 +73,7 @@ fun BookingDetailsStep(
     onEdit: ((BookingDraft) -> BookingDraft) -> Unit,
     onSearchLocation: (String) -> Unit,
     onPickLocation: (LocationSuggestionDto) -> Unit,
+    onPickOnMap: (Double, Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
@@ -125,6 +127,18 @@ fun BookingDetailsStep(
                 items = locationSuggestions.map { it.title.ifBlank { it.displayName } to it.subtitle },
                 onPick = { onPickLocation(locationSuggestions[it]) },
             )
+            var showMap by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { showMap = true }) {
+                Text(stringResource(if (draft.latitude == null) R.string.map_pick else R.string.map_pick_again))
+            }
+            if (showMap) {
+                MapPickerDialog(
+                    latitude = draft.latitude,
+                    longitude = draft.longitude,
+                    onPick = { latitude, longitude -> showMap = false; onPickOnMap(latitude, longitude) },
+                    onDismiss = { showMap = false },
+                )
+            }
             BookingTextField(
                 value = draft.locationDetails,
                 onValueChange = { text -> onEdit { it.copy(locationDetails = text) } },

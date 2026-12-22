@@ -16,8 +16,8 @@ android {
     applicationId = "com.wawasan.hub"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0.0-foundation"
+    versionCode = 2
+    versionName = "1.1.0"
 
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")
@@ -117,6 +117,9 @@ dependencies {
 
   // Phase 1: Firebase Auth + Google Sign-In via Jetpack Credential Manager
   implementation(libs.firebase.auth)
+  implementation(libs.firebase.messaging)
+  implementation(libs.androidx.glance.appwidget)
+  implementation(libs.osmdroid)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)

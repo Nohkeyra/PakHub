@@ -1,0 +1,268 @@
+package com.example.data.remote
+
+import com.example.domain.booking.MenuDish
+import com.squareup.moshi.JsonClass
+import okhttp3.ResponseBody
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/** Endpoints of the Pu server for billing, menu, calendar, delivery, push and diagnostics. */
+interface OperationsApi {
+
+    // Billing
+    @POST("api/admin/orders")
+    suspend fun updateOrder(@Body body: AdminOrderRequestDto, @Header(AUTH) bearer: String): Response<OrderUpdateResponseDto>
+
+    @GET("api/admin/billing-settings")
+    suspend fun billingSettings(@Header(AUTH) bearer: String): Response<BillingSettingsDto>
+
+    @PUT("api/admin/billing-settings/client")
+    suspend fun setClientBilling(@Body body: ClientBillingDto, @Header(AUTH) bearer: String): Response<BillingSettingsDto>
+
+    @GET("api/admin/next-invoice-number")
+    suspend fun reserveInvoiceNumber(@Header(AUTH) bearer: String): Response<InvoiceNumberDto>
+
+    @POST("api/admin/consolidated-invoice/preview")
+    suspend fun previewConsolidated(@Body body: ConsolidatedRequestDto, @Header(AUTH) bearer: String): Response<ResponseBody>
+
+    @POST("api/admin/commit-consolidated-invoice")
+    suspend fun commitConsolidated(
+        @Body body: ConsolidatedRequestDto,
+        @Header(AUTH) bearer: String,
+    ): Response<ConsolidatedSavedDto>
+
+    // Menu
+    @POST("api/admin/menu")
+    suspend fun addDish(@Body body: DishInputDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @PUT("api/admin/menu/{id}")
+    suspend fun updateDish(@Path("id") id: String, @Body body: DishInputDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @PATCH("api/admin/menu/{id}/toggle")
+    suspend fun setDishAvailable(
+        @Path("id") id: String,
+        @Body body: DishAvailabilityDto,
+        @Header(AUTH) bearer: String,
+    ): Response<SuccessDto>
+
+    @DELETE("api/admin/menu/{id}")
+    suspend fun deleteDish(@Path("id") id: String, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    // Calendar
+    @GET("api/calendar-sessions")
+    suspend fun calendarSessions(@Query("from") from: String, @Query("to") to: String): Response<CalendarSessionsDto>
+
+    @GET("api/calendar-notes")
+    suspend fun calendarNotes(@Query("month") month: String, @Header(AUTH) bearer: String): Response<CalendarNotesDto>
+
+    @POST("api/calendar-notes")
+    suspend fun saveCalendarNote(@Body body: CalendarNoteInputDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @DELETE("api/calendar-notes/{id}")
+    suspend fun deleteCalendarNote(@Path("id") id: String, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    // Customer orders and account
+    @POST("api/orders/update")
+    suspend fun updateOwnOrder(@Body body: OwnOrderUpdateDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @POST("api/orders/delete")
+    suspend fun hideOwnOrder(@Body body: CustomerOrderActionRequestDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @POST("api/user/delete-account")
+    suspend fun deleteAccount(@Header(AUTH) bearer: String): Response<SuccessDto>
+
+    // Push
+    @POST("api/user/fcm-token")
+    suspend fun savePushToken(@Body body: PushTokenDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @POST("api/admin/subscribe-to-topic")
+    suspend fun subscribeToTopic(@Body body: PushTopicDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @POST("api/admin/unsubscribe-from-topic")
+    suspend fun unsubscribeFromTopic(@Body body: PushTopicDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    // Delivery
+    @POST("api/orders/{id}/rider-session")
+    suspend fun startRiderSession(@Path("id") id: String, @Header(AUTH) bearer: String): Response<RiderSessionResponseDto>
+
+    @POST("api/orders/{id}/rider-location")
+    suspend fun sendRiderLocation(
+        @Path("id") id: String,
+        @Body body: RiderFixDto,
+        @Header(AUTH) bearer: String,
+    ): Response<RiderLocationResponseDto>
+
+    @GET("api/orders/{id}/rider-location")
+    suspend fun riderLocation(@Path("id") id: String, @Header(AUTH) bearer: String): Response<RiderLocationResponseDto>
+
+    // Diagnostics
+    @GET("api/diagnostics/{type}")
+    suspend fun diagnostic(@Path("type") type: String, @Header(AUTH) bearer: String): Response<DiagnosticDto>
+
+    @GET("api/diagnostics/booking-jobs/failed")
+    suspend fun failedJobs(@Header(AUTH) bearer: String): Response<FailedJobsDto>
+
+    companion object {
+        const val AUTH = "Authorization"
+    }
+}
+
+@JsonClass(generateAdapter = true)
+data class SuccessDto(val success: Boolean = false)
+
+@JsonClass(generateAdapter = true)
+data class AdminOrderRequestDto(val action: String, val orderId: String, val data: AdminOrderDataDto? = null)
+
+/** Absent fields are left out of the request, so the server keeps their stored value. */
+@JsonClass(generateAdapter = true)
+data class AdminOrderDataDto(
+    val status: String,
+    val prices: Map<String, Double>? = null,
+    val deliveryCharge: Double? = null,
+    val serviceChargeRate: Double? = null,
+    val serviceChargeAmount: Double? = null,
+    val totalAmount: Double? = null,
+    val billingMode: String? = null,
+    val approvedAt: String? = null,
+    val billedAt: String? = null,
+    val rejectionReasonCode: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class OrderUpdateResponseDto(val success: Boolean = false, val invoiceNo: String? = null)
+
+@JsonClass(generateAdapter = true)
+data class BillingSettingsDto(val consolidatedClients: List<String> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class ClientBillingDto(val client: String, val mode: String)
+
+@JsonClass(generateAdapter = true)
+data class InvoiceNumberDto(val nextInvoiceNo: String? = null)
+
+@JsonClass(generateAdapter = true)
+data class ConsolidatedRequestDto(
+    val orderIds: List<String>,
+    val invoiceNo: String,
+    val includeNotes: Boolean,
+    val lang: String,
+    val billingAddress: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class ConsolidatedPageDto(val invoiceNo: String = "")
+
+@JsonClass(generateAdapter = true)
+data class ConsolidatedSavedDto(val invoiceNo: String = "", val pages: List<ConsolidatedPageDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class DishInputDto(
+    val nameEn: String,
+    val nameBm: String,
+    val descEn: String,
+    val descBm: String,
+    val price: Double,
+    val category: String,
+    val suitability: String?,
+    val available: Boolean,
+) {
+    companion object {
+        fun from(dish: MenuDish) = DishInputDto(
+            nameEn = dish.nameEn.trim(),
+            nameBm = dish.nameBm.trim(),
+            descEn = dish.descEn.trim(),
+            descBm = dish.descBm.trim(),
+            price = dish.price,
+            category = dish.category,
+            suitability = dish.suitability,
+            available = dish.available,
+        )
+    }
+}
+
+@JsonClass(generateAdapter = true)
+data class DishAvailabilityDto(val available: Boolean)
+
+@JsonClass(generateAdapter = true)
+data class SessionCountDto(val count: Int = 0, val pax: Int = 0)
+
+@JsonClass(generateAdapter = true)
+data class CalendarSessionsDto(val sessions: Map<String, Map<String, SessionCountDto>> = emptyMap())
+
+@JsonClass(generateAdapter = true)
+data class CalendarNoteDto(val id: String, val date: String, val userName: String = "", val note: String = "")
+
+@JsonClass(generateAdapter = true)
+data class CalendarNotesDto(val notes: List<CalendarNoteDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class CalendarNoteInputDto(val date: String, val note: String)
+
+@JsonClass(generateAdapter = true)
+data class OwnOrderUpdateDto(val orderId: String, val notes: String, val time: String?)
+
+@JsonClass(generateAdapter = true)
+data class PushTokenDto(val fcmToken: String)
+
+@JsonClass(generateAdapter = true)
+data class PushTopicDto(val token: String, val topic: String)
+
+@JsonClass(generateAdapter = true)
+data class RiderSessionDto(
+    val id: String,
+    val active: Boolean = false,
+    val expiresAt: String = "",
+    val lastSequence: Long = 0,
+)
+
+@JsonClass(generateAdapter = true)
+data class RiderSessionResponseDto(val session: RiderSessionDto? = null)
+
+@JsonClass(generateAdapter = true)
+data class RiderFixDto(
+    val sessionId: String,
+    val sequence: Long,
+    val active: Boolean,
+    val source: String = "gps",
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val accuracy: Double? = null,
+    val speed: Double? = null,
+    val heading: Double? = null,
+    val capturedAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class RiderLocationDto(val lat: Double, val lng: Double, val heading: Double = 0.0, val updatedAt: String = "")
+
+@JsonClass(generateAdapter = true)
+data class RiderLocationResponseDto(
+    val riderLocation: RiderLocationDto? = null,
+    val deliveryStage: String? = null,
+    val live: Boolean = false,
+    val code: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class QueueCountDto(val count: Int = 0, val truncated: Boolean = false)
+
+@JsonClass(generateAdapter = true)
+data class DiagnosticDto(
+    val status: String = "",
+    val message: String? = null,
+    val queues: Map<String, Map<String, QueueCountDto>>? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class FailedJobDto(val id: String, val orderId: String = "", val kind: String = "", val attempts: Int = 0)
+
+@JsonClass(generateAdapter = true)
+data class FailedJobsDto(val jobs: List<FailedJobDto> = emptyList())

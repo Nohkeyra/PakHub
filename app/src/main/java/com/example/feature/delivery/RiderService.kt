@@ -1,0 +1,225 @@
+package com.example.feature.delivery
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Bundle
+import android.os.IBinder
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.example.MainActivity
+import com.example.R
+import com.example.WawasanApplication
+import com.example.data.remote.RiderFixDto
+import com.example.data.repository.AdminActionResult
+import com.example.di.AppContainer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+data class RiderShareState(
+    val orderId: String? = null,
+    val lastSentAt: Long? = null,
+    val error: String? = null,
+)
+
+/** Shares this phone's position for one order while a notification is visible. The server stops it after four hours. */
+class RiderService : Service(), LocationListener {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Only the newest position matters; older ones waiting for the network are dropped. */
+    private val fixes = Channel<Location>(Channel.CONFLATED)
+    private lateinit var container: AppContainer
+    private var orderId = ""
+    private var sessionId = ""
+    private var sequence = 0L
+    private var isStopping = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        container = (application as WawasanApplication).appContainer
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            finish(error = null)
+            return START_NOT_STICKY
+        }
+        val requested = intent?.getStringExtra(EXTRA_ORDER_ID)
+        if (requested == null || orderId.isNotBlank()) return START_NOT_STICKY
+        orderId = requested
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            notification(),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
+        )
+        mutableState.value = RiderShareState(orderId = orderId)
+        scope.launch { share() }
+        return START_NOT_STICKY
+    }
+
+    private suspend fun share() {
+        when (val started = container.authedCaller.call { container.operationsApi.startRiderSession(orderId, it) }) {
+            is AdminActionResult.Failure -> return finish(started.message)
+            is AdminActionResult.Success -> {
+                val session = started.value.session ?: return finish("SESSION")
+                sessionId = session.id
+                sequence = session.lastSequence
+            }
+        }
+        if (!listenToGps()) return finish(getString(R.string.rider_no_gps))
+        for (fix in fixes) {
+            sequence += 1
+            val body = RiderFixDto(
+                sessionId = sessionId,
+                sequence = sequence,
+                active = true,
+                lat = fix.latitude,
+                lng = fix.longitude,
+                accuracy = fix.accuracy.toDouble(),
+                speed = if (fix.hasSpeed()) (fix.speed * 3.6).coerceIn(0.0, 300.0) else 0.0,
+                heading = if (fix.hasBearing()) ((fix.bearing + 360) % 360).toDouble() else 0.0,
+                capturedAt = isoFormat().format(Date(fix.time)),
+            )
+            when (val sent = container.authedCaller.call { container.operationsApi.sendRiderLocation(orderId, body, it) }) {
+                is AdminActionResult.Success -> mutableState.update {
+                    it.copy(lastSentAt = System.currentTimeMillis(), error = null)
+                }
+                is AdminActionResult.Failure -> {
+                    if (sent.message in ENDED_CODES) return finish(sent.message)
+                    // A lost connection is temporary; the next position is sent as usual.
+                    mutableState.update { it.copy(error = sent.message) }
+                }
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun listenToGps(): Boolean {
+        if (!hasLocationPermission(this)) return false
+        val manager = getSystemService(LocationManager::class.java)
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { it in manager.allProviders && manager.isProviderEnabled(it) }
+        providers.forEach { manager.requestLocationUpdates(it, UPDATE_MS, 0f, this, Looper.getMainLooper()) }
+        return providers.isNotEmpty()
+    }
+
+    override fun onLocationChanged(location: Location) {
+        // The server refuses positions less accurate than 100 m.
+        if (location.hasAccuracy() && location.accuracy > 0 && location.accuracy <= MAX_ACCURACY_M) fixes.trySend(location)
+    }
+
+    override fun onProviderEnabled(provider: String) = Unit
+    override fun onProviderDisabled(provider: String) = Unit
+
+    @Deprecated("Still called before Android 10")
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
+    private fun finish(error: String?) {
+        if (isStopping) return
+        isStopping = true
+        getSystemService(LocationManager::class.java).removeUpdates(this)
+        fixes.close()
+        scope.launch {
+            withContext(NonCancellable) {
+                if (sessionId.isNotBlank() && error == null) {
+                    withTimeoutOrNull(STOP_TIMEOUT_MS) {
+                        val last = RiderFixDto(sessionId, sequence + 1, active = false)
+                        container.authedCaller.call { container.operationsApi.sendRiderLocation(orderId, last, it) }
+                    }
+                }
+                mutableState.value = RiderShareState(error = error)
+                ServiceCompat.stopForeground(this@RiderService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        getSystemService(LocationManager::class.java).removeUpdates(this)
+        if (mutableState.value.orderId == orderId) mutableState.value = RiderShareState()
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun notification() = run {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, getString(R.string.rider_channel), NotificationManager.IMPORTANCE_LOW),
+            )
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.rider_sharing))
+            .setContentText(getString(R.string.rider_sharing_body))
+            .setOngoing(true)
+            .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), flags))
+            .addAction(0, getString(R.string.rider_stop), PendingIntent.getService(this, 2, stopIntent(this), flags))
+            .build()
+    }
+
+    companion object {
+        private const val CHANNEL = "rider_location"
+        private const val NOTIFICATION_ID = 41
+        private const val ACTION_STOP = "com.example.STOP_RIDER"
+        private const val EXTRA_ORDER_ID = "order_id"
+        private const val UPDATE_MS = 5_000L
+        private const val STOP_TIMEOUT_MS = 8_000L
+        private const val MAX_ACCURACY_M = 100f
+        private val ENDED_CODES = setOf("SESSION_REPLACED", "TRACKING_ENDED", "ORDER_NOT_FOUND", "ORDER_NOT_ELIGIBLE")
+
+        private val mutableState = MutableStateFlow(RiderShareState())
+        val state: StateFlow<RiderShareState> = mutableState.asStateFlow()
+
+        fun hasLocationPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+
+        fun start(context: Context, orderId: String) = ContextCompat.startForegroundService(
+            context,
+            Intent(context, RiderService::class.java).putExtra(EXTRA_ORDER_ID, orderId),
+        )
+
+        fun stop(context: Context) {
+            if (mutableState.value.orderId != null) context.startService(stopIntent(context))
+        }
+
+        private fun stopIntent(context: Context) = Intent(context, RiderService::class.java).setAction(ACTION_STOP)
+
+        private fun isoFormat() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+    }
+}

@@ -96,7 +96,25 @@ data class OrderRecord(
     val deliveryStageAt: String = "",
     val deletedByAdmin: Boolean = false,
     val deletedByUser: Boolean = false,
+    /** HH:mm, Malaysia time. */
+    val time: String = "",
+    val isPickup: Boolean = false,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val invoiceDocumentId: String = "",
+    val approvedAt: String = "",
+    val billedAtRaw: String = "",
+    val customMenu: String = "",
 ) {
+    /** Port of `hasIndividualInvoice` in `src/lib/billingMode.ts`. */
+    val hasOwnInvoice: Boolean
+        get() = invoiceBatchNo.isBlank() && consolidatedInvoiceNo.isBlank() &&
+            (invoiceDocumentId.isNotBlank() || hasIssuedInvoice)
+
+    /** yyyy-MM-dd, or blank when the stored date is not in that form. */
+    val eventDateKey: String
+        get() = eventDateRaw.take(10).takeIf { ISO_DATE.matches(it) }.orEmpty()
+
     /**
      * Exact port of `hasIssuedInvoice` from `src/lib/invoiceBatch.ts`.
      * A reserved RW number alone is NEVER evidence of an issued invoice.
@@ -202,6 +220,7 @@ data class OrderRecord(
         get() = hasIssuedInvoice && status in EMAIL_ELIGIBLE_STATUSES
 
     companion object {
+        private val ISO_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
         private val OFFICIAL_OR_LEGACY_RW_REGEX = Regex("^RW(?:\\d{6}$|[ _-].+)", RegexOption.IGNORE_CASE)
         private val FOUR_DIGIT_CODE_REGEX = Regex("^\\d{4}$")
         private val BILLED_ISSUED_STATUSES = setOf(

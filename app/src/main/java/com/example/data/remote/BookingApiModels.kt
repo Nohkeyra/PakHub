@@ -114,3 +114,6 @@ data class LocationSuggestionDto(
 
 @JsonClass(generateAdapter = true)
 data class LocationSearchResponseDto(val suggestions: List<LocationSuggestionDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class ReverseLocationDto(val displayName: String? = null)

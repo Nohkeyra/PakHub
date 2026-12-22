@@ -45,6 +45,10 @@ data class BookingUiState(
     val hasUnconfirmedRequest: Boolean = false,
     /** Null: no error. Blank: an error without a server message. */
     val submitError: String? = null,
+    /** A guest pressed send; the draft waits until someone has signed in. */
+    val needsSignIn: Boolean = false,
+    val needsVerifiedEmail: Boolean = false,
+    val verificationSent: Boolean = false,
     val confirmation: BookingConfirmation? = null,
 ) {
     companion object {
@@ -67,6 +71,8 @@ interface BookingActions {
     fun submit(lang: String)
     fun discardUnconfirmed()
     fun startNew()
+    fun pickOnMap(latitude: Double, longitude: Double)
+    fun sendVerificationEmail()
 }
 
 class BookingViewModel(
@@ -85,6 +91,12 @@ class BookingViewModel(
     private var searchJob: Job? = null
 
     init {
+        // A guest's draft moves to the account that signs in, unless an order there is unconfirmed.
+        val guestDraft = if (uid == GUEST_UID) null else draftStore.load(GUEST_UID)
+        if (guestDraft != null && draftStore.load(uid)?.unconfirmedRequest == null) {
+            draftStore.save(uid, guestDraft)
+            draftStore.clear(GUEST_UID)
+        }
         draftStore.load(uid)?.let { saved ->
             idempotencyKey = saved.idempotencyKey
             unconfirmedRequest = saved.unconfirmedRequest
@@ -216,12 +228,16 @@ class BookingViewModel(
                 }
             }
         }
+        if (uid == GUEST_UID) {
+            _state.update { it.copy(needsSignIn = true) }
+            return
+        }
         val request = unconfirmedRequest
             ?: CreateOrderRequestDto.from(current.draft, uid, lang, idempotencyKey)
         // Saved before sending: if Android stops the app now, the same request can still be repeated.
         unconfirmedRequest = request
         persist()
-        _state.update { it.copy(isSubmitting = true, submitError = null) }
+        _state.update { it.copy(isSubmitting = true, submitError = null, needsVerifiedEmail = false) }
         viewModelScope.launch {
             when (val result = repository.submitOrder(request)) {
                 is SubmitOrderResult.Success -> onOrderSaved(request, result)
@@ -239,6 +255,33 @@ class BookingViewModel(
         idempotencyKey = newKey()
         _state.update { it.copy(hasUnconfirmedRequest = false, submitError = null) }
         persist()
+    }
+
+    /** Opens the form with another draft, such as an old order or a date from the calendar. */
+    fun startFrom(change: (BookingDraft) -> BookingDraft) {
+        if (_state.value.confirmation != null) startNew()
+        if (isLocked()) return
+        idempotencyKey = newKey()
+        edit(change)
+        goTo(BookingUiState.FIRST_STEP)
+    }
+
+    fun signInOpened() = _state.update { it.copy(needsSignIn = false) }
+
+    override fun sendVerificationEmail() {
+        viewModelScope.launch {
+            val sent = repository.sendVerificationEmail()
+            _state.update { it.copy(verificationSent = sent) }
+        }
+    }
+
+    override fun pickOnMap(latitude: Double, longitude: Double) {
+        searchJob?.cancel()
+        edit { it.copy(latitude = latitude, longitude = longitude) }
+        searchJob = viewModelScope.launch {
+            val address = repository.addressAt(latitude, longitude) ?: return@launch
+            edit { it.copy(location = address) }
+        }
     }
 
     override fun startNew() {
@@ -291,7 +334,13 @@ class BookingViewModel(
         val keepRequest = wasUnconfirmed && result.httpCode != HTTP_BAD_REQUEST
         if (!keepRequest) unconfirmedRequest = null
         _state.update {
-            it.copy(isSubmitting = false, hasUnconfirmedRequest = keepRequest, submitError = result.message)
+            it.copy(
+                isSubmitting = false,
+                hasUnconfirmedRequest = keepRequest,
+                submitError = result.message,
+                needsVerifiedEmail = result.needsVerifiedEmail,
+                verificationSent = false,
+            )
         }
         persist()
     }
@@ -336,9 +385,10 @@ class BookingViewModel(
             BookingViewModel(uid, repository, draftStore) as T
     }
 
-    private companion object {
-        const val MIN_SEARCH_LENGTH = 3
-        const val SEARCH_DEBOUNCE_MS = 700L
-        const val HTTP_BAD_REQUEST = 400
+    companion object {
+        const val GUEST_UID = "guest"
+        private const val MIN_SEARCH_LENGTH = 3
+        private const val SEARCH_DEBOUNCE_MS = 700L
+        private const val HTTP_BAD_REQUEST = 400
     }
 }
