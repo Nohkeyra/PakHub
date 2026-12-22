@@ -65,7 +65,7 @@ import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
 import com.example.domain.model.CompanyPresetRecord
-import com.example.domain.model.DashboardSummary
+import com.example.domain.model.DocumentFilter
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.OrderRecord
@@ -99,7 +99,6 @@ import com.example.ui.BookingActions
 import com.example.ui.BookingUiState
 import com.example.ui.CalendarViewModel
 import com.example.ui.ConsolidatedViewModel
-import com.example.ui.EnvironmentSnapshot
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
@@ -117,7 +116,6 @@ fun WawasanAppShell(
     session: AuthenticatedSession,
     backendHealth: BackendHealthState,
     ordersState: LiveDataState<List<OrderRecord>>,
-    dashboardSummary: DashboardSummary,
     presetsState: LiveDataState<List<CompanyPresetRecord>>,
     profileState: LiveDataState<UserProfileRecord?>,
     bookingState: BookingUiState,
@@ -133,7 +131,6 @@ fun WawasanAppShell(
     signOutAllError: Boolean,
     themeMode: AppThemeMode,
     language: AppLanguage,
-    environment: EnvironmentSnapshot,
     onSelectTheme: (AppThemeMode) -> Unit,
     onToggleTheme: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
@@ -174,6 +171,7 @@ fun WawasanAppShell(
     val english = language == AppLanguage.ENGLISH
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
     val orderActionError by orderActions.error.collectAsStateWithLifecycle()
 
@@ -364,26 +362,19 @@ fun WawasanAppShell(
                                 return@composable
                             }
                             DashboardScreen(
-                                session = session,
-                                backendHealth = backendHealth,
                                 ordersState = ordersState,
-                                summary = dashboardSummary,
+                                backendHealth = backendHealth,
                                 unreviewedAdviceCount = unreviewedAdviceCount,
-                                themeMode = themeMode,
-                                language = language,
-                                onToggleTheme = onToggleTheme,
-                                onToggleLanguage = onToggleLanguage,
-                                onRetryVerifyRole = onRetryVerifyRole,
-                                onCheckBackendHealth = onCheckBackendHealth,
-                                onOpenOfficialPdf = onOpenOfficialPdf,
-                                onNavigateDocuments = { navigateToTopLevel(WawasanDestination.Documents) },
-                                onNavigateClients = { openTool(WawasanDestination.Clients) },
-                                onNavigatePaymentAdvice = {
-                                    navController.navigate(WawasanDestination.PaymentAdvice.route) {
-                                        launchSingleTop = true
-                                    }
+                                english = english,
+                                onOpenOrder = openOrder,
+                                onShowOrders = {
+                                    openFilter = it
+                                    navigateToTopLevel(WawasanDestination.Documents)
                                 },
-                                onNavigateSettings = { navigateToTopLevel(WawasanDestination.Settings) },
+                                onPaymentAdvice = { openTool(WawasanDestination.PaymentAdvice) },
+                                onCalendar = { navigateToTopLevel(WawasanDestination.Calendar) },
+                                onCheckBackendHealth = onCheckBackendHealth,
+                                onRetry = onRetryFirestoreSync,
                             )
                         }
                         composable(WawasanDestination.PaymentAdvice.route) {
@@ -438,6 +429,8 @@ fun WawasanAppShell(
                                 ),
                                 openOrderId = openOrderId,
                                 onOrderOpened = { openOrderId = null },
+                                openFilter = openFilter,
+                                onFilterOpened = { openFilter = null },
                                 onRetrySync = onRetryFirestoreSync,
                             )
                         }
@@ -541,6 +534,7 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.Clients.route) {
                             ClientsScreen(
+                                onBack = goBack,
                                 isAdmin = isAdmin,
                                 presetsState = presetsState,
                                 profileState = profileState,
@@ -555,14 +549,12 @@ fun WawasanAppShell(
                                 signOutAllError = signOutAllError,
                                 themeMode = themeMode,
                                 language = language,
-                                environment = environment,
                                 onSelectTheme = onSelectTheme,
                                 onSelectLanguage = onSelectLanguage,
                                 onReverifyRole = onRetryVerifyRole,
                                 onSignOutCurrentDevice = onSignOutCurrentDevice,
                                 onSignOutAllDevices = onSignOutAllDevices,
                                 onDismissSignOutAllError = onDismissSignOutAllError,
-                                showEnvironment = isAdmin,
                                 topContent = {
                                     item {
                                         MoreMenu(

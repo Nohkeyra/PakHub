@@ -5,8 +5,6 @@ import com.example.BuildConfig
 import com.example.core.config.BackendConfig
 import com.example.core.preferences.AppPreferencesRepository
 import com.example.core.preferences.DataStoreAppPreferencesRepository
-import com.example.data.firebase.FirebaseIntegrationGateway
-import com.example.data.firebase.Phase2FirebaseIntegrationGateway
 import com.example.data.local.BookingDraftStore
 import com.example.data.local.PreferencesBookingDraftStore
 import com.example.data.remote.AuthTokenProvider
@@ -41,7 +39,6 @@ import java.util.concurrent.TimeUnit
 interface AppContainer {
     val preferencesRepository: AppPreferencesRepository
     val authTokenProvider: AuthTokenProvider
-    val firebaseGateway: FirebaseIntegrationGateway
     val apiService: WawasanApiService
     val authRepository: AuthRepository
     val orderRepository: OrderRepository
@@ -64,10 +61,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val authTokenProvider: AuthTokenProvider by lazy {
         InMemoryAuthTokenProvider()
-    }
-
-    override val firebaseGateway: FirebaseIntegrationGateway by lazy {
-        Phase2FirebaseIntegrationGateway()
     }
 
     private val moshi: Moshi by lazy {

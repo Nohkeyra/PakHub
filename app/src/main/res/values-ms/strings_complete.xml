@@ -146,4 +146,16 @@
     <string name="diagnostics_run">Semak semula</string>
     <string name="diagnostics_problem">Masalah</string>
     <string name="diagnostics_failed_jobs">%1$d kerja gagal</string>
+    <string name="admin_home_todo">Perlu tindakan</string>
+    <string name="admin_home_waiting">Tempahan menunggu</string>
+    <string name="admin_home_cancel_requests">%1$d minta batal</string>
+    <string name="admin_home_unpaid">Invois belum dibayar</string>
+    <string name="admin_home_advice">Payment advice untuk disemak</string>
+    <string name="admin_home_all_done">Semua selesai. Tiada yang menunggu.</string>
+    <string name="admin_home_today">Hari ini</string>
+    <string name="admin_home_today_empty">Tiada acara hari ini.</string>
+    <string name="admin_home_next">Akan datang</string>
+    <string name="admin_home_calendar">Buka kalendar</string>
+    <string name="admin_home_server_down">Server tidak dapat dihubungi. Senarai mungkin belum terkini.</string>
+    <string name="settings_version">PakHub versi %1$s</string>
 </resources>

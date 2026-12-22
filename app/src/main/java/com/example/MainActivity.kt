@@ -57,7 +57,6 @@ class MainActivity : ComponentActivity() {
                 factory = AppViewModel.Factory(
                     preferencesRepository = container.preferencesRepository,
                     authRepository = container.authRepository,
-                    firebaseGateway = container.firebaseGateway,
                 ),
             )
             var isUnlocked by remember { mutableStateOf(!AppLock.isEnabled(this)) }
@@ -128,7 +127,6 @@ class MainActivity : ComponentActivity() {
                                 )
                                 val bookingState by bookingViewModel.state.collectAsStateWithLifecycle()
                                 val ordersState by workspaceViewModel.ordersState.collectAsStateWithLifecycle()
-                                val dashboardSummary by workspaceViewModel.dashboardSummary.collectAsStateWithLifecycle()
                                 val presetsState by workspaceViewModel.presetsState.collectAsStateWithLifecycle()
                                 val profileState by workspaceViewModel.profileState.collectAsStateWithLifecycle()
                                 val pdfViewerState by workspaceViewModel.pdfViewerState.collectAsStateWithLifecycle()
@@ -180,7 +178,6 @@ class MainActivity : ComponentActivity() {
                                     session = state.session,
                                     backendHealth = backendHealth,
                                     ordersState = ordersState,
-                                    dashboardSummary = dashboardSummary,
                                     presetsState = presetsState,
                                     profileState = profileState,
                                     bookingState = bookingState,
@@ -196,7 +193,6 @@ class MainActivity : ComponentActivity() {
                                     signOutAllError = signOutAllError,
                                     themeMode = uiPrefs.themeMode,
                                     language = uiPrefs.language,
-                                    environment = appViewModel.environment,
                                     onSelectTheme = appViewModel::setThemeMode,
                                     onToggleTheme = appViewModel::toggleThemeMode,
                                     onSelectLanguage = appViewModel::setLanguage,

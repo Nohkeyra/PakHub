@@ -20,7 +20,9 @@ import com.example.data.remote.CalendarNoteDto
 import com.example.data.remote.SessionCountDto
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
+import com.example.domain.model.AdminDay
 import com.example.domain.model.AuthenticatedSession
+import com.example.domain.model.BackendHealthState
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
@@ -29,7 +31,9 @@ import com.example.feature.billing.ConsolidatedScreen
 import com.example.feature.billing.PricingInput
 import com.example.feature.billing.PricingScreen
 import com.example.feature.calendar.CalendarScreen
+import com.example.feature.dashboard.DashboardScreen
 import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.settings.SettingsScreen
 import com.example.feature.menuadmin.MenuAdminScreen
 import com.example.feature.profile.ProfileScreen
 import com.example.feature.welcome.WelcomeScreen
@@ -124,6 +128,53 @@ class ScreensTest {
         save("13-kalendar")
         compose.onNodeWithText("Tempah tarikh ini").performClick()
         assertEquals("2027-01-06", booked)
+    }
+
+    @Test
+    fun adminHome() {
+        val orders = listOf(
+            order.copy(id = "1", eventDateRaw = "2026-12-23", time = "08:30", quantity = 40, to = "Syarikat Satu Sdn Bhd", location = "Presint 2, Putrajaya", status = OrderStatus.APPROVED),
+            order.copy(id = "2", eventDateRaw = "2026-12-23", time = "12:30", quantity = 120, location = "Dewan Utama", status = OrderStatus.BILLED, officialInvoiceNo = "RW260001", totalAmount = 2400.0, billedAt = "2026-12-20"),
+            order.copy(id = "3", eventDateRaw = "2026-12-24", quantity = 30, status = OrderStatus.CANCEL_REQUESTED),
+            order.copy(id = "4", location = "Menara Contoh, Kuala Lumpur"),
+            order.copy(id = "5", eventDateRaw = "2026-12-23", to = "Dibatalkan", status = OrderStatus.CANCELLED),
+        )
+        val day = AdminDay.from(orders, "2026-12-23")
+        assertEquals(listOf("1", "2"), day.today.map { it.id })
+        assertEquals(listOf("3", "4"), day.next.map { it.id })
+        assertEquals(240_000L, day.unpaidCents)
+        assertEquals(3, day.waiting.size)
+        show {
+            DashboardScreen(
+                LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false,
+                {}, {}, {}, {}, {}, {}, today = "2026-12-23",
+            )
+        }
+        save("17-utama-admin")
+    }
+
+    @Test
+    fun settings() {
+        val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)
+        show {
+            SettingsScreen(
+                session = session, isSigningOut = false, signOutAllError = false, themeMode = AppThemeMode.DARK,
+                language = AppLanguage.BAHASA_MELAYU, onSelectTheme = {}, onSelectLanguage = {}, onReverifyRole = {},
+                onSignOutCurrentDevice = {}, onSignOutAllDevices = {}, onDismissSignOutAllError = {}, topContent = {},
+            )
+        }
+        save("18-lagi")
+    }
+
+    /** Words for developers must not reach the people who use the app. */
+    @Test
+    fun plainWords() {
+        val banned = Regex("firestore|\\brender\\b|firebase|/api|backend|preset|phase \\d|fasa \\d", RegexOption.IGNORE_CASE)
+        val text = Regex("<string name=\"(\\w+)\">(.*?)</string>")
+        val found = listOf("values", "values-ms").flatMap { File("src/main/res/$it").listFiles().orEmpty().toList() }
+            .filter { it.name.startsWith("strings") }
+            .flatMap { file -> text.findAll(file.readText()).filter { banned.containsMatchIn(it.groupValues[2]) }.map { "${file.path}: ${it.groupValues[1]}" } }
+        assertEquals(emptyList<String>(), found)
     }
 
     @Test

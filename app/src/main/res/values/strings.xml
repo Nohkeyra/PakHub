@@ -4,10 +4,8 @@
     <string name="brand_emblem_desc">Restoran Wawasan official logo</string>
 
     <!-- Navigation -->
-    <string name="nav_dashboard">Dashboard</string>
     <string name="nav_documents">Documents</string>
     <string name="nav_clients">Clients</string>
-    <string name="nav_settings">Settings</string>
 
     <!-- Common -->
     <string name="action_back">Back</string>
@@ -16,13 +14,6 @@
     <string name="action_retry">Retry</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_confirm">Confirm</string>
-    <string name="action_check_backend">Check Backend</string>
-    <string name="status_phase_1">Phase 1</string>
-    <string name="status_connected">Connected</string>
-    <string name="status_pending_approval">Pending Phase 2</string>
-    <string name="status_not_connected">Not Connected</string>
-    <string name="status_server_controlled">Server-Controlled</string>
-    <string name="status_read_only">Read-Only Config</string>
 
     <!-- Language & Theme -->
     <string name="theme_dark">Dark</string>
@@ -41,86 +32,38 @@
     <string name="auth_security_note">No anonymous login, shared admin password, or local role bypass is permitted.</string>
     <string name="auth_role_verifying">Verifying role…</string>
     <string name="auth_role_admin">Admin Verified</string>
-    <string name="auth_role_admin_claims_refreshed">Admin Verified (Claim Synced)</string>
     <string name="auth_role_member">Member Account</string>
-    <string name="auth_role_unreachable">Backend Unreachable</string>
-    <string name="auth_role_member_hint">Signed in to Firebase. Admin tools require an allow-listed verified email on Render.</string>
-    <string name="auth_role_unreachable_hint">Could not reach restoran-wawasan-bio.onrender.com (Render cold start or offline). Retry verification.</string>
+    <string name="auth_role_unreachable">Could not check</string>
     <string name="auth_email_verified">Verified</string>
     <string name="auth_email_unverified">Unverified</string>
     <string name="auth_sign_out">Sign Out (This Device)</string>
     <string name="auth_sign_out_all">Sign Out All Devices</string>
     <string name="auth_sign_out_all_title">Sign out on all devices?</string>
-    <string name="auth_sign_out_all_body">This revokes active admin sessions on every phone and browser via /api/admin/logout-all.</string>
+    <string name="auth_sign_out_all_body">Every phone and browser signed in to this account will be signed out.</string>
     <string name="auth_sign_out_all_failed">Could not revoke all devices. Please retry when online.</string>
 
     <!-- Backend Health -->
-    <string name="health_title">Render Backend Health</string>
-    <string name="health_unknown">Tap to test live /api/health</string>
-    <string name="health_checking">Checking Render &amp; Firestore…</string>
-    <string name="health_ok">Online · Firestore Connected</string>
-    <string name="health_ok_db_issue">API Reachable · Database Disconnected</string>
-    <string name="health_unavailable">Unavailable or Cold Starting</string>
 
     <!-- Dashboard -->
-    <string name="dashboard_welcome_format">Welcome, %1$s</string>
-    <string name="dashboard_greeting">Phase 2 Live Read-Only</string>
-    <string name="dashboard_intro">Real-time orders from Firestore (default) and authoritative PDFs from Render are active. No direct client writes are enabled.</string>
-    <string name="dashboard_section_session">Active Session</string>
-    <string name="dashboard_section_kpis">Live Summary</string>
-    <string name="dashboard_section_recent">Recent Orders</string>
-    <string name="dashboard_section_modules">Feature Modules</string>
-    <string name="dashboard_section_readiness">Integration Status</string>
-    <string name="dashboard_kpi_orders">Total Orders</string>
-    <string name="dashboard_kpi_active">Active</string>
-    <string name="dashboard_kpi_invoices">Issued Invoices</string>
-    <string name="dashboard_kpi_billed">Total Billed</string>
-    <string name="dashboard_kpi_unpaid_format">%1$d unpaid</string>
-    <string name="dashboard_recent_empty">No orders found for this account yet.</string>
-    <string name="dashboard_see_all">See all</string>
 
     <!-- Module Cards -->
-    <string name="module_invoices_title">Official Invoices</string>
-    <string name="module_invoices_subtitle">Server-numbered RWyyxxxx format · Backend-rendered PDFs</string>
-    <string name="module_quotations_title">Quotations</string>
-    <string name="module_quotations_subtitle">Authoritative quotation preview via Render PDF engine</string>
-    <string name="module_petronas_title">PETRONAS Directory</string>
-    <string name="module_petronas_subtitle">Live company presets &amp; 4-digit codes (read-only)</string>
-    <string name="module_admin_title">Admin &amp; Session</string>
-    <string name="module_admin_subtitle">Verify role, token claims &amp; active backend health</string>
 
     <!-- Scope Guardrails -->
-    <string name="scope_notice_title">Production Guardrails Active</string>
-    <string name="scope_rule_no_receipts">Official receipts are outside this application\'s scope.</string>
-    <string name="scope_rule_no_local_logic">No local invoice numbering, PDF generation, or fake API mocks.</string>
-    <string name="scope_rule_existing_system">Existing web app, Capacitor app, and Firestore (default) remain read-only.</string>
 
     <!-- Readiness Checklist -->
-    <string name="readiness_firebase_title">Firebase Project (restoran-wawasan)</string>
-    <string name="readiness_firebase_desc">com.wawasan.hub linked with debug SHA-1 verified</string>
-    <string name="readiness_api_title">Render Express API</string>
-    <string name="readiness_api_desc">/api/admin/verify, /logout, /api/health &amp; /api/invoice/:id/pdf active</string>
-    <string name="readiness_auth_title">Official Brand Logo</string>
-    <string name="readiness_auth_desc">Restoran Wawasan Est. 1986 crest &amp; launcher icon installed</string>
-    <string name="readiness_firestore_title">Firestore (default) Live Sync</string>
-    <string name="readiness_firestore_desc">Read-only snapshot listeners aligned with firestore.rules</string>
-    <string name="status_phase_2">Phase 2</string>
 
     <!-- Documents Screen -->
     <string name="documents_title">Documents</string>
-    <string name="documents_subtitle">Live Orders, Invoices &amp; Quotations</string>
     <string name="documents_search_placeholder">Search client, RW no., quote or ID…</string>
     <string name="documents_filter_all">All</string>
     <string name="documents_filter_invoices">Invoices</string>
     <string name="documents_filter_quotations">Quotations</string>
     <string name="documents_filter_pending">Pending</string>
-    <string name="documents_loading">Syncing orders from Firestore…</string>
+    <string name="documents_loading">Loading orders…</string>
     <string name="documents_empty_title">No Matching Documents</string>
     <string name="documents_empty_body">Try clearing your search or selecting a different filter. Official receipts are excluded by design.</string>
-    <string name="documents_error_permission">Access denied by Firestore rules. Verify your account role and retry.</string>
+    <string name="documents_error_permission">This account may not view these orders. Sign in again and retry.</string>
     <string name="documents_error_generic">Unable to sync orders right now. Check connection and retry.</string>
-    <string name="documents_badge_invoice">Issued Invoice</string>
-    <string name="documents_badge_quotation">Quotation</string>
     <string name="documents_badge_paid">Paid</string>
     <string name="documents_badge_unpaid">Unpaid</string>
     <string name="documents_badge_batch">Consolidated</string>
@@ -137,12 +80,10 @@
     <string name="documents_detail_code">Company Code</string>
     <string name="documents_detail_invoice_no">Official Invoice No.</string>
     <string name="documents_detail_quote_no">Quotation No.</string>
-    <string name="documents_detail_status">Status</string>
     <string name="documents_detail_close">Close</string>
     <string name="documents_action_view_invoice">View Official Invoice PDF</string>
     <string name="documents_action_view_quotation">View Quotation PDF</string>
-    <string name="documents_invoice_not_issued_hint">Final invoice PDF becomes available once billed on the server.</string>
-    <string name="documents_receipt_excluded_note">Read-only mode · Official receipts are excluded from this app.</string>
+    <string name="documents_invoice_not_issued_hint">The invoice PDF is available once the order is billed.</string>
     <string name="status_order_pending">Pending</string>
     <string name="status_order_approved">Approved</string>
     <string name="status_order_billed">Billed</string>
@@ -155,8 +96,8 @@
     <string name="status_order_unknown">Unknown</string>
 
     <!-- PDF Viewer -->
-    <string name="pdf_viewer_loading">Fetching official PDF from Render…</string>
-    <string name="pdf_viewer_loading_hint">First download may take longer if Render is waking up.</string>
+    <string name="pdf_viewer_loading">Loading PDF…</string>
+    <string name="pdf_viewer_loading_hint">The first time may take a little longer.</string>
     <string name="pdf_viewer_invoice_label">Official Invoice PDF</string>
     <string name="pdf_viewer_quotation_label">Quotation PDF</string>
     <string name="pdf_viewer_share">Share PDF</string>
@@ -166,36 +107,32 @@
     <string name="pdf_viewer_zoom_hint">Pinch or double-tap to zoom</string>
     <string name="pdf_viewer_error_title">Could Not Open PDF</string>
     <string name="pdf_viewer_error_unauthorized">Authorization rejected. Re-verify your session and retry.</string>
-    <string name="pdf_viewer_error_not_found">Official PDF not found on server for this order.</string>
+    <string name="pdf_viewer_error_not_found">No PDF was found for this order.</string>
     <string name="pdf_viewer_error_not_issued">A final billed invoice has not been issued for this order yet.</string>
-    <string name="pdf_viewer_error_invalid">Server did not return a valid PDF document.</string>
-    <string name="pdf_viewer_error_network">Network or server error while downloading PDF. Please retry.</string>
-    <string name="pdf_viewer_render_error">Android could not render this PDF file.</string>
+    <string name="pdf_viewer_error_invalid">The PDF file received is not valid. Try again.</string>
+    <string name="pdf_viewer_error_network">The PDF could not be downloaded. Check your internet and try again.</string>
+    <string name="pdf_viewer_render_error">This phone cannot show this PDF file.</string>
     <string name="pdf_share_chooser_title">Share Official Document</string>
 
     <!-- Clients Screen -->
     <string name="clients_title">Clients</string>
-    <string name="clients_subtitle">Corporate Accounts &amp; PETRONAS Codes</string>
-    <string name="clients_search_placeholder">Search company, preset or 4-digit code…</string>
+    <string name="clients_search_placeholder">Search company or 4-digit code</string>
     <string name="clients_loading">Syncing client directory…</string>
-    <string name="clients_empty_title">No Saved Company Presets</string>
-    <string name="clients_empty_body">No company presets matched your search or account. Client records are managed through the existing system.</string>
-    <string name="clients_error_permission">Access denied by Firestore rules. Verify your account role and retry.</string>
+    <string name="clients_empty_title">No companies found</string>
+    <string name="clients_empty_body">Try another name or code.</string>
+    <string name="clients_error_permission">This account may not view companies. Sign in again and retry.</string>
     <string name="clients_error_generic">Unable to load company directory right now.</string>
     <string name="clients_section_my_profile">My Saved Company Profile</string>
-    <string name="clients_section_directory">Company Presets</string>
-    <string name="clients_admin_scope_note">Showing all company presets synced from Firestore (read-only).</string>
-    <string name="clients_member_scope_note">Showing your own saved profile and presets only.</string>
+    <string name="clients_section_directory">Saved companies</string>
     <string name="clients_code_label">PETRONAS Code</string>
     <string name="clients_orders_count_format">%1$d orders</string>
-    <string name="clients_spec_code">Exact 4-digit codes remain validated server-side</string>
     <string name="clients_detail_delivery">Delivery Address</string>
     <string name="clients_detail_billing">Billing Address</string>
     <string name="clients_detail_contact">Primary Contact</string>
     <string name="clients_detail_department">Department / Division</string>
 
     <!-- Phase 3 Admin Actions -->
-    <string name="admin_section_actions">Admin Actions (Server API)</string>
+    <string name="admin_section_actions">Admin actions</string>
     <string name="admin_action_mark_paid">Mark Paid</string>
     <string name="admin_action_mark_unpaid">Mark Unpaid</string>
     <string name="admin_action_on_the_way">Mark On the Way</string>
@@ -203,11 +140,11 @@
     <string name="admin_action_email_invoice">Send Invoice Email</string>
     <string name="admin_action_whatsapp">Send via WhatsApp</string>
     <string name="admin_action_status_label">Update Order Status</string>
-    <string name="admin_confirm_title">Confirm Server Action</string>
-    <string name="admin_confirm_status_body">Change order %1$s status to %2$s on the server?</string>
-    <string name="admin_confirm_paid_body">Mark invoice %1$s as PAID on the server?</string>
-    <string name="admin_confirm_unpaid_body">Revert invoice %1$s back to UNPAID on the server?</string>
-    <string name="admin_feedback_status_updated">Order status updated on server.</string>
+    <string name="admin_confirm_title">Confirm change</string>
+    <string name="admin_confirm_status_body">Change order %1$s to %2$s?</string>
+    <string name="admin_confirm_paid_body">Mark invoice %1$s as paid?</string>
+    <string name="admin_confirm_unpaid_body">Mark invoice %1$s as unpaid?</string>
+    <string name="admin_feedback_status_updated">Order status updated.</string>
     <string name="admin_feedback_payment_paid">Invoice marked as PAID.</string>
     <string name="admin_feedback_payment_unpaid">Invoice marked as UNPAID.</string>
     <string name="admin_feedback_delivery_updated">Delivery stage updated.</string>
@@ -217,29 +154,22 @@
     <string name="admin_email_recipient_label">Recipient Email</string>
     <string name="admin_email_mode_standard">Standard</string>
     <string name="admin_email_mode_petronas">PETRONAS Collector</string>
-    <string name="admin_email_prepare_button">Prepare Server Preview</string>
-    <string name="admin_email_preparing">Generating server preview…</string>
+    <string name="admin_email_prepare_button">Prepare preview</string>
+    <string name="admin_email_preparing">Preparing preview…</string>
     <string name="admin_email_subject_label">Subject</string>
     <string name="admin_email_attachment_label">Attachment</string>
     <string name="admin_email_inspect_pdf">Inspect Exact Preview PDF</string>
     <string name="admin_email_confirm_send">Confirm &amp; Queue Email</string>
-    <string name="admin_email_sending">Queueing on Render…</string>
+    <string name="admin_email_sending">Sending…</string>
     <string name="admin_whatsapp_dialog_title">Send Official Invoice (WhatsApp)</string>
     <string name="admin_whatsapp_phone_label">Recipient Phone (e.g. 60123456789)</string>
     <string name="admin_whatsapp_send_button">Send Message</string>
-    <string name="admin_whatsapp_note">Message text &amp; invoice number are read directly from the stored order on the server.</string>
-    <string name="admin_delivery_stage_otw">On the way</string>
-    <string name="admin_delivery_stage_delivered">Delivered</string>
+    <string name="admin_whatsapp_note">This message uses the invoice number and total saved in the order.</string>
     <string name="admin_invoice_delivery_label">Email Delivery</string>
-    <string name="admin_action_guardrail_note">All mutations run via authenticated Render Admin APIs. Direct Firestore client writes remain blocked.</string>
-    <string name="status_phase_3">Phase 3</string>
 
     <!-- Payment Advice Inbox -->
     <string name="advice_title">Payment Advice Inbox</string>
-    <string name="advice_subtitle">Inbound remittance emails matched on Render</string>
-    <string name="advice_module_title">Payment Advice Inbox</string>
-    <string name="advice_module_subtitle">Review remittance emails &amp; matched RW invoices</string>
-    <string name="advice_unreviewed_count_format">%1$d to review</string>
+    <string name="advice_subtitle">Payment emails from customers</string>
     <string name="advice_filter_all">All</string>
     <string name="advice_filter_needs_review">Needs Review</string>
     <string name="advice_filter_matched">Matched</string>
@@ -251,7 +181,7 @@
     <string name="advice_loading">Loading payment advice emails…</string>
     <string name="advice_empty_title">No Payment Advice Emails</string>
     <string name="advice_empty_body">No inbound payment advice messages match this filter right now.</string>
-    <string name="advice_error_load">Could not load payment advice inbox from Render.</string>
+    <string name="advice_error_load">Payment advice could not be loaded. Try again.</string>
     <string name="advice_error_permission">Admin session required to access payment advice inbox.</string>
     <string name="advice_invoices_mentioned">Mentioned RW Invoices</string>
     <string name="advice_invoices_matched">Matched Invoices</string>
@@ -259,24 +189,14 @@
     <string name="advice_action_mark_reviewed">Mark Reviewed</string>
     <string name="advice_feedback_reviewed">Payment advice marked as reviewed.</string>
     <string name="advice_action_refresh">Refresh inbox</string>
-    <string name="advice_action_open_inbox">Open Inbox</string>
     <string name="advice_no_subject">(No subject)</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Account, Preferences &amp; Environment</string>
     <string name="settings_section_account">Signed-In Account</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_language">Language</string>
-    <string name="settings_section_environment">Existing Production Targets</string>
     <string name="settings_theme_label">Theme Mode</string>
-    <string name="settings_theme_helper">Dark espresso is the default brand theme</string>
     <string name="settings_language_label">Display Language</string>
-    <string name="settings_language_helper">English and Bahasa Melayu resources bundled</string>
-    <string name="settings_backend_label">Express Backend URL</string>
-    <string name="settings_firebase_label">Firebase Project ID</string>
-    <string name="settings_database_label">Firestore Database</string>
-    <string name="settings_version_label">Build Stage</string>
-    <string name="settings_package_label">Android Package ID</string>
     <string name="settings_verify_role_button">Re-verify Role</string>
 </resources>

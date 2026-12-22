@@ -88,7 +88,6 @@ fun DocumentsScreen(
     isActionRunning: Boolean,
     ordersState: LiveDataState<List<OrderRecord>>,
     language: AppLanguage,
-    initialFilter: DocumentFilter = DocumentFilter.ALL,
     onOpenOfficialPdf: (OrderRecord, OfficialPdfType, String) -> Unit,
     onUpdateOrderStatus: (OrderRecord, OrderStatus) -> Unit,
     onTogglePaymentStatus: (OrderRecord, Boolean) -> Unit,
@@ -100,10 +99,12 @@ fun DocumentsScreen(
     extras: OrderExtraActions,
     openOrderId: String?,
     onOrderOpened: () -> Unit,
+    openFilter: DocumentFilter?,
+    onFilterOpened: () -> Unit,
     onRetrySync: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedFilter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
+    var selectedFilter by rememberSaveable { mutableStateOf(DocumentFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var whatsappOrder by remember { mutableStateOf<OrderRecord?>(null) }
@@ -120,6 +121,14 @@ fun DocumentsScreen(
         }
     }
 
+    LaunchedEffect(openFilter) {
+        if (openFilter != null) {
+            selectedFilter = openFilter
+            searchQuery = ""
+            onFilterOpened()
+        }
+    }
+
     val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
 
     val filteredOrders = remember(ordersState, selectedFilter, searchQuery) {
@@ -130,9 +139,8 @@ fun DocumentsScreen(
                 DocumentFilter.ALL -> true
                 DocumentFilter.INVOICES -> order.hasIssuedInvoice
                 DocumentFilter.QUOTATIONS -> !order.hasIssuedInvoice || order.quoteNo.isNotBlank()
-                DocumentFilter.PENDING -> order.status == OrderStatus.PENDING ||
-                    order.status == OrderStatus.APPROVED ||
-                    order.status == OrderStatus.CANCEL_REQUESTED
+                DocumentFilter.PENDING -> order.isWaiting
+                DocumentFilter.UNPAID -> order.isUnpaidInvoice
             }
             if (!matchesFilter) return@filter false
             if (query.isBlank()) return@filter true
@@ -152,11 +160,8 @@ fun DocumentsScreen(
             DocumentFilter.ALL to all.size,
             DocumentFilter.INVOICES to all.count { it.hasIssuedInvoice },
             DocumentFilter.QUOTATIONS to all.count { !it.hasIssuedInvoice || it.quoteNo.isNotBlank() },
-            DocumentFilter.PENDING to all.count {
-                it.status == OrderStatus.PENDING ||
-                    it.status == OrderStatus.APPROVED ||
-                    it.status == OrderStatus.CANCEL_REQUESTED
-            },
+            DocumentFilter.PENDING to all.count { it.isWaiting },
+            DocumentFilter.UNPAID to all.count { it.isUnpaidInvoice },
         )
     }
 
@@ -178,11 +183,6 @@ fun DocumentsScreen(
                         text = stringResource(id = R.string.documents_title),
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(id = R.string.documents_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WawasanTheme.colors.textMuted,
                     )
                 }
             }
@@ -232,9 +232,10 @@ fun DocumentsScreen(
             item {
                 val filterItems = listOf(
                     DocumentFilter.ALL to R.string.documents_filter_all,
+                    DocumentFilter.PENDING to R.string.documents_filter_pending,
+                    DocumentFilter.UNPAID to R.string.documents_badge_unpaid,
                     DocumentFilter.INVOICES to R.string.documents_filter_invoices,
                     DocumentFilter.QUOTATIONS to R.string.documents_filter_quotations,
-                    DocumentFilter.PENDING to R.string.documents_filter_pending,
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(filterItems) { (filter, labelRes) ->
@@ -381,14 +382,6 @@ fun DocumentsScreen(
                 }
             }
 
-            item {
-                Text(
-                    text = stringResource(id = R.string.documents_receipt_excluded_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WawasanTheme.colors.textMuted,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                )
-            }
         }
     }
 
@@ -543,6 +536,7 @@ fun OrderDocumentCard(
     onClick: () -> Unit,
     onQuickPdf: ((OfficialPdfType) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     WawasanSurfaceCard(
         onClick = onClick,
@@ -602,7 +596,7 @@ fun OrderDocumentCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    if ((order.totalAmount ?: 0.0) > 0.0) Text(
                         text = order.displayTotalMyr,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = JetBrainsMonoFontFamily,
@@ -720,6 +714,7 @@ fun OrderDocumentCard(
                 }
             }
         }
+        footer?.invoke()
     }
 }
 
@@ -1004,12 +999,6 @@ private fun OrderDetailSheetContent(
                     }
                 }
             }
-
-            Text(
-                text = stringResource(id = R.string.admin_action_guardrail_note),
-                style = MaterialTheme.typography.labelSmall,
-                color = WawasanTheme.colors.textMuted,
-            )
         }
 
         TextButton(

@@ -46,6 +46,7 @@ enum class DocumentFilter {
     INVOICES,
     QUOTATIONS,
     PENDING,
+    UNPAID,
 }
 
 enum class OfficialPdfType(val apiValue: String) {
@@ -150,6 +151,16 @@ data class OrderRecord(
     val isPaid: Boolean
         get() = paymentStatus.trim().equals("paid", ignoreCase = true)
 
+    val isStopped: Boolean
+        get() = status == OrderStatus.CANCELLED || status == OrderStatus.REJECTED
+
+    /** Waits for a decision from the restaurant. */
+    val isWaiting: Boolean
+        get() = status == OrderStatus.PENDING || status == OrderStatus.APPROVED || status == OrderStatus.CANCEL_REQUESTED
+
+    val isUnpaidInvoice: Boolean
+        get() = hasIssuedInvoice && !isPaid && !isStopped
+
     val displayClientTitle: String
         get() {
             val company = to.trim()
@@ -240,37 +251,6 @@ data class OrderRecord(
             OrderStatus.DELIVERED,
             OrderStatus.COMPLETED,
         )
-    }
-}
-
-data class DashboardSummary(
-    val totalOrders: Int = 0,
-    val activeOrders: Int = 0,
-    val issuedInvoicesCount: Int = 0,
-    val unpaidInvoicesCount: Int = 0,
-    val totalBilledMyr: Double = 0.0,
-    val recentOrders: List<OrderRecord> = emptyList(),
-) {
-    companion object {
-        fun fromOrders(orders: List<OrderRecord>): DashboardSummary {
-            val active = orders.count {
-                it.status == OrderStatus.PENDING ||
-                    it.status == OrderStatus.APPROVED ||
-                    it.status == OrderStatus.IN_TRANSIT ||
-                    it.status == OrderStatus.CANCEL_REQUESTED
-            }
-            val issued = orders.filter { it.hasIssuedInvoice }
-            val unpaid = issued.count { !it.isPaid }
-            val totalBilled = issued.sumOf { it.totalAmount?.takeIf { v -> v.isFinite() && v > 0.0 } ?: 0.0 }
-            return DashboardSummary(
-                totalOrders = orders.size,
-                activeOrders = active,
-                issuedInvoicesCount = issued.size,
-                unpaidInvoicesCount = unpaid,
-                totalBilledMyr = totalBilled,
-                recentOrders = orders.take(6),
-            )
-        }
     }
 }
 
