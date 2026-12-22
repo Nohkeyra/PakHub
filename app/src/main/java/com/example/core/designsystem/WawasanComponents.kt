@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -289,4 +291,24 @@ fun WawasanMonoValueRow(
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+/** A switch whose "off" state stays readable on dark cards. The row around it handles the tap when [onCheckedChange] is null. */
+@Composable
+fun WawasanSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            uncheckedThumbColor = WawasanTheme.colors.textMuted,
+            uncheckedBorderColor = WawasanTheme.colors.textMuted,
+        ),
+    )
 }

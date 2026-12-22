@@ -29,7 +29,11 @@ sealed interface SubmitOrderResult {
     data class Unconfirmed(val detail: String) : SubmitOrderResult
 
     /** The server answered and did not save the order. */
-    data class Rejected(val message: String, val httpCode: Int) : SubmitOrderResult
+    data class Rejected(
+        val message: String,
+        val httpCode: Int,
+        val needsVerifiedEmail: Boolean = false,
+    ) : SubmitOrderResult
 }
 
 interface BookingRepository {
@@ -40,6 +44,10 @@ interface BookingRepository {
     /** Returns the address the quotation went to, or null when it was not sent. */
     suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String): String?
     suspend fun searchLocations(query: String): List<LocationSuggestionDto>
+
+    /** The address of a point picked on the map, or null when it could not be found. */
+    suspend fun addressAt(latitude: Double, longitude: Double): String?
+    suspend fun sendVerificationEmail(): Boolean
     suspend fun requestCancellation(orderId: String): AdminActionResult<Unit>
     suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit>
 }
@@ -95,7 +103,14 @@ class RemoteBookingRepository(
                     response.isSuccessful || response.code() >= 500 -> {
                         SubmitOrderResult.Unconfirmed("HTTP ${response.code()}")
                     }
-                    else -> SubmitOrderResult.Rejected(serverError(response), response.code())
+                    else -> {
+                        val error = parseError(response)
+                        SubmitOrderResult.Rejected(
+                            message = errorMessage(error, response.code()),
+                            httpCode = response.code(),
+                            needsVerifiedEmail = error?.code == "EMAIL_VERIFICATION_REQUIRED",
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -128,6 +143,25 @@ class RemoteBookingRepository(
             }
         }
 
+    override suspend fun addressAt(latitude: Double, longitude: Double): String? = withContext(Dispatchers.IO) {
+        try {
+            apiService.reverseLocation(latitude, longitude).body()?.displayName?.takeIf { it.isNotBlank() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    override suspend fun sendVerificationEmail(): Boolean = try {
+        Firebase.auth.currentUser?.sendEmailVerification()?.await()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
     override suspend fun requestCancellation(orderId: String): AdminActionResult<Unit> =
         customerAction { bearer -> apiService.cancelOwnOrder(CustomerOrderActionRequestDto(orderId), bearer) }
 
@@ -143,7 +177,7 @@ class RemoteBookingRepository(
                 if (response.isSuccessful) {
                     AdminActionResult.Success(Unit)
                 } else {
-                    AdminActionResult.Failure(serverError(response), response.code())
+                    AdminActionResult.Failure(errorMessage(parseError(response), response.code()), response.code())
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -161,9 +195,11 @@ class RemoteBookingRepository(
         return "Bearer $token"
     }
 
-    private fun serverError(response: Response<*>): String {
+    private fun parseError(response: Response<*>): GenericApiErrorDto? {
         val raw = runCatching { response.errorBody()?.string() }.getOrNull().orEmpty()
-        val parsed = runCatching { moshi.adapter(GenericApiErrorDto::class.java).fromJson(raw) }.getOrNull()
-        return parsed?.error?.takeIf { it.isNotBlank() } ?: "HTTP ${response.code()}"
+        return runCatching { moshi.adapter(GenericApiErrorDto::class.java).fromJson(raw) }.getOrNull()
     }
+
+    private fun errorMessage(error: GenericApiErrorDto?, httpCode: Int): String =
+        error?.error?.takeIf { it.isNotBlank() } ?: "HTTP $httpCode"
 }

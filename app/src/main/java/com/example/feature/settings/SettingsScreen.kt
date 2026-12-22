@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Devices
@@ -70,6 +71,8 @@ fun SettingsScreen(
     onSignOutCurrentDevice: () -> Unit,
     onSignOutAllDevices: () -> Unit,
     onDismissSignOutAllError: () -> Unit,
+    showEnvironment: Boolean,
+    topContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showLogoutAllDialog by remember { mutableStateOf(false) }
@@ -129,6 +132,8 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            topContent()
 
             // Account & Sign-Out Controls
             item {
@@ -374,6 +379,7 @@ fun SettingsScreen(
                 }
             }
 
+            if (showEnvironment) {
             // Read-Only Production Targets
             item {
                 WawasanSectionHeader(
@@ -423,6 +429,7 @@ fun SettingsScreen(
                         value = environment.buildStage,
                     )
                 }
+            }
             }
 
             item { Spacer(modifier = Modifier.height(8.dp)) }

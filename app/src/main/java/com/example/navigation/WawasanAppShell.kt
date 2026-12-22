@@ -33,20 +33,34 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.R
+import com.example.core.auth.GoogleCredentialHelper
+import com.example.core.auth.GoogleSignInOutcome
 import com.example.core.designsystem.WawasanBrandEmblem
 import com.example.core.localization.AppLanguage
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
+import com.example.di.AppContainer
+import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.Reorder
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
@@ -60,23 +74,46 @@ import com.example.domain.model.PaymentAdviceItem
 import com.example.domain.model.PdfViewerUiState
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.advice.PaymentAdviceScreen
+import com.example.feature.billing.ConsolidatedScreen
+import com.example.feature.billing.PricingScreen
 import com.example.feature.booking.BookingScreen
+import com.example.feature.calendar.CalendarScreen
 import com.example.feature.clients.ClientsScreen
 import com.example.feature.dashboard.DashboardScreen
+import com.example.feature.delivery.TrackingScreen
 import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.feature.documents.DocumentsScreen
 import com.example.feature.documents.OfficialPdfViewerOverlay
+import com.example.feature.documents.OrderExtraActions
+import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.menuadmin.MenuAdminScreen
+import com.example.feature.more.DeviceSwitches
+import com.example.feature.more.DiagnosticsScreen
+import com.example.feature.more.MoreMenu
+import com.example.feature.more.shareOrdersCsv
+import com.example.feature.profile.ProfileScreen
 import com.example.feature.settings.SettingsScreen
+import com.example.ui.AccountViewModel
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingActions
 import com.example.ui.BookingUiState
+import com.example.ui.CalendarViewModel
+import com.example.ui.ConsolidatedViewModel
 import com.example.ui.EnvironmentSnapshot
 import com.example.ui.InvoiceEmailPreviewUiState
+import com.example.ui.MenuAdminViewModel
+import com.example.ui.OrderActionViewModel
+import com.example.ui.PricingViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.WawasanTheme
+import com.example.widget.UpcomingOrdersWidget
+import java.io.File
+import kotlinx.coroutines.launch
 
 @Composable
 fun WawasanAppShell(
+    container: AppContainer,
+    onBookFrom: ((BookingDraft) -> BookingDraft) -> Unit,
     session: AuthenticatedSession,
     backendHealth: BackendHealthState,
     ordersState: LiveDataState<List<OrderRecord>>,
@@ -131,6 +168,25 @@ fun WawasanAppShell(
     val currentRoute = backStackEntry?.destination?.route
     val isAdmin = session.adminState is AdminVerificationState.AdminVerified
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val scope = rememberCoroutineScope()
+    val english = language == AppLanguage.ENGLISH
+    val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
+    var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
+    val orderActionError by orderActions.error.collectAsStateWithLifecycle()
+
+    LaunchedEffect(orderActionError) {
+        orderActionError?.let {
+            snackbarHostState.showSnackbar(it)
+            orderActions.clearError()
+        }
+    }
+    LaunchedEffect(ordersState) {
+        if (ordersState is LiveDataState.Ready) UpcomingOrdersWidget.refresh(context)
+    }
+
     val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
 
     LaunchedEffect(actionFeedback?.id) {
@@ -148,6 +204,20 @@ fun WawasanAppShell(
             restoreState = true
         }
     }
+
+    val openOrder: (OrderRecord) -> Unit = { order ->
+        openOrderId = order.id
+        navigateToTopLevel(WawasanDestination.Documents)
+    }
+    val bookFrom: ((BookingDraft) -> BookingDraft) -> Unit = { change ->
+        onBookFrom(change)
+        navigateToTopLevel(WawasanDestination.Booking)
+    }
+    val openTracking: (OrderRecord) -> Unit = {
+        navController.navigate("${WawasanDestination.ROUTE_TRACKING}/${it.id}") { launchSingleTop = true }
+    }
+    val openTool: (WawasanDestination) -> Unit = { navController.navigate(it.route) { launchSingleTop = true } }
+    val goBack: () -> Unit = { navController.popBackStack() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         BoxWithConstraints(
@@ -281,6 +351,18 @@ fun WawasanAppShell(
                         popExitTransition = { ExitTransition.None + fadeOut(tween(180)) },
                     ) {
                         composable(WawasanDestination.Dashboard.route) {
+                            if (!isAdmin) {
+                                CustomerHomeScreen(
+                                    name = session.displayName,
+                                    ordersState = ordersState,
+                                    onBook = { navigateToTopLevel(WawasanDestination.Booking) },
+                                    onOpenOrder = openOrder,
+                                    onTrack = openTracking,
+                                    onViewOrders = { navigateToTopLevel(WawasanDestination.Documents) },
+                                    onRetry = onRetryFirestoreSync,
+                                )
+                                return@composable
+                            }
                             DashboardScreen(
                                 session = session,
                                 backendHealth = backendHealth,
@@ -295,7 +377,7 @@ fun WawasanAppShell(
                                 onCheckBackendHealth = onCheckBackendHealth,
                                 onOpenOfficialPdf = onOpenOfficialPdf,
                                 onNavigateDocuments = { navigateToTopLevel(WawasanDestination.Documents) },
-                                onNavigateClients = { navigateToTopLevel(WawasanDestination.Clients) },
+                                onNavigateClients = { openTool(WawasanDestination.Clients) },
                                 onNavigatePaymentAdvice = {
                                     navController.navigate(WawasanDestination.PaymentAdvice.route) {
                                         launchSingleTop = true
@@ -338,7 +420,123 @@ fun WawasanAppShell(
                                 onSendWhatsapp = onSendWhatsapp,
                                 onRequestCancellation = onRequestCancellation,
                                 onRemindRestaurant = onRemindRestaurant,
+                                extras = OrderExtraActions(
+                                    onPrice = {
+                                        navController.navigate("${WawasanDestination.ROUTE_PRICING}/${it.id}") {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    onReorder = { order ->
+                                        val menu = bookingState.menu
+                                        bookFrom { Reorder.draftFrom(order, menu) }
+                                    },
+                                    onTrack = openTracking,
+                                    onEditOwn = orderActions::updateOwn,
+                                    onHideOwn = orderActions::hideOwn,
+                                    onReject = orderActions::reject,
+                                    onDeleteAsAdmin = orderActions::deleteAsAdmin,
+                                ),
+                                openOrderId = openOrderId,
+                                onOrderOpened = { openOrderId = null },
                                 onRetrySync = onRetryFirestoreSync,
+                            )
+                        }
+                        composable(WawasanDestination.Calendar.route) {
+                            val model: CalendarViewModel = viewModel { CalendarViewModel(container) }
+                            val state by model.state.collectAsStateWithLifecycle()
+                            CalendarScreen(
+                                state = state,
+                                orders = orders,
+                                english = english,
+                                onChangeMonth = model::changeMonth,
+                                onSelect = model::select,
+                                onSaveNote = model::saveNote,
+                                onDeleteNote = model::deleteNote,
+                                onBook = { date -> bookFrom { it.copy(date = date) } },
+                                onOpenOrder = openOrder,
+                                onRetry = model::load,
+                            )
+                        }
+                        composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            val order = orders.firstOrNull { it.id == entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID) }
+                            if (order == null) return@composable
+                            val model: PricingViewModel = viewModel { PricingViewModel(container) }
+                            val state by model.state.collectAsStateWithLifecycle()
+                            val savedText = when (val number = state.savedInvoiceNo) {
+                                null, "" -> stringResource(R.string.pricing_saved)
+                                else -> stringResource(R.string.pricing_saved_invoice, number)
+                            }
+                            LaunchedEffect(state.savedInvoiceNo) {
+                                if (state.savedInvoiceNo != null) {
+                                    goBack()
+                                    scope.launch { snackbarHostState.showSnackbar(savedText) }
+                                }
+                            }
+                            PricingScreen(order, state, onSubmit = { model.submit(order, it) }, onBack = goBack)
+                        }
+                        composable("${WawasanDestination.ROUTE_TRACKING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            val order = orders.firstOrNull { it.id == entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID) }
+                            if (order == null) return@composable
+                            TrackingScreen(
+                                order = order,
+                                isAdmin = isAdmin,
+                                container = container,
+                                onDelivered = { onUpdateDeliveryStage(order, "delivered") },
+                                onBack = goBack,
+                            )
+                        }
+                        composable(WawasanDestination.Consolidated.route) {
+                            val model: ConsolidatedViewModel = viewModel {
+                                ConsolidatedViewModel(container, File(context.cacheDir, "pdfs"))
+                            }
+                            val state by model.state.collectAsStateWithLifecycle()
+                            ConsolidatedScreen(
+                                orders = orders,
+                                state = state,
+                                onPreview = model::preview,
+                                onIssue = model::issue,
+                                onSelectionChanged = model::clearPreview,
+                                onBack = goBack,
+                            )
+                            OfficialPdfViewerOverlay(
+                                state = state.pdf,
+                                onSwitchLanguage = model::previewIn,
+                                onRetry = model::closePdf,
+                                onClose = model::closePdf,
+                            )
+                        }
+                        composable(WawasanDestination.MenuAdmin.route) {
+                            val model: MenuAdminViewModel = viewModel { MenuAdminViewModel(container) }
+                            val state by model.state.collectAsStateWithLifecycle()
+                            MenuAdminScreen(
+                                state = state,
+                                english = english,
+                                onSetAvailable = model::setAvailable,
+                                onSave = model::save,
+                                onDelete = model::delete,
+                                onRetry = model::reload,
+                                onBack = goBack,
+                            )
+                        }
+                        composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
+                        composable(WawasanDestination.Profile.route) {
+                            val model: AccountViewModel = viewModel { AccountViewModel(container) }
+                            val state by model.state.collectAsStateWithLifecycle()
+                            ProfileScreen(
+                                session = session,
+                                stored = (profileState as? LiveDataState.Ready)?.data,
+                                state = state,
+                                usesPassword = model.usesPassword,
+                                canDelete = session.adminState is AdminVerificationState.NotAdmin,
+                                onSave = { model.save((profileState as? LiveDataState.Ready)?.data, it) },
+                                onSendVerification = model::sendVerification,
+                                onDelete = { password ->
+                                    model.deleteAccount(password) {
+                                        GoogleCredentialHelper.signInWithGoogleInteractive(context, credentialManager) ==
+                                            GoogleSignInOutcome.Success
+                                    }
+                                },
+                                onBack = goBack,
                             )
                         }
                         composable(WawasanDestination.Clients.route) {
@@ -364,6 +562,22 @@ fun WawasanAppShell(
                                 onSignOutCurrentDevice = onSignOutCurrentDevice,
                                 onSignOutAllDevices = onSignOutAllDevices,
                                 onDismissSignOutAllError = onDismissSignOutAllError,
+                                showEnvironment = isAdmin,
+                                topContent = {
+                                    item {
+                                        MoreMenu(
+                                            isAdmin = isAdmin,
+                                            onProfile = { openTool(WawasanDestination.Profile) },
+                                            onConsolidated = { openTool(WawasanDestination.Consolidated) },
+                                            onPaymentAdvice = { openTool(WawasanDestination.PaymentAdvice) },
+                                            onClients = { openTool(WawasanDestination.Clients) },
+                                            onMenuAdmin = { openTool(WawasanDestination.MenuAdmin) },
+                                            onExport = { scope.launch { shareOrdersCsv(context, orders) } },
+                                            onDiagnostics = { openTool(WawasanDestination.Diagnostics) },
+                                        )
+                                    }
+                                    item { DeviceSwitches(isAdmin) }
+                                },
                             )
                         }
                     }

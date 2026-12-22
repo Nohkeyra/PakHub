@@ -57,6 +57,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -96,6 +97,9 @@ fun DocumentsScreen(
     onSendWhatsapp: (OrderRecord, String, String) -> Unit,
     onRequestCancellation: (OrderRecord) -> Unit,
     onRemindRestaurant: (OrderRecord) -> Unit,
+    extras: OrderExtraActions,
+    openOrderId: String?,
+    onOrderOpened: () -> Unit,
     onRetrySync: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,7 +108,17 @@ fun DocumentsScreen(
     var selectedOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var whatsappOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var pendingConfirm by remember { mutableStateOf<PendingAdminConfirm?>(null) }
+    var rejectOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var cancelOrder by remember { mutableStateOf<OrderRecord?>(null) }
+
+    // Another screen asked to open one order.
+    LaunchedEffect(openOrderId, ordersState) {
+        val target = (ordersState as? LiveDataState.Ready)?.data?.firstOrNull { it.id == openOrderId }
+        if (target != null) {
+            selectedOrder = target
+            onOrderOpened()
+        }
+    }
 
     val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
 
@@ -378,6 +392,10 @@ fun DocumentsScreen(
         }
     }
 
+    rejectOrder?.let { order ->
+        RejectOrderDialog(onReject = { code -> extras.onReject(order, code) }, onDismiss = { rejectOrder = null })
+    }
+
     cancelOrder?.let { order ->
         AlertDialog(
             onDismissRequest = { cancelOrder = null },
@@ -405,6 +423,8 @@ fun DocumentsScreen(
             OrderDetailSheetContent(
                 order = orderForSheet,
                 isAdmin = isAdmin,
+                extras = extras,
+                onDone = { selectedOrder = null },
                 isActionRunning = isActionRunning,
                 onRequestCancellation = {
                     selectedOrder = null
@@ -424,7 +444,11 @@ fun DocumentsScreen(
                 },
                 onRequestStatusChange = { target ->
                     selectedOrder = null
-                    pendingConfirm = PendingAdminConfirm.StatusChange(orderForSheet, target)
+                    if (target == OrderStatus.REJECTED) {
+                        rejectOrder = orderForSheet
+                    } else {
+                        pendingConfirm = PendingAdminConfirm.StatusChange(orderForSheet, target)
+                    }
                 },
                 onRequestPaymentToggle = { markPaid ->
                     selectedOrder = null
@@ -704,6 +728,8 @@ fun OrderDocumentCard(
 private fun OrderDetailSheetContent(
     order: OrderRecord,
     isAdmin: Boolean,
+    extras: OrderExtraActions,
+    onDone: () -> Unit,
     isActionRunning: Boolean,
     onRequestCancellation: () -> Unit,
     onRemindRestaurant: () -> Unit,
@@ -829,6 +855,8 @@ private fun OrderDetailSheetContent(
             Spacer(modifier = Modifier.size(8.dp))
             Text(text = stringResource(id = R.string.documents_action_view_quotation))
         }
+
+        OrderExtraButtons(order, isAdmin, extras, onDone)
 
         if (!isAdmin && order.canRequestCancellation) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

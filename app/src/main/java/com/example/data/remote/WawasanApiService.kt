@@ -60,6 +60,12 @@ interface WawasanApiService {
     @GET("api/locations/search")
     suspend fun searchLocations(@Query("q") query: String): Response<LocationSearchResponseDto>
 
+    @GET("api/locations/reverse")
+    suspend fun reverseLocation(
+        @Query("lat") latitude: Double,
+        @Query("lon") longitude: Double,
+    ): Response<ReverseLocationDto>
+
     @POST("api/orders")
     suspend fun createOrder(
         @Body body: CreateOrderRequestDto,

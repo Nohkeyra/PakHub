@@ -175,5 +175,7 @@ class BookingScreenTest {
         override fun submit(lang: String) { calls += "submit $lang" }
         override fun discardUnconfirmed() { calls += "discard" }
         override fun startNew() { calls += "new" }
+        override fun pickOnMap(latitude: Double, longitude: Double) { calls += "map" }
+        override fun sendVerificationEmail() { calls += "verify" }
     }
 }

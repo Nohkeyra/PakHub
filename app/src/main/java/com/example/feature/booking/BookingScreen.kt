@@ -120,6 +120,7 @@ private fun BookingWizard(state: BookingUiState, actions: BookingActions, englis
                                 onEdit = actions::edit,
                                 onSearchLocation = actions::searchLocation,
                                 onPickLocation = actions::pickLocation,
+                                onPickOnMap = actions::pickOnMap,
                             )
                             else -> BookingSummary(state.draft, english, onEditStep = actions::goTo)
                         }
@@ -197,6 +198,19 @@ private fun ActionBar(state: BookingUiState, actions: BookingActions, english: B
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (state.needsVerifiedEmail) {
+                    TextButton(onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
+                        Text(
+                            stringResource(
+                                if (state.verificationSent) {
+                                    R.string.profile_verification_sent
+                                } else {
+                                    R.string.profile_send_verification
+                                },
+                            ),
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (state.step > BookingUiState.FIRST_STEP) {

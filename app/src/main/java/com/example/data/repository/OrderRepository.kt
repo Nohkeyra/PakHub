@@ -163,7 +163,22 @@ class FirestoreOrderRepository(
             deliveryStageAt = data.dateString("deliveryStageAt"),
             deletedByAdmin = data["deletedByAdmin"] == true,
             deletedByUser = data["deletedByUser"] == true,
+            time = data.str("time"),
+            isPickup = isPickup(data["delivery"]),
+            latitude = ((data["locationCoordinates"] as? Map<*, *>)?.get("lat") as? Number)?.toDouble(),
+            longitude = ((data["locationCoordinates"] as? Map<*, *>)?.get("lng") as? Number)?.toDouble(),
+            invoiceDocumentId = data.str("invoiceDocumentId"),
+            approvedAt = data.str("approvedAt"),
+            billedAtRaw = data.str("billedAt"),
+            customMenu = data.str("customMenu"),
         )
+    }
+
+    /** Port of `isSelfPickup` in `src/lib/orderCharges.ts`. */
+    private fun isPickup(delivery: Any?): Boolean = when (delivery) {
+        is String -> delivery.lowercase(Locale.ROOT) in setOf("pickup", "self_pickup", "self-pickup")
+        is Map<*, *> -> listOf("method", "type", "mode", "deliveryType").any { isPickup(delivery[it] as? String) }
+        else -> false
     }
 
     private fun Map<String, Any>.str(key: String): String =

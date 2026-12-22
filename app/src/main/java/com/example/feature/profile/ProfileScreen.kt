@@ -1,0 +1,148 @@
+package com.example.feature.profile
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.domain.model.AuthenticatedSession
+import com.example.domain.model.UserProfileRecord
+import com.example.feature.booking.BookingTextField
+import com.example.feature.more.BusyButton
+import com.example.feature.more.ToolMessage
+import com.example.feature.more.ToolScreen
+import com.example.ui.AccountMessage
+import com.example.ui.AccountUiState
+
+@Composable
+fun ProfileScreen(
+    session: AuthenticatedSession,
+    stored: UserProfileRecord?,
+    state: AccountUiState,
+    usesPassword: Boolean,
+    canDelete: Boolean,
+    onSave: (UserProfileRecord) -> Unit,
+    onSendVerification: () -> Unit,
+    onDelete: (password: String) -> Unit,
+    onBack: () -> Unit,
+) {
+    var edited by remember(stored) {
+        mutableStateOf(stored ?: UserProfileRecord(uid = session.uid, name = session.displayName, email = session.email))
+    }
+    var isDeleting by rememberSaveable { mutableStateOf(false) }
+
+    ToolScreen(
+        title = stringResource(R.string.profile_title),
+        subtitle = session.email,
+        onBack = onBack,
+        bottomBar = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.message?.let { message ->
+                    val isError = message != AccountMessage.SAVED && message != AccountMessage.VERIFICATION_SENT
+                    ToolMessage(
+                        stringResource(
+                            when (message) {
+                                AccountMessage.SAVED -> R.string.profile_saved
+                                AccountMessage.VERIFICATION_SENT -> R.string.profile_verification_sent
+                                AccountMessage.PASSWORD_WRONG -> R.string.profile_wrong_password
+                                AccountMessage.ADMIN_PROTECTED -> R.string.profile_admin_protected
+                                AccountMessage.FAILED -> R.string.profile_failed
+                            },
+                        ) + if (state.detail.isBlank()) "" else " (${state.detail})",
+                        isError = isError,
+                    )
+                }
+                BusyButton(
+                    text = stringResource(R.string.profile_save),
+                    enabled = edited.name.isNotBlank() && edited != stored,
+                    isBusy = state.isBusy,
+                    onClick = { onSave(edited) },
+                    modifier = Modifier.testTag("profile_save"),
+                )
+            }
+        },
+    ) {
+        if (!session.emailVerified) {
+            item {
+                WawasanSurfaceCard {
+                    ToolMessage(stringResource(R.string.profile_unverified))
+                    TextButton(onClick = onSendVerification, enabled = !state.isBusy) {
+                        Text(stringResource(R.string.profile_send_verification))
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BookingTextField(edited.name, { edited = edited.copy(name = it) }, stringResource(R.string.booking_name))
+                BookingTextField(
+                    edited.contact, { edited = edited.copy(contact = it) }, stringResource(R.string.booking_phone),
+                    maxLength = 64,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                )
+                BookingTextField(edited.company, { edited = edited.copy(company = it) }, stringResource(R.string.booking_company))
+                BookingTextField(edited.department, { edited = edited.copy(department = it) }, stringResource(R.string.booking_department))
+                BookingTextField(
+                    edited.billingAddress, { edited = edited.copy(billingAddress = it) },
+                    stringResource(R.string.booking_billing_address), maxLength = 1000, minLines = 3,
+                )
+            }
+        }
+        if (canDelete) {
+            item {
+                TextButton(onClick = { isDeleting = true }) {
+                    Text(stringResource(R.string.profile_delete), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+
+    if (isDeleting) {
+        var password by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { isDeleting = false },
+            title = { Text(stringResource(R.string.profile_delete_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.profile_delete_body))
+                    if (usesPassword) {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text(stringResource(R.string.email_auth_password)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !usesPassword || password.isNotEmpty(),
+                    onClick = { isDeleting = false; onDelete(password) },
+                ) { Text(stringResource(R.string.profile_delete_confirm), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { isDeleting = false }) { Text(stringResource(R.string.booking_picker_cancel)) }
+            },
+        )
+    }
+}

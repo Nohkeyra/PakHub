@@ -1,0 +1,175 @@
+package com.example.complete
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import com.example.core.localization.AppLanguage
+import com.example.core.localization.LocalizedContent
+import com.example.data.remote.CalendarNoteDto
+import com.example.data.remote.SessionCountDto
+import com.example.domain.booking.MenuDish
+import com.example.domain.calendar.CalendarMonth
+import com.example.domain.model.AuthenticatedSession
+import com.example.domain.model.LiveDataState
+import com.example.domain.model.OrderRecord
+import com.example.domain.model.OrderStatus
+import com.example.domain.model.UserProfileRecord
+import com.example.feature.billing.ConsolidatedScreen
+import com.example.feature.billing.PricingInput
+import com.example.feature.billing.PricingScreen
+import com.example.feature.calendar.CalendarScreen
+import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.menuadmin.MenuAdminScreen
+import com.example.feature.profile.ProfileScreen
+import com.example.feature.welcome.WelcomeScreen
+import com.example.ui.AccountUiState
+import com.example.ui.CalendarUiState
+import com.example.ui.ConsolidatedUiState
+import com.example.ui.MenuAdminUiState
+import com.example.ui.PricingUiState
+import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.RestoranWawasanTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Draws every new screen, saves a picture in `build/screens` and presses its main button. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi", application = android.app.Application::class)
+class ScreensTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val order = OrderRecord(
+        id = "a", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com", billingAddress = "Putrajaya",
+        eventDateRaw = "2027-01-06", time = "12:30", quantity = 60, meals = listOf("breakfast", "lunch"),
+        preparationType = "buffet", quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
+    )
+
+    @Test
+    fun pricing() {
+        var sent: PricingInput? = null
+        show { PricingScreen(order, PricingUiState(), onSubmit = { sent = it }, onBack = {}) }
+        compose.onNodeWithTag("pricing_submit").assertIsNotEnabled()
+        compose.onNodeWithTag("price_breakfast").performTextInput("8.50")
+        compose.onNodeWithTag("price_lunch").performTextInput("15")
+        compose.onNodeWithTag("price_delivery").performTextClearance()
+        compose.onNodeWithTag("price_delivery").performTextInput("50")
+        save("10-harga")
+        compose.onNodeWithTag("pricing_submit").assertIsEnabled().performClick()
+        compose.onNodeWithText("Sahkan").performClick()
+        // 60 × 8.50 + 60 × 15 = 1410; service 10% = 141; delivery 50.
+        assertEquals(160_100L, sent?.quote?.totalCents)
+        assertEquals(false, sent?.consolidated)
+    }
+
+    @Test
+    fun consolidated() {
+        val held = order.copy(status = OrderStatus.BILLED, billingMode = "consolidated", totalAmount = 1601.0)
+        var previewed = emptyList<String>()
+        show {
+            ConsolidatedScreen(
+                orders = listOf(held, held.copy(id = "b", eventDateRaw = "2027-01-08", totalAmount = 900.5)),
+                state = ConsolidatedUiState(),
+                onPreview = { ids, _, _, _ -> previewed = ids },
+                onIssue = {}, onSelectionChanged = {}, onBack = {},
+            )
+        }
+        compose.onNodeWithText("Contoh Sdn Bhd").performClick()
+        save("11-disatukan")
+        compose.onNodeWithText("Pratonton RM 2,501.50").performClick()
+        assertEquals(listOf("a", "b"), previewed)
+    }
+
+    @Test
+    fun menuAdmin() {
+        val dishes = listOf(
+            MenuDish("1", "Laksa Johor", "Laksa Johor", price = 11.0, category = "breakfast"),
+            MenuDish("2", "Beef Rendang", "Rendang Daging", price = 14.5, category = "lunch", available = false),
+        )
+        show { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false), false, { _, _ -> }, {}, {}, {}, {}) }
+        save("12-urus-menu")
+    }
+
+    @Test
+    fun calendar() {
+        var booked = ""
+        val state = CalendarUiState(
+            month = CalendarMonth(2027, 1),
+            selectedDate = "2027-01-06",
+            sessions = mapOf("2027-01-06" to mapOf("lunch" to SessionCountDto(2, 160))),
+            notes = listOf(CalendarNoteDto("n", "2027-01-06", "Admin", "Bawa meja tambahan")),
+        )
+        show {
+            CalendarScreen(state, listOf(order), false, {}, {}, {}, {}, { booked = it }, {}, {}, today = "2027-01-04")
+        }
+        save("13-kalendar")
+        compose.onNodeWithText("Tempah tarikh ini").performClick()
+        assertEquals("2027-01-06", booked)
+    }
+
+    @Test
+    fun home() {
+        show {
+            CustomerHomeScreen(
+                "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.APPROVED))),
+                {}, {}, {}, {}, {}, today = "2026-12-22",
+            )
+        }
+        save("14-utama")
+    }
+
+    @Test
+    fun profile() {
+        val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = false, photoUrl = null)
+        var saved: UserProfileRecord? = null
+        val stored = UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd")
+        show { ProfileScreen(session, stored, AccountUiState(), true, true, { saved = it }, {}, {}, {}) }
+        save("15-profil")
+        compose.onNodeWithTag("profile_save").assertIsNotEnabled()
+        compose.onNodeWithText("Contoh Sdn Bhd").performTextInput("X")
+        compose.onNodeWithTag("profile_save").performClick()
+        assertEquals("Ahmad", saved?.name)
+    }
+
+    @Test
+    fun welcome() {
+        show { WelcomeScreen(AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, {}, {}, {}, {}) }
+        save("16-selamat-datang")
+    }
+
+    private fun show(content: @Composable () -> Unit) = compose.setContent {
+        LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+            RestoranWawasanTheme { Surface(color = MaterialTheme.colorScheme.background) { content() } }
+        }
+    }
+
+    private fun save(name: String) {
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(picture))
+            File("build/screens").mkdirs()
+            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
+    }
+}

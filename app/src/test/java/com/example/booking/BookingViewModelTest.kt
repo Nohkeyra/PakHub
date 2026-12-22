@@ -38,8 +38,8 @@ class BookingViewModelTest {
     private val store = FakeStore()
     private var keys = 0
 
-    private fun viewModel() = BookingViewModel(
-        uid = "uid",
+    private fun viewModel(uid: String = "uid") = BookingViewModel(
+        uid = uid,
         repository = repository,
         draftStore = store,
         now = { BookingPolicy.eventMillis("2026-12-22", "12:00")!! },
@@ -97,7 +97,7 @@ class BookingViewModelTest {
         assertEquals(repository.sent[0], repository.sent[1])
         assertEquals("QT0001", reopened.state.value.confirmation?.reference)
         assertEquals(QuotationEmailStatus.SENT, reopened.state.value.confirmation?.emailStatus)
-        assertNull(store.saved)
+        assertNull(store.saved["uid"])
     }
 
     @Test
@@ -146,11 +146,24 @@ class BookingViewModelTest {
         assertEquals(listOf(ayam), model.state.value.draft.dishes)
     }
 
+    @Test
+    fun `a guest booking waits for sign-in and continues in the account`() {
+        val guest = viewModel(BookingViewModel.GUEST_UID)
+        guest.fill()
+        guest.submit("bm")
+        assertTrue(guest.state.value.needsSignIn)
+        assertTrue(repository.sent.isEmpty())
+
+        val member = viewModel()
+        assertEquals("Ali", member.state.value.draft.name)
+        assertNull(store.saved[BookingViewModel.GUEST_UID])
+    }
+
     private class FakeStore : BookingDraftStore {
-        var saved: SavedBooking? = null
-        override fun load(uid: String) = saved
-        override fun save(uid: String, booking: SavedBooking) { saved = booking }
-        override fun clear(uid: String) { saved = null }
+        val saved = mutableMapOf<String, SavedBooking>()
+        override fun load(uid: String) = saved[uid]
+        override fun save(uid: String, booking: SavedBooking) { saved[uid] = booking }
+        override fun clear(uid: String) { saved.remove(uid) }
     }
 
     private class FakeRepository(private val menu: List<MenuDish>) : BookingRepository {
@@ -164,6 +177,8 @@ class BookingViewModelTest {
         }
         override suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String) = email
         override suspend fun searchLocations(query: String) = emptyList<LocationSuggestionDto>()
+        override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
+        override suspend fun sendVerificationEmail() = true
         override suspend fun requestCancellation(orderId: String) = AdminActionResult.Success(Unit)
         override suspend fun remindRestaurant(orderId: String) = AdminActionResult.Success(Unit)
     }

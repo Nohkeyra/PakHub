@@ -2,29 +2,45 @@ package com.example
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.localization.LocalizedContent
 import com.example.domain.model.AuthUiState
-import com.example.feature.auth.AuthScreen
-import com.example.navigation.WawasanAppShell
 import com.example.domain.model.LiveDataState
-import com.example.ui.BookingViewModel
+import com.example.feature.delivery.RiderService
+import com.example.feature.lock.AppLock
+import com.example.feature.lock.LockScreen
+import com.example.feature.welcome.GuestArea
+import com.example.navigation.WawasanAppShell
+import com.example.push.PushManager
 import com.example.ui.AppViewModel
+import com.example.ui.BookingViewModel
 import com.example.ui.WorkspaceViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,6 +60,14 @@ class MainActivity : ComponentActivity() {
                     firebaseGateway = container.firebaseGateway,
                 ),
             )
+            var isUnlocked by remember { mutableStateOf(!AppLock.isEnabled(this)) }
+            var stoppedAt by remember { mutableLongStateOf(0L) }
+            val lockTitle = stringResource(R.string.lock_title)
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { stoppedAt = SystemClock.elapsedRealtime() }
+            LifecycleEventEffect(Lifecycle.Event.ON_START) {
+                val wasAway = stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > AppLock.RELOCK_AFTER_MS
+                if (wasAway && AppLock.isEnabled(this@MainActivity)) isUnlocked = false
+            }
             val uiPrefs by appViewModel.uiPreferences.collectAsStateWithLifecycle()
             val authState by appViewModel.authState.collectAsStateWithLifecycle()
             val backendHealth by appViewModel.backendHealth.collectAsStateWithLifecycle()
@@ -64,9 +88,16 @@ class MainActivity : ComponentActivity() {
 
             LocalizedContent(language = uiPrefs.language) {
                 RestoranWawasanTheme(themeMode = uiPrefs.themeMode) {
+                    if (!isUnlocked) {
+                        Surface(color = MaterialTheme.colorScheme.background) {
+                            LockScreen(onUnlock = { AppLock.ask(this@MainActivity, lockTitle) { isUnlocked = true } })
+                        }
+                        return@RestoranWawasanTheme
+                    }
                     when (val state = authState) {
                         is AuthUiState.Unauthenticated -> {
-                            AuthScreen(
+                            GuestArea(
+                                container = container,
                                 themeMode = uiPrefs.themeMode,
                                 language = uiPrefs.language,
                                 onToggleTheme = appViewModel::toggleThemeMode,
@@ -144,6 +175,8 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 WawasanAppShell(
+                                    container = container,
+                                    onBookFrom = bookingViewModel::startFrom,
                                     session = state.session,
                                     backendHealth = backendHealth,
                                     ordersState = ordersState,
@@ -212,10 +245,16 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onDismissFeedback = workspaceViewModel::dismissFeedback,
                                     onSignOutCurrentDevice = {
-                                        appViewModel.signOutCurrentDevice(credentialManager)
+                                        lifecycleScope.launch {
+                                            leaveDevice()
+                                            appViewModel.signOutCurrentDevice(credentialManager)
+                                        }
                                     },
                                     onSignOutAllDevices = {
-                                        appViewModel.signOutAllDevices(credentialManager)
+                                        lifecycleScope.launch {
+                                            leaveDevice()
+                                            appViewModel.signOutAllDevices(credentialManager)
+                                        }
                                     },
                                     onDismissSignOutAllError = appViewModel::dismissSignOutAllError,
                                 )
@@ -225,5 +264,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** The next person on this phone must not receive this account's notifications or share its deliveries. */
+    private suspend fun leaveDevice() {
+        RiderService.stop(this)
+        withTimeoutOrNull(SIGN_OUT_TIMEOUT_MS) { PushManager.turnOff(this@MainActivity) }
+    }
+
+    private companion object {
+        const val SIGN_OUT_TIMEOUT_MS = 5_000L
     }
 }

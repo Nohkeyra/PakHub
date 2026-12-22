@@ -2,16 +2,16 @@ package com.example.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.RestaurantMenu
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.RestaurantMenu
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.R
 
@@ -19,6 +19,11 @@ sealed class WawasanDestination(val route: String) {
     data object Dashboard : WawasanDestination(ROUTE_DASHBOARD)
     data object Booking : WawasanDestination(ROUTE_BOOKING)
     data object Documents : WawasanDestination(ROUTE_DOCUMENTS)
+    data object Calendar : WawasanDestination(ROUTE_CALENDAR)
+    data object Profile : WawasanDestination(ROUTE_PROFILE)
+    data object Consolidated : WawasanDestination(ROUTE_CONSOLIDATED)
+    data object MenuAdmin : WawasanDestination(ROUTE_MENU_ADMIN)
+    data object Diagnostics : WawasanDestination(ROUTE_DIAGNOSTICS)
     data object Clients : WawasanDestination(ROUTE_CLIENTS)
     data object Settings : WawasanDestination(ROUTE_SETTINGS)
     data object PaymentAdvice : WawasanDestination(ROUTE_PAYMENT_ADVICE)
@@ -27,6 +32,14 @@ sealed class WawasanDestination(val route: String) {
         const val ROUTE_DASHBOARD = "dashboard"
         const val ROUTE_BOOKING = "booking"
         const val ROUTE_DOCUMENTS = "documents"
+        const val ROUTE_CALENDAR = "calendar"
+        const val ROUTE_PROFILE = "profile"
+        const val ROUTE_CONSOLIDATED = "consolidated"
+        const val ROUTE_MENU_ADMIN = "menu_admin"
+        const val ROUTE_DIAGNOSTICS = "diagnostics"
+        const val ARG_ORDER_ID = "orderId"
+        const val ROUTE_PRICING = "pricing"
+        const val ROUTE_TRACKING = "tracking"
         const val ROUTE_CLIENTS = "clients"
         const val ROUTE_SETTINGS = "settings"
         const val ROUTE_PAYMENT_ADVICE = "payment_advice"
@@ -44,9 +57,9 @@ data class TopLevelNavItem(
 val topLevelNavItems: List<TopLevelNavItem> = listOf(
     TopLevelNavItem(
         destination = WawasanDestination.Dashboard,
-        labelResId = R.string.nav_dashboard,
-        selectedIcon = Icons.Filled.Dashboard,
-        unselectedIcon = Icons.Outlined.Dashboard,
+        labelResId = R.string.nav_home,
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home,
         testTag = "nav_dashboard",
     ),
     TopLevelNavItem(
@@ -64,17 +77,17 @@ val topLevelNavItems: List<TopLevelNavItem> = listOf(
         testTag = "nav_documents",
     ),
     TopLevelNavItem(
-        destination = WawasanDestination.Clients,
-        labelResId = R.string.nav_clients,
-        selectedIcon = Icons.Filled.Business,
-        unselectedIcon = Icons.Outlined.Business,
-        testTag = "nav_clients",
+        destination = WawasanDestination.Calendar,
+        labelResId = R.string.nav_calendar,
+        selectedIcon = Icons.Filled.CalendarMonth,
+        unselectedIcon = Icons.Outlined.CalendarMonth,
+        testTag = "nav_calendar",
     ),
     TopLevelNavItem(
         destination = WawasanDestination.Settings,
-        labelResId = R.string.nav_settings,
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
+        labelResId = R.string.nav_more,
+        selectedIcon = Icons.Filled.Menu,
+        unselectedIcon = Icons.Outlined.Menu,
         testTag = "nav_settings",
     ),
 )
