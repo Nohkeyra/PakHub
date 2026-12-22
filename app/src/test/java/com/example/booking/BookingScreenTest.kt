@@ -1,15 +1,14 @@
 package com.example.booking
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
@@ -50,7 +49,7 @@ import java.io.File
 class BookingScreenTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context = ApplicationProvider.getApplicationContext<android.app.Application>()
     private val menu: List<MenuDish> by lazy {
@@ -79,7 +78,7 @@ class BookingScreenTest {
     @Before
     fun drawImagesImmediately() {
         Coil.setImageLoader(
-            ImageLoader.Builder(context).dispatcher(Dispatchers.Main.immediate).crossfade(false).build(),
+            ImageLoader.Builder(context).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build(),
         )
     }
 
@@ -146,7 +145,12 @@ class BookingScreenTest {
         compose.waitForIdle()
         val folder = File("build/screens").apply { mkdirs() }
         File(folder, "$name.jpg").outputStream().use { output ->
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.JPEG, 70, output)
+            compose.runOnUiThread {
+                val view = compose.activity.window.decorView
+                val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(picture))
+                picture.compress(Bitmap.CompressFormat.JPEG, 70, output)
+            }
         }
     }
 
