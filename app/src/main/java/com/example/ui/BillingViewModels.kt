@@ -137,6 +137,12 @@ class ConsolidatedViewModel(private val container: AppContainer, private val pdf
         }
     }
 
+    /** Shows the same preview in the other language; that version is then the one to issue. */
+    fun previewIn(lang: String) {
+        val shown = _state.value.previewed ?: return
+        if (shown.lang != lang) preview(shown.orderIds, shown.billingAddress, lang, shown.includeNotes)
+    }
+
     fun issue() = launchBusy {
         val request = _state.value.previewed ?: return@launchBusy
         when (val result = container.authedCaller.call { container.operationsApi.commitConsolidated(request, it) }) {

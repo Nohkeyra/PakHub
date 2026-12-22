@@ -14,7 +14,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
@@ -186,7 +186,7 @@ fun ConsolidatedScreen(
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f),
                         )
-                        Switch(checked = includeNotes, onCheckedChange = null)
+                        WawasanSwitch(checked = includeNotes, onCheckedChange = null)
                     }
                 }
             }

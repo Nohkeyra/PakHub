@@ -1,0 +1,323 @@
+package com.example.buttons
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import com.example.core.localization.AppLanguage
+import com.example.core.localization.LocalizedContent
+import com.example.data.remote.CreateOrderRequestDto
+import com.example.data.remote.LocationSuggestionDto
+import com.example.data.remote.OperationsApi
+import com.example.data.repository.AdminActionResult
+import com.example.data.repository.BookingRepository
+import com.example.data.repository.MenuLoad
+import com.example.data.repository.SubmitOrderResult
+import com.example.di.AppContainer
+import com.example.di.DefaultAppContainer
+import com.example.domain.booking.MenuDish
+import com.example.domain.model.AdminVerificationState
+import com.example.domain.model.AuthenticatedSession
+import com.example.domain.model.BackendHealthState
+import com.example.domain.model.DashboardSummary
+import com.example.domain.model.LiveDataState
+import com.example.domain.model.OrderRecord
+import com.example.domain.model.OrderStatus
+import com.example.domain.model.PdfViewerUiState
+import com.example.feature.welcome.GuestArea
+import com.example.navigation.WawasanAppShell
+import com.example.ui.BookingViewModel
+import com.example.ui.EnvironmentSnapshot
+import com.example.ui.InvoiceEmailPreviewUiState
+import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.RestoranWawasanTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.lang.reflect.Proxy
+
+/**
+ * Opens the real navigation with an offline server and presses the buttons one by one.
+ * A crash, a dead button or a wrong destination fails the test.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
+class ButtonsTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+
+    private val calls = mutableListOf<String>()
+    private val base = OrderRecord(
+        id = "o1", userId = "u", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com",
+        contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
+        eventDateRaw = "2099-01-06", time = "12:30", quantity = 60, meals = listOf("lunch"),
+        preparationType = "meal_box", quoteNo = "QT990001", status = OrderStatus.PENDING, rawStatus = "pending",
+        menu = "Tengahari: Ayam",
+    )
+    private val invoiced = base.copy(
+        id = "o2", to = "Dua Sdn Bhd", status = OrderStatus.BILLED, rawStatus = "billed",
+        officialInvoiceNo = "RW990001", totalAmount = 900.0, billedAt = "2098-12-01",
+    )
+
+    // --- helpers ---
+
+    private fun button(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
+
+    private fun press(text: String) {
+        val node = compose.onAllNodes(button(text)).onFirst()
+        runCatching { node.performScrollTo() }
+        node.performClick()
+        compose.waitForIdle()
+    }
+
+    private fun tab(name: String) {
+        compose.onNodeWithTag("nav_$name").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun pressInList(listTag: String, text: String) {
+        compose.onNodeWithTag(listTag).performScrollToNode(button(text))
+        press(text)
+    }
+
+    private fun sees(text: String) = compose.onAllNodes(hasText(text)).onFirst().assertExists()
+
+    private fun back() {
+        compose.onAllNodes(hasContentDescription("Kembali") and hasClickAction()).onFirst().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun openShell(isAdmin: Boolean, orders: List<OrderRecord> = listOf(base, invoiced)) {
+        val container = TestContainer(compose.activity.applicationContext)
+        compose.setContent {
+            Themed { Shell(container, isAdmin, orders) }
+        }
+        compose.waitForIdle()
+    }
+
+    // --- tests ---
+
+    @Test
+    fun `admin tabs and every row of the More menu open the right screen`() {
+        openShell(isAdmin = true)
+        tab("booking"); sees("Untuk acara yang mana?")
+        tab("documents"); sees("Contoh Sdn Bhd")
+        tab("calendar"); sees("Tempah tarikh ini")
+        tab("settings")
+        mapOf(
+            "Profil" to "Nama penuh",
+            "Invois disatukan" to "Syarikat, alamat, e-mel dan PIC yang sama",
+            "Pelanggan" to "Pelanggan",
+            "Urus menu" to "Tambah hidangan",
+            "Semakan server" to "Semak semula",
+        ).forEach { (row, expected) ->
+            pressInList("settings_screen", row)
+            sees(expected)
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.waitForIdle()
+            compose.onNodeWithTag("settings_screen").assertExists()
+        }
+        tab("dashboard")
+        compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `admin sets a price from an order`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Tetapkan harga dan bil")
+        compose.onNodeWithTag("pricing_submit").assertExists()
+        back()
+        compose.onNodeWithTag("documents_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `admin order buttons reach the server actions`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        compose.onNodeWithTag("admin_status_chip_rejected").performScrollTo().performClick()
+        sees("Kenapa tolak tempahan ini?")
+        press("Batal")
+
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.onNodeWithTag("sheet_open_invoice_pdf_button").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.onNodeWithTag("admin_email_invoice_button").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.onNodeWithTag("admin_stage_otw_button").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("pdf o2", "email o2", "stage o2 on_the_way"), calls)
+    }
+
+    @Test
+    fun `customer books, reorders, cancels and reminds`() {
+        openShell(isAdmin = false, orders = listOf(base))
+        compose.onNodeWithTag("home_book").performClick()
+        compose.waitForIdle()
+        sees("Untuk acara yang mana?")
+
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        compose.onNodeWithTag("order_reorder").performScrollTo().performClick()
+        compose.waitForIdle()
+        // The old order fills the form: 60 pax for lunch.
+        sees("Tengah hari · 60 pax")
+
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Ingatkan restoran")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Minta batal")
+        press("Minta batal")
+        assertEquals(listOf("remind o1", "cancel o1"), calls)
+    }
+
+    @Test
+    fun `booking buttons lead from the first step to the menu and back`() {
+        openShell(isAdmin = false)
+        tab("booking")
+        compose.onNodeWithTag("booking_primary").performClick()
+        sees("Pilih jenis majlis.")
+        compose.onNodeWithTag("booking_event_private").performScrollTo().performClick()
+        compose.onNodeWithTag("booking_meal_lunch").performScrollTo().performClick()
+        compose.onNodeWithTag("booking_primary").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_2").assertExists()
+        compose.onNodeWithTag("booking_menu_grid").performScrollToNode(androidx.compose.ui.test.hasTestTag("dish_ayam"))
+        compose.onNodeWithTag("dish_ayam").performClick()
+        compose.waitForIdle()
+        sees("1 hidangan dipilih")
+        compose.onNodeWithTag("booking_primary").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_3").assertExists()
+        back()
+        compose.onNodeWithTag("booking_step_2").assertExists()
+    }
+
+    @Test
+    fun `calendar date opens the booking form with that date`() {
+        openShell(isAdmin = false)
+        tab("calendar")
+        compose.onAllNodes(hasContentDescription("Bulan seterusnya")).onFirst().performClick()
+        compose.waitForIdle()
+        press("Tempah tarikh ini")
+        compose.onNodeWithTag("booking_step_1").assertExists()
+    }
+
+    @Test
+    fun `guest opens the menu and the sign-in page`() {
+        val container = TestContainer(compose.activity.applicationContext)
+        compose.setContent {
+            Themed { GuestArea(container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, { calls += "theme" }, { calls += "language" }, {}) }
+        }
+        press("English")
+        press("Cerah")
+        assertEquals(listOf("language", "theme"), calls)
+        compose.onNodeWithTag("welcome_book").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_1").assertExists()
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("welcome_sign_in").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("email_auth_submit").assertExists()
+        assertTrue(compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Composable
+    private fun Themed(content: @Composable () -> Unit) =
+        LocalizedContent(AppLanguage.BAHASA_MELAYU) { RestoranWawasanTheme(content = content) }
+
+    @Composable
+    private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>) {
+        val booking = remember { BookingViewModel("u", container.bookingRepository, container.bookingDraftStore) }
+        val bookingState by booking.state.collectAsState()
+        WawasanAppShell(
+            container = container,
+            onBookFrom = booking::startFrom,
+            session = AuthenticatedSession(
+                "u", "Ahmad", "ahmad@example.com", true, null,
+                if (isAdmin) AdminVerificationState.AdminVerified(false) else AdminVerificationState.NotAdmin,
+            ),
+            backendHealth = BackendHealthState.Unknown,
+            ordersState = remember { LiveDataState.Ready(orders) },
+            dashboardSummary = DashboardSummary.fromOrders(orders),
+            presetsState = LiveDataState.Ready(emptyList()),
+            profileState = LiveDataState.Ready(null),
+            bookingState = bookingState,
+            bookingActions = booking,
+            pdfViewerState = PdfViewerUiState.Idle,
+            emailPreviewState = InvoiceEmailPreviewUiState.Idle,
+            paymentAdviceState = LiveDataState.Ready(emptyList()),
+            reviewingAdviceId = null,
+            unreviewedAdviceCount = 0,
+            isActionRunning = false,
+            actionFeedback = null,
+            isSigningOut = false,
+            signOutAllError = false,
+            themeMode = AppThemeMode.DARK,
+            language = AppLanguage.BAHASA_MELAYU,
+            environment = EnvironmentSnapshot(),
+            onSelectTheme = {}, onToggleTheme = {}, onSelectLanguage = {}, onToggleLanguage = {},
+            onRetryVerifyRole = {}, onCheckBackendHealth = {}, onRetryFirestoreSync = {}, onRefreshPaymentAdvice = {},
+            onMarkPaymentAdviceReviewed = {},
+            onOpenOfficialPdf = { order, _, _ -> calls += "pdf ${order.id}" },
+            onSwitchPdfLanguage = {}, onRetryPdfDownload = {}, onClosePdfViewer = {},
+            onUpdateOrderStatus = { order, status -> calls += "status ${order.id} ${status.raw}" },
+            onTogglePaymentStatus = { order, paid -> calls += "paid ${order.id} $paid" },
+            onUpdateDeliveryStage = { order, stage -> calls += "stage ${order.id} $stage" },
+            onOpenEmailComposer = { calls += "email ${it.id}" },
+            onPrepareEmailPreview = { _, _, _, _ -> }, onInspectEmailPreviewPdf = { _, _, _ -> },
+            onConfirmSendEmail = { _, _ -> }, onDismissEmailPreview = {},
+            onSendWhatsapp = { order, _, _ -> calls += "whatsapp ${order.id}" },
+            onRequestCancellation = { calls += "cancel ${it.id}" },
+            onRemindRestaurant = { calls += "remind ${it.id}" },
+            onDismissFeedback = {}, onSignOutCurrentDevice = {}, onSignOutAllDevices = {}, onDismissSignOutAllError = {},
+        )
+    }
+
+    /** The real container, except that nothing can reach the production server. */
+    private class TestContainer(context: Context) : AppContainer by DefaultAppContainer(context) {
+        override val operationsApi: OperationsApi = Proxy.newProxyInstance(
+            OperationsApi::class.java.classLoader,
+            arrayOf(OperationsApi::class.java),
+        ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
+
+        override val bookingRepository: BookingRepository = object : BookingRepository {
+            private val menu = listOf(MenuDish("ayam", nameBm = "Ayam", nameEn = "Chicken", category = "lunch"))
+            override suspend fun loadBundledMenu() = menu
+            override suspend fun loadMenu() = MenuLoad(menu, isFallback = false)
+            override suspend fun submitOrder(request: CreateOrderRequestDto) = SubmitOrderResult.Unconfirmed("offline")
+            override suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String): String? = null
+            override suspend fun searchLocations(query: String) = emptyList<LocationSuggestionDto>()
+            override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
+            override suspend fun sendVerificationEmail() = false
+            override suspend fun requestCancellation(orderId: String) = AdminActionResult.Success(Unit)
+            override suspend fun remindRestaurant(orderId: String) = AdminActionResult.Success(Unit)
+        }
+    }
+}

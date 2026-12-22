@@ -20,7 +20,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.R
+import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.OrderRecord
@@ -156,7 +156,7 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Bo
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(body, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
         }
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        WawasanSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

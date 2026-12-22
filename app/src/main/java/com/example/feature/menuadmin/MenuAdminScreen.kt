@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
@@ -106,7 +106,7 @@ fun MenuAdminScreen(
                         )
                     }
                     val label = stringResource(R.string.menu_admin_available)
-                    Switch(
+                    WawasanSwitch(
                         checked = dish.available,
                         onCheckedChange = { onSetAvailable(dish, it) },
                         enabled = canEdit,

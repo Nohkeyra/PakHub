@@ -500,7 +500,7 @@ fun WawasanAppShell(
                             )
                             OfficialPdfViewerOverlay(
                                 state = state.pdf,
-                                onSwitchLanguage = {},
+                                onSwitchLanguage = model::previewIn,
                                 onRetry = model::closePdf,
                                 onClose = model::closePdf,
                             )

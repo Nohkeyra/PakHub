@@ -27,8 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanSwitch
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingField
@@ -179,13 +178,9 @@ fun BookingEventStep(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
-                    Switch(
+                    WawasanSwitch(
                         checked = draft.usesPaxByMeal,
                         onCheckedChange = null,
-                        colors = SwitchDefaults.colors(
-                            uncheckedThumbColor = WawasanTheme.colors.textMuted,
-                            uncheckedBorderColor = WawasanTheme.colors.textMuted,
-                        ),
                     )
                 }
             }
