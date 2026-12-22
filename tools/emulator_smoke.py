@@ -64,10 +64,14 @@ def check_crash():
     if PACKAGE in log:
         print(log[-6000:])
         sys.exit("The app crashed")
+    if f"ANR in {PACKAGE}" in adb("logcat", "-d"):
+        sys.exit("The app stopped responding")
 
 
 def main():
     print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
+    # Other apps on a slow emulator may hang; their dialogs must not cover ours.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     adb("logcat", "-c")
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
     find("Lihat menu dan tempah|See the menu and book")

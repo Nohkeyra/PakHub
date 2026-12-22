@@ -158,6 +158,6 @@ fun BatikBand(modifier: Modifier = Modifier, delayMillis: Int = 0) {
                     val half = size.width / 2 * opening.value
                     clipRect(left = size.width / 2 - half, right = size.width / 2 + half) { this@drawWithContent.drawContent() }
                 },
-        )    }
-
+        )
+    }
 }
