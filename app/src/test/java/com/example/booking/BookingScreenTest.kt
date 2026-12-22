@@ -3,12 +3,12 @@ package com.example.booking
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
@@ -90,6 +90,13 @@ class BookingScreenTest {
     }
 
     @Test
+    fun datePicker() {
+        show("7-kalendar", BookingUiState(step = 3, draft = draft))
+        compose.onNodeWithTag("booking_date").performClick()
+        compose.onNodeWithText("Batal").assertIsDisplayed()
+    }
+
+    @Test
     fun menuStep() {
         show("2-menu", BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false))
         compose.onNodeWithTag("dish_${draft.dishes.first().id}").performClick()
@@ -136,7 +143,7 @@ class BookingScreenTest {
         compose.setContent {
             LocalizedContent(AppLanguage.BAHASA_MELAYU) {
                 RestoranWawasanTheme(theme) {
-                    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
                         BookingScreen(state, actions, AppLanguage.BAHASA_MELAYU, onViewOrders = {})
                     }
                 }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -127,6 +128,10 @@ fun BookingMenuStep(
                             selected = category == option || (option == ALL && category !in categories),
                             onClick = { category = option },
                             label = { Text(categoryLabel(option)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WawasanTheme.colors.accentSoft,
+                                selectedLabelColor = WawasanTheme.colors.accentSoftContent,
+                            ),
                         )
                     }
                 }

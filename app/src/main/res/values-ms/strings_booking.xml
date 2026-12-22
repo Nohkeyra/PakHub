@@ -114,4 +114,6 @@
     <plurals name="booking_menu_selected">
         <item quantity="other">%d hidangan dipilih</item>
     </plurals>
+    <string name="booking_summary_event">Majlis</string>
+    <string name="booking_summary_menu">Menu</string>
 </resources>

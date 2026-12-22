@@ -274,7 +274,7 @@ private fun mealsText(draft: BookingDraft): String =
 private fun BookingSummary(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SummaryCard(
-            title = stringResource(R.string.booking_step_event),
+            title = stringResource(R.string.booking_summary_event),
             onEdit = onEditStep?.let { { it(BookingUiState.FIRST_STEP) } },
             rows = listOf(
                 stringResource(R.string.booking_event_type) to stringResource(
@@ -299,7 +299,7 @@ private fun BookingSummary(draft: BookingDraft, english: Boolean, onEditStep: ((
             ),
         )
         SummaryCard(
-            title = stringResource(R.string.booking_step_menu),
+            title = stringResource(R.string.booking_summary_menu),
             onEdit = onEditStep?.let { { it(BookingUiState.MENU_STEP) } },
             rows = draft.dishes.groupBy { it.category }.map { (category, dishes) ->
                 categoryLabel(category) to dishes.joinToString(", ") { it.name(english) }

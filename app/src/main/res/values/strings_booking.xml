@@ -115,4 +115,6 @@
         <item quantity="one">%d dish chosen</item>
         <item quantity="other">%d dishes chosen</item>
     </plurals>
+    <string name="booking_summary_event">Event</string>
+    <string name="booking_summary_menu">Menu</string>
 </resources>

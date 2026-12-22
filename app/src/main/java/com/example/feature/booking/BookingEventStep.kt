@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -178,7 +179,14 @@ fun BookingEventStep(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
-                    Switch(checked = draft.usesPaxByMeal, onCheckedChange = null)
+                    Switch(
+                        checked = draft.usesPaxByMeal,
+                        onCheckedChange = null,
+                        colors = SwitchDefaults.colors(
+                            uncheckedThumbColor = WawasanTheme.colors.textMuted,
+                            uncheckedBorderColor = WawasanTheme.colors.textMuted,
+                        ),
+                    )
                 }
             }
         }
