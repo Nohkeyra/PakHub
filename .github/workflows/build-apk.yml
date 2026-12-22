@@ -62,11 +62,8 @@ jobs:
           if [ -n "$DEBUG_KEYSTORE_SECRET" ]; then
             printf '%s' "$DEBUG_KEYSTORE_SECRET" | tr -d '\r\n ' | base64 -d > debug.keystore
             echo "Restored debug.keystore from GitHub secret."
-          elif [ -f "debug.keystore.base64" ]; then
-            tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
-            echo "Restored debug.keystore from debug.keystore.base64."
           else
-            echo "::warning::debug.keystore.base64 not found in repo. Generating a fresh debug.keystore — add the SHA-1/SHA-256 below to Firebase Console (com.wawasan.hub) so Google Sign-In works on this APK."
+            echo "::warning::Secret DEBUG_KEYSTORE_BASE64 is not set. Generating a fresh debug.keystore — add the SHA-1/SHA-256 below to Firebase Console (com.wawasan.hub) so Google Sign-In works on this APK."
             keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
           FINGERPRINTS="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:")"
