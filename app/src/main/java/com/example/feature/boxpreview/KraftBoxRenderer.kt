@@ -140,7 +140,7 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
 
         val target = if (wanted.closed) 1f else 0f
         if (fold != target) {
-            val step = if (instant) 1f else seconds / FOLD_SECONDS
+            val step = if (instant) 1f else seconds / (if (wanted.closed) CLOSE_SECONDS else OPEN_SECONDS)
             fold = if (target > fold) minOf(target, fold + step) else maxOf(target, fold - step)
             isShadowOld = true
             if (fold == 1f) {
@@ -396,7 +396,10 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
     private fun degrees(radians: Float) = radians * 180 / PI.toFloat()
 
     private companion object {
-        const val FOLD_SECONDS = 1.28f
+        const val CLOSE_SECONDS = 1.28f
+
+        /** The food is what people want to see, so the lid opens faster than it closes. */
+        const val OPEN_SECONDS = 0.95f
         const val FIELD_OF_VIEW = 37.8f
         const val SHADOW_SIZE = 1024
         const val SHADOW_REACH = 2.7f

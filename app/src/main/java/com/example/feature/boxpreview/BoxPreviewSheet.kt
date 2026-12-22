@@ -2,12 +2,15 @@ package com.example.feature.boxpreview
 
 import android.graphics.drawable.BitmapDrawable
 import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
@@ -63,6 +67,8 @@ import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.example.R
+import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.pressScale
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BoxPacking
 import com.example.domain.booking.MenuDish
@@ -196,6 +202,8 @@ private fun KraftBoxStage(
     // A phone on its side still needs room for the button below.
     val stageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).coerceIn(160f, 320f).dp
     val toggle by rememberUpdatedState(onToggle)
+    // Not fully clear at first: Android may skip a clear view, and then the carton would never start.
+    val appear = animateFloatAsState(if (isReady) 1f else 0.02f, tween(WawasanMotion.STANDARD), label = "boxAppear")
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -221,16 +229,18 @@ private fun KraftBoxStage(
                 )
             },
             update = { it.show(view.copy(closed = isClosed)) },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
         )
         if (!isReady || picture == DishPicture.LOADING) {
             CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
         }
     }
     Note(if (picture == DishPicture.MISSING) R.string.box_preview_no_picture else R.string.box_preview_hint)
+    val press = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onToggle,
-        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("box_toggle"),
+        interactionSource = press,
+        modifier = Modifier.padding(top = 12.dp).pressScale(press).fillMaxWidth().heightIn(min = 48.dp).testTag("box_toggle"),
         shape = MaterialTheme.shapes.medium,
     ) { Text(stringResource(if (isClosed) R.string.box_preview_open_box else R.string.box_preview_close_box)) }
 }
