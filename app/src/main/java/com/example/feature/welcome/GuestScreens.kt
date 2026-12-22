@@ -4,10 +4,12 @@ import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -30,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BatikBand
 import com.example.core.localization.AppLanguage
 import com.example.feature.more.BusyButton
 import com.example.ui.theme.AppThemeMode
@@ -62,45 +65,56 @@ fun WelcomeScreen(
             1f at 900
         })
     }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp).testTag("welcome_screen"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onToggleLanguage) {
-                Text(if (language == AppLanguage.ENGLISH) "Bahasa Melayu" else "English")
+    // Sideways or with large text the content is taller than the screen, so it scrolls.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val maxHeight = maxHeight
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(24.dp)
+                .testTag("welcome_screen"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onToggleLanguage) {
+                    Text(if (language == AppLanguage.ENGLISH) "Bahasa Melayu" else "English")
+                }
+                TextButton(onClick = onToggleTheme) {
+                    Text(stringResource(if (isDark) R.string.theme_light else R.string.theme_dark))
+                }
             }
-            TextButton(onClick = onToggleTheme) {
-                Text(stringResource(if (isDark) R.string.theme_light else R.string.theme_dark))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    painter = painterResource(if (isDark) R.drawable.wawasan_neon_sign else R.drawable.wawasan_official_logo),
+                    contentDescription = stringResource(R.string.brand_emblem_desc),
+                    modifier = Modifier.size(if (maxHeight < 500.dp) 150.dp else 260.dp).graphicsLayer { alpha = glow.value },
+                )
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    stringResource(R.string.welcome_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = WawasanTheme.colors.textMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                BatikBand(modifier = Modifier.padding(top = 16.dp), delayMillis = 700)
             }
-        }
-        Spacer(Modifier.weight(1f))
-        Image(
-            painter = painterResource(if (isDark) R.drawable.wawasan_neon_sign else R.drawable.wawasan_official_logo),
-            contentDescription = stringResource(R.string.brand_emblem_desc),
-            modifier = Modifier.size(260.dp).graphicsLayer { alpha = glow.value },
-        )
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.welcome_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = WawasanTheme.colors.textMuted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Spacer(Modifier.weight(1f))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BusyButton(stringResource(R.string.welcome_book), onClick = onBook, modifier = Modifier.testTag("welcome_book"))
-            OutlinedButton(
-                onClick = onSignIn,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("welcome_sign_in"),
-            ) { Text(stringResource(R.string.welcome_sign_in)) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BusyButton(stringResource(R.string.welcome_book), onClick = onBook, modifier = Modifier.testTag("welcome_book"))
+                OutlinedButton(
+                    onClick = onSignIn,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("welcome_sign_in"),
+                ) { Text(stringResource(R.string.welcome_sign_in)) }
+            }
         }
     }
 }

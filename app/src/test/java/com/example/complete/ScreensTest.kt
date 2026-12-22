@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.example.core.localization.AppLanguage
@@ -146,11 +147,14 @@ class ScreensTest {
         assertEquals(3, day.waiting.size)
         show {
             DashboardScreen(
+                "Noh",
                 LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false,
                 {}, {}, {}, {}, {}, {}, today = "2026-12-23",
             )
         }
         save("17-utama-admin")
+        compose.onNodeWithTag("dashboard_list").performScrollToIndex(8)
+        save("19-utama-admin-bawah")
     }
 
     @Test
@@ -164,6 +168,38 @@ class ScreensTest {
             )
         }
         save("18-lagi")
+    }
+
+    @Test
+    fun adminHomeLight() {
+        val orders = listOf(order.copy(id = "1", eventDateRaw = "2026-12-23", time = "08:30"))
+        compose.setContent {
+            LocalizedContent(AppLanguage.ENGLISH) {
+                RestoranWawasanTheme(AppThemeMode.LIGHT) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        DashboardScreen(
+                            "Noh", LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 0, true,
+                            {}, {}, {}, {}, {}, {}, today = "2026-12-23",
+                        )
+                    }
+                }
+            }
+        }
+        save("1A-utama-cerah")
+    }
+
+    @Test
+    fun loadingAndDelivery() {
+        show {
+            androidx.compose.foundation.layout.Column {
+                com.example.core.designsystem.SkeletonCards(1)
+                CustomerHomeScreen(
+                    "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.BILLED, deliveryStage = "on_the_way"))),
+                    {}, {}, {}, {}, {}, today = "2026-12-22",
+                )
+            }
+        }
+        save("1B-dalam-perjalanan")
     }
 
     /** Words for developers must not reach the people who use the app. */

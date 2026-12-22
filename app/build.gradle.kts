@@ -16,8 +16,8 @@ android {
     applicationId = "com.wawasan.hub"
     minSdk = 24
     targetSdk = 37
-    versionCode = 3
-    versionName = "1.2.0"
+    versionCode = 4
+    versionName = "1.3.0"
 
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")
@@ -56,6 +56,13 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+    }
+    // The APK people install: same key as debug, but closed to debugging tools and much smoother,
+    // because Android does not optimise debuggable Compose apps.
+    create("daily") {
+      initWith(getByName("release"))
+      signingConfig = signingConfigs.getByName("debugConfig")
+      matchingFallbacks += "release"
     }
   }
   compileOptions {

@@ -1,6 +1,17 @@
 package com.example.feature.booking
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,14 +43,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -47,8 +64,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
 import com.example.domain.booking.BookingDraft
@@ -93,8 +113,17 @@ private fun BookingWizard(state: BookingUiState, actions: BookingActions, englis
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
             val padding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
-            key(state.step) {
-                if (state.step == BookingUiState.MENU_STEP) {
+            AnimatedContent(
+                targetState = state.step,
+                transitionSpec = {
+                    val side = if (targetState > initialState) 1 else -1
+                    val slide = tween<IntOffset>(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)
+                    (slideInHorizontally(slide) { side * it / 5 } + fadeIn(tween(220)))
+                        .togetherWith(slideOutHorizontally(slide) { -side * it / 8 } + fadeOut(tween(120)))
+                },
+                label = "step",
+            ) { step ->
+                if (step == BookingUiState.MENU_STEP) {
                     BookingMenuStep(
                         draft = state.draft,
                         menu = state.menu,
@@ -110,7 +139,7 @@ private fun BookingWizard(state: BookingUiState, actions: BookingActions, englis
                     Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                     ) {
-                        when (state.step) {
+                        when (step) {
                             BookingUiState.FIRST_STEP -> BookingEventStep(state.draft, state.issues, actions::edit)
                             BookingUiState.DETAILS_STEP -> BookingDetailsStep(
                                 draft = state.draft,
@@ -146,14 +175,15 @@ private fun StepHeader(step: Int) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (index in BookingUiState.FIRST_STEP..BookingUiState.REVIEW_STEP) {
+                val filled by animateFloatAsState(if (index <= step) 1f else 0f, tween(WawasanMotion.STANDARD), label = "bar")
+                val gold = MaterialTheme.colorScheme.primary
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (index <= step) MaterialTheme.colorScheme.primary else WawasanTheme.colors.border,
-                        ),
+                        .background(WawasanTheme.colors.border)
+                        .drawBehind { drawRect(gold, size = Size(size.width * filled, size.height)) },
                 )
             }
         }
@@ -435,16 +465,28 @@ private fun BookingConfirmationContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(
-            modifier = Modifier.size(80.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Rounded.Check,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(44.dp),
-            )
+        val haptics = LocalHapticFeedback.current
+        val stamp = remember { Animatable(0f) }
+        LaunchedEffect(Unit) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            stamp.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+        }
+        Box(contentAlignment = Alignment.Center) {
+            BatikBand(delayMillis = 150)
+            Box(
+                modifier = Modifier
+                    .graphicsLayer { scaleX = stamp.value; scaleY = stamp.value }
+                    .size(80.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(44.dp),
+                )
+            }
         }
         Text(
             text = stringResource(R.string.booking_done_title),

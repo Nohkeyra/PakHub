@@ -6,21 +6,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.PendingActions
 import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +40,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.WawasanBrandEmblem
+import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.HeritageHero
+import com.example.core.designsystem.HeritageInk
+import com.example.core.designsystem.HeritageWordmark
+import com.example.core.designsystem.RollingText
+import com.example.core.designsystem.SkeletonCards
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
-import com.example.core.designsystem.WawasanWordmark
+import com.example.core.designsystem.riseIn
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
 import com.example.domain.model.BackendHealthState
@@ -51,7 +58,9 @@ import com.example.domain.model.OrderRecord
 import com.example.domain.model.formatMyr
 import com.example.feature.documents.isPositiveHighlight
 import com.example.feature.documents.labelResId
+import com.example.feature.home.greeting
 import com.example.feature.more.ToolMessage
+import com.example.ui.theme.PlusJakartaSansFontFamily
 import com.example.ui.theme.WawasanTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,6 +70,7 @@ import java.util.TimeZone
 /** The admin's first screen. It answers one question: what do I have to do today? */
 @Composable
 fun DashboardScreen(
+    name: String,
     ordersState: LiveDataState<List<OrderRecord>>,
     backendHealth: BackendHealthState,
     unreviewedAdviceCount: Int,
@@ -77,20 +87,41 @@ fun DashboardScreen(
     val day = remember(ordersState, today) {
         (ordersState as? LiveDataState.Ready)?.data?.let { AdminDay.from(it, today) }
     }
+    val list = rememberLazyListState()
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = list,
             modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("dashboard_list"),
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(
-                    modifier = Modifier.padding(bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    WawasanBrandEmblem(size = 56.dp)
-                    WawasanWordmark(subtitle = formatDay(today, "EEEE, d MMMM yyyy", english))
+                HeritageHero(scrolled = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }) {
+                    HeritageWordmark()
+                    Text(
+                        formatDay(today, "EEEE, d MMMM yyyy", english),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = HeritageInk,
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    Text(greeting(name), style = MaterialTheme.typography.titleMedium, color = HeritageInk)
+                    if (day != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            RollingText(
+                                day.today.size.toString(),
+                                MaterialTheme.typography.displayLarge.copy(fontFamily = PlusJakartaSansFontFamily),
+                                HeritageInk,
+                            )
+                            Text(
+                                stringResource(R.string.admin_home_events_today, day.today.sumOf { it.quantity }),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = HeritageInk,
+                            )
+                        }
+                    }
                 }
             }
             if (backendHealth is BackendHealthState.Unavailable) {
@@ -118,27 +149,20 @@ fun DashboardScreen(
                             TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                         }
                     } else {
-                        CircularProgressIndicator()
+                        SkeletonCards(3)
                     }
                 }
                 return@LazyColumn
             }
 
             item { SectionTitle(stringResource(R.string.admin_home_todo)) }
-            item { TodoCard(day, unreviewedAdviceCount, onShowOrders, onPaymentAdvice) }
+            item(key = "todo") { Box(Modifier.riseIn(1)) { TodoCard(day, unreviewedAdviceCount, onShowOrders, onPaymentAdvice) } }
 
             item {
-                SectionTitle(
-                    stringResource(R.string.admin_home_today),
-                    if (day.today.isEmpty()) {
-                        null
-                    } else {
-                        stringResource(R.string.calendar_bookings, day.today.size, day.today.sumOf { it.quantity })
-                    },
-                )
+                SectionTitle(stringResource(R.string.admin_home_today))
             }
             item {
-                WawasanSurfaceCard {
+                WawasanSurfaceCard(modifier = Modifier.riseIn(2)) {
                     if (day.today.isEmpty()) {
                         ToolMessage(stringResource(R.string.admin_home_today_empty))
                     } else {
@@ -152,7 +176,7 @@ fun DashboardScreen(
 
             item { SectionTitle(stringResource(R.string.admin_home_next)) }
             item {
-                WawasanSurfaceCard {
+                WawasanSurfaceCard(modifier = Modifier.riseIn(3)) {
                     if (day.next.isEmpty()) ToolMessage(stringResource(R.string.home_no_upcoming))
                     day.next.forEachIndexed { index, order ->
                         if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
@@ -165,27 +189,19 @@ fun DashboardScreen(
                 }
             }
             item { TextButton(onClick = onCalendar) { Text(stringResource(R.string.admin_home_calendar)) } }
+            item { BatikBand() }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(title: String, detail: String? = null) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (detail != null) {
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
-        }
-    }
+private fun SectionTitle(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+    )
 }
 
 private class Todo(
@@ -254,8 +270,8 @@ private fun TodoCard(
                         )
                     }
                 }
-                Text(
-                    todo.count.toString(),
+                RollingText(
+                    text = todo.count.toString(),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

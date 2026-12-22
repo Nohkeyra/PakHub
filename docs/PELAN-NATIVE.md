@@ -26,6 +26,7 @@
 | Tetamu boleh lihat menu, cap jari, hantar semula e-mel pengesahan | Siap, belum diuji di telefon |
 | Peta lokasi, jejak rider, mod "Dalam perjalanan" | Siap, belum diuji di telefon |
 | Widget skrin utama | Siap, belum diuji di telefon |
+| Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | App update, menu asal, senarai semakan invois, tempahan bertindih | Belum dibina |
 | Animasi 3D dan panduan guna Pu | Belum dibina |

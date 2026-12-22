@@ -1,5 +1,12 @@
 package com.example.feature.booking
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -42,8 +49,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -211,17 +221,28 @@ fun categoryLabel(category: String): String = when (category) {
 
 @Composable
 private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onToggle: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val fill by animateColorAsState(
+        if (selected) WawasanTheme.colors.accentSoft else MaterialTheme.colorScheme.surface,
+        label = "dishFill",
+    )
+    val edge by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else WawasanTheme.colors.border,
+        label = "dishEdge",
+    )
+    // The plate lifts when it is chosen.
+    val lift = animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = 0.5f), label = "dishLift")
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = if (selected) WawasanTheme.colors.accentSoft else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else WawasanTheme.colors.border,
-        ),
+        color = fill,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, edge),
     ) {
         Column(
             modifier = Modifier
-                .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
+                .toggleable(value = selected, role = Role.Checkbox, onValueChange = { on ->
+                    haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    onToggle()
+                })
                 .testTag("dish_${dish.id}")
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -231,12 +252,16 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
                     model = dishImageModel(dish.image),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(96.dp),
+                    modifier = Modifier.fillMaxWidth().height(96.dp).graphicsLayer { scaleX = lift.value; scaleY = lift.value },
                 )
-                if (selected) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = selected,
+                    modifier = Modifier.align(Alignment.TopEnd),
+                    enter = scaleIn(spring(dampingRatio = 0.5f)) + fadeIn(),
+                    exit = scaleOut() + fadeOut(),
+                ) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
                             .size(24.dp)
                             .background(MaterialTheme.colorScheme.primary, CircleShape),
                         contentAlignment = Alignment.Center,

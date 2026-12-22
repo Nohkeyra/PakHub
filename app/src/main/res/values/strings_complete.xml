@@ -77,7 +77,6 @@
     <string name="profile_delete_title">Delete your account?</string>
     <string name="profile_delete_body">This cannot be undone. The restaurant keeps issued invoices.</string>
     <string name="profile_delete_confirm">Delete for good</string>
-    <string name="home_greeting">Welcome, %1$s</string>
     <string name="home_book_title">Halal catering for your event</string>
     <string name="home_book_body">Choose the menu, date and place. We confirm the price.</string>
     <string name="home_book">Book now</string>
@@ -158,4 +157,10 @@
     <string name="admin_home_calendar">Open calendar</string>
     <string name="admin_home_server_down">The server cannot be reached. The list may be out of date.</string>
     <string name="settings_version">PakHub version %1$s</string>
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_noon">Good day</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="admin_home_events_today">events today\n%1$d pax</string>
+    <string name="widget_order">Order</string>
 </resources>

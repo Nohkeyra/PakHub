@@ -1,38 +1,61 @@
 package com.example.feature.home
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.WawasanBrandEmblem
-import com.example.core.designsystem.WawasanSurfaceCard
-import com.example.core.designsystem.WawasanWordmark
+import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.HeritageCream
+import com.example.core.designsystem.HeritageHero
+import com.example.core.designsystem.HeritageInk
+import com.example.core.designsystem.HeritageWordmark
+import com.example.core.designsystem.SkeletonCards
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
@@ -41,6 +64,9 @@ import com.example.feature.documents.OrderDocumentCard
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
 import com.example.ui.theme.WawasanTheme
+import java.util.Calendar
+import java.util.GregorianCalendar
+import java.util.TimeZone
 
 /** Steps already reached, out of: received, confirmed, invoiced, on the way, done. Null when the order was stopped. */
 fun orderProgress(order: OrderRecord): Int? = when {
@@ -68,29 +94,35 @@ fun CustomerHomeScreen(
         orders.filter { it.eventDateKey >= today && orderProgress(it).let { step -> step != null && step < 5 } }
             .sortedBy { it.eventDateKey }
     }
+    val list = rememberLazyListState()
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
+            state = list,
             modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("customer_home"),
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WawasanBrandEmblem(size = 56.dp)
-                    WawasanWordmark(subtitle = stringResource(R.string.home_greeting, name))
-                }
-            }
-            item {
-                WawasanSurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            stringResource(R.string.home_book_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        ToolMessage(stringResource(R.string.home_book_body))
-                        BusyButton(stringResource(R.string.home_book), onClick = onBook, modifier = Modifier.testTag("home_book"))
-                    }
+                HeritageHero(scrolled = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }) {
+                    HeritageWordmark()
+                    Text(greeting(name), style = MaterialTheme.typography.bodyMedium, color = HeritageInk)
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        stringResource(R.string.home_book_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = HeritageInk,
+                    )
+                    Text(
+                        stringResource(R.string.home_book_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = HeritageInk,
+                    )
+                    Button(
+                        onClick = onBook,
+                        shape = MaterialTheme.shapes.medium,
+                        colors = ButtonDefaults.buttonColors(containerColor = HeritageInk, contentColor = HeritageCream),
+                        modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 52.dp).testTag("home_book"),
+                    ) { Text(stringResource(R.string.home_book)) }
                 }
             }
             item {
@@ -101,7 +133,7 @@ fun CustomerHomeScreen(
                 )
             }
             when {
-                ordersState is LiveDataState.Loading -> item { CircularProgressIndicator() }
+                ordersState is LiveDataState.Loading -> item { SkeletonCards(2) }
                 ordersState is LiveDataState.Error -> item {
                     Column {
                         ToolMessage(stringResource(R.string.home_orders_failed, ordersState.detail), isError = true)
@@ -111,7 +143,7 @@ fun CustomerHomeScreen(
                 upcoming.isEmpty() -> item { ToolMessage(stringResource(R.string.home_no_upcoming)) }
             }
             items(upcoming, key = { it.id }) { order ->
-                OrderDocumentCard(order = order, onClick = { onOpenOrder(order) }) {
+                OrderDocumentCard(order = order, modifier = Modifier.animateItem(), onClick = { onOpenOrder(order) }) {
                     Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         orderProgress(order)?.let { OrderTracker(it) }
                         if (order.effectiveDeliveryStage == "on_the_way") {
@@ -123,32 +155,71 @@ fun CustomerHomeScreen(
             if (orders.size > upcoming.size) {
                 item { TextButton(onClick = onViewOrders) { Text(stringResource(R.string.home_all_orders)) } }
             }
+            item { BatikBand(delayMillis = 300) }
         }
     }
 }
 
+/** "Good morning, Noh" by the clock in Malaysia, with the first name only. */
+@Composable
+fun greeting(name: String): String {
+    val hour = remember { GregorianCalendar(TimeZone.getTimeZone("Asia/Kuala_Lumpur")).get(Calendar.HOUR_OF_DAY) }
+    val text = stringResource(
+        when (hour) {
+            in 0..11 -> R.string.greeting_morning
+            in 12..13 -> R.string.greeting_noon
+            in 14..18 -> R.string.greeting_afternoon
+            else -> R.string.greeting_evening
+        },
+    )
+    val first = name.trim().substringBefore(' ')
+    return if (first.isBlank()) text else "$text, $first"
+}
+
+/** The line fills up to the step that was reached; a delivery on its way keeps pulsing. */
 @Composable
 fun OrderTracker(reached: Int, modifier: Modifier = Modifier) {
     val steps = listOf(
         R.string.progress_received, R.string.progress_approved, R.string.progress_invoiced,
         R.string.progress_delivery, R.string.progress_done,
     )
-    Row(modifier = modifier.fillMaxWidth()) {
+    val filled = remember { Animatable(0f) }
+    LaunchedEffect(reached) { filled.animateTo(reached.toFloat(), tween(reached * 170, easing = LinearOutSlowInEasing)) }
+    val pulse = if (reached == ON_THE_WAY) {
+        rememberInfiniteTransition(label = "tracker")
+            .animateFloat(0f, 1f, infiniteRepeatable(tween(1_400)), label = "pulse")
+    } else {
+        null
+    }
+    val gold = MaterialTheme.colorScheme.primary
+    val track = WawasanTheme.colors.border
+    Row(
+        modifier = modifier.fillMaxWidth().drawBehind {
+            val slot = size.width / steps.size
+            val y = 12.dp.toPx()
+            val end = slot * (steps.size - 0.5f)
+            val width = 3.dp.toPx()
+            drawLine(track, Offset(slot / 2, y), Offset(end, y), width)
+            val done = (slot * (filled.value - 0.5f)).coerceIn(slot / 2, end)
+            drawLine(gold, Offset(slot / 2, y), Offset(done, y), width)
+            pulse?.let {
+                drawCircle(gold.copy(alpha = 0.5f * (1f - it.value)), (12 + 10 * it.value).dp.toPx(), Offset(slot * (reached - 0.5f), y))
+            }
+        },
+    ) {
         steps.forEachIndexed { index, label ->
-            val isDone = index < reached
+            val isDone = filled.value >= index + 0.6f
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                val dot by animateColorAsState(if (isDone) gold else track, label = "dot")
                 Box(
-                    modifier = Modifier.size(24.dp).background(
-                        if (isDone) MaterialTheme.colorScheme.primary else WawasanTheme.colors.border,
-                        CircleShape,
-                    ),
+                    modifier = Modifier.size(24.dp).background(dot, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (isDone) {
+                    androidx.compose.animation.AnimatedVisibility(isDone, enter = scaleIn(spring(0.5f)) + fadeIn(), exit = fadeOut()) {
                         Icon(
                             Icons.Rounded.Check,
                             contentDescription = null,
@@ -160,10 +231,12 @@ fun OrderTracker(reached: Int, modifier: Modifier = Modifier) {
                 Text(
                     stringResource(label),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isDone) MaterialTheme.colorScheme.onBackground else WawasanTheme.colors.textMuted,
+                    color = if (index < reached) MaterialTheme.colorScheme.onBackground else WawasanTheme.colors.textMuted,
                     textAlign = TextAlign.Center,
                 )
             }
         }
     }
 }
+
+private const val ON_THE_WAY = 4

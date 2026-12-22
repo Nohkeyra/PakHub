@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
+import com.example.core.designsystem.BatikBand
 import com.example.core.designsystem.WawasanSectionHeader
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -362,6 +363,7 @@ fun SettingsScreen(
                 }
             }
 
+            item { BatikBand() }
             item {
                 Text(
                     text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
