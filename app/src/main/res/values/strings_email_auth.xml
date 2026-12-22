@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="email_auth_email">Email</string>
+    <string name="email_auth_password">Password</string>
+    <string name="email_auth_show">Show password</string>
+    <string name="email_auth_hide">Hide password</string>
+    <string name="email_auth_sign_in">Sign in with email</string>
+    <string name="email_auth_register">Create account</string>
+    <string name="email_auth_reset">Send reset link</string>
+    <string name="email_auth_forgot">Forgot password?</string>
+    <string name="email_auth_no_account">No account yet? Register</string>
+    <string name="email_auth_back">Back to sign in</string>
+    <string name="email_auth_reset_sent">If the account exists, a reset link is on its way to your email.</string>
+    <string name="email_auth_wrong">Wrong email or password.</string>
+    <string name="email_auth_in_use">This email already has an account. Sign in instead.</string>
+    <string name="email_auth_weak_password">The password needs at least 6 characters.</string>
+    <string name="email_auth_too_many">Too many tries. Wait a few minutes.</string>
+    <string name="email_auth_offline">No connection. Check your internet.</string>
+    <string name="email_auth_failed">Something went wrong. Try again.</string>
+</resources>
