@@ -10,24 +10,26 @@
 
 | Fungsi Pu | PakHub |
 |---|---|
-| Log masuk Google | Siap |
+| Log masuk Google | Kod siap; perlu SHA-1 kunci baharu di Firebase |
 | Log masuk, daftar dan lupa kata laluan dengan e-mel | Siap |
 | Senarai order, PDF invois dan sebut harga | Siap |
 | Tukar status, tanda bayar, peringkat penghantaran | Siap |
 | E-mel dan WhatsApp invois, Payment Advice | Siap |
-| Tempahan 4 langkah, simpan draf, hantar semula | Fasa 1 |
-| Pelanggan minta batal, ingatkan restoran | Fasa 1 |
-| Tetapkan harga dan bil (keluarkan RW) | Fasa 2 |
-| Invois disatukan, mod bil setiap klien | Fasa 2 |
-| Urus menu | Fasa 2 |
-| Kalendar dan nota | Fasa 3 |
-| Push notification | Fasa 3 |
-| Profil boleh diubah, ulang order, padam akaun | Fasa 3 |
-| Tetamu boleh lihat menu, cap jari, hantar semula e-mel pengesahan | Fasa 3 |
-| Peta lokasi, jejak rider, mod "Dalam perjalanan" | Fasa 4 |
-| Widget skrin utama | Fasa 4 |
-| Skrin selamat datang, animasi, app update | Fasa 4 |
-| Eksport, diagnostik admin | Fasa 4 |
+| Tempahan 4 langkah, simpan draf, hantar semula | Siap, belum diuji di telefon |
+| Pelanggan minta batal, ingatkan restoran | Siap, belum diuji di telefon |
+| Tetapkan harga dan bil (keluarkan RW) | Siap, belum diuji di telefon |
+| Invois disatukan, mod bil setiap klien | Siap, belum diuji di telefon |
+| Urus menu | Siap, belum diuji di telefon |
+| Kalendar dan nota | Siap, belum diuji di telefon |
+| Push notification | Siap, belum diuji di telefon |
+| Profil boleh diubah, ulang order, padam akaun | Siap, belum diuji di telefon |
+| Tetamu boleh lihat menu, cap jari, hantar semula e-mel pengesahan | Siap, belum diuji di telefon |
+| Peta lokasi, jejak rider, mod "Dalam perjalanan" | Siap, belum diuji di telefon |
+| Widget skrin utama | Siap, belum diuji di telefon |
+| Skrin selamat datang | Siap, belum diuji di telefon |
+| App update, menu asal, senarai semakan invois, tempahan bertindih | Belum dibina |
+| Animasi 3D dan panduan guna Pu | Belum dibina |
+| Eksport, diagnostik admin | Siap, belum diuji di telefon |
 
 ## Peraturan yang mesti kekal sama
 
