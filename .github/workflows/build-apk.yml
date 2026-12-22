@@ -102,11 +102,6 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --continue
 
-      - name: TEMP print screens
-        if: always()
-        shell: bash
-        run: for f in app/build/screens/8*.jpg; do [ -f "$f" ] && echo "SCREEN $(basename "$f") $(base64 -w0 "$f")"; done; true
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
