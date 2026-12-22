@@ -102,19 +102,6 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --continue
 
-      - name: TEMP print screens
-        if: always()
-        shell: bash
-        run: |
-          for f in app/build/screens/*.jpg; do [ -f "$f" ] && echo "SCREEN $(basename "$f") $(base64 -w0 "$f")"; done; true
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as E
-          for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
-              r = E.parse(f).getroot(); print('TESTS', r.get('name'), r.get('tests'), 'failed', int(r.get('failures')) + int(r.get('errors')))
-              for c in r.iter('testcase'):
-                  for x in list(c.findall('failure')) + list(c.findall('error')): print('FAIL', c.get('name'), (x.text or '')[:900])
-          PY
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
