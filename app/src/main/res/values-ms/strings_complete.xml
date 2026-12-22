@@ -77,7 +77,6 @@
     <string name="profile_delete_title">Padam akaun anda?</string>
     <string name="profile_delete_body">Ini tidak boleh dibatalkan. Restoran tetap menyimpan invois yang sudah dikeluarkan.</string>
     <string name="profile_delete_confirm">Padam terus</string>
-    <string name="home_greeting">Selamat datang, %1$s</string>
     <string name="home_book_title">Katering halal untuk majlis anda</string>
     <string name="home_book_body">Pilih menu, tarikh dan tempat. Kami sahkan harganya.</string>
     <string name="home_book">Tempah sekarang</string>
@@ -158,4 +157,10 @@
     <string name="admin_home_calendar">Buka kalendar</string>
     <string name="admin_home_server_down">Server tidak dapat dihubungi. Senarai mungkin belum terkini.</string>
     <string name="settings_version">PakHub versi %1$s</string>
+    <string name="greeting_morning">Selamat pagi</string>
+    <string name="greeting_noon">Selamat tengah hari</string>
+    <string name="greeting_afternoon">Selamat petang</string>
+    <string name="greeting_evening">Selamat malam</string>
+    <string name="admin_home_events_today">acara hari ini\n%1$d pax</string>
+    <string name="widget_order">Tempahan</string>
 </resources>

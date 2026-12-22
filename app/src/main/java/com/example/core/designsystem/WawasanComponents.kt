@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,9 +89,11 @@ fun WawasanSurfaceCard(
 ) {
     val border = BorderStroke(1.dp, WawasanTheme.colors.border)
     if (onClick != null) {
+        val source = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
+            interactionSource = source,
+            modifier = modifier.fillMaxWidth().pressScale(source),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             border = border,

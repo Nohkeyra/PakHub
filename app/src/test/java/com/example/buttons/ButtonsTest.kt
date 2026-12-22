@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -69,6 +70,7 @@ class ButtonsTest {
     val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private val calls = mutableListOf<String>()
+    private var requested by androidx.compose.runtime.mutableStateOf<String?>(null)
     private val base = OrderRecord(
         id = "o1", userId = "u", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com",
         contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
@@ -175,6 +177,15 @@ class ButtonsTest {
         compose.onNodeWithTag("agenda_o1").performClick()
         compose.waitForIdle()
         sees("Tetapkan harga dan bil")
+    }
+
+    @Test
+    fun `a widget row or a notification opens its own order`() {
+        openShell(isAdmin = true)
+        requested = "o1"
+        compose.waitForIdle()
+        sees("Tetapkan harga dan bil")
+        assertEquals(null, requested)
     }
 
     @Test
@@ -302,6 +313,8 @@ class ButtonsTest {
         WawasanAppShell(
             container = container,
             onBookFrom = booking::startFrom,
+            requestedOrderId = requested,
+            onRequestedOrderOpened = { requested = null },
             session = AuthenticatedSession(
                 "u", "Ahmad", "ahmad@example.com", true, null,
                 if (isAdmin) AdminVerificationState.AdminVerified(false) else AdminVerificationState.NotAdmin,

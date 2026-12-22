@@ -1,0 +1,106 @@
+"""Installs the APK on the running emulator, uses it as a guest and fails on any crash.
+
+It never signs in and never sends an order: the app talks to the real server.
+"""
+import base64
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ElementTree
+
+PACKAGE = "com.wawasan.hub"
+PICTURES = "emulator-pictures"
+
+
+def adb(*args, binary=False):
+    result = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+    return result.stdout if binary else result.stdout.decode(errors="replace")
+
+
+def nodes():
+    for _ in range(5):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        text = adb("shell", "cat", "/sdcard/ui.xml")
+        if text.startswith("<?xml"):
+            return list(ElementTree.fromstring(text).iter("node"))
+        time.sleep(1)
+    return []
+
+
+def find(pattern, wait=40):
+    end = time.time() + wait
+    while time.time() < end:
+        for node in nodes():
+            label = node.get("text") or node.get("content-desc") or ""
+            if re.fullmatch(pattern, label):
+                left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+                return (left + right) // 2, (top + bottom) // 2
+        time.sleep(1)
+    check_crash()
+    sys.exit(f"Not on screen: {pattern}")
+
+
+def tap(pattern):
+    x, y = find(pattern)
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1.5)
+
+
+def picture(name):
+    os.makedirs(PICTURES, exist_ok=True)
+    data = adb("exec-out", "screencap", "-p", binary=True)
+    with open(f"{PICTURES}/{name}.png", "wb") as file:
+        file.write(data)
+    print("PICTURE", name, len(data), flush=True)
+
+
+def check_crash():
+    log = adb("logcat", "-d", "-b", "crash")
+    if PACKAGE in log:
+        print(log[-6000:])
+        sys.exit("The app crashed")
+
+
+def main():
+    print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
+    adb("logcat", "-c")
+    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+    find("Lihat menu dan tempah|See the menu and book")
+    time.sleep(3)
+    picture("1-welcome")
+
+    tap("Lihat menu dan tempah|See the menu and book")
+    tap("Majlis peribadi|Private event|Persendirian|Private.*")
+    picture("2-booking")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1.5)
+
+    tap("Log masuk|Sign in")
+    time.sleep(2)
+    picture("3-sign-in")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1.5)
+
+    # Turning the phone recreates the screen.
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+    adb("shell", "settings", "put", "system", "user_rotation", "1")
+    time.sleep(3)
+    picture("4-sideways")
+    adb("shell", "settings", "put", "system", "user_rotation", "0")
+    time.sleep(2)
+
+    # An order asked for by another app must not open anything without signing in.
+    adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity", "--es", "orderId", "nobody")
+    time.sleep(2)
+    find("Log masuk|Sign in")
+
+    flags = adb("shell", "dumpsys", "package", PACKAGE)
+    if "DEBUGGABLE" in flags.split("flags=[", 1)[-1].split("]", 1)[0]:
+        sys.exit("The APK is open to debugging tools")
+    check_crash()
+    print("EMULATOR OK")
+
+
+main()

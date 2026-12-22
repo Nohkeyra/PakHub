@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -39,12 +40,23 @@ import com.example.ui.BookingViewModel
 import com.example.ui.WorkspaceViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
+    private var requestedOrderId by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -62,6 +74,7 @@ class MainActivity : ComponentActivity() {
             var isUnlocked by remember { mutableStateOf(!AppLock.isEnabled(this)) }
             var stoppedAt by remember { mutableLongStateOf(0L) }
             val lockTitle = stringResource(R.string.lock_title)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { AppLock.hideFromRecents(this@MainActivity) }
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) { stoppedAt = SystemClock.elapsedRealtime() }
             LifecycleEventEffect(Lifecycle.Event.ON_START) {
                 val wasAway = stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > AppLock.RELOCK_AFTER_MS
@@ -173,6 +186,8 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 WawasanAppShell(
+                                    requestedOrderId = requestedOrderId,
+                                    onRequestedOrderOpened = { requestedOrderId = null },
                                     container = container,
                                     onBookFrom = bookingViewModel::startFrom,
                                     session = state.session,
@@ -264,11 +279,15 @@ class MainActivity : ComponentActivity() {
 
     /** The next person on this phone must not receive this account's notifications or share its deliveries. */
     private suspend fun leaveDevice() {
+        // Invoices and exports of this account must not wait here for the next one.
+        withContext(Dispatchers.IO) { File(cacheDir, "pdfs").deleteRecursively() }
         RiderService.stop(this)
         withTimeoutOrNull(SIGN_OUT_TIMEOUT_MS) { PushManager.turnOff(this@MainActivity) }
     }
 
-    private companion object {
-        const val SIGN_OUT_TIMEOUT_MS = 5_000L
+    companion object {
+        /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
+        const val EXTRA_ORDER_ID = "orderId"
+        private const val SIGN_OUT_TIMEOUT_MS = 5_000L
     }
 }

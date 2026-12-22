@@ -1,10 +1,12 @@
 package com.example.navigation
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -56,6 +59,7 @@ import com.example.R
 import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
 import com.example.core.designsystem.WawasanBrandEmblem
+import com.example.core.designsystem.WawasanMotion
 import com.example.core.localization.AppLanguage
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.di.AppContainer
@@ -113,6 +117,8 @@ import kotlinx.coroutines.launch
 fun WawasanAppShell(
     container: AppContainer,
     onBookFrom: ((BookingDraft) -> BookingDraft) -> Unit,
+    requestedOrderId: String?,
+    onRequestedOrderOpened: () -> Unit,
     session: AuthenticatedSession,
     backendHealth: BackendHealthState,
     ordersState: LiveDataState<List<OrderRecord>>,
@@ -206,6 +212,14 @@ fun WawasanAppShell(
     val openOrder: (OrderRecord) -> Unit = { order ->
         openOrderId = order.id
         navigateToTopLevel(WawasanDestination.Documents)
+    }
+    // A widget row or a notification asked for one order.
+    LaunchedEffect(requestedOrderId) {
+        if (requestedOrderId != null) {
+            openOrderId = requestedOrderId
+            navigateToTopLevel(WawasanDestination.Documents)
+            onRequestedOrderOpened()
+        }
     }
     val bookFrom: ((BookingDraft) -> BookingDraft) -> Unit = { change ->
         onBookFrom(change)
@@ -343,10 +357,10 @@ fun WawasanAppShell(
                         navController = navController,
                         startDestination = WawasanDestination.Dashboard.route,
                         modifier = Modifier.weight(1f),
-                        enterTransition = { fadeIn(animationSpec = tween(220)) },
-                        exitTransition = { fadeOut(animationSpec = tween(180)) },
-                        popEnterTransition = { EnterTransition.None + fadeIn(tween(200)) },
-                        popExitTransition = { ExitTransition.None + fadeOut(tween(180)) },
+                        enterTransition = { if (isTabChange()) tabIn() else toolIn(1) },
+                        exitTransition = { if (isTabChange()) tabOut() else toolOut(-1) },
+                        popEnterTransition = { if (isTabChange()) tabIn() else toolIn(-1) },
+                        popExitTransition = { if (isTabChange()) tabOut() else toolOut(1) },
                     ) {
                         composable(WawasanDestination.Dashboard.route) {
                             if (!isAdmin) {
@@ -362,6 +376,7 @@ fun WawasanAppShell(
                                 return@composable
                             }
                             DashboardScreen(
+                                name = session.displayName,
                                 ordersState = ordersState,
                                 backendHealth = backendHealth,
                                 unreviewedAdviceCount = unreviewedAdviceCount,
@@ -596,3 +611,20 @@ fun WawasanAppShell(
         )
     }
 }
+
+private val tabRoutes = topLevelNavItems.map { it.destination.route }.toSet()
+
+/** Tabs are neighbours and only fade; a tool opens above its tab and slides. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabChange(): Boolean =
+    initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
+
+private fun tabIn() = fadeIn(tween(220, delayMillis = 60)) +
+    scaleIn(tween(WawasanMotion.STANDARD, delayMillis = 60, easing = WawasanMotion.Emphasized), initialScale = 0.96f)
+
+private fun tabOut() = fadeOut(tween(90))
+
+private fun toolIn(direction: Int) = fadeIn(tween(220)) +
+    slideInHorizontally(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)) { direction * it / 6 }
+
+private fun toolOut(direction: Int) = fadeOut(tween(WawasanMotion.QUICK)) +
+    slideOutHorizontally(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)) { direction * it / 10 }

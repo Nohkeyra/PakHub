@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BatikBand
 import com.example.core.localization.AppLanguage
 import com.example.feature.more.BusyButton
 import com.example.ui.theme.AppThemeMode
@@ -93,6 +94,7 @@ fun WelcomeScreen(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
+        BatikBand(modifier = Modifier.padding(top = 16.dp), delayMillis = 700)
         Spacer(Modifier.weight(1f))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BusyButton(stringResource(R.string.welcome_book), onClick = onBook, modifier = Modifier.testTag("welcome_book"))

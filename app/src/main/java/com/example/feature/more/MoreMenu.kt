@@ -29,25 +29,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.R
-import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanSwitch
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.ordersToCsv
 import com.example.feature.lock.AppLock
 import com.example.push.PushManager
 import com.example.ui.theme.WawasanTheme
+import com.example.widget.UpcomingOrdersWidget
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 @Composable
 fun MoreMenu(
@@ -134,7 +137,9 @@ fun DeviceSwitches(isAdmin: Boolean) {
                     // Both directions ask first, so nobody else can switch the lock off.
                     AppLock.ask(activity, lockTitle) {
                         AppLock.setEnabled(context, on)
+                        AppLock.hideFromRecents(activity)
                         lockOn = on
+                        scope.launch { UpcomingOrdersWidget.refresh(context) }
                     }
                 }
             }
@@ -144,11 +149,15 @@ fun DeviceSwitches(isAdmin: Boolean) {
 
 @Composable
 private fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = { on ->
+                haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                onChange(on)
+            }),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

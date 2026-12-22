@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.OrderQuote
@@ -230,7 +231,7 @@ private fun TotalRow(label: String, cents: Long?, isTotal: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = style, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        Text(
+        RollingText(
             text = cents?.let(::formatCents) ?: "—",
             style = style.copy(fontFamily = JetBrainsMonoFontFamily),
             color = if (isTotal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
