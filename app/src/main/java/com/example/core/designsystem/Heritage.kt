@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -168,29 +169,31 @@ fun BatikBand(modifier: Modifier = Modifier, delayMillis: Int = 0) {
 
 /**
  * The restaurant's batik cloth as a header, with its title on the shaded side.
- * The same shape as [HeritageHero]; the cloth keeps its own colours in both themes.
+ * The same shape as [HeritageHero]. The dark theme wears the navy cloth, the light theme the white one.
  */
 @Composable
 fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val ground = if (isDark) HeritageInk else HeritageCream
     Box(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(HeritageInk),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(ground),
         contentAlignment = Alignment.BottomStart,
     ) {
         Image(
-            painter = painterResource(R.drawable.batik_cloth),
+            painter = painterResource(if (isDark) R.drawable.batik_cloth else R.drawable.batik_cloth_light),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize(),
         )
         Box(
             modifier = Modifier.matchParentSize().background(
-                Brush.horizontalGradient(0f to HeritageInk.copy(alpha = 0.92f), 0.4f to HeritageInk.copy(alpha = 0.8f), 0.85f to Color.Transparent),
+                Brush.horizontalGradient(0f to ground.copy(alpha = 0.92f), 0.55f to ground.copy(alpha = 0.8f), 0.95f to ground.copy(alpha = 0f)),
             ),
         )
         Text(
             title,
             style = MaterialTheme.typography.headlineLarge,
-            color = HeritageCream,
+            color = if (isDark) HeritageCream else HeritageInk,
             modifier = Modifier.heightIn(min = 116.dp).wrapContentHeight(Alignment.Bottom).padding(20.dp).semantics { heading() },
         )
     }

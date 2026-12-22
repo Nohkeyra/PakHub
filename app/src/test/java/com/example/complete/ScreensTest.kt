@@ -35,6 +35,7 @@ import com.example.feature.calendar.CalendarScreen
 import com.example.feature.dashboard.DashboardScreen
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.settings.SettingsScreen
+import com.example.feature.lock.LockScreen
 import com.example.feature.menuadmin.MenuAdminScreen
 import com.example.feature.profile.ProfileScreen
 import com.example.feature.welcome.WelcomeScreen
@@ -158,16 +159,30 @@ class ScreensTest {
     }
 
     @Test
-    fun settings() {
+    fun settings() = settings(AppThemeMode.DARK, "18-lagi")
+
+    @Test
+    fun settingsLight() = settings(AppThemeMode.LIGHT, "1C-lagi-cerah")
+
+    private fun settings(theme: AppThemeMode, picture: String) {
         val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)
-        show {
+        show(theme) {
             SettingsScreen(
-                session = session, isSigningOut = false, signOutAllError = false, themeMode = AppThemeMode.DARK,
+                session = session, isSigningOut = false, signOutAllError = false, themeMode = theme,
                 language = AppLanguage.BAHASA_MELAYU, onSelectTheme = {}, onSelectLanguage = {}, onReverifyRole = {},
                 onSignOutCurrentDevice = {}, onSignOutAllDevices = {}, onDismissSignOutAllError = {}, topContent = {},
             )
         }
-        save("18-lagi")
+        save(picture)
+    }
+
+    @Test
+    fun lock() {
+        var asked = 0
+        show { LockScreen(onUnlock = { asked++ }) }
+        save("1D-kunci")
+        compose.onNodeWithText("Buka kunci").performClick()
+        assertEquals(2, asked)
     }
 
     @Test
@@ -243,9 +258,9 @@ class ScreensTest {
         save("16-selamat-datang")
     }
 
-    private fun show(content: @Composable () -> Unit) = compose.setContent {
+    private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {
         LocalizedContent(AppLanguage.BAHASA_MELAYU) {
-            RestoranWawasanTheme { Surface(color = MaterialTheme.colorScheme.background) { content() } }
+            RestoranWawasanTheme(theme) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
         }
     }
 
