@@ -93,6 +93,7 @@ class BookingScreenTest {
     fun datePicker() {
         show("7-kalendar", BookingUiState(step = 3, draft = draft))
         compose.onNodeWithTag("booking_date").performClick()
+        // The dialog has its own window; it must still use the language chosen in the app.
         compose.onNodeWithText("Batal").assertIsDisplayed()
     }
 
