@@ -90,7 +90,8 @@ def main():
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     adb("shell", "settings", "put", "system", "user_rotation", "1")
     time.sleep(3)
-    adb("shell", "input", "swipe", "1200", "900", "1200", "100", "300")
+    for _ in range(3):
+        adb("shell", "input", "swipe", "1200", "900", "1200", "200", "300")
     time.sleep(1)
     picture("4-sideways")
     find("Log masuk|Sign in")

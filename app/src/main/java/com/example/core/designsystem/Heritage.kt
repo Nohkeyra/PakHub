@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -139,21 +140,24 @@ fun BatikBand(modifier: Modifier = Modifier, delayMillis: Int = 0) {
             hasOpened = true
         }
     }
-    Image(
-        painter = painterResource(R.drawable.batik_hibiscus),
-        contentDescription = null,
-        contentScale = ContentScale.FillWidth,
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                alpha = opening.value
-                val scale = 0.9f + 0.1f * opening.value
-                scaleX = scale
-                scaleY = scale
-            }
-            .drawWithContent {
-                val half = size.width / 2 * opening.value
-                clipRect(left = size.width / 2 - half, right = size.width / 2 + half) { this@drawWithContent.drawContent() }
-            },
-    )
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painterResource(R.drawable.batik_hibiscus),
+            contentDescription = null,
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .graphicsLayer {
+                    alpha = opening.value
+                    val scale = 0.9f + 0.1f * opening.value
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .drawWithContent {
+                    val half = size.width / 2 * opening.value
+                    clipRect(left = size.width / 2 - half, right = size.width / 2 + half) { this@drawWithContent.drawContent() }
+                },
+        )    }
+
 }
