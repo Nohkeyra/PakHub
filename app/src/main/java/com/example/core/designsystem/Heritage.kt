@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +39,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.UncialAntiquaFontFamily
@@ -160,4 +164,40 @@ fun BatikBand(modifier: Modifier = Modifier, delayMillis: Int = 0) {
                 },
         )
     }
+}
+
+/**
+ * The restaurant's batik cloth as a header, with its title on the shaded side.
+ * The same shape as [HeritageHero]; the cloth keeps its own colours in both themes.
+ */
+@Composable
+fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(HeritageInk),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.batik_cloth),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize(),
+        )
+        Box(
+            modifier = Modifier.matchParentSize().background(
+                Brush.horizontalGradient(0f to HeritageInk.copy(alpha = 0.92f), 0.4f to HeritageInk.copy(alpha = 0.8f), 0.85f to Color.Transparent),
+            ),
+        )
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineLarge,
+            color = HeritageCream,
+            modifier = Modifier.heightIn(min = 116.dp).wrapContentHeight(Alignment.Bottom).padding(20.dp).semantics { heading() },
+        )
+    }
+}
+
+/** The six-petal flower on its stem. Its stem runs off the end of a header, or stands alone above an empty list. */
+@Composable
+fun BatikFlower(modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.size(110.dp, 62.dp))
 }

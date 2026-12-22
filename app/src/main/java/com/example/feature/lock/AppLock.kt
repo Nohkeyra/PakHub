@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.BatikClothHeader
 import com.example.core.designsystem.WawasanBrandEmblem
 import com.example.feature.more.BusyButton
 
@@ -85,13 +85,7 @@ fun LockScreen(onUnlock: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
     ) {
         WawasanBrandEmblem(size = 140.dp)
-        BatikBand()
-        Text(
-            stringResource(R.string.lock_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
+        BatikClothHeader(stringResource(R.string.lock_title))
         BusyButton(stringResource(R.string.lock_open), onClick = onUnlock)
     }
 }

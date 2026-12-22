@@ -45,7 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
-import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.BatikClothHeader
 import com.example.core.designsystem.WawasanSectionHeader
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -113,13 +113,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(id = R.string.settings_title),
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
+                BatikClothHeader(stringResource(id = R.string.settings_title))
             }
 
             topContent()
@@ -363,7 +357,6 @@ fun SettingsScreen(
                 }
             }
 
-            item { BatikBand() }
             item {
                 Text(
                     text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),

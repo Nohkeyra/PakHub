@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.BatikFlower
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
@@ -201,17 +203,23 @@ private fun StepHeader(step: Int) {
                 )
             }
         }
-        Text(
-            text = stringResource(R.string.booking_step_count, step, BookingUiState.REVIEW_STEP),
-            style = MaterialTheme.typography.bodySmall,
-            color = WawasanTheme.colors.textMuted,
-        )
-        Text(
-            text = stringResource(title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() }.testTag("booking_step_$step"),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.booking_step_count, step, BookingUiState.REVIEW_STEP),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WawasanTheme.colors.textMuted,
+                )
+                Text(
+                    text = stringResource(title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() }.testTag("booking_step_$step"),
+                )
+            }
+            // The stem runs off the edge of the screen.
+            BatikFlower(modifier = Modifier.offset(x = 20.dp))
+        }
     }
 }
 
