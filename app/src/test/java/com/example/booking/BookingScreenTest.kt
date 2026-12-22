@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
 import coil.ImageLoader
@@ -126,6 +127,9 @@ class BookingScreenTest {
         show("4-semak", BookingUiState(step = 4, draft = draft))
         compose.onNodeWithTag("booking_primary").performClick()
         assertEquals(listOf("submit bm"), actions.calls)
+        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
+        compose.onNodeWithText("Pratonton tempahan").assertIsDisplayed()
+        compose.onNodeWithTag("box_stage").assertIsDisplayed()
     }
 
     @Test

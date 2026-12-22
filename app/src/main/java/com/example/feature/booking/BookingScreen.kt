@@ -76,6 +76,8 @@ import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.ServingStyle
 import com.example.domain.model.formatMalaysiaDate
+import com.example.feature.boxpreview.BoxPreviewSheet
+import com.example.feature.boxpreview.boxDishes
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
 import com.example.ui.BookingUiState
@@ -108,6 +110,18 @@ fun BookingScreen(
 @Composable
 private fun BookingWizard(state: BookingUiState, actions: BookingActions, english: Boolean) {
     BackHandler(enabled = state.step > BookingUiState.FIRST_STEP && !state.isSubmitting, onBack = actions::back)
+
+    var isPreviewOpen by rememberSaveable { mutableStateOf(false) }
+    val openPreview = { isPreviewOpen = true }.takeIf { boxDishes(state.draft).isNotEmpty() }
+    if (isPreviewOpen) {
+        BoxPreviewSheet(
+            draft = state.draft,
+            english = english,
+            // While choosing, the newest dish is the interesting one.
+            startWithLast = state.step == BookingUiState.MENU_STEP,
+            onDismiss = { isPreviewOpen = false },
+        )
+    }
 
     StepHeader(state.step)
     Column(modifier = Modifier.fillMaxSize()) {
@@ -151,13 +165,13 @@ private fun BookingWizard(state: BookingUiState, actions: BookingActions, englis
                                 onPickLocation = actions::pickLocation,
                                 onPickOnMap = actions::pickOnMap,
                             )
-                            else -> BookingSummary(state.draft, english, onEditStep = actions::goTo)
+                            else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = openPreview)
                         }
                     }
                 }
             }
         }
-        ActionBar(state, actions, english)
+        ActionBar(state, actions, english, openPreview)
     }
 }
 
@@ -202,7 +216,7 @@ private fun StepHeader(step: Int) {
 }
 
 @Composable
-private fun ActionBar(state: BookingUiState, actions: BookingActions, english: Boolean) {
+private fun ActionBar(state: BookingUiState, actions: BookingActions, english: Boolean, onPreview: (() -> Unit)?) {
     val isReview = state.step == BookingUiState.REVIEW_STEP
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
@@ -221,13 +235,21 @@ private fun ActionBar(state: BookingUiState, actions: BookingActions, english: B
                         color = MaterialTheme.colorScheme.error,
                     )
                 } else if (summary.isNotBlank()) {
-                    Text(
-                        text = summary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WawasanTheme.colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WawasanTheme.colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (state.step == BookingUiState.MENU_STEP && onPreview != null) {
+                            TextButton(onClick = onPreview, modifier = Modifier.testTag("booking_preview")) {
+                                Text(stringResource(R.string.box_preview_open))
+                            }
+                        }
+                    }
                 }
                 if (state.needsVerifiedEmail) {
                     TextButton(onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
@@ -315,7 +337,12 @@ private fun mealsText(draft: BookingDraft): String =
     draft.meals.map { stringResource(it.labelRes()) }.joinToString(", ")
 
 @Composable
-private fun BookingSummary(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> Unit)?) {
+private fun BookingSummary(
+    draft: BookingDraft,
+    english: Boolean,
+    onEditStep: ((Int) -> Unit)?,
+    onPreview: (() -> Unit)? = null,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SummaryCard(
             title = stringResource(R.string.booking_summary_event),
@@ -351,6 +378,13 @@ private fun BookingSummary(draft: BookingDraft, english: Boolean, onEditStep: ((
                 draft.customMenu.takeIf { it.isNotBlank() }?.let { stringResource(R.string.booking_menu_custom) to it },
             ),
         )
+        if (onPreview != null) {
+            OutlinedButton(
+                onClick = onPreview,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("booking_preview"),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text(stringResource(R.string.box_preview_open)) }
+        }
         SummaryCard(
             title = stringResource(R.string.booking_step_details),
             onEdit = onEditStep?.let { { it(BookingUiState.DETAILS_STEP) } },

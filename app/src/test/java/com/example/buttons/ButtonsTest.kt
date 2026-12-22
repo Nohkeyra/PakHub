@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import com.example.core.auth.findActivity
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
@@ -258,6 +260,20 @@ class ButtonsTest {
         compose.onNodeWithTag("dish_ayam").performClick()
         compose.waitForIdle()
         sees("1 hidangan dipilih")
+        compose.onNodeWithTag("booking_preview").performClick()
+        compose.waitForIdle()
+        sees("Pratonton tempahan")
+        // Without a graphics chip the box itself stays empty; the button must work all the same.
+        press("Tutup kotak")
+        press("Buka kotak")
+        sees("Tutup kotak")
+        compose.onNodeWithTag("box_stage").performClick()
+        compose.waitForIdle()
+        sees("Buka kotak")
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
+        compose.onNodeWithTag("box_stage").assertDoesNotExist()
         compose.onNodeWithTag("booking_primary").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("booking_step_3").assertExists()
