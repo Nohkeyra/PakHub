@@ -34,7 +34,7 @@
 
     <!-- Auth Screen -->
     <string name="auth_screen_heading">Log Masuk ke Wawasan Hub</string>
-    <string name="auth_screen_subtitle">Sambung menggunakan akaun Google sedia ada pada projek Firebase restoran-wawasan. Peranan admin disahkan oleh pelayan Render.</string>
+    <string name="auth_screen_subtitle">Log masuk untuk buat tempahan dan lihat dokumen anda.</string>
     <string name="auth_google_button">Teruskan dengan Google</string>
     <string name="auth_signing_in">Sedang log masuk…</string>
     <string name="auth_error_generic">Gagal log masuk dengan Google. Sila cuba semula.</string>

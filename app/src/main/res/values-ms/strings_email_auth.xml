@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="email_auth_email">E-mel</string>
+    <string name="email_auth_password">Kata laluan</string>
+    <string name="email_auth_show">Tunjuk kata laluan</string>
+    <string name="email_auth_hide">Sembunyi kata laluan</string>
+    <string name="email_auth_sign_in">Log masuk dengan e-mel</string>
+    <string name="email_auth_register">Daftar akaun</string>
+    <string name="email_auth_reset">Hantar pautan set semula</string>
+    <string name="email_auth_forgot">Lupa kata laluan?</string>
+    <string name="email_auth_no_account">Belum ada akaun? Daftar</string>
+    <string name="email_auth_back">Kembali ke log masuk</string>
+    <string name="email_auth_reset_sent">Kalau akaun ini wujud, pautan set semula akan dihantar ke e-mel anda.</string>
+    <string name="email_auth_wrong">E-mel atau kata laluan tidak sah.</string>
+    <string name="email_auth_in_use">E-mel ini sudah ada akaun. Sila log masuk.</string>
+    <string name="email_auth_weak_password">Kata laluan mesti sekurang-kurangnya 6 aksara.</string>
+    <string name="email_auth_too_many">Terlalu banyak percubaan. Tunggu beberapa minit.</string>
+    <string name="email_auth_offline">Tiada sambungan. Semak internet anda.</string>
+    <string name="email_auth_failed">Ada masalah. Cuba lagi.</string>
+</resources>

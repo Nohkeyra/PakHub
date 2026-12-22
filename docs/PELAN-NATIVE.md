@@ -11,6 +11,7 @@
 | Fungsi Pu | PakHub |
 |---|---|
 | Log masuk Google | Siap |
+| Log masuk, daftar dan lupa kata laluan dengan e-mel | Siap |
 | Senarai order, PDF invois dan sebut harga | Siap |
 | Tukar status, tanda bayar, peringkat penghantaran | Siap |
 | E-mel dan WhatsApp invois, Payment Advice | Siap |
@@ -22,7 +23,7 @@
 | Kalendar dan nota | Fasa 3 |
 | Push notification | Fasa 3 |
 | Profil boleh diubah, ulang order, padam akaun | Fasa 3 |
-| Log masuk e-mel, tetamu boleh lihat menu, cap jari | Fasa 3 |
+| Tetamu boleh lihat menu, cap jari, hantar semula e-mel pengesahan | Fasa 3 |
 | Peta lokasi, jejak rider, mod "Dalam perjalanan" | Fasa 4 |
 | Widget skrin utama | Fasa 4 |
 | Skrin selamat datang, animasi, app update | Fasa 4 |
