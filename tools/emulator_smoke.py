@@ -21,15 +21,16 @@ def adb(*args, binary=False):
 
 def nodes():
     for _ in range(5):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
-        text = adb("shell", "cat", "/sdcard/ui.xml")
+        message = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        text = adb("shell", "cat", "/sdcard/ui.xml") if "dumped" in message else ""
         if text.startswith("<?xml"):
             return list(ElementTree.fromstring(text).iter("node"))
+        print("No screen tree:", message.strip()[:200], flush=True)
         time.sleep(1)
     return []
 
 
-def find(pattern, wait=40):
+def find(pattern, wait=90):
     end = time.time() + wait
     while time.time() < end:
         for node in nodes():
@@ -38,6 +39,8 @@ def find(pattern, wait=40):
                 left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
                 return (left + right) // 2, (top + bottom) // 2
         time.sleep(1)
+    picture("not-found")
+    print("SEEN", [n.get("text") or n.get("content-desc") for n in nodes() if n.get("text") or n.get("content-desc")])
     check_crash()
     sys.exit(f"Not on screen: {pattern}")
 
