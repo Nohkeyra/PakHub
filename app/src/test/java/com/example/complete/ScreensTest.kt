@@ -153,7 +153,7 @@ class ScreensTest {
             )
         }
         save("17-utama-admin")
-        compose.onNodeWithTag("dashboard_list").performScrollToIndex(9)
+        compose.onNodeWithTag("dashboard_list").performScrollToIndex(8)
         save("19-utama-admin-bawah")
     }
 
