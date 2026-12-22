@@ -192,7 +192,7 @@
     <string name="advice_no_subject">(No subject)</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Settings</string>
+    <string name="settings_title">More</string>
     <string name="settings_section_account">Signed-In Account</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_language">Language</string>

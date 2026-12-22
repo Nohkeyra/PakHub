@@ -192,7 +192,7 @@
     <string name="advice_no_subject">(Tiada subjek)</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Tetapan</string>
+    <string name="settings_title">Lagi</string>
     <string name="settings_section_account">Akaun Log Masuk</string>
     <string name="settings_section_appearance">Penampilan</string>
     <string name="settings_section_language">Bahasa</string>
