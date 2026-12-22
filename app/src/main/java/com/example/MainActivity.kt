@@ -19,6 +19,8 @@ import com.example.core.localization.LocalizedContent
 import com.example.domain.model.AuthUiState
 import com.example.feature.auth.AuthScreen
 import com.example.navigation.WawasanAppShell
+import com.example.domain.model.LiveDataState
+import com.example.ui.BookingViewModel
 import com.example.ui.AppViewModel
 import com.example.ui.WorkspaceViewModel
 import com.example.ui.theme.AppThemeMode
@@ -82,8 +84,18 @@ class MainActivity : ComponentActivity() {
                                         clientDirectoryRepository = container.clientDirectoryRepository,
                                         pdfDocumentRepository = container.pdfDocumentRepository,
                                         adminActionRepository = container.adminActionRepository,
+                                        bookingRepository = container.bookingRepository,
                                     ),
                                 )
+                                val bookingViewModel: BookingViewModel = viewModel(
+                                    key = "booking_$uid",
+                                    factory = BookingViewModel.Factory(
+                                        uid = uid,
+                                        repository = container.bookingRepository,
+                                        draftStore = container.bookingDraftStore,
+                                    ),
+                                )
+                                val bookingState by bookingViewModel.state.collectAsStateWithLifecycle()
                                 val ordersState by workspaceViewModel.ordersState.collectAsStateWithLifecycle()
                                 val dashboardSummary by workspaceViewModel.dashboardSummary.collectAsStateWithLifecycle()
                                 val presetsState by workspaceViewModel.presetsState.collectAsStateWithLifecycle()
@@ -103,6 +115,19 @@ class MainActivity : ComponentActivity() {
                                 val msgEmailQueued = androidx.compose.ui.res.stringResource(R.string.admin_feedback_email_queued)
                                 val msgWhatsappSent = androidx.compose.ui.res.stringResource(R.string.admin_feedback_whatsapp_sent)
                                 val msgAdviceReviewed = androidx.compose.ui.res.stringResource(R.string.advice_feedback_reviewed)
+
+                                val msgCancelSent = androidx.compose.ui.res.stringResource(R.string.customer_feedback_cancel_sent)
+                                val msgReminded = androidx.compose.ui.res.stringResource(R.string.customer_feedback_reminded)
+
+                                LaunchedEffect(uid, profileState) {
+                                    // Wait for the profile: its name comes before the account name.
+                                    if (profileState is LiveDataState.Loading) return@LaunchedEffect
+                                    bookingViewModel.prefill(
+                                        profile = (profileState as? LiveDataState.Ready)?.data,
+                                        accountName = state.session.displayName,
+                                        accountEmail = state.session.email,
+                                    )
+                                }
 
                                 LaunchedEffect(uid) {
                                     appViewModel.verifySessionWithBackend()
@@ -125,6 +150,8 @@ class MainActivity : ComponentActivity() {
                                     dashboardSummary = dashboardSummary,
                                     presetsState = presetsState,
                                     profileState = profileState,
+                                    bookingState = bookingState,
+                                    bookingActions = bookingViewModel,
                                     pdfViewerState = pdfViewerState,
                                     emailPreviewState = emailPreviewState,
                                     paymentAdviceState = paymentAdviceState,
@@ -176,6 +203,12 @@ class MainActivity : ComponentActivity() {
                                     onDismissEmailPreview = workspaceViewModel::dismissEmailPreview,
                                     onSendWhatsapp = { order, phone, lang ->
                                         workspaceViewModel.sendInvoiceWhatsapp(order, phone, lang, msgWhatsappSent)
+                                    },
+                                    onRequestCancellation = { order ->
+                                        workspaceViewModel.requestCancellation(order, msgCancelSent)
+                                    },
+                                    onRemindRestaurant = { order ->
+                                        workspaceViewModel.remindRestaurant(order, msgReminded)
                                     },
                                     onDismissFeedback = workspaceViewModel::dismissFeedback,
                                     onSignOutCurrentDevice = {

@@ -94,6 +94,8 @@ fun DocumentsScreen(
     onUpdateDeliveryStage: (OrderRecord, String) -> Unit,
     onOpenEmailComposer: (OrderRecord) -> Unit,
     onSendWhatsapp: (OrderRecord, String, String) -> Unit,
+    onRequestCancellation: (OrderRecord) -> Unit,
+    onRemindRestaurant: (OrderRecord) -> Unit,
     onRetrySync: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -102,6 +104,7 @@ fun DocumentsScreen(
     var selectedOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var whatsappOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var pendingConfirm by remember { mutableStateOf<PendingAdminConfirm?>(null) }
+    var cancelOrder by remember { mutableStateOf<OrderRecord?>(null) }
 
     val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
 
@@ -375,6 +378,22 @@ fun DocumentsScreen(
         }
     }
 
+    cancelOrder?.let { order ->
+        AlertDialog(
+            onDismissRequest = { cancelOrder = null },
+            title = { Text(stringResource(R.string.customer_cancel_title)) },
+            text = { Text(stringResource(R.string.customer_cancel_body, order.documentReferenceLabel)) },
+            confirmButton = {
+                TextButton(onClick = { cancelOrder = null; onRequestCancellation(order) }) {
+                    Text(stringResource(R.string.customer_action_cancel))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { cancelOrder = null }) { Text(stringResource(R.string.customer_cancel_keep)) }
+            },
+        )
+    }
+
     val orderForSheet = selectedOrder
     if (orderForSheet != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -387,6 +406,14 @@ fun DocumentsScreen(
                 order = orderForSheet,
                 isAdmin = isAdmin,
                 isActionRunning = isActionRunning,
+                onRequestCancellation = {
+                    selectedOrder = null
+                    cancelOrder = orderForSheet
+                },
+                onRemindRestaurant = {
+                    selectedOrder = null
+                    onRemindRestaurant(orderForSheet)
+                },
                 onOpenInvoicePdf = {
                     selectedOrder = null
                     onOpenOfficialPdf(orderForSheet, OfficialPdfType.INVOICE, defaultPdfLang)
@@ -678,6 +705,8 @@ private fun OrderDetailSheetContent(
     order: OrderRecord,
     isAdmin: Boolean,
     isActionRunning: Boolean,
+    onRequestCancellation: () -> Unit,
+    onRemindRestaurant: () -> Unit,
     onOpenInvoicePdf: () -> Unit,
     onOpenQuotationPdf: () -> Unit,
     onRequestStatusChange: (OrderStatus) -> Unit,
@@ -799,6 +828,22 @@ private fun OrderDetailSheetContent(
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(text = stringResource(id = R.string.documents_action_view_quotation))
+        }
+
+        if (!isAdmin && order.canRequestCancellation) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (order.status == OrderStatus.PENDING) {
+                    OutlinedButton(onClick = onRemindRestaurant, enabled = !isActionRunning) {
+                        Text(stringResource(R.string.customer_action_remind))
+                    }
+                }
+                TextButton(onClick = onRequestCancellation, enabled = !isActionRunning) {
+                    Text(
+                        text = stringResource(R.string.customer_action_cancel),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
         }
 
         if (isAdmin) {

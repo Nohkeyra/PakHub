@@ -1,0 +1,169 @@
+package com.example.data.repository
+
+import android.content.Context
+import com.example.data.remote.AuthTokenProvider
+import com.example.data.remote.CreateOrderRequestDto
+import com.example.data.remote.CustomerOrderActionRequestDto
+import com.example.data.remote.GenericApiErrorDto
+import com.example.data.remote.LocationSuggestionDto
+import com.example.data.remote.SendQuotationRequestDto
+import com.example.data.remote.WawasanApiService
+import com.example.domain.booking.MenuDish
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import retrofit2.Response
+import java.io.IOException
+
+data class MenuLoad(val dishes: List<MenuDish>, val isFallback: Boolean)
+
+sealed interface SubmitOrderResult {
+    data class Success(val orderId: String, val reference: String) : SubmitOrderResult
+
+    /** The server may have saved the order. Only the same request with the same key may be sent again. */
+    data class Unconfirmed(val detail: String) : SubmitOrderResult
+
+    /** The server answered and did not save the order. */
+    data class Rejected(val message: String, val httpCode: Int) : SubmitOrderResult
+}
+
+interface BookingRepository {
+    suspend fun loadBundledMenu(): List<MenuDish>
+    suspend fun loadMenu(): MenuLoad
+    suspend fun submitOrder(request: CreateOrderRequestDto): SubmitOrderResult
+
+    /** Returns the address the quotation went to, or null when it was not sent. */
+    suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String): String?
+    suspend fun searchLocations(query: String): List<LocationSuggestionDto>
+    suspend fun requestCancellation(orderId: String): AdminActionResult<Unit>
+    suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit>
+}
+
+class RemoteBookingRepository(
+    context: Context,
+    private val apiService: WawasanApiService,
+    private val tokenProvider: AuthTokenProvider,
+    private val moshi: Moshi,
+) : BookingRepository {
+
+    private val appContext = context.applicationContext
+
+    override suspend fun loadBundledMenu(): List<MenuDish> = withContext(Dispatchers.IO) {
+        val type = Types.newParameterizedType(List::class.java, MenuDish::class.java)
+        val json = appContext.assets.open("default_menu.json").bufferedReader().use { it.readText() }
+        moshi.adapter<List<MenuDish>>(type).fromJson(json).orEmpty()
+    }
+
+    override suspend fun loadMenu(): MenuLoad = withContext(Dispatchers.IO) {
+        try {
+            val body = apiService.getMenu().body()
+            if (body != null && body.items.isNotEmpty()) {
+                return@withContext MenuLoad(body.items, isFallback = body.isDefault)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Fall through to the menu shipped with the app.
+        }
+        MenuLoad(loadBundledMenu(), isFallback = true)
+    }
+
+    override suspend fun submitOrder(request: CreateOrderRequestDto): SubmitOrderResult =
+        withContext(Dispatchers.IO) {
+            val bearer = try {
+                // Forced refresh: the server reads the verified-email claim from this token.
+                bearerToken(forceRefresh = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return@withContext SubmitOrderResult.Unconfirmed(e.localizedMessage.orEmpty())
+            } ?: return@withContext SubmitOrderResult.Rejected("", 401)
+            try {
+                val response = apiService.createOrder(request, bearer)
+                val body = response.body()
+                val orderId = body?.id
+                when {
+                    response.isSuccessful && !orderId.isNullOrBlank() -> SubmitOrderResult.Success(
+                        orderId = orderId,
+                        reference = body?.invoiceNo?.takeIf { it.isNotBlank() } ?: orderId,
+                    )
+                    response.isSuccessful || response.code() >= 500 -> {
+                        SubmitOrderResult.Unconfirmed("HTTP ${response.code()}")
+                    }
+                    else -> SubmitOrderResult.Rejected(serverError(response), response.code())
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SubmitOrderResult.Unconfirmed(e.localizedMessage.orEmpty())
+            }
+        }
+
+    override suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                val bearer = bearerToken() ?: return@withContext null
+                val response = apiService.sendQuotation(orderId, SendQuotationRequestDto(email, name, lang), bearer)
+                if (response.isSuccessful) response.body()?.sentTo.orEmpty() else null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+    override suspend fun searchLocations(query: String): List<LocationSuggestionDto> =
+        withContext(Dispatchers.IO) {
+            try {
+                apiService.searchLocations(query).body()?.suggestions.orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+    override suspend fun requestCancellation(orderId: String): AdminActionResult<Unit> =
+        customerAction { bearer -> apiService.cancelOwnOrder(CustomerOrderActionRequestDto(orderId), bearer) }
+
+    override suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit> =
+        customerAction { bearer -> apiService.pokeOwnOrder(CustomerOrderActionRequestDto(orderId), bearer) }
+
+    private suspend fun customerAction(call: suspend (String) -> Response<*>): AdminActionResult<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                val bearer = bearerToken()
+                    ?: return@withContext AdminActionResult.Failure("Authentication required.", 401)
+                val response = call(bearer)
+                if (response.isSuccessful) {
+                    AdminActionResult.Success(Unit)
+                } else {
+                    AdminActionResult.Failure(serverError(response), response.code())
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AdminActionResult.Failure(e.localizedMessage ?: "Network error")
+            }
+        }
+
+    private suspend fun bearerToken(forceRefresh: Boolean = false): String? {
+        val user = Firebase.auth.currentUser ?: return null
+        val token = user.getIdToken(forceRefresh).await().token
+            ?: throw IOException("Missing Firebase ID token")
+        // The interceptor sends the cached token, so it must be the fresh one.
+        tokenProvider.updateToken(token)
+        return "Bearer $token"
+    }
+
+    private fun serverError(response: Response<*>): String {
+        val raw = runCatching { response.errorBody()?.string() }.getOrNull().orEmpty()
+        val parsed = runCatching { moshi.adapter(GenericApiErrorDto::class.java).fromJson(raw) }.getOrNull()
+        return parsed?.error?.takeIf { it.isNotBlank() } ?: "HTTP ${response.code()}"
+    }
+}

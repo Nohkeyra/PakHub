@@ -5,16 +5,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.R
 
 sealed class WawasanDestination(val route: String) {
     data object Dashboard : WawasanDestination(ROUTE_DASHBOARD)
+    data object Booking : WawasanDestination(ROUTE_BOOKING)
     data object Documents : WawasanDestination(ROUTE_DOCUMENTS)
     data object Clients : WawasanDestination(ROUTE_CLIENTS)
     data object Settings : WawasanDestination(ROUTE_SETTINGS)
@@ -22,6 +25,7 @@ sealed class WawasanDestination(val route: String) {
 
     companion object {
         const val ROUTE_DASHBOARD = "dashboard"
+        const val ROUTE_BOOKING = "booking"
         const val ROUTE_DOCUMENTS = "documents"
         const val ROUTE_CLIENTS = "clients"
         const val ROUTE_SETTINGS = "settings"
@@ -44,6 +48,13 @@ val topLevelNavItems: List<TopLevelNavItem> = listOf(
         selectedIcon = Icons.Filled.Dashboard,
         unselectedIcon = Icons.Outlined.Dashboard,
         testTag = "nav_dashboard",
+    ),
+    TopLevelNavItem(
+        destination = WawasanDestination.Booking,
+        labelResId = R.string.nav_booking,
+        selectedIcon = Icons.Filled.RestaurantMenu,
+        unselectedIcon = Icons.Outlined.RestaurantMenu,
+        testTag = "nav_booking",
     ),
     TopLevelNavItem(
         destination = WawasanDestination.Documents,

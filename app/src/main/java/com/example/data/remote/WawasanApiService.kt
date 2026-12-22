@@ -52,6 +52,39 @@ interface WawasanApiService {
         @Header("Authorization") bearerAuthorization: String,
     ): Response<ResponseBody>
 
+    // --- Customer booking ---
+
+    @GET("api/menu")
+    suspend fun getMenu(): Response<MenuResponseDto>
+
+    @GET("api/locations/search")
+    suspend fun searchLocations(@Query("q") query: String): Response<LocationSearchResponseDto>
+
+    @POST("api/orders")
+    suspend fun createOrder(
+        @Body body: CreateOrderRequestDto,
+        @Header("Authorization") bearerAuthorization: String,
+    ): Response<CreateOrderResponseDto>
+
+    @POST("api/orders/{orderId}/send-preliminary-invoice")
+    suspend fun sendQuotation(
+        @Path("orderId") orderId: String,
+        @Body body: SendQuotationRequestDto,
+        @Header("Authorization") bearerAuthorization: String,
+    ): Response<SendQuotationResponseDto>
+
+    @POST("api/orders/cancel")
+    suspend fun cancelOwnOrder(
+        @Body body: CustomerOrderActionRequestDto,
+        @Header("Authorization") bearerAuthorization: String,
+    ): Response<CustomerOrderActionResponseDto>
+
+    @POST("api/orders/poke")
+    suspend fun pokeOwnOrder(
+        @Body body: CustomerOrderActionRequestDto,
+        @Header("Authorization") bearerAuthorization: String,
+    ): Response<CustomerOrderActionResponseDto>
+
     // --- Phase 3: Server-Authorized Admin Actions ---
 
     @PATCH("api/admin/orders/{orderId}/status")
