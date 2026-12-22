@@ -146,4 +146,16 @@
     <string name="diagnostics_run">Check again</string>
     <string name="diagnostics_problem">Problem</string>
     <string name="diagnostics_failed_jobs">%1$d failed jobs</string>
+    <string name="admin_home_todo">Needs action</string>
+    <string name="admin_home_waiting">Orders waiting</string>
+    <string name="admin_home_cancel_requests">%1$d asking to cancel</string>
+    <string name="admin_home_unpaid">Unpaid invoices</string>
+    <string name="admin_home_advice">Payment advice to review</string>
+    <string name="admin_home_all_done">All done. Nothing is waiting.</string>
+    <string name="admin_home_today">Today</string>
+    <string name="admin_home_today_empty">No events today.</string>
+    <string name="admin_home_next">Coming up</string>
+    <string name="admin_home_calendar">Open calendar</string>
+    <string name="admin_home_server_down">The server cannot be reached. The list may be out of date.</string>
+    <string name="settings_version">PakHub version %1$s</string>
 </resources>

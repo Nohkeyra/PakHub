@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -110,11 +111,12 @@ fun CustomerHomeScreen(
                 upcoming.isEmpty() -> item { ToolMessage(stringResource(R.string.home_no_upcoming)) }
             }
             items(upcoming, key = { it.id }) { order ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OrderDocumentCard(order = order, onClick = { onOpenOrder(order) })
-                    orderProgress(order)?.let { OrderTracker(it) }
-                    if (order.effectiveDeliveryStage == "on_the_way") {
-                        BusyButton(stringResource(R.string.tracking_open), onClick = { onTrack(order) })
+                OrderDocumentCard(order = order, onClick = { onOpenOrder(order) }) {
+                    Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        orderProgress(order)?.let { OrderTracker(it) }
+                        if (order.effectiveDeliveryStage == "on_the_way") {
+                            BusyButton(stringResource(R.string.tracking_open), onClick = { onTrack(order) })
+                        }
                     }
                 }
             }

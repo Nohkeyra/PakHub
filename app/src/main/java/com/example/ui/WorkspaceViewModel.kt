@@ -16,7 +16,6 @@ import com.example.data.repository.PresetStreamResult
 import com.example.data.repository.ProfileStreamResult
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.CompanyPresetRecord
-import com.example.domain.model.DashboardSummary
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.OrderRecord
@@ -88,19 +87,6 @@ class WorkspaceViewModel(
 
     private val _ordersState = MutableStateFlow<LiveDataState<List<OrderRecord>>>(LiveDataState.Loading)
     val ordersState: StateFlow<LiveDataState<List<OrderRecord>>> = _ordersState.asStateFlow()
-
-    val dashboardSummary: StateFlow<DashboardSummary> = _ordersState
-        .map { state ->
-            when (state) {
-                is LiveDataState.Ready -> DashboardSummary.fromOrders(state.data)
-                else -> DashboardSummary()
-            }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = DashboardSummary(),
-        )
 
     private val _presetsState = MutableStateFlow<LiveDataState<List<CompanyPresetRecord>>>(LiveDataState.Loading)
     val presetsState: StateFlow<LiveDataState<List<CompanyPresetRecord>>> = _presetsState.asStateFlow()

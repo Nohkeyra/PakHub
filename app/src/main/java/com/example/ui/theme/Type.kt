@@ -46,8 +46,8 @@ val WawasanTypography = Typography(
         letterSpacing = 0.15.sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = UncialAntiquaFontFamily,
-        fontWeight = FontWeight.Normal,
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 32.sp,
         letterSpacing = 0.1.sp,

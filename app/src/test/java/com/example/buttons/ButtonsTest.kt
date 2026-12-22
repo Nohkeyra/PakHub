@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -33,7 +34,6 @@ import com.example.domain.booking.MenuDish
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
-import com.example.domain.model.DashboardSummary
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
@@ -41,7 +41,6 @@ import com.example.domain.model.PdfViewerUiState
 import com.example.feature.welcome.GuestArea
 import com.example.navigation.WawasanAppShell
 import com.example.ui.BookingViewModel
-import com.example.ui.EnvironmentSnapshot
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
@@ -158,6 +157,24 @@ class ButtonsTest {
         }
         tab("dashboard")
         compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `admin home leads to the work that waits`() {
+        openShell(isAdmin = true)
+        sees("Tiada acara hari ini.")
+        press("Invois belum dibayar")
+        sees("Dua Sdn Bhd")
+        compose.onAllNodes(hasText("Contoh Sdn Bhd")).assertCountEquals(0)
+        tab("dashboard")
+        press("Tempahan menunggu")
+        sees("Contoh Sdn Bhd")
+        compose.onAllNodes(hasText("Dua Sdn Bhd")).assertCountEquals(0)
+        tab("dashboard")
+        compose.onNodeWithTag("dashboard_list").performScrollToNode(androidx.compose.ui.test.hasTestTag("agenda_o1"))
+        compose.onNodeWithTag("agenda_o1").performClick()
+        compose.waitForIdle()
+        sees("Tetapkan harga dan bil")
     }
 
     @Test
@@ -291,7 +308,6 @@ class ButtonsTest {
             ),
             backendHealth = BackendHealthState.Unknown,
             ordersState = remember { LiveDataState.Ready(orders) },
-            dashboardSummary = DashboardSummary.fromOrders(orders),
             presetsState = LiveDataState.Ready(emptyList()),
             profileState = LiveDataState.Ready(null),
             bookingState = bookingState,
@@ -307,7 +323,6 @@ class ButtonsTest {
             signOutAllError = false,
             themeMode = AppThemeMode.DARK,
             language = AppLanguage.BAHASA_MELAYU,
-            environment = EnvironmentSnapshot(),
             onSelectTheme = {}, onToggleTheme = {}, onSelectLanguage = {}, onToggleLanguage = {},
             onRetryVerifyRole = {}, onCheckBackendHealth = {}, onRetryFirestoreSync = {}, onRefreshPaymentAdvice = {},
             onMarkPaymentAdviceReviewed = {},

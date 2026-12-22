@@ -45,16 +45,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
-import com.example.core.designsystem.WawasanMonoValueRow
 import com.example.core.designsystem.WawasanSectionHeader
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
-import com.example.ui.EnvironmentSnapshot
 import com.example.ui.theme.AppThemeMode
-import com.example.ui.theme.UncialAntiquaFontFamily
 import com.example.ui.theme.WawasanTheme
 
 @Composable
@@ -64,14 +61,12 @@ fun SettingsScreen(
     signOutAllError: Boolean,
     themeMode: AppThemeMode,
     language: AppLanguage,
-    environment: EnvironmentSnapshot,
     onSelectTheme: (AppThemeMode) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onReverifyRole: () -> Unit,
     onSignOutCurrentDevice: () -> Unit,
     onSignOutAllDevices: () -> Unit,
     onDismissSignOutAllError: () -> Unit,
-    showEnvironment: Boolean,
     topContent: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -120,15 +115,8 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = stringResource(id = R.string.settings_title),
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = UncialAntiquaFontFamily,
-                        ),
+                        style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(id = R.string.settings_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WawasanTheme.colors.textMuted,
                     )
                 }
             }
@@ -214,21 +202,26 @@ fun SettingsScreen(
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = onReverifyRole,
-                            enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("settings_reverify_role_button"),
+                        // Only useful when the check did not finish; customers never need it.
+                        if (session.adminState !is AdminVerificationState.NotAdmin &&
+                            session.adminState !is AdminVerificationState.AdminVerified
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.size(8.dp))
-                            Text(text = stringResource(id = R.string.settings_verify_role_button))
+                            OutlinedButton(
+                                onClick = onReverifyRole,
+                                enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("settings_reverify_role_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(text = stringResource(id = R.string.settings_verify_role_button))
+                            }
                         }
 
                         Button(
@@ -300,11 +293,6 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(id = R.string.settings_theme_helper),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WawasanTheme.colors.textMuted,
-                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     val modes = listOf(AppThemeMode.DARK, AppThemeMode.LIGHT)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -347,11 +335,6 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(id = R.string.settings_language_helper),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WawasanTheme.colors.textMuted,
-                    )
                     Spacer(modifier = Modifier.height(12.dp))
                     val languages = listOf(AppLanguage.ENGLISH, AppLanguage.BAHASA_MELAYU)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -379,57 +362,12 @@ fun SettingsScreen(
                 }
             }
 
-            if (showEnvironment) {
-            // Read-Only Production Targets
             item {
-                WawasanSectionHeader(
-                    title = stringResource(id = R.string.settings_section_environment),
-                    trailing = {
-                        WawasanStatusBadge(text = stringResource(id = R.string.status_read_only))
-                    },
+                Text(
+                    text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WawasanTheme.colors.textMuted,
                 )
-            }
-
-            item {
-                WawasanSurfaceCard {
-                    WawasanMonoValueRow(
-                        label = stringResource(id = R.string.settings_package_label),
-                        value = BuildConfig.APPLICATION_ID,
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = WawasanTheme.colors.border,
-                    )
-                    WawasanMonoValueRow(
-                        label = stringResource(id = R.string.settings_backend_label),
-                        value = environment.backendBaseUrl,
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = WawasanTheme.colors.border,
-                    )
-                    WawasanMonoValueRow(
-                        label = stringResource(id = R.string.settings_firebase_label),
-                        value = environment.firebaseProjectId,
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = WawasanTheme.colors.border,
-                    )
-                    WawasanMonoValueRow(
-                        label = stringResource(id = R.string.settings_database_label),
-                        value = environment.firestoreDatabaseId,
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        color = WawasanTheme.colors.border,
-                    )
-                    WawasanMonoValueRow(
-                        label = stringResource(id = R.string.settings_version_label),
-                        value = environment.buildStage,
-                    )
-                }
-            }
             }
 
             item { Spacer(modifier = Modifier.height(8.dp)) }

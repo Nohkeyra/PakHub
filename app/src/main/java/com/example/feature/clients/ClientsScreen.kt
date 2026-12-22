@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -65,6 +66,7 @@ import com.example.ui.theme.WawasanTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClientsScreen(
+    onBack: () -> Unit,
     isAdmin: Boolean,
     presetsState: LiveDataState<List<CompanyPresetRecord>>,
     profileState: LiveDataState<UserProfileRecord?>,
@@ -109,41 +111,14 @@ fun ClientsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.booking_back))
+                    }
                     Text(
                         text = stringResource(id = R.string.clients_title),
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(id = R.string.clients_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WawasanTheme.colors.textMuted,
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = stringResource(
-                            id = if (isAdmin) {
-                                R.string.clients_admin_scope_note
-                            } else {
-                                R.string.clients_member_scope_note
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WawasanTheme.colors.textMuted,
                     )
                 }
             }
@@ -424,14 +399,6 @@ fun ClientsScreen(
                 }
             }
 
-            item {
-                Text(
-                    text = stringResource(id = R.string.clients_spec_code),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WawasanTheme.colors.textMuted,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                )
-            }
         }
     }
 
