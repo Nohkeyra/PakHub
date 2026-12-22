@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Restoran Wawasan</string>
-    <string name="brand_tagline">Est. 1986 · Native Android</string>
+    <string name="brand_tagline">Est. 1986</string>
     <string name="brand_emblem_desc">Restoran Wawasan official logo</string>
 
     <!-- Navigation -->
