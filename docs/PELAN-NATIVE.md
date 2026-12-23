@@ -39,6 +39,7 @@
 | Panduan guna | Belum dibina |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
+| Nama di bawah ikon "Wawasan✘Order" (`launcher_name`); dalam app kekal "Restoran Wawasan" | Siap, belum diuji di telefon |
 
 ## Peraturan yang mesti kekal sama
 
