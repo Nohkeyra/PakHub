@@ -3,17 +3,21 @@ package com.example.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Point
 import kotlin.math.abs
 
 /** What the grey line under an order shows on Order! Order! and Respond. */
 enum class SecondLine { PLACE, MENU, COMPANY }
 
+enum class WidgetStyle { SOLID, GLASS, FROSTED }
+
 /**
  * The look of one placed widget, with the same choices as in Pu. The gold header never changes.
  * Glass has its own fixed see-through level, so [opacity] counts for the solid style only.
+ * Frosted glass is of this app alone: the wallpaper blurred behind the orders.
  */
 data class WidgetLook(
-    val isGlass: Boolean = false,
+    val style: WidgetStyle = WidgetStyle.SOLID,
     val opacity: Int = 100,
     val secondLine: SecondLine = SecondLine.PLACE,
     val showTime: Boolean = true,
@@ -50,7 +54,7 @@ object WidgetLooks {
         val saved = preferences(context)
         val opacity = saved.getInt("${id}_opacity", default.opacity)
         return WidgetLook(
-            isGlass = saved.getBoolean("${id}_glass", default.isGlass),
+            style = WidgetStyle.entries.find { it.name == saved.getString("${id}_style", null) } ?: default.style,
             opacity = WidgetLook.OPACITY_STEPS.minBy { abs(it - opacity) },
             secondLine = SecondLine.entries.find { it.name == saved.getString("${id}_line", null) } ?: default.secondLine,
             showTime = saved.getBoolean("${id}_time", default.showTime),
@@ -59,7 +63,7 @@ object WidgetLooks {
 
     fun save(context: Context, id: Int, look: WidgetLook) {
         preferences(context).edit()
-            .putBoolean("${id}_glass", look.isGlass)
+            .putString("${id}_style", look.style.name)
             .putInt("${id}_opacity", look.opacity)
             .putString("${id}_line", look.secondLine.name)
             .putBoolean("${id}_time", look.showTime)
@@ -71,14 +75,24 @@ object WidgetLooks {
         val manager = AppWidgetManager.getInstance(context)
         receivers.forEach { (kind, receiver) ->
             manager.getAppWidgetIds(ComponentName(context, receiver)).forEach { id ->
-                save(context, id, get(context, id, kind).copy(isGlass = look.isGlass, opacity = look.opacity))
+                save(context, id, get(context, id, kind).copy(style = look.style, opacity = look.opacity))
             }
         }
     }
 
+    /** Where the widget lies on the screen, in pixels. Android tells it only when the widget is tapped. */
+    fun savePosition(context: Context, id: Int, position: Point) {
+        preferences(context).edit().putInt("${id}_left", position.x).putInt("${id}_top", position.y).apply()
+    }
+
+    fun position(context: Context, id: Int): Point? {
+        val saved = preferences(context)
+        return if (saved.contains("${id}_top")) Point(saved.getInt("${id}_left", 0), saved.getInt("${id}_top", 0)) else null
+    }
+
     fun delete(context: Context, ids: IntArray) {
         val edit = preferences(context).edit()
-        ids.forEach { id -> listOf("glass", "opacity", "line", "time").forEach { edit.remove("${id}_$it") } }
+        ids.forEach { id -> listOf("style", "opacity", "line", "time", "left", "top").forEach { edit.remove("${id}_$it") } }
         edit.apply()
     }
 

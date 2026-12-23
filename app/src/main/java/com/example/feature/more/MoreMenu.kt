@@ -1,5 +1,11 @@
 package com.example.feature.more
 
+import com.example.core.permissions.PermissionSettings
+import com.example.core.permissions.PermissionNotice
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.core.app.NotificationManagerCompat
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -108,7 +114,9 @@ fun DeviceSwitches(isAdmin: Boolean) {
     var pushError by remember { mutableStateOf<String?>(null) }
     var lockOn by remember { mutableStateOf(AppLock.isEnabled(context)) }
     val lockTitle = stringResource(R.string.lock_title)
-    val denied = stringResource(R.string.push_denied)
+    // Notifications can be blocked in Android's settings at any time, also after they were turned on here.
+    var isAllowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    var wantsPush by remember { mutableStateOf(false) }
 
     fun setPush(enabled: Boolean) {
         pushBusy = true
@@ -120,7 +128,16 @@ fun DeviceSwitches(isAdmin: Boolean) {
         }
     }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) setPush(true) else pushError = denied
+        isAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (granted) setPush(true) else wantsPush = true
+    }
+    LifecycleResumeEffect(Unit) {
+        isAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (isAllowed && wantsPush) {
+            wantsPush = false
+            setPush(true)
+        }
+        onPauseOrDispose {}
     }
 
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
@@ -129,7 +146,19 @@ fun DeviceSwitches(isAdmin: Boolean) {
                 val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
-                if (on && needsPermission) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else setPush(on)
+                when {
+                    !on -> {
+                        wantsPush = false
+                        setPush(false)
+                    }
+                    needsPermission -> askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    !isAllowed -> wantsPush = true
+                    else -> setPush(true)
+                }
+            }
+            if (!isAllowed && (pushOn || wantsPush)) {
+                PermissionNotice(stringResource(R.string.push_denied)) { PermissionSettings.openNotifications(context) }
+                Spacer(Modifier.height(12.dp))
             }
             pushError?.let { ToolMessage(it, isError = true) }
             val activity = LocalActivity.current

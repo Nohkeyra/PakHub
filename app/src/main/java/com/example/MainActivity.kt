@@ -1,5 +1,10 @@
 package com.example
 
+import kotlin.math.roundToInt
+import com.example.widget.WidgetPadding
+import com.example.widget.WidgetLooks
+import android.graphics.Point
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -59,6 +64,17 @@ class MainActivity : ComponentActivity() {
     private fun readRequest(intent: Intent) {
         requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
         isBookingRequested = intent.getBooleanExtra(EXTRA_BOOK, false)
+        saveWidgetPosition(intent)
+    }
+
+    /** A tap on a widget's header says where that widget lies, so its frosted glass shows the right part of the wallpaper. */
+    private fun saveWidgetPosition(intent: Intent) {
+        val header = intent.sourceBounds ?: return
+        val id = intent.getIntExtra(EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (WidgetLooks.kindOf(this, id) == null) return
+        val padding = (WidgetPadding * resources.displayMetrics.density).roundToInt()
+        WidgetLooks.savePosition(this, id, Point(header.left - padding, header.top - padding))
+        lifecycleScope.launch { OrderWidgets.redraw(applicationContext) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -301,6 +317,7 @@ class MainActivity : ComponentActivity() {
         /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
         const val EXTRA_ORDER_ID = "orderId"
         const val EXTRA_BOOK = "book"
+        const val EXTRA_WIDGET_ID = "widget_id"
         private const val SIGN_OUT_TIMEOUT_MS = 5_000L
     }
 }

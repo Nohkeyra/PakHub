@@ -1,5 +1,6 @@
 package com.example.feature.delivery
 
+import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,12 @@ private fun rememberMapView(): MapView {
     val context = LocalContext.current
     val map = remember {
         // OpenStreetMap asks every app to identify itself.
-        Configuration.getInstance().userAgentValue = BuildConfig.APPLICATION_ID
+        Configuration.getInstance().apply {
+            userAgentValue = BuildConfig.APPLICATION_ID
+            // Otherwise the map keeps its pictures in the phone's shared storage once the app may write there.
+            osmdroidBasePath = File(context.cacheDir, "map")
+            osmdroidTileCache = File(osmdroidBasePath, "tiles")
+        }
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)

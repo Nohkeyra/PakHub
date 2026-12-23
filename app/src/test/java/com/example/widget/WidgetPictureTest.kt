@@ -104,7 +104,11 @@ class WidgetPictureTest {
     fun `every style and choice of the settings`() {
         for (isDark in listOf(true, false)) {
             val theme = if (isDark) "gelap" else "cerah"
-            draw("kaca-$theme", WidgetKind.RESPOND, all, isDark = isDark, look = WidgetLook(isGlass = true, secondLine = SecondLine.MENU, showTime = false))
+            draw("kaca-$theme", WidgetKind.RESPOND, all, isDark = isDark, look = WidgetLook(style = WidgetStyle.GLASS, secondLine = SecondLine.MENU, showTime = false))
+            draw(
+                "kabur-$theme", WidgetKind.RESPOND, all, isDark = isDark, scene = WidgetWallpaper.sceneOf(busyWallpaper(), 824, 1830),
+                look = WidgetLook(style = WidgetStyle.FROSTED, secondLine = SecondLine.MENU, showTime = false),
+            )
             draw("70-$theme", WidgetKind.RESPOND, all, isDark = isDark, look = WidgetLook(opacity = 70, secondLine = SecondLine.MENU, showTime = false))
             draw("85-$theme", WidgetKind.RESPOND, all, isDark = isDark, look = WidgetLook(opacity = 85))
         }
@@ -157,6 +161,7 @@ class WidgetPictureTest {
         isDark: Boolean = true,
         isPrivate: Boolean = false,
         look: WidgetLook = WidgetLook.default(kind),
+        scene: WallpaperScene? = null,
         width: Int = 372,
         height: Int = 260,
     ): String {
@@ -164,7 +169,7 @@ class WidgetPictureTest {
         val widget = object : GlanceAppWidget() {
             override val sizeMode = SizeMode.Exact
             override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent {
-                WidgetScreen(kind, WidgetView(content, isDark, language, isPrivate), look, isLoading = false, today = today)
+                WidgetScreen(kind, WidgetView(content, isDark, language, isPrivate), look, isLoading = false, today = today, scene)
             }
         }
         val views = runBlocking { widget.compose(activity, size = DpSize(width.dp, height.dp)) }

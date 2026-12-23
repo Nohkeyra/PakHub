@@ -1,5 +1,10 @@
 package com.example.widget
 
+import com.example.ui.theme.WawasanTheme
+import com.example.core.permissions.PermissionSettings
+import com.example.core.permissions.PermissionNotice
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import android.os.Build
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -84,11 +89,28 @@ class WidgetSettingsActivity : ComponentActivity() {
             val shown by preferences.collectAsStateWithLifecycle(null)
             val ui = shown ?: return@setContent
             var look by remember { mutableStateOf(current) }
+            var frost by remember { mutableStateOf(FrostState.READY) }
+            // Again on every return, because the permission is given on a page of Android.
+            LifecycleResumeEffect(look.style) {
+                val job = lifecycleScope.launch {
+                    val before = frost
+                    frost = when {
+                        look.style != WidgetStyle.FROSTED -> FrostState.READY
+                        !WidgetWallpaper.isAllowed -> FrostState.NEEDS_PERMISSION
+                        WidgetWallpaper.scene(this@WidgetSettingsActivity) == null -> FrostState.NO_PICTURE
+                        else -> FrostState.READY
+                    }
+                    if (before == FrostState.NEEDS_PERMISSION && frost != before) redraw()
+                }
+                onPauseOrDispose { job.cancel() }
+            }
             LocalizedContent(ui.language) {
                 RestoranWawasanTheme(themeMode = ui.themeMode) {
                     WidgetSettings(
                         kind = kind,
                         look = look,
+                        frost = frost,
+                        onAllow = { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) PermissionSettings.openAllFiles(this) },
                         onChange = {
                             look = it
                             draw(it)
@@ -104,7 +126,7 @@ class WidgetSettingsActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         val look = before ?: return
-        outState.putBoolean("glass", look.isGlass)
+        outState.putString("style", look.style.name)
         outState.putInt("opacity", look.opacity)
         outState.putString("line", look.secondLine.name)
         outState.putBoolean("time", look.showTime)
@@ -112,7 +134,7 @@ class WidgetSettingsActivity : ComponentActivity() {
 
     private fun readLook(state: Bundle): WidgetLook? {
         val line = state.getString("line") ?: return null
-        return WidgetLook(state.getBoolean("glass"), state.getInt("opacity"), SecondLine.valueOf(line), state.getBoolean("time"))
+        return WidgetLook(WidgetStyle.valueOf(state.getString("style", "SOLID")), state.getInt("opacity"), SecondLine.valueOf(line), state.getBoolean("time"))
     }
 
     private fun draw(look: WidgetLook) {
@@ -144,6 +166,9 @@ class WidgetSettingsActivity : ComponentActivity() {
     private fun result() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 }
 
+/** What the frosted glass still lacks. */
+internal enum class FrostState { READY, NEEDS_PERMISSION, NO_PICTURE }
+
 @StringRes
 private fun title(kind: WidgetKind): Int = when (kind) {
     WidgetKind.UPCOMING -> R.string.widget_upcoming
@@ -155,6 +180,8 @@ private fun title(kind: WidgetKind): Int = when (kind) {
 internal fun WidgetSettings(
     kind: WidgetKind,
     look: WidgetLook,
+    frost: FrostState,
+    onAllow: () -> Unit,
     onChange: (WidgetLook) -> Unit,
     onCancel: () -> Unit,
     onSave: (isForAll: Boolean) -> Unit,
@@ -185,10 +212,25 @@ internal fun WidgetSettings(
                 )
                 Choice(
                     R.string.widget_look_style,
-                    listOf(false to stringResource(R.string.widget_look_solid), true to stringResource(R.string.widget_look_glass)),
-                    look.isGlass,
-                ) { onChange(look.copy(isGlass = it)) }
-                if (!look.isGlass) {
+                    listOfNotNull(
+                        WidgetStyle.SOLID to stringResource(R.string.widget_look_solid),
+                        WidgetStyle.GLASS to stringResource(R.string.widget_look_glass),
+                        (WidgetStyle.FROSTED to stringResource(R.string.widget_look_frosted)).takeIf { WidgetWallpaper.isSupported },
+                    ),
+                    look.style,
+                ) { onChange(look.copy(style = it)) }
+                if (look.style == WidgetStyle.FROSTED) {
+                    when (frost) {
+                        FrostState.READY -> Unit
+                        FrostState.NEEDS_PERMISSION -> PermissionNotice(stringResource(R.string.widget_frost_permission), onAllow)
+                        FrostState.NO_PICTURE -> Text(
+                            stringResource(R.string.widget_frost_no_picture),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = WawasanTheme.colors.textMuted,
+                        )
+                    }
+                }
+                if (look.style == WidgetStyle.SOLID) {
                     Choice(R.string.widget_look_opacity, WidgetLook.OPACITY_STEPS.map { it to "$it%" }, look.opacity) {
                         onChange(look.copy(opacity = it))
                     }
@@ -238,6 +280,8 @@ private fun <T> Choice(@StringRes label: Int, options: List<Pair<T, String>>, se
                 SegmentedButton(
                     selected = value == selected,
                     onClick = { onSelect(value) },
+                    // The colour marks the choice; a tick would leave too little room for the words.
+                    icon = {},
                     shape = SegmentedButtonDefaults.itemShape(index, options.size),
                     colors = SegmentedButtonDefaults.colors(
                         activeContainerColor = MaterialTheme.colorScheme.primaryContainer,

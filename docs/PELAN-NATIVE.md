@@ -27,6 +27,7 @@
 | Peta lokasi, jejak rider, mod "Dalam perjalanan" | Siap, belum diuji di telefon |
 | Widget skrin utama: Order! Order!, Respond dan Set Price seperti Pu, ikut tema dan bahasa app. Tekan baris buka tempahan dalam app. Pelanggan nampak Order! Order! sahaja (1.7.0) | Siap, belum diuji di telefon |
 | Tetapan setiap widget (tekan lama, ikon pensel): gaya Pejal atau Kaca, kelegapan, baris kedua, waktu, samakan semua (1.8.0) | Siap, belum diuji di telefon |
+| Gaya widget Kaca kabur: kertas dinding dikaburkan di belakang tempahan (1.9.0). Tiada dalam Pu; Noh minta | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
 | Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin, alas kotak. Bunga batik vektor di kepala skrin kekal. Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
 | Kemasan reka bentuk 1.5.0: kontras tema cerah, satu gaya butang dan tajuk, jarak kad, pautan sebaris, satu format RM, satu perkataan setiap status | Siap, belum diuji di telefon |
@@ -67,3 +68,19 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 | `public/assets/dishes/cutouts` | `assets/dishes/cutouts` |
 
 `BookingPolicyTest` membandingkan peraturan tarikh dengan jawapan kod Pu untuk setiap hari 2026 dan 2027.
+
+## Izin Android (disemak 23 Dis 2026)
+
+| Izin | Untuk apa | Bila ditanya | Kalau ditolak |
+|---|---|---|---|
+| Internet, status rangkaian | Pelayan, Firestore, peta | Tidak ditanya | – |
+| Notifikasi | Status tempahan, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
+| Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
+| Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
+| Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
+| Akses semua fail | Baca kertas dinding untuk widget Kaca kabur (Android 11+) | Hanya bila gaya itu dipilih | Widget guna gaya Kaca biasa |
+
+Firebase dan WorkManager menambah sendiri: terima mesej, jaga telefon berjaga sekejap, mula semula selepas but.
+Tidak perlu: kamera, galeri, kenalan, telefon, getar. Kongsi PDF dan CSV guna fail dalam app.
+Kemas kini dalam app nanti perlukan `REQUEST_INSTALL_PACKAGES`; belum ditambah.
+Google Play menyekat "Akses semua fail"; buang gaya Kaca kabur jika app masuk Play Store.

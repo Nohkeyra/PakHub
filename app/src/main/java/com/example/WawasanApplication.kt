@@ -4,6 +4,7 @@ import android.app.Application
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
 import com.example.push.PushManager
+import com.example.widget.WidgetWallpaper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,5 +24,6 @@ class WawasanApplication : Application() {
         super.onCreate()
         appContainer = DefaultAppContainer(this)
         PushManager.createChannel(this)
+        WidgetWallpaper.watch(this)
     }
 }

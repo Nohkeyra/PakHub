@@ -1,5 +1,7 @@
 package com.example.widget
 
+import android.appwidget.AppWidgetManager
+import android.graphics.RectF
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
@@ -75,6 +77,7 @@ abstract class OrderWidget(private val kind: WidgetKind) : GlanceAppWidget() {
         // With nothing known yet, the widget keeps its last picture until the orders are read.
         val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val first = OrderWidgets.current(context) ?: OrderWidgets.load(context)
+        val firstScene = sceneFor(context, WidgetLooks.get(context, widgetId, kind))
         provideContent {
             // For about a minute after an update Glance keeps this session and does not run
             // provideGlance again, so a change in that time has to be loaded here.
@@ -82,14 +85,19 @@ abstract class OrderWidget(private val kind: WidgetKind) : GlanceAppWidget() {
             val isLoading by OrderWidgets.isLoading.collectAsState()
             var view by remember { mutableStateOf(first) }
             var look by remember { mutableStateOf(WidgetLooks.get(context, widgetId, kind)) }
+            var scene by remember { mutableStateOf(firstScene) }
             LaunchedEffect(change) {
                 look = WidgetLooks.get(context, widgetId, kind)
+                scene = sceneFor(context, look)
                 OrderWidgets.current(context)?.let { view = it }
                 view = OrderWidgets.load(context)
             }
-            WidgetScreen(kind, view, look, isLoading, CalendarMonth.todayKey())
+            WidgetScreen(kind, view, look, isLoading, CalendarMonth.todayKey(), scene, widgetId)
         }
     }
+
+    private suspend fun sceneFor(context: Context, look: WidgetLook): WallpaperScene? =
+        if (look.style == WidgetStyle.FROSTED) WidgetWallpaper.scene(context) else null
 }
 
 class UpcomingOrdersWidget : OrderWidget(WidgetKind.UPCOMING)
@@ -161,11 +169,45 @@ private fun style(color: Color, size: Int, bold: Boolean = false, align: TextAli
     textAlign = align,
 )
 
-private fun GlanceModifier.shell(colors: WidgetColors, look: WidgetLook) =
-    background(ImageProvider(if (look.isGlass) colors.glassShell else colors.shells.getValue(look.opacity))).cornerRadius(24.dp)
+/** Between the edge of the widget and its header. */
+internal const val WidgetPadding = 12
 
-private fun GlanceModifier.panel(colors: WidgetColors, look: WidgetLook) =
-    background(ImageProvider(if (look.isGlass) colors.glassPanel else colors.panels.getValue(look.opacity))).cornerRadius(12.dp)
+@Composable
+private fun GlanceModifier.shell(
+    colors: WidgetColors, look: WidgetLook, scene: WallpaperScene?, widgetId: Int, isDark: Boolean,
+): GlanceModifier {
+    val picture = when {
+        look.style == WidgetStyle.FROSTED && scene != null -> frosted(scene, widgetId, isDark)
+        look.style == WidgetStyle.SOLID -> ImageProvider(colors.shells.getValue(look.opacity))
+        else -> ImageProvider(colors.glassShell)
+    }
+    return background(picture).cornerRadius(24.dp)
+}
+
+@Composable
+private fun frosted(scene: WallpaperScene, widgetId: Int, isDark: Boolean): ImageProvider {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val position = WidgetLooks.position(context, widgetId)
+    return remember(scene, size, position, isDark) {
+        val density = context.resources.displayMetrics.density
+        val screenWidth = context.resources.displayMetrics.widthPixels
+        // The scene has the shape of the whole screen, system bars included.
+        val screenHeight = screenWidth * scene.height / scene.width
+        val width = size.width.value * density
+        val height = size.height.value * density
+        val left = position?.x?.toFloat() ?: ((screenWidth - width) / 2)
+        val top = position?.y?.toFloat() ?: ((screenHeight - height) / 2)
+        ImageProvider(FrostedGlass.paint(scene, screenWidth, screenHeight, RectF(left, top, left + width, top + height), density, isDark))
+    }
+}
+
+private fun GlanceModifier.panel(colors: WidgetColors, look: WidgetLook) = when (look.style) {
+    WidgetStyle.SOLID -> background(ImageProvider(colors.panels.getValue(look.opacity))).cornerRadius(12.dp)
+    WidgetStyle.GLASS -> background(ImageProvider(colors.glassPanel)).cornerRadius(12.dp)
+    // One sheet of glass; a second layer would only hide it.
+    WidgetStyle.FROSTED -> this
+}
 
 private fun open(context: Context, change: Intent.() -> Unit = {}) =
     actionStartActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply(change))
@@ -173,7 +215,17 @@ private fun open(context: Context, change: Intent.() -> Unit = {}) =
 private fun openOrder(context: Context, id: String) = open(context) { putExtra(MainActivity.EXTRA_ORDER_ID, id) }
 
 @Composable
-internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, look: WidgetLook, isLoading: Boolean, today: String) {
+internal fun WidgetScreen(
+    kind: WidgetKind,
+    view: WidgetView,
+    chosen: WidgetLook,
+    isLoading: Boolean,
+    today: String,
+    scene: WallpaperScene? = null,
+    widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+) {
+    // Without a picture of the wallpaper the frosted glass is plain glass.
+    val look = if (chosen.style == WidgetStyle.FROSTED && scene == null) chosen.copy(style = WidgetStyle.GLASS) else chosen
     val base = LocalContext.current
     val context = base.localized(view.language)
     val colors = if (view.isDark) Dark else Light
@@ -185,10 +237,11 @@ internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, look: WidgetLook, 
         null
     }
     Column(
-        modifier = GlanceModifier.fillMaxSize().shell(colors, look).padding(12.dp),
+        modifier = GlanceModifier.fillMaxSize().shell(colors, look, scene, widgetId, view.isDark).padding(WidgetPadding.dp),
     ) {
         WidgetHeader(
             context = context,
+            widgetId = widgetId,
             kind = kind,
             count = list?.total?.takeIf { kind != WidgetKind.UPCOMING } ?: 0,
             note = when {
@@ -238,7 +291,7 @@ internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, look: WidgetLook, 
 }
 
 @Composable
-private fun WidgetHeader(context: Context, kind: WidgetKind, count: Int, note: Int?) {
+private fun WidgetHeader(context: Context, widgetId: Int, kind: WidgetKind, count: Int, note: Int?) {
     val width = LocalSize.current.width
     val title = when (kind) {
         WidgetKind.UPCOMING -> if (width < SHORT_TITLE) R.string.widget_upcoming_short else R.string.widget_upcoming
@@ -258,7 +311,8 @@ private fun WidgetHeader(context: Context, kind: WidgetKind, count: Int, note: I
         )
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                GlanceModifier.defaultWeight().fillMaxHeight().padding(start = 6.dp).clickable(open(context)),
+                GlanceModifier.defaultWeight().fillMaxHeight().padding(start = 6.dp)
+                    .clickable(open(context) { putExtra(MainActivity.EXTRA_WIDGET_ID, widgetId) }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (width >= COMPACT) {

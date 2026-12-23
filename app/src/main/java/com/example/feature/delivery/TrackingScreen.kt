@@ -1,5 +1,8 @@
 package com.example.feature.delivery
 
+import com.example.core.permissions.PermissionSettings
+import com.example.core.permissions.PermissionNotice
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -72,8 +75,14 @@ fun TrackingScreen(
         }
     }
 
+    var needsLocation by remember { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) RiderService.start(context, order.id)
+        needsLocation = granted[Manifest.permission.ACCESS_FINE_LOCATION] != true
+        if (!needsLocation) RiderService.start(context, order.id)
+    }
+    LifecycleResumeEffect(Unit) {
+        if (RiderService.hasLocationPermission(context)) needsLocation = false
+        onPauseOrDispose {}
     }
 
     val rider = tracking?.riderLocation?.takeIf { tracking?.live == true }
@@ -135,6 +144,8 @@ fun TrackingScreen(
                             }
                         },
                     )
+                    // With only an approximate place, or after two refusals, Android asks nothing more.
+                    if (needsLocation) PermissionNotice(stringResource(R.string.rider_permission)) { PermissionSettings.openApp(context) }
                     sharing.error?.let { ToolMessage(stringResource(R.string.rider_error, it), isError = true) }
                     OutlinedButton(
                         onClick = {

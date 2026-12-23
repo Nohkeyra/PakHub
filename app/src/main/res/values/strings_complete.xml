@@ -238,4 +238,9 @@
     <string name="widget_look_all">Same style and opacity on all widgets</string>
     <string name="widget_look_cancel">Cancel</string>
     <string name="widget_look_save">Save</string>
+    <string name="widget_look_frosted">Frosted</string>
+    <string name="permission_open">Open settings</string>
+    <string name="widget_frost_permission">Needs “All files access” to read the wallpaper. No other file is read.</string>
+    <string name="widget_frost_no_picture">This wallpaper cannot be blurred, so the widget shows plain glass.</string>
+    <string name="rider_permission">Allow precise location for this app.</string>
 </resources>

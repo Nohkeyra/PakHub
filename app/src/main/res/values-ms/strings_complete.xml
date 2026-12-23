@@ -236,4 +236,9 @@
     <string name="widget_look_all">Samakan gaya dan kelegapan pada semua widget</string>
     <string name="widget_look_cancel">Batal</string>
     <string name="widget_look_save">Simpan</string>
+    <string name="widget_look_frosted">Kaca kabur</string>
+    <string name="permission_open">Buka tetapan</string>
+    <string name="widget_frost_permission">Perlukan izin “Akses semua fail” untuk membaca kertas dinding. Fail lain tidak dibaca.</string>
+    <string name="widget_frost_no_picture">Kertas dinding ini tidak boleh dikaburkan, jadi widget menunjukkan kaca biasa.</string>
+    <string name="rider_permission">Benarkan lokasi tepat untuk app ini.</string>
 </resources>

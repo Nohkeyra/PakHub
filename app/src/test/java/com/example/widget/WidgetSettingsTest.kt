@@ -6,6 +6,7 @@ import android.content.Intent
 import android.appwidget.AppWidgetManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Point
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,12 +41,13 @@ class WidgetSettingsTest {
     val compose = createComposeRule()
 
     private var look by mutableStateOf(WidgetLook())
+    private var frost by mutableStateOf(FrostState.READY)
     private val calls = mutableListOf<String>()
 
     private fun show(kind: WidgetKind, theme: AppThemeMode = AppThemeMode.DARK) = compose.setContent {
         LocalizedContent(AppLanguage.BAHASA_MELAYU) {
             RestoranWawasanTheme(themeMode = theme) {
-                WidgetSettings(kind, look, onChange = { look = it }, onCancel = { calls += "cancel" }, onSave = { calls += "save $it" })
+                WidgetSettings(kind, look, frost, onAllow = { calls += "allow" }, onChange = { look = it }, onCancel = { calls += "cancel" }, onSave = { calls += "save $it" })
             }
         }
     }
@@ -75,13 +77,27 @@ class WidgetSettingsTest {
         tap("Tunjuk waktu")
         assertEquals(WidgetLook(opacity = 70, secondLine = SecondLine.COMPANY, showTime = false), look)
         tap("Kaca")
-        assertTrue(look.isGlass)
+        assertEquals(WidgetStyle.GLASS, look.style)
         // Glass has its own level.
         compose.onAllNodesWithText("70%").assertCountEquals(0)
         tap("Samakan gaya dan kelegapan pada semua widget")
         tap("Simpan")
         tap("Batal")
         assertEquals(listOf("save true", "cancel"), calls)
+    }
+
+    @Test
+    fun `frosted glass asks for the wallpaper`() {
+        frost = FrostState.NEEDS_PERMISSION
+        show(WidgetKind.RESPOND)
+        tap("Kaca kabur")
+        assertEquals(WidgetStyle.FROSTED, look.style)
+        picture("izin")
+        tap("Buka tetapan")
+        assertEquals(listOf("allow"), calls)
+        frost = FrostState.READY
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Buka tetapan").assertCountEquals(0)
     }
 
     @Test
@@ -95,11 +111,14 @@ class WidgetSettingsTest {
     @Test
     fun `each widget keeps its own look until it is removed`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        val glass = WidgetLook(isGlass = true, opacity = 85, secondLine = SecondLine.COMPANY, showTime = true)
+        val glass = WidgetLook(style = WidgetStyle.GLASS, opacity = 85, secondLine = SecondLine.COMPANY, showTime = true)
         WidgetLooks.save(context, 7, glass)
         assertEquals(glass, WidgetLooks.get(context, 7, WidgetKind.RESPOND))
         assertEquals(WidgetLook.default(WidgetKind.RESPOND), WidgetLooks.get(context, 8, WidgetKind.RESPOND))
+        WidgetLooks.savePosition(context, 7, Point(24, 300))
+        assertEquals(Point(24, 300), WidgetLooks.position(context, 7))
         WidgetLooks.delete(context, intArrayOf(7))
+        assertEquals(null, WidgetLooks.position(context, 7))
         assertEquals(WidgetLook.default(WidgetKind.RESPOND), WidgetLooks.get(context, 7, WidgetKind.RESPOND))
     }
 
