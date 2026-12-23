@@ -1,5 +1,9 @@
 package com.example.feature.dashboard
 
+import androidx.compose.ui.unit.Density
+import com.example.core.designsystem.BatikClothFoot
+import com.example.core.designsystem.bleed
+import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,13 +38,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.example.core.designsystem.RowCardPadding
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikBand
 import com.example.core.designsystem.HeritageHero
 import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.HeritageWordmark
@@ -55,7 +60,7 @@ import com.example.domain.model.BackendHealthState
 import com.example.domain.model.DocumentFilter
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
-import com.example.domain.model.formatMyr
+import com.example.domain.billing.formatCents
 import com.example.feature.documents.isPositiveHighlight
 import com.example.feature.documents.labelResId
 import com.example.feature.home.greeting
@@ -92,8 +97,8 @@ fun DashboardScreen(
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("dashboard_list"),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp),
+            verticalArrangement = LastAtTheFoot,
         ) {
             item {
                 HeritageHero(scrolled = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }) {
@@ -116,7 +121,7 @@ fun DashboardScreen(
                                 HeritageInk,
                             )
                             Text(
-                                stringResource(R.string.admin_home_events_today, day.today.sumOf { it.quantity }),
+                                pluralStringResource(R.plurals.admin_home_events_today, day.today.size, day.today.sumOf { it.quantity }),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = HeritageInk,
                             )
@@ -128,7 +133,7 @@ fun DashboardScreen(
                 item {
                     WawasanSurfaceCard {
                         ToolMessage(stringResource(R.string.admin_home_server_down), isError = true)
-                        TextButton(onClick = onCheckBackendHealth) { Text(stringResource(R.string.action_retry)) }
+                        TextButton(modifier = Modifier.flushStart(), onClick = onCheckBackendHealth) { Text(stringResource(R.string.action_retry)) }
                     }
                 }
             }
@@ -146,7 +151,7 @@ fun DashboardScreen(
                                 ),
                                 isError = true,
                             )
-                            TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                            TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                         }
                     } else {
                         SkeletonCards(3)
@@ -162,7 +167,7 @@ fun DashboardScreen(
                 SectionTitle(stringResource(R.string.admin_home_today))
             }
             item {
-                WawasanSurfaceCard(modifier = Modifier.riseIn(2)) {
+                WawasanSurfaceCard(Modifier.riseIn(2), contentPadding = rowPadding(day.today.isEmpty())) {
                     if (day.today.isEmpty()) {
                         ToolMessage(stringResource(R.string.admin_home_today_empty))
                     } else {
@@ -176,7 +181,7 @@ fun DashboardScreen(
 
             item { SectionTitle(stringResource(R.string.admin_home_next)) }
             item {
-                WawasanSurfaceCard(modifier = Modifier.riseIn(3)) {
+                WawasanSurfaceCard(Modifier.riseIn(3), contentPadding = rowPadding(day.next.isEmpty())) {
                     if (day.next.isEmpty()) ToolMessage(stringResource(R.string.home_no_upcoming))
                     day.next.forEachIndexed { index, order ->
                         if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
@@ -188,9 +193,23 @@ fun DashboardScreen(
                     }
                 }
             }
-            item { TextButton(onClick = onCalendar) { Text(stringResource(R.string.admin_home_calendar)) } }
-            item { BatikBand() }
+            item { TextButton(modifier = Modifier.flushStart(), onClick = onCalendar) { Text(stringResource(R.string.admin_home_calendar)) } }
+            item { BatikClothFoot(Modifier.bleed(20.dp).height(160.dp)) }
         }
+    }
+}
+
+/** On a short day the cloth still lies at the foot of the screen, not in the middle of it. */
+private object LastAtTheFoot : Arrangement.Vertical {
+    override val spacing = 12.dp
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var top = 0
+        sizes.forEachIndexed { index, size ->
+            outPositions[index] = top
+            top += size + spacing.roundToPx()
+        }
+        if (sizes.isNotEmpty()) outPositions[sizes.lastIndex] = maxOf(outPositions.last(), totalSize - sizes.last())
     }
 }
 
@@ -203,6 +222,8 @@ private fun SectionTitle(title: String) {
         modifier = Modifier.padding(top = 8.dp).semantics { heading() },
     )
 }
+
+private fun rowPadding(isEmpty: Boolean) = if (isEmpty) PaddingValues(16.dp) else RowCardPadding
 
 private class Todo(
     val icon: ImageVector,
@@ -229,7 +250,7 @@ private fun TodoCard(
         Todo(
             Icons.Outlined.ReceiptLong,
             stringResource(R.string.admin_home_unpaid),
-            formatMyr(day.unpaidCents / 100.0),
+            formatCents(day.unpaidCents),
             day.unpaid.size,
         ) { onShowOrders(DocumentFilter.UNPAID) },
         Todo(
@@ -241,7 +262,7 @@ private fun TodoCard(
         ),
     ).filter { it.count > 0 }
 
-    WawasanSurfaceCard {
+    WawasanSurfaceCard(contentPadding = rowPadding(todos.isEmpty())) {
         if (todos.isEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = WawasanTheme.colors.statusSuccess)

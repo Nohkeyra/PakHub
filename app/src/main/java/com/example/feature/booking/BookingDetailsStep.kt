@@ -1,5 +1,6 @@
 package com.example.feature.booking
 
+import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -128,7 +129,7 @@ fun BookingDetailsStep(
                 onPick = { onPickLocation(locationSuggestions[it]) },
             )
             var showMap by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { showMap = true }) {
+            TextButton(modifier = Modifier.flushStart(), onClick = { showMap = true }) {
                 Text(stringResource(if (draft.latitude == null) R.string.map_pick else R.string.map_pick_again))
             }
             if (showMap) {

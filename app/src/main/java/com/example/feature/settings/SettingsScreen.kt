@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,13 +21,13 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -45,7 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
-import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.BatikClothHeader
 import com.example.core.designsystem.WawasanSectionHeader
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -110,16 +111,10 @@ fun SettingsScreen(
                 .widthIn(max = 760.dp)
                 .testTag("settings_screen"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(id = R.string.settings_title),
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
+                BatikClothHeader(stringResource(id = R.string.settings_title))
             }
 
             topContent()
@@ -159,15 +154,9 @@ fun SettingsScreen(
                             text = stringResource(id = roleTextRes),
                             highlighted = session.adminState is AdminVerificationState.AdminVerified,
                         )
-                        WawasanStatusBadge(
-                            text = stringResource(
-                                id = if (session.emailVerified) {
-                                    R.string.auth_email_verified
-                                } else {
-                                    R.string.auth_email_unverified
-                                },
-                            ),
-                        )
+                        if (!session.emailVerified) {
+                            WawasanStatusBadge(text = stringResource(R.string.auth_email_unverified))
+                        }
                     }
 
                     if (signOutAllError) {
@@ -198,11 +187,11 @@ fun SettingsScreen(
                     }
 
                     HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 14.dp),
+                        modifier = Modifier.padding(vertical = 10.dp),
                         color = WawasanTheme.colors.border,
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // Only useful when the check did not finish; customers never need it.
                         if (session.adminState !is AdminVerificationState.NotAdmin &&
                             session.adminState !is AdminVerificationState.AdminVerified
@@ -212,7 +201,7 @@ fun SettingsScreen(
                                 enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("settings_reverify_role_button"),
                             ) {
                                 Icon(
@@ -234,7 +223,7 @@ fun SettingsScreen(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_sign_out_button"),
                         ) {
                             if (isSigningOut) {
@@ -263,7 +252,7 @@ fun SettingsScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("settings_sign_out_all_button"),
                             ) {
                                 Icon(
@@ -279,7 +268,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Theme Mode Switcher
+            // Theme and language
             item {
                 WawasanSectionHeader(
                     title = stringResource(id = R.string.settings_section_appearance),
@@ -288,13 +277,6 @@ fun SettingsScreen(
 
             item {
                 WawasanSurfaceCard {
-                    Text(
-                        text = stringResource(id = R.string.settings_theme_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Spacer(modifier = Modifier.height(12.dp))
                     val modes = listOf(AppThemeMode.DARK, AppThemeMode.LIGHT)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         modes.forEachIndexed { index, mode ->
@@ -318,25 +300,6 @@ fun SettingsScreen(
                             }
                         }
                     }
-                }
-            }
-
-            // Language Switcher
-            item {
-                WawasanSectionHeader(
-                    title = stringResource(id = R.string.settings_section_language),
-                )
-            }
-
-            item {
-                WawasanSurfaceCard {
-                    Text(
-                        text = stringResource(id = R.string.settings_language_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Spacer(modifier = Modifier.height(12.dp))
                     val languages = listOf(AppLanguage.ENGLISH, AppLanguage.BAHASA_MELAYU)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         languages.forEachIndexed { index, lang ->
@@ -363,7 +326,6 @@ fun SettingsScreen(
                 }
             }
 
-            item { BatikBand() }
             item {
                 Text(
                     text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),

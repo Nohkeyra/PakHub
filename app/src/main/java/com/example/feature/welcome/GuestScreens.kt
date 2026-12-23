@@ -1,5 +1,6 @@
 package com.example.feature.welcome
 
+import com.example.core.designsystem.flushEnd
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikBand
+import com.example.core.designsystem.BatikClothFoot
 import com.example.core.localization.AppLanguage
 import com.example.feature.more.BusyButton
 import com.example.ui.theme.AppThemeMode
@@ -68,11 +72,14 @@ fun WelcomeScreen(
     // Sideways or with large text the content is taller than the screen, so it scrolls.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val maxHeight = maxHeight
+        // On a phone held sideways the texts would lie on the pattern.
+        if (maxHeight >= 600.dp) BatikClothFoot(Modifier.align(Alignment.BottomCenter).height(maxHeight * 0.33f))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
+                .safeDrawingPadding()
                 .padding(24.dp)
                 .testTag("welcome_screen"),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -82,7 +89,7 @@ fun WelcomeScreen(
                 TextButton(onClick = onToggleLanguage) {
                     Text(if (language == AppLanguage.ENGLISH) "Bahasa Melayu" else "English")
                 }
-                TextButton(onClick = onToggleTheme) {
+                TextButton(modifier = Modifier.flushEnd(), onClick = onToggleTheme) {
                     Text(stringResource(if (isDark) R.string.theme_light else R.string.theme_dark))
                 }
             }
@@ -105,13 +112,15 @@ fun WelcomeScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                BatikBand(modifier = Modifier.padding(top = 16.dp), delayMillis = 700)
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BusyButton(stringResource(R.string.welcome_book), onClick = onBook, modifier = Modifier.testTag("welcome_book"))
                 OutlinedButton(
                     onClick = onSignIn,
-                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    ),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("welcome_sign_in"),
                 ) { Text(stringResource(R.string.welcome_sign_in)) }
             }

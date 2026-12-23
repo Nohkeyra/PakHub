@@ -1,5 +1,6 @@
 package com.example.feature.auth
 
+import com.example.core.designsystem.flushStart
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -154,14 +155,14 @@ fun EmailAuthForm(
             }
         }
         if (mode == EmailAuthMode.SIGN_IN) {
-            TextButton(onClick = { switchTo(EmailAuthMode.RESET) }, enabled = !isBusy) {
+            TextButton(modifier = Modifier.flushStart(), onClick = { switchTo(EmailAuthMode.RESET) }, enabled = !isBusy) {
                 Text(stringResource(R.string.email_auth_forgot))
             }
-            TextButton(onClick = { switchTo(EmailAuthMode.REGISTER) }, enabled = !isBusy) {
+            TextButton(modifier = Modifier.flushStart(), onClick = { switchTo(EmailAuthMode.REGISTER) }, enabled = !isBusy) {
                 Text(stringResource(R.string.email_auth_no_account))
             }
         } else {
-            TextButton(onClick = { switchTo(EmailAuthMode.SIGN_IN) }, enabled = !isBusy) {
+            TextButton(modifier = Modifier.flushStart(), onClick = { switchTo(EmailAuthMode.SIGN_IN) }, enabled = !isBusy) {
                 Text(stringResource(R.string.email_auth_back))
             }
         }

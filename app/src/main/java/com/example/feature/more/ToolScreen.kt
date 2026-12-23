@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BatikFlower
 import com.example.ui.theme.WawasanTheme
 
 /** Shared frame of every screen that opens above a tab: back button, title, scrolling body. */
@@ -46,13 +47,13 @@ fun ToolScreen(
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.fillMaxSize().widthIn(max = 760.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.booking_back))
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineMedium,
@@ -63,6 +64,7 @@ fun ToolScreen(
                         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                     }
                 }
+                BatikFlower()
             }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),

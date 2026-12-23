@@ -14,6 +14,10 @@ import kotlin.math.sqrt
  * 62.5 mm tall. The shape is copied from `KraftLunchBox3D.tsx` in Pu.
  */
 internal object KraftBox {
+    /** The full width and depth of the cloth under the carton. */
+    const val CLOTH_X = 4.05f
+    const val CLOTH_Z = 2.7f
+
     private const val MM = 1.3f / 97.5f
     const val HEIGHT = 62.5f * MM
     const val BASE_X = 80f * MM

@@ -2,6 +2,7 @@ package com.example.feature.boxpreview
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -13,6 +14,7 @@ import android.os.HandlerThread
 import android.util.Log
 import android.view.Choreographer
 import android.view.TextureView
+import com.example.R
 
 /**
  * Shows the carton. Frames are drawn on their own thread and only while something moves:
@@ -36,6 +38,11 @@ internal class KraftBoxTextureView(
         isOpaque = false
         surfaceTextureListener = this
     }
+
+    private fun newRenderer() = KraftBoxRenderer(
+        batik = { BitmapFactory.decodeResource(resources, R.drawable.batik_cloth) },
+        onClosed = { post(reportClosed) },
+    )
 
     fun show(view: BoxView) {
         if (view == wanted) return
@@ -67,7 +74,7 @@ internal class KraftBoxTextureView(
         private var screen: Screen? = null
 
         // Never shared: the thread of an earlier surface may still be finishing its last frame.
-        private var renderer = KraftBoxRenderer(onClosed = { post(reportClosed) })
+        private var renderer = newRenderer()
         private var width = width
         private var height = height
         private var hasRetried = false
@@ -138,7 +145,7 @@ internal class KraftBoxTextureView(
             if (!hasRetried) {
                 hasRetried = true
                 Log.i("KraftBox", "Starting again", error)
-                renderer = KraftBoxRenderer(onClosed = { post(reportClosed) })
+                renderer = newRenderer()
                 open()
                 return
             }

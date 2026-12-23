@@ -35,6 +35,7 @@ import com.example.feature.calendar.CalendarScreen
 import com.example.feature.dashboard.DashboardScreen
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.settings.SettingsScreen
+import com.example.feature.lock.LockScreen
 import com.example.feature.menuadmin.MenuAdminScreen
 import com.example.feature.profile.ProfileScreen
 import com.example.feature.welcome.WelcomeScreen
@@ -158,16 +159,67 @@ class ScreensTest {
     }
 
     @Test
-    fun settings() {
+    fun settings() = settings(AppThemeMode.DARK, "18-lagi")
+
+    @Test
+    fun settingsLight() = settings(AppThemeMode.LIGHT, "1C-lagi-cerah")
+
+    private fun settings(theme: AppThemeMode, picture: String) {
         val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)
-        show {
+        show(theme) {
             SettingsScreen(
-                session = session, isSigningOut = false, signOutAllError = false, themeMode = AppThemeMode.DARK,
+                session = session, isSigningOut = false, signOutAllError = false, themeMode = theme,
                 language = AppLanguage.BAHASA_MELAYU, onSelectTheme = {}, onSelectLanguage = {}, onReverifyRole = {},
                 onSignOutCurrentDevice = {}, onSignOutAllDevices = {}, onDismissSignOutAllError = {}, topContent = {},
             )
         }
-        save("18-lagi")
+        save(picture)
+    }
+
+    @Test
+    fun paymentAdvice() {
+        val advice = listOf(
+            com.example.domain.model.PaymentAdviceItem(
+                "p1", "Payment advice 2027", "akaun@example.com", "2027-01-06T02:00:00Z", "Bayaran untuk RW270001",
+                "needs_review", "Jumlah tidak sama", listOf("RW270001"), listOf("RW270001"), listOf("a"),
+            ),
+        )
+        show(AppThemeMode.LIGHT) {
+            com.example.feature.advice.PaymentAdviceScreen(
+                LiveDataState.Ready(advice), LiveDataState.Ready(listOf(order)), null, AppLanguage.BAHASA_MELAYU, {}, {}, { _, _, _ -> }, {},
+            )
+        }
+        save("24-bayaran-cerah")
+    }
+
+    @Test
+    fun clients() {
+        val client = com.example.domain.model.CompanyPresetRecord(
+            "c1", companyName = "Contoh Sdn Bhd", companyCode = "1234", billingAddress = "Putrajaya",
+            deliveryAddress = "Menara Contoh", contactName = "Ahmad", contactPhone = "0123456789",
+        )
+        show(AppThemeMode.LIGHT) {
+            com.example.feature.clients.ClientsScreen(
+                presetsState = LiveDataState.Ready(listOf(client)), profileState = LiveDataState.Ready(null),
+                ordersState = LiveDataState.Ready(listOf(order)), onRetrySync = {}, onBack = {}, isAdmin = true,
+            )
+        }
+        save("25-pelanggan-data-cerah")
+    }
+
+    @Test
+    fun lock() {
+        var asked = 0
+        show { LockScreen(onUnlock = { asked++ }) }
+        save("1D-kunci")
+        compose.onNodeWithText("Buka kunci").performClick()
+        assertEquals(2, asked)
+    }
+
+    @Test
+    fun lockLight() {
+        show(AppThemeMode.LIGHT) { LockScreen(onUnlock = {}) }
+        save("1E-kunci-cerah")
     }
 
     @Test
@@ -218,10 +270,20 @@ class ScreensTest {
         show {
             CustomerHomeScreen(
                 "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.APPROVED))),
-                {}, {}, {}, {}, {}, today = "2026-12-22",
+                {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22",
             )
         }
+        Thread.sleep(700) // The plates are read from the APK on another thread.
         save("14-utama")
+    }
+
+    @Test
+    fun homeLight() {
+        show(AppThemeMode.LIGHT) {
+            CustomerHomeScreen("Ahmad", LiveDataState.Ready(emptyList()), {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22")
+        }
+        Thread.sleep(700) // The plates are read from the APK on another thread.
+        save("1G-utama-pelanggan-cerah")
     }
 
     @Test
@@ -243,9 +305,15 @@ class ScreensTest {
         save("16-selamat-datang")
     }
 
-    private fun show(content: @Composable () -> Unit) = compose.setContent {
+    @Test
+    fun welcomeLight() {
+        show(AppThemeMode.LIGHT) { WelcomeScreen(AppThemeMode.LIGHT, AppLanguage.BAHASA_MELAYU, {}, {}, {}, {}) }
+        save("1F-selamat-datang-cerah")
+    }
+
+    private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {
         LocalizedContent(AppLanguage.BAHASA_MELAYU) {
-            RestoranWawasanTheme { Surface(color = MaterialTheme.colorScheme.background) { content() } }
+            RestoranWawasanTheme(theme) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
         }
     }
 
@@ -257,6 +325,12 @@ class ScreensTest {
             view.draw(Canvas(picture))
             File("build/screens").mkdirs()
             File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
+    }
+
+    private companion object {
+        val DISHES = listOf("nasi_briyani" to "Nasi Briyani", "rendang_daging" to "Rendang Daging", "ayam_masak_merah" to "Ayam Masak Merah").map { (id, name) ->
+            com.example.domain.booking.MenuDish(id, nameBm = name, nameEn = name, category = "lunch", image = "/assets/dishes/cutouts/$id.webp")
         }
     }
 }

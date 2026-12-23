@@ -1,5 +1,9 @@
 package com.example.buttons
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.platform.ViewRootForTest
+import java.io.File
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -113,15 +117,52 @@ class ButtonsTest {
         compose.waitForIdle()
     }
 
-    private fun openShell(isAdmin: Boolean, orders: List<OrderRecord> = listOf(base, invoiced)) {
+    private fun openShell(
+        isAdmin: Boolean,
+        orders: List<OrderRecord> = listOf(base, invoiced),
+        theme: AppThemeMode = AppThemeMode.DARK,
+    ) {
         val container = TestContainer(compose.activity.applicationContext)
         compose.setContent {
-            Themed { Shell(container, isAdmin, orders) }
+            Themed(theme) { Shell(container, isAdmin, orders) }
         }
         compose.waitForIdle()
     }
 
+    /** Saves the window that holds [tag]; a sheet has a window of its own. */
+    private fun save(name: String, tag: String) {
+        compose.waitForIdle()
+        val root = compose.onNodeWithTag(tag).fetchSemanticsNode().root as ViewRootForTest
+        compose.runOnUiThread {
+            val view = root.view.rootView
+            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(picture))
+            File("build/screens").mkdirs()
+            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
+    }
+
     // --- tests ---
+
+    @Test
+    fun `pictures of the documents in the dark theme`() = documentPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the documents in the light theme`() = documentPictures(AppThemeMode.LIGHT, "cerah")
+
+    private fun documentPictures(theme: AppThemeMode, suffix: String) {
+        openShell(isAdmin = true, theme = theme)
+        tab("documents")
+        save("20-dokumen-$suffix", "documents_list")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        save("21-tempahan-$suffix", "sheet_open_invoice_pdf_button")
+        compose.onNodeWithTag("order_delete").performScrollTo()
+        save("22-tempahan-bawah-$suffix", "order_delete")
+        press("Tutup")
+        tab("settings")
+        pressInList("settings_screen", "Pelanggan")
+        save("23-pelanggan-$suffix", "nav_settings")
+    }
 
     @Test
     fun `translated screens still reach the activity`() {
@@ -246,6 +287,19 @@ class ButtonsTest {
     }
 
     @Test
+    fun `a dish on the home screen starts a booking with that dish`() {
+        openShell(isAdmin = false)
+        compose.onNodeWithTag("customer_home").performScrollToNode(androidx.compose.ui.test.hasTestTag("home_dish_ayam"))
+        compose.onNodeWithTag("home_dish_ayam").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_1").assertExists()
+        compose.onNodeWithTag("booking_event_private").performScrollTo().performClick()
+        compose.onNodeWithTag("booking_primary").performClick()
+        compose.waitForIdle()
+        sees("1 hidangan dipilih")
+    }
+
+    @Test
     fun `booking buttons lead from the first step to the menu and back`() {
         openShell(isAdmin = false)
         tab("booking")
@@ -319,8 +373,8 @@ class ButtonsTest {
     }
 
     @Composable
-    private fun Themed(content: @Composable () -> Unit) =
-        LocalizedContent(AppLanguage.BAHASA_MELAYU) { RestoranWawasanTheme(content = content) }
+    private fun Themed(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) =
+        LocalizedContent(AppLanguage.BAHASA_MELAYU) { RestoranWawasanTheme(theme, content) }
 
     @Composable
     private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>) {
@@ -378,7 +432,7 @@ class ButtonsTest {
         ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
 
         override val bookingRepository: BookingRepository = object : BookingRepository {
-            private val menu = listOf(MenuDish("ayam", nameBm = "Ayam", nameEn = "Chicken", category = "lunch"))
+            private val menu = listOf(MenuDish("ayam", nameBm = "Ayam", nameEn = "Chicken", category = "lunch", image = "/assets/dishes/cutouts/ayam_masak_merah.webp"))
             override suspend fun loadBundledMenu() = menu
             override suspend fun loadMenu() = MenuLoad(menu, isFallback = false)
             override suspend fun submitOrder(request: CreateOrderRequestDto) = SubmitOrderResult.Unconfirmed("offline")

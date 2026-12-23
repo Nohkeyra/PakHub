@@ -1,5 +1,6 @@
 package com.example.feature.booking
 
+import com.example.core.designsystem.flushEnd
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -57,10 +58,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.core.designsystem.BatikFlower
+import com.example.core.designsystem.bleed
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
@@ -130,7 +135,7 @@ fun BookingMenuStep(
                     shape = MaterialTheme.shapes.medium,
                 )
                 Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.bleed(20.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     (listOf(ALL) + categories).forEach { option ->
@@ -153,7 +158,7 @@ fun BookingMenuStep(
                             color = WawasanTheme.colors.textMuted,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = onRetryMenu) { Text(stringResource(R.string.action_retry)) }
+                        TextButton(modifier = Modifier.flushEnd(), onClick = onRetryMenu) { Text(stringResource(R.string.action_retry)) }
                     }
                 }
             }
@@ -183,12 +188,15 @@ fun BookingMenuStep(
 
         if (shown.isEmpty()) {
             fullWidth("empty") {
-                Text(
-                    text = stringResource(R.string.booking_menu_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = WawasanTheme.colors.textMuted,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
+                Column(modifier = Modifier.padding(vertical = 24.dp)) {
+                    BatikFlower()
+                    Text(
+                        text = stringResource(R.string.booking_menu_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = WawasanTheme.colors.textMuted,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
             }
         }
 
@@ -263,32 +271,30 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
                     Box(
                         modifier = Modifier
                             .size(24.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            .background(WawasanTheme.colors.accentFill, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = WawasanTheme.colors.onAccentFill,
                             modifier = Modifier.size(16.dp),
                         )
                     }
                 }
             }
+            // One text of three lines: a short name leaves no gap, and cards stay level.
+            val name = MaterialTheme.typography.titleSmall.toSpanStyle().copy(color = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = dish.name(english),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = dish.description(english),
+                text = buildAnnotatedString {
+                    withStyle(name) { append(dish.name(english)) }
+                    append("\n")
+                    append(dish.description(english))
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = WawasanTheme.colors.textMuted,
-                minLines = 2,
-                maxLines = 2,
+                minLines = 3,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }

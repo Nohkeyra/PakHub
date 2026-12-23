@@ -71,6 +71,15 @@ data class BookingDraft(
 ) {
     val usesPaxByMeal: Boolean get() = paxByMeal != null && meals.size > 1
 
+    /** Adds a dish and the meal it belongs to, so the menu shows it as chosen. */
+    fun with(dish: MenuDish): BookingDraft {
+        val meal = BookingMeal.entries.firstOrNull { it.menuCategory == dish.category }
+        return copy(
+            meals = if (meal == null || meal in meals) meals else meals + meal,
+            dishes = if (dishes.any { it.id == dish.id }) dishes else dishes + dish,
+        )
+    }
+
     fun paxFor(meal: BookingMeal): Int = paxByMeal?.get(meal) ?: pax
 
     /** The order quantity: the largest pax when the meals differ. */

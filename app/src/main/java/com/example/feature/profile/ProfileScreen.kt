@@ -1,5 +1,6 @@
 package com.example.feature.profile
 
+import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
@@ -83,7 +84,7 @@ fun ProfileScreen(
             item {
                 WawasanSurfaceCard {
                     ToolMessage(stringResource(R.string.profile_unverified))
-                    TextButton(onClick = onSendVerification, enabled = !state.isBusy) {
+                    TextButton(modifier = Modifier.flushStart(), onClick = onSendVerification, enabled = !state.isBusy) {
                         Text(stringResource(R.string.profile_send_verification))
                     }
                 }
@@ -107,7 +108,7 @@ fun ProfileScreen(
         }
         if (canDelete) {
             item {
-                TextButton(onClick = { isDeleting = true }) {
+                TextButton(modifier = Modifier.flushStart(), onClick = { isDeleting = true }) {
                     Text(stringResource(R.string.profile_delete), color = MaterialTheme.colorScheme.error)
                 }
             }

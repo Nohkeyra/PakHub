@@ -1,5 +1,7 @@
 package com.example.feature.calendar
 
+import com.example.core.designsystem.flushEnd
+import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -106,25 +108,37 @@ fun CalendarScreen(
                 item {
                     Column {
                         ToolMessage(error, isError = true)
-                        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                        TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                     }
                 }
             }
             item {
                 WawasanSurfaceCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            formatMalaysiaDate(date, null),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                        val sessions = state.sessions[date].orEmpty()
+                        val isFree = sessions.values.all { it.count == 0 }
+                        Row {
+                            Text(
+                                formatMalaysiaDate(date, null),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f).alignByBaseline(),
+                            )
+                            // Without an answer from the server, or beside an order of this day, it would be untrue.
+                            if (isFree && state.error == null && active[date].isNullOrEmpty()) {
+                                Text(
+                                    stringResource(R.string.calendar_no_booking),
+                                    color = WawasanTheme.colors.textMuted,
+                                    modifier = Modifier.alignByBaseline(),
+                                )
+                            }
+                        }
                         if (holiday != null) {
                             ToolMessage(
                                 stringResource(R.string.booking_holiday, if (english) holiday.nameEn else holiday.nameBm),
                             )
                         }
-                        val sessions = state.sessions[date].orEmpty()
-                        listOf(
+                        if (!isFree) listOf(
                             "breakfast" to R.string.booking_meal_breakfast,
                             "lunch" to R.string.booking_meal_lunch,
                             "hi_tea" to R.string.booking_meal_hi_tea,
@@ -175,13 +189,13 @@ fun CalendarScreen(
                                         color = WawasanTheme.colors.textMuted,
                                     )
                                 }
-                                TextButton(onClick = { onDeleteNote(note.id) }) {
+                                TextButton(modifier = Modifier.flushEnd(), onClick = { onDeleteNote(note.id) }) {
                                     Text(stringResource(R.string.calendar_note_delete))
                                 }
                             }
                         }
                         BookingTextField(text, { text = it }, stringResource(R.string.calendar_note_hint), maxLength = 500, minLines = 2)
-                        TextButton(onClick = { onSaveNote(text) }, enabled = text.isNotBlank()) {
+                        TextButton(modifier = Modifier.flushStart(), onClick = { onSaveNote(text) }, enabled = text.isNotBlank()) {
                             Text(stringResource(R.string.calendar_note_save))
                         }
                     }
@@ -250,9 +264,9 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.small
-    val background = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val background = if (isSelected) WawasanTheme.colors.accentFill else MaterialTheme.colorScheme.surface
     val content = when {
-        isSelected -> MaterialTheme.colorScheme.onPrimary
+        isSelected -> WawasanTheme.colors.onAccentFill
         isRestricted -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurface
     }

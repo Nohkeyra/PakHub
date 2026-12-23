@@ -162,6 +162,25 @@ internal object BoxPictures {
         return bitmap
     }
 
+    /** The batik the carton stands on, with a gold hem. It is squeezed into a square; [KraftBox.cloth] stretches it back. */
+    fun cloth(batik: Bitmap): Bitmap {
+        val size = 1024
+        val cloth = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(cloth)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        canvas.drawBitmap(batik, null, Rect(0, 0, size, size), paint)
+        canvas.scale(size / KraftBox.CLOTH_X, size / KraftBox.CLOTH_Z)
+        paint.style = Paint.Style.STROKE
+        fun hem(inset: Float, width: Float, colour: Int) {
+            paint.color = colour
+            paint.strokeWidth = width
+            canvas.drawRect(inset, inset, KraftBox.CLOTH_X - inset, KraftBox.CLOTH_Z - inset, paint)
+        }
+        hem(0.06f, 0.12f, 0xFF0B1730.toInt())
+        hem(0.12f, 0.025f, 0xFFD9962B.toInt())
+        return cloth
+    }
+
     fun frontPrint(): Bitmap = print { canvas, paint ->
         paint.color = 0xFF3C281B.toInt()
         canvas.scale(WIDTH / (256 * 2.8f), HEIGHT / 256f)

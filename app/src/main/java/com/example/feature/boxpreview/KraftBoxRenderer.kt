@@ -31,12 +31,13 @@ internal data class BoxView(
 }
 
 /** Draws the carton with OpenGL ES 2. Every call must come from the thread that owns the context. */
-internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
+internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onClosed: () -> Unit) {
     private class Mesh(val buffer: Int, val count: Int)
 
     private var main = 0
     private var depth = 0
     private var ground = 0
+    private var fabric = 0
     private lateinit var body: Mesh
     private lateinit var left: Mesh
     private lateinit var right: Mesh
@@ -46,10 +47,12 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
     private lateinit var frontPrint: Mesh
     private lateinit var sticker: Mesh
     private lateinit var floor: Mesh
+    private lateinit var cloth: Mesh
     private var foodMesh: Mesh? = null
     private var kraftTexture = 0
     private var printTexture = 0
     private var stickerTexture = 0
+    private var clothTexture = 0
     /** One clear dot, for a carton without food. */
     private var clearTexture = 0
     private var foodTexture = 0
@@ -82,6 +85,7 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
         main = program(MAIN_VERTEX, MAIN_FRAGMENT)
         depth = program(DEPTH_VERTEX, DEPTH_FRAGMENT)
         ground = program(MAIN_VERTEX, GROUND_FRAGMENT)
+        fabric = program(MAIN_VERTEX, FABRIC_FRAGMENT)
         body = mesh(KraftBox.body())
         left = mesh(KraftBox.leftFlap())
         right = mesh(KraftBox.rightFlap())
@@ -90,10 +94,12 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
         tab = mesh(KraftBox.backTab())
         frontPrint = mesh(KraftBox.frontPrint())
         sticker = mesh(KraftBox.sticker())
-        floor = mesh(floorMesh())
+        floor = mesh(flat(3.2f, 3.2f, -0.012f))
+        cloth = mesh(flat(KraftBox.CLOTH_X / 2, KraftBox.CLOTH_Z / 2, -0.01f))
         kraftTexture = texture(BoxPictures.kraft(), repeat = true, isOwned = true)
         printTexture = texture(BoxPictures.frontPrint(), isOwned = true)
         stickerTexture = texture(BoxPictures.sticker(), isOwned = true)
+        clothTexture = texture(BoxPictures.cloth(batik()), isOwned = true)
         clearTexture = texture(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), isOwned = true)
         createShadowMap()
 
@@ -206,6 +212,10 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
         use(ground, eye)
         place(ground)
         draw(ground, floor)
+        use(fabric, eye)
+        place(fabric)
+        bindTexture(0, clothTexture)
+        draw(fabric, cloth)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_CULL_FACE)
 
@@ -313,10 +323,9 @@ internal class KraftBoxRenderer(private val onClosed: () -> Unit) {
         return Mesh(id[0], data.size / MeshBuilder.STRIDE)
     }
 
-    private fun floorMesh() = MeshBuilder().apply {
-        val reach = 3.2f
+    private fun flat(reachX: Float, reachZ: Float, y: Float) = MeshBuilder().apply {
         for ((x, z) in listOf(-1f to 1f, 1f to 1f, 1f to -1f, -1f to 1f, 1f to -1f, -1f to -1f)) {
-            vertex(Vec3(x * reach, -0.012f, z * reach), Vec3(0f, 1f, 0f), 0f, 0f, floatArrayOf(1f, 1f, 1f), 0f)
+            vertex(Vec3(x * reachX, y, z * reachZ), Vec3(0f, 1f, 0f), (x + 1) / 2, (z + 1) / 2, floatArrayOf(1f, 1f, 1f), 0f)
         }
     }.build()
 
@@ -504,6 +513,21 @@ void main() {
   float shine = pow(max(dot(normal, normalize(sun + eye)), 0.0), 26.0) * vGloss * 0.16 * shade;
   vec3 colour = base * (sky + vec3(0.92, 0.85, 0.76) * facing) + shine;
   gl_FragColor = vec4(pow(colour, vec3(1.0 / 2.2)) * picture.a, picture.a);
+}
+"""
+
+        /** Cotton in the same sun as the carton, but darker, so the food stays the brightest thing. */
+        const val FABRIC_FRAGMENT = SHADOW_LOOKUP + """
+uniform sampler2D uPicture;
+varying vec3 vPosition;
+varying vec2 vPlace;
+void main() {
+  vec3 base = pow(texture2D(uPicture, vPlace).rgb, vec3(2.2));
+  base = mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), base, 0.82);
+  vec2 beside = max(abs(vPosition.xz) - vec2(0.85, 0.55), 0.0);
+  float touch = 1.0 - 0.75 * exp(-dot(beside, beside) * 9.0);
+  float light = 0.20 + 0.42 * sunlight();
+  gl_FragColor = vec4(pow(base * light * touch, vec3(1.0 / 2.2)), 1.0);
 }
 """
 

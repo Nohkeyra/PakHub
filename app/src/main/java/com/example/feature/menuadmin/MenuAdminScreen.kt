@@ -1,5 +1,9 @@
 package com.example.feature.menuadmin
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.Icons
+import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
@@ -80,18 +85,21 @@ fun MenuAdminScreen(
         },
     ) {
         item {
-            BookingTextField(query, { query = it }, stringResource(R.string.booking_menu_search))
+            BookingTextField(
+                query, { query = it }, stringResource(R.string.booking_menu_search),
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            )
         }
         if (state.isOffline && !state.isLoading) {
             item {
                 Column {
                     ToolMessage(stringResource(R.string.menu_admin_offline), isError = true)
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                    TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                 }
             }
         }
         items(shown, key = { it.id }) { dish ->
-            WawasanSurfaceCard(onClick = if (canEdit) ({ editing = dish }) else null) {
+            WawasanSurfaceCard(onClick = if (canEdit) ({ editing = dish }) else null, contentPadding = RowCardPadding) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

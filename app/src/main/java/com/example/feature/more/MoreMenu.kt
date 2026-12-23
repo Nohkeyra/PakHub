@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.R
+import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanSwitch
 import com.example.domain.calendar.CalendarMonth
@@ -63,7 +65,7 @@ fun MoreMenu(
     onExport: () -> Unit,
     onDiagnostics: () -> Unit,
 ) {
-    WawasanSurfaceCard {
+    WawasanSurfaceCard(contentPadding = RowCardPadding) {
         val rows = buildList {
             add(R.string.profile_title to onProfile)
             if (isAdmin) {
@@ -78,7 +80,7 @@ fun MoreMenu(
         rows.forEachIndexed { index, (label, onClick) ->
             if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
             Row(
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp),
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -121,8 +123,8 @@ fun DeviceSwitches(isAdmin: Boolean) {
         if (granted) setPush(true) else pushError = denied
     }
 
-    WawasanSurfaceCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    WawasanSurfaceCard(contentPadding = RowCardPadding) {
+        Column {
             SwitchRow(stringResource(R.string.push_title), stringResource(R.string.push_body), pushOn, !pushBusy) { on ->
                 val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -153,7 +155,7 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Bo
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 60.dp)
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = { on ->
                 haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                 onChange(on)
@@ -161,7 +163,7 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Bo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(body, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
         }

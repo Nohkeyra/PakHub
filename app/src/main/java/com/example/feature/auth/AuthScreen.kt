@@ -27,7 +27,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -275,10 +275,6 @@ fun AuthScreen(
                         },
                         enabled = !isLoading,
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
@@ -287,7 +283,7 @@ fun AuthScreen(
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 strokeWidth = 2.dp,
                             )
                             Spacer(modifier = Modifier.size(10.dp))
