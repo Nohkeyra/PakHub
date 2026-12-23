@@ -83,7 +83,7 @@
     <string name="home_craving">Teringin yang mana?</string>
     <string name="home_upcoming">Tempahan akan datang</string>
     <string name="home_no_upcoming">Tiada tempahan akan datang.</string>
-    <string name="home_orders_failed">Tempahan tidak dapat dimuatkan: %1$s</string>
+    <string name="home_orders_failed">Tempahan tidak dapat dimuatkan. Semak internet dan cuba lagi.</string>
     <string name="home_all_orders">Lihat semua tempahan</string>
     <string name="progress_received">Diterima</string>
     <string name="progress_approved">Diluluskan</string>
@@ -250,7 +250,6 @@
     <string name="rider_not_eligible">Status tempahan ini tidak membenarkannya.</string>
     <string name="rider_replaced">Penghantaran lain sedang dikongsi sekarang.</string>
     <string name="rider_ended">Perkongsian lokasi sudah tamat.</string>
-    <string name="rider_failed">Belum berjaya. Semak sambungan dan cuba lagi.</string>
     <string name="rider_replaces">Perkongsian untuk tempahan yang satu lagi akan berhenti.</string>
     <string name="rider_until">Dikongsi sehingga %1$s</string>
     <string name="rider_ending">Perkongsian tamat pada %1$s</string>

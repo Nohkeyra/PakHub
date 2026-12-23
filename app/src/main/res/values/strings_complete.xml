@@ -83,7 +83,7 @@
     <string name="home_craving">What are you craving?</string>
     <string name="home_upcoming">Upcoming orders</string>
     <string name="home_no_upcoming">No upcoming orders.</string>
-    <string name="home_orders_failed">Your orders did not load: %1$s</string>
+    <string name="home_orders_failed">Your orders did not load. Check the internet and try again.</string>
     <string name="home_all_orders">See all orders</string>
     <string name="progress_received">Received</string>
     <string name="progress_approved">Approved</string>
@@ -252,7 +252,6 @@
     <string name="rider_not_eligible">The status of this order does not allow this.</string>
     <string name="rider_replaced">Another delivery is being shared now.</string>
     <string name="rider_ended">Location sharing has ended.</string>
-    <string name="rider_failed">That did not work. Check the connection and try again.</string>
     <string name="rider_replaces">Sharing for the other order will stop.</string>
     <string name="rider_until">Shared until %1$s</string>
     <string name="rider_ending">Sharing ends at %1$s</string>

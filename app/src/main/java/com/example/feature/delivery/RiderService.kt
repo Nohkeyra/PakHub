@@ -26,6 +26,8 @@ import com.example.WawasanApplication
 import com.example.data.remote.RiderExtendDto
 import com.example.data.remote.RiderFixDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.FailureKind
+import com.example.data.repository.asChange
 import com.example.di.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +57,9 @@ data class RiderShareState(
     val lastSentAt: Long? = null,
     /** When the server ends this session. */
     val endsAt: Long? = null,
-    val error: String? = null,
+    /** Why the last position did not go out; screens show it in plain words. */
+    val failure: AdminActionResult.Failure? = null,
+    val noGps: Boolean = false,
 )
 
 /** Shares this phone's position for one order while a notification is visible. The server stops it after four hours. */
@@ -82,13 +86,13 @@ class RiderService : Service(), LocationListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            finish(error = null)
+            finish(null)
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_EXTEND) {
             // From a notification that outlived its service.
             if (orderId.isBlank()) stopSelf()
-            scope.launch { extend(container, orderId, sessionId)?.let { message -> mutableState.update { it.copy(error = message) } } }
+            scope.launch { extend(container, orderId, sessionId)?.let { failure -> mutableState.update { it.copy(failure = failure) } } }
             return START_NOT_STICKY
         }
         val requested = intent?.getStringExtra(EXTRA_ORDER_ID)
@@ -114,15 +118,16 @@ class RiderService : Service(), LocationListener {
 
     private suspend fun share() {
         when (val started = container.authedCaller.call { container.operationsApi.startRiderSession(orderId, it) }) {
-            is AdminActionResult.Failure -> return finish(started.message)
+            is AdminActionResult.Failure -> return finish(started)
             is AdminActionResult.Success -> {
-                val session = started.value.session ?: return finish("SESSION")
+                val session = started.value.session
+                    ?: return finish(AdminActionResult.Failure("SESSION", kind = FailureKind.SERVER))
                 sessionId = session.id
                 sequence = session.lastSequence
                 mutableState.update { it.copy(endsAt = millis(session.expiresAt)) }
             }
         }
-        if (!listenToGps()) return finish(getString(R.string.rider_no_gps))
+        if (!listenToGps()) return finish(null, noGps = true)
         for (fix in fixes) {
             sequence += 1
             val body = RiderFixDto(
@@ -138,12 +143,12 @@ class RiderService : Service(), LocationListener {
             )
             when (val sent = container.authedCaller.call { container.operationsApi.sendRiderLocation(orderId, body, it) }) {
                 is AdminActionResult.Success -> mutableState.update {
-                    it.copy(lastSentAt = System.currentTimeMillis(), error = null)
+                    it.copy(lastSentAt = System.currentTimeMillis(), failure = null)
                 }
                 is AdminActionResult.Failure -> {
-                    if (sent.message in ENDED_CODES) return finish(sent.message)
+                    if (sent.message in ENDED_CODES) return finish(sent)
                     // A lost connection is temporary; the next position is sent as usual.
-                    mutableState.update { it.copy(error = sent.message) }
+                    mutableState.update { it.copy(failure = sent) }
                 }
             }
         }
@@ -179,20 +184,20 @@ class RiderService : Service(), LocationListener {
     @Deprecated("Still called before Android 10")
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
-    private fun finish(error: String?) {
+    private fun finish(failure: AdminActionResult.Failure?, noGps: Boolean = false) {
         if (isStopping) return
         isStopping = true
         getSystemService(LocationManager::class.java).removeUpdates(this)
         fixes.close()
         scope.launch {
             withContext(NonCancellable) {
-                if (sessionId.isNotBlank() && error == null) {
+                if (sessionId.isNotBlank() && failure == null && !noGps) {
                     withTimeoutOrNull(STOP_TIMEOUT_MS) {
                         val last = RiderFixDto(sessionId, sequence + 1, active = false)
                         container.authedCaller.call { container.operationsApi.sendRiderLocation(orderId, last, it) }
                     }
                 }
-                mutableState.value = RiderShareState(error = error)
+                mutableState.value = RiderShareState(failure = failure, noGps = noGps)
                 ServiceCompat.stopForeground(this@RiderService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -257,14 +262,14 @@ class RiderService : Service(), LocationListener {
         private fun stopIntent(context: Context) = Intent(context, RiderService::class.java).setAction(ACTION_STOP)
 
         /** Four more hours from now, also for a session that another phone started. Null on success, otherwise the reason. */
-        suspend fun extend(container: AppContainer, orderId: String, sessionId: String): String? {
+        suspend fun extend(container: AppContainer, orderId: String, sessionId: String): AdminActionResult.Failure? {
             if (sessionId.isBlank()) return null
             val body = RiderExtendDto(sessionId)
             return when (val result = container.authedCaller.call { container.operationsApi.extendRiderSession(orderId, body, it) }) {
-                is AdminActionResult.Failure -> result.message
+                is AdminActionResult.Failure -> result.asChange()
                 is AdminActionResult.Success -> {
                     val endsAt = result.value.session?.let { millis(it.expiresAt) }
-                    mutableState.update { if (it.orderId == orderId) it.copy(endsAt = endsAt, error = null) else it }
+                    mutableState.update { if (it.orderId == orderId) it.copy(endsAt = endsAt, failure = null) else it }
                     null
                 }
             }

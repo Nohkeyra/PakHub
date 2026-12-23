@@ -7,6 +7,7 @@ import com.example.data.remote.DishInputDto
 import com.example.data.remote.OperationsApi
 import com.example.data.remote.SuccessDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.asChange
 import com.example.di.AppContainer
 import com.example.domain.booking.MenuDish
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ data class MenuAdminUiState(
     /** The live menu did not load. Editing the built-in copy could undo newer changes. */
     val isOffline: Boolean = false,
     val busyDishId: String? = null,
-    val error: String? = null,
+    val error: AdminActionResult.Failure? = null,
     /** How many dishes the last repair gave a picture. */
     val repaired: Int? = null,
 )
@@ -69,7 +70,7 @@ class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
             _state.update {
                 it.copy(
                     busyDishId = null,
-                    error = (result as? AdminActionResult.Failure)?.message,
+                    error = (result as? AdminActionResult.Failure)?.asChange(),
                     repaired = (result as? AdminActionResult.Success)?.value?.repairedCount,
                 )
             }
@@ -83,7 +84,7 @@ class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val result = container.authedCaller.call { container.operationsApi.request(it) }
             _state.update {
-                it.copy(busyDishId = null, error = (result as? AdminActionResult.Failure)?.message)
+                it.copy(busyDishId = null, error = (result as? AdminActionResult.Failure)?.asChange())
             }
             if (result is AdminActionResult.Success) reload()
         }

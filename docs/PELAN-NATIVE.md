@@ -51,6 +51,8 @@
 | Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
 | Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
+| Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
+| Nama di bawah ikon "Wawasan✘Order" (`launcher_name`); dalam app kekal "Restoran Wawasan" | Siap, belum diuji di telefon |
 
 ## Peraturan yang mesti kekal sama
 
@@ -58,6 +60,8 @@
 - Masa sentiasa Asia/Kuala_Lumpur.
 - Nombor RW dan QT datang dari server sahaja. App tidak pernah mereka nombor.
 - Peringkat penghantaran tidak menyentuh bil.
+- Setiap tulisan admin hantar `Idempotency-Key` dan guna kunci yang sama bila diulang selepas tiada jawapan. Server Pu hanya baca kunci ini untuk tempahan baharu; untuk tindakan admin, kunci diabaikan sehingga server belajar membacanya.
+- Skrin tidak pernah tunjuk teks mentah server atau sistem; `failureText` tukar ralat kepada ayat biasa.
 - Setiap teks ada versi BM dan English.
 
 ## Data yang disalin dari Pu

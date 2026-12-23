@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.R
+import com.example.core.designsystem.failureText
+import com.example.data.repository.AdminActionResult
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanSwitch
@@ -114,7 +116,7 @@ fun DeviceSwitches(isAdmin: Boolean) {
     val scope = rememberCoroutineScope()
     var pushOn by remember { mutableStateOf(PushManager.isEnabled(context)) }
     var pushBusy by remember { mutableStateOf(false) }
-    var pushError by remember { mutableStateOf<String?>(null) }
+    var pushError by remember { mutableStateOf<AdminActionResult.Failure?>(null) }
     var lockOn by remember { mutableStateOf(AppLock.isEnabled(context)) }
     val lockTitle = stringResource(R.string.lock_title)
     // Notifications can be blocked in Android's settings at any time, also after they were turned on here.
@@ -163,7 +165,7 @@ fun DeviceSwitches(isAdmin: Boolean) {
                 PermissionNotice(stringResource(R.string.push_denied)) { PermissionSettings.openNotifications(context) }
                 Spacer(Modifier.height(12.dp))
             }
-            pushError?.let { ToolMessage(it, isError = true) }
+            pushError?.let { ToolMessage(stringResource(R.string.push_failed, failureText(it)), isError = true) }
             val activity = LocalActivity.current
             if (activity != null && AppLock.isAvailable(context)) {
                 HorizontalDivider(color = WawasanTheme.colors.border)

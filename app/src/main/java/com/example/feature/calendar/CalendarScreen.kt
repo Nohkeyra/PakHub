@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.calendar.CalendarMonth
@@ -109,7 +110,7 @@ fun CalendarScreen(
             state.error?.let { error ->
                 item {
                     Column {
-                        ToolMessage(error, isError = true)
+                        ToolMessage(failureText(error), isError = true)
                         TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                     }
                 }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Why a server call failed. Shown instead of the server's or the system's own text. -->
+    <string name="error_offline">No connection to the server, so nothing was sent. Check the internet and try again.</string>
+    <string name="error_no_answer">The server took too long to answer. Try again in a minute.</string>
+    <string name="error_uncertain">No answer from the server, so this may already be done. Check the order before you try again.</string>
+    <string name="error_signed_out">Your sign-in has ended. Sign in again and try once more.</string>
+    <string name="error_conflict">This order has changed. Look at it again before you continue.</string>
+    <string name="error_not_found">This order is no longer there.</string>
+    <string name="error_rejected">The server did not accept this. Check the details and try again.</string>
+    <string name="error_server">The server has a problem right now. Try again in a few minutes.</string>
+    <string name="error_paid_invoice_locked">This invoice is already paid, so its prices cannot change. Mark it unpaid first if the payment was a mistake.</string>
+    <string name="error_payment_needs_invoice">Only an order with an invoice can be marked paid or unpaid.</string>
+    <string name="error_needs_invoice_number">This order has no invoice number yet. Bill the order first.</string>
+    <string name="error_step_not_allowed">This order cannot move to that step from where it is now.</string>
+    <string name="error_total_mismatch">The total does not match the prices and charges. Open the order again and check the prices.</string>
+    <string name="error_preview_expired">The preview has expired. Prepare it again.</string>
+    <string name="push_failed">Notifications could not be turned on. %1$s</string>
+    <string name="admin_whatsapp_missing">WhatsApp did not open. Check that WhatsApp is installed on this phone.</string>
+</resources>

@@ -29,7 +29,7 @@ class AuthedCaller(private val tokenProvider: AuthTokenProvider, moshi: Moshi) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            AdminActionResult.Failure(e.localizedMessage ?: "Network error")
+            failureOf(e)
         }
     }
 
@@ -40,7 +40,7 @@ class AuthedCaller(private val tokenProvider: AuthTokenProvider, moshi: Moshi) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AdminActionResult.Failure(e.localizedMessage ?: "Network error")
+                failureOf(e)
             }
         }
 

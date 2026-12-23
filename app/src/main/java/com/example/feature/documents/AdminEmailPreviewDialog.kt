@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.WawasanStatusBadge
+import com.example.core.designsystem.failureText
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.domain.model.OrderRecord
 import com.example.ui.InvoiceEmailPreviewUiState
@@ -116,7 +117,7 @@ fun AdminEmailPreviewDialog(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = state.message,
+                                    text = failureText(state.failure),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error,
                                 )

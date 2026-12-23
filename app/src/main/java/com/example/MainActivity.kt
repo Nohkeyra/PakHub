@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readRequest(intent: Intent) {
-        requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+        requestedOrderId = orderIdFrom(intent)
         isBookingRequested = intent.getBooleanExtra(EXTRA_BOOK, false)
         saveWidgetPosition(intent)
     }
@@ -176,6 +176,18 @@ class MainActivity : ComponentActivity() {
                                 val unreviewedAdviceCount by workspaceViewModel.unreviewedAdviceCount.collectAsStateWithLifecycle()
                                 val isActionRunning by workspaceViewModel.isActionRunning.collectAsStateWithLifecycle()
                                 val actionFeedback by workspaceViewModel.actionFeedback.collectAsStateWithLifecycle()
+                                val whatsappLink by workspaceViewModel.whatsappLink.collectAsStateWithLifecycle()
+                                val msgWhatsappMissing = androidx.compose.ui.res.stringResource(R.string.admin_whatsapp_missing)
+                                LaunchedEffect(whatsappLink) {
+                                    val link = whatsappLink ?: return@LaunchedEffect
+                                    val opened = try {
+                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)))
+                                        true
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        false
+                                    }
+                                    workspaceViewModel.whatsappLinkHandled(opened, msgWhatsappMissing)
+                                }
 
                                 val msgStatusUpdated = androidx.compose.ui.res.stringResource(R.string.admin_feedback_status_updated)
                                 val msgPaid = androidx.compose.ui.res.stringResource(R.string.admin_feedback_payment_paid)
@@ -319,5 +331,11 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_BOOK = "book"
         const val EXTRA_WIDGET_ID = "widget_id"
         private const val SIGN_OUT_TIMEOUT_MS = 5_000L
+
+        /** Any app can start this exported activity, so only an id shaped like a Firestore order id is used. */
+        private val ORDER_ID = Regex("^[A-Za-z0-9_-]{1,100}$")
+
+        fun orderIdFrom(intent: Intent?): String? =
+            intent?.getStringExtra(EXTRA_ORDER_ID)?.takeIf { ORDER_ID.matches(it) }
     }
 }

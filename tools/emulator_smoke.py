@@ -153,6 +153,13 @@ def main():
     if "DEBUGGABLE" in flags.split("flags=[", 1)[-1].split("]", 1)[0]:
         sys.exit("The APK is open to debugging tools")
     check_crash()
+
+    # The name under the icon, to see whether the launcher cuts it short.
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(2)
+    adb("shell", "input", "swipe", "540", "2000", "540", "600", "300")
+    time.sleep(3)
+    picture("9-app-name")
     print("EMULATOR OK")
 
 

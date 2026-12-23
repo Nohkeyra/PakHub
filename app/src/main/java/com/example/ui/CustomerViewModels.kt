@@ -10,6 +10,7 @@ import com.example.data.remote.CustomerOrderActionRequestDto
 import com.example.data.remote.OwnOrderUpdateDto
 import com.example.data.remote.SessionCountDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.asChange
 import com.example.di.AppContainer
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.OrderRecord
@@ -33,7 +34,7 @@ data class CalendarUiState(
     val sessions: Map<String, Map<String, SessionCountDto>> = emptyMap(),
     val notes: List<CalendarNoteDto> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val error: AdminActionResult.Failure? = null,
 )
 
 class CalendarViewModel(private val container: AppContainer) : ViewModel() {
@@ -83,7 +84,7 @@ class CalendarViewModel(private val container: AppContainer) : ViewModel() {
                     isLoading = false,
                     sessions = (sessions as? AdminActionResult.Success)?.value?.sessions ?: it.sessions,
                     notes = (notes as? AdminActionResult.Success)?.value?.notes ?: it.notes,
-                    error = (sessions as? AdminActionResult.Failure)?.message,
+                    error = sessions as? AdminActionResult.Failure,
                 )
             }
         }
@@ -93,7 +94,7 @@ class CalendarViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             when (val result = container.authedCaller.call(request = request)) {
                 is AdminActionResult.Success -> load()
-                is AdminActionResult.Failure -> _state.update { it.copy(error = result.message) }
+                is AdminActionResult.Failure -> _state.update { it.copy(error = result.asChange()) }
             }
         }
     }
@@ -253,8 +254,8 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
 /** Changes to one order that do not touch its price. The live order list shows the outcome. */
 class OrderActionViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
+    private val _error = MutableStateFlow<AdminActionResult.Failure?>(null)
+    val error: StateFlow<AdminActionResult.Failure?> = _error.asStateFlow()
 
     fun updateOwn(order: OrderRecord, time: String, notes: String) = run {
         // An unchanged time is left out, or the booking deadline would apply again.
@@ -266,19 +267,20 @@ class OrderActionViewModel(private val container: AppContainer) : ViewModel() {
         container.operationsApi.hideOwnOrder(CustomerOrderActionRequestDto(order.id), it)
     }
 
-    fun reject(order: OrderRecord, reasonCode: String) = run {
+    fun reject(order: OrderRecord, reasonCode: String) = run("reject|${order.id}|$reasonCode") { bearer, key ->
         container.operationsApi.updateOrder(
             com.example.data.remote.AdminOrderRequestDto(
                 "update",
                 order.id,
                 com.example.data.remote.AdminOrderDataDto(status = "rejected", rejectionReasonCode = reasonCode),
             ),
-            it,
+            bearer,
+            key,
         )
     }
 
-    fun deleteAsAdmin(order: OrderRecord) = run {
-        container.operationsApi.updateOrder(com.example.data.remote.AdminOrderRequestDto("delete", order.id), it)
+    fun deleteAsAdmin(order: OrderRecord) = run("delete|${order.id}") { bearer, key ->
+        container.operationsApi.updateOrder(com.example.data.remote.AdminOrderRequestDto("delete", order.id), bearer, key)
     }
 
     fun clearError() {
@@ -287,8 +289,17 @@ class OrderActionViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun <T : Any> run(request: suspend (String) -> retrofit2.Response<T>) {
         viewModelScope.launch {
-            val result = container.authedCaller.call(request = request)
-            _error.value = (result as? AdminActionResult.Failure)?.message
+            _error.value = container.authedCaller.call(request = request).asChange() as? AdminActionResult.Failure
+        }
+    }
+
+    /** An admin change, sent with the same idempotency key until the server clearly answers. */
+    private fun <T : Any> run(action: String, request: suspend (bearer: String, key: String) -> retrofit2.Response<T>) {
+        viewModelScope.launch {
+            val result = container.idempotencyKeys.run(action) { key ->
+                container.authedCaller.call { bearer -> request(bearer, key) }
+            }
+            _error.value = result as? AdminActionResult.Failure
         }
     }
 }

@@ -35,7 +35,9 @@ sealed interface OrderStreamResult {
 
 /**
  * Strictly read-only Firestore `(default)` listener aligned with production `firestore.rules`.
- * - Admin: reads up to 400 orders and excludes `deletedByAdmin == true`.
+ * - Admin: reads every order and excludes `deletedByAdmin == true`. No `limit` and no `orderBy`,
+ *   like Pu's `useAdminOrders`: a limit without an order returns documents by id, so new orders
+ *   could drop out silently, and an `orderBy` would hide old records that lack the field.
  * - Member: queries `whereEqualTo("userId", uid)` to satisfy rule proof and excludes `deletedByUser == true`.
  * No client writes ever occur here.
  */
@@ -68,7 +70,7 @@ class FirestoreOrderRepository(
 
     private fun ordersQuery(uid: String, isAdmin: Boolean): Query {
         val orders = firestoreProvider().collection("orders")
-        return if (isAdmin) orders.limit(400) else orders.whereEqualTo("userId", uid)
+        return if (isAdmin) orders else orders.whereEqualTo("userId", uid)
     }
 
     private fun parseOrders(snapshot: QuerySnapshot?, isAdmin: Boolean): List<OrderRecord> =

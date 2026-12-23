@@ -1,5 +1,6 @@
 package com.example.feature.delivery
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.OutlinedButton
+import com.example.core.designsystem.failureText
 import com.example.core.permissions.PermissionNotice
+import com.example.data.repository.AdminActionResult
 import com.example.domain.model.OrderRecord
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ConfirmDialog
@@ -34,7 +37,9 @@ data class RiderControlsState(
     val needsLocation: Boolean = false,
     val isNearby: Boolean = false,
     val isBusy: Boolean = false,
-    val error: String? = null,
+    val failure: AdminActionResult.Failure? = null,
+    /** Something on this phone: no map or phone app, or location switched off. */
+    @param:StringRes val problem: Int? = null,
 )
 
 data class RiderActions(
@@ -81,7 +86,8 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
             OutlineAction(stringResource(R.string.rider_extend), actions.onExtend, isEnabled = !state.isBusy)
         }
         if (state.needsLocation) PermissionNotice(stringResource(R.string.rider_permission), actions.onAllowLocation)
-        state.error?.let { ToolMessage(riderMessage(it), isError = true) }
+        state.problem?.let { ToolMessage(stringResource(it), isError = true) }
+        state.failure?.let { ToolMessage(riderMessage(it), isError = true) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineAction(stringResource(R.string.tracking_navigate), actions.onNavigate, Modifier.weight(1f))
             if (order.contact.isNotBlank()) {
@@ -125,9 +131,9 @@ private fun OutlineAction(text: String, onClick: () -> Unit, modifier: Modifier 
     ) { Text(text) }
 }
 
-/** The server answers with a code; the rider reads a sentence. */
+/** The codes that only delivery knows; the rest is the same as everywhere. */
 @Composable
-internal fun riderMessage(error: String): String = when (error) {
+internal fun riderMessage(failure: AdminActionResult.Failure): String = when (failure.message) {
     "OTW_TODAY_ONLY" -> stringResource(R.string.otw_today_only)
     "OTW_DELIVERY_ONLY" -> stringResource(R.string.otw_delivery_only)
     "OTW_INVALID_EVENT_TIME" -> stringResource(R.string.otw_no_time)
@@ -135,7 +141,5 @@ internal fun riderMessage(error: String): String = when (error) {
     "ORDER_NOT_ELIGIBLE" -> stringResource(R.string.rider_not_eligible)
     "SESSION_REPLACED" -> stringResource(R.string.rider_replaced)
     "TRACKING_ENDED" -> stringResource(R.string.rider_ended)
-    else -> if (CODE.matches(error)) stringResource(R.string.rider_failed) else error
+    else -> failureText(failure)
 }
-
-private val CODE = Regex("[A-Z][A-Z0-9_]+")

@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
+import com.example.data.repository.AdminActionResult
 import com.example.domain.model.OrderRecord
 import com.example.feature.delivery.RiderActions
 import com.example.feature.delivery.RiderControls
@@ -124,7 +125,7 @@ class RiderControlsTest {
 
     @Test
     fun `handing over asks first, and codes become sentences`() {
-        state = RiderControlsState(isSharingOther = true, needsLocation = true, error = "SESSION_REPLACED")
+        state = RiderControlsState(isSharingOther = true, needsLocation = true, failure = AdminActionResult.Failure("SESSION_REPLACED", 409))
         show()
         compose.onAllNodesWithText("Penghantaran lain sedang dikongsi sekarang.").assertCountEquals(1)
         compose.onAllNodesWithText("Perkongsian untuk tempahan yang satu lagi akan berhenti.").assertCountEquals(1)
@@ -134,8 +135,8 @@ class RiderControlsTest {
         assertEquals(listOf("share", "allow"), calls)
         tap("Tanda dihantar")
         assertEquals(listOf("share", "allow", "delivered"), calls)
-        state = RiderControlsState(error = "OTW_UNAVAILABLE")
+        state = RiderControlsState(failure = AdminActionResult.Failure("OTW_UNAVAILABLE", 503))
         compose.waitForIdle()
-        compose.onAllNodesWithText("Belum berjaya. Semak sambungan dan cuba lagi.").onFirst().assertExists()
+        compose.onAllNodesWithText("Server ada masalah sekarang. Cuba lagi dalam beberapa minit.").onFirst().assertExists()
     }
 }

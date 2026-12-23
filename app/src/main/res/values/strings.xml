@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Restoran Wawasan</string>
+    <!-- The name under the launcher icon only. Inside the app the brand stays app_name. -->
+    <string name="launcher_name" translatable="false">Wawasan✘Order</string>
     <string name="brand_tagline">Est. 1986</string>
     <string name="brand_emblem_desc">Restoran Wawasan official logo</string>
 
@@ -152,7 +154,7 @@
     <string name="admin_feedback_payment_unpaid">Invoice marked as UNPAID.</string>
     <string name="admin_feedback_delivery_updated">Delivery stage updated.</string>
     <string name="admin_feedback_email_queued">Official invoice email queued for delivery.</string>
-    <string name="admin_feedback_whatsapp_sent">Official WhatsApp invoice message sent.</string>
+    <string name="admin_feedback_whatsapp_sent">WhatsApp opened with the invoice message. Press Send there to send it.</string>
     <string name="admin_email_dialog_title">Official invoice email</string>
     <string name="admin_email_recipient_label">Recipient email</string>
     <string name="admin_email_mode_standard">Standard</string>
@@ -166,7 +168,7 @@
     <string name="admin_email_sending">Sending…</string>
     <string name="admin_whatsapp_dialog_title">Send official invoice (WhatsApp)</string>
     <string name="admin_whatsapp_phone_label">Recipient Phone (e.g. 60123456789)</string>
-    <string name="admin_whatsapp_send_button">Send message</string>
+    <string name="admin_whatsapp_send_button">Open in WhatsApp</string>
     <string name="admin_whatsapp_note">This message uses the invoice number and total saved in the order.</string>
     <string name="admin_invoice_delivery_label">Email delivery</string>
 

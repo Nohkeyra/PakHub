@@ -69,7 +69,7 @@ fun ProfileScreen(
                                 AccountMessage.ADMIN_PROTECTED -> R.string.profile_admin_protected
                                 AccountMessage.FAILED -> R.string.profile_failed
                             },
-                        ) + if (state.detail.isBlank()) "" else " (${state.detail})",
+                        ),
                         isError = isError,
                     )
                 }

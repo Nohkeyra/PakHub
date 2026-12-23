@@ -32,11 +32,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
+import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.permissions.PermissionSettings
 import com.example.data.remote.RiderLocationDto
 import com.example.data.remote.RiderLocationResponseDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.asChange
 import com.example.di.AppContainer
 import com.example.domain.delivery.OtwGroup
 import com.example.domain.model.OrderRecord
@@ -61,21 +63,22 @@ fun TrackingScreen(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var tracking by remember { mutableStateOf<RiderLocationResponseDto?>(null) }
-    var loadError by remember { mutableStateOf<String?>(null) }
+    var loadFailure by remember { mutableStateOf<AdminActionResult.Failure?>(null) }
     val sharing by RiderService.state.collectAsStateWithLifecycle()
     val isSharing = sharing.orderId == order.id
 
     var refresh by remember { mutableIntStateOf(0) }
     var isBusy by remember { mutableStateOf(false) }
-    var actionError by remember { mutableStateOf<String?>(null) }
+    var actionFailure by remember { mutableStateOf<AdminActionResult.Failure?>(null) }
+    var noApp by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(order.id, refresh) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 when (val result = container.authedCaller.call { container.operationsApi.riderLocation(order.id, it) }) {
-                    is AdminActionResult.Success -> { tracking = result.value; loadError = null }
-                    is AdminActionResult.Failure -> loadError = result.message
+                    is AdminActionResult.Success -> { tracking = result.value; loadFailure = null }
+                    is AdminActionResult.Failure -> loadFailure = result
                 }
                 delay(POLL_MS)
             }
@@ -121,7 +124,7 @@ fun TrackingScreen(
                 ),
             )
         }
-        loadError?.let { item { ToolMessage(it, isError = true) } }
+        loadFailure?.let { item { ToolMessage(failureText(it), isError = true) } }
         orderProgress(order)?.let { item { OrderTracker(it) } }
         item {
             WawasanSurfaceCard {
@@ -131,11 +134,12 @@ fun TrackingScreen(
         }
         if (isAdmin && order.canUpdateDeliveryStage) {
             item {
-                fun run(task: suspend () -> String?) {
+                fun run(task: suspend () -> AdminActionResult.Failure?) {
                     isBusy = true
-                    actionError = null
+                    actionFailure = null
+                    noApp = null
                     scope.launch {
-                        actionError = task()
+                        actionFailure = task()
                         isBusy = false
                         refresh++
                     }
@@ -151,13 +155,14 @@ fun TrackingScreen(
                         needsLocation = needsLocation,
                         isNearby = rider != null && isNearby(rider, order),
                         isBusy = isBusy,
-                        error = actionError ?: sharing.error,
+                        failure = actionFailure ?: sharing.failure,
+                        problem = noApp ?: R.string.rider_no_gps.takeIf { sharing.noGps },
                     ),
                     actions = RiderActions(
                         onLeave = {
                             run {
                                 val result = container.authedCaller.call { container.operationsApi.startOtw(order.id, it) }
-                                (result as? AdminActionResult.Failure)?.message
+                                (result as? AdminActionResult.Failure)?.asChange()
                             }
                         },
                         onShare = {
@@ -179,18 +184,16 @@ fun TrackingScreen(
                             }
                             val uri = Uri.parse("https://www.google.com/maps/dir/?api=1").buildUpon()
                                 .appendQueryParameter("destination", destination).build()
-                            if (!context.open(Intent.ACTION_VIEW, uri)) actionError = context.getString(R.string.tracking_no_maps)
+                            noApp = R.string.tracking_no_maps.takeUnless { context.open(Intent.ACTION_VIEW, uri) }
                         },
                         onCall = {
                             val number = order.contact.filter { it.isDigit() || it == '+' }
-                            if (!context.open(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))) {
-                                actionError = context.getString(R.string.rider_no_app)
-                            }
+                            noApp = R.string.rider_no_app.takeUnless { context.open(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)) }
                         },
                         onNearby = {
                             val uri = Uri.parse("https://wa.me/${whatsappNumber(order.contact)}").buildUpon()
                                 .appendQueryParameter("text", context.getString(R.string.rider_nearby_text)).build()
-                            if (!context.open(Intent.ACTION_VIEW, uri)) actionError = context.getString(R.string.rider_no_app)
+                            noApp = R.string.rider_no_app.takeUnless { context.open(Intent.ACTION_VIEW, uri) }
                         },
                         onDelivered = {
                             if (isSharing) RiderService.stop(context)
