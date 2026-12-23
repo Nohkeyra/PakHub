@@ -166,7 +166,7 @@ class BookingScreenTest {
 
     private fun previewBowl(name: String, theme: AppThemeMode) {
         val curry = MenuDish("kari_kambing", nameBm = "Kari Kambing", category = "lunch", image = "/assets/dishes/cutouts/kari_kambing.webp")
-        show(name, BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes)), theme)
+        show(name, BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes.filter { it.id != curry.id })), theme)
         compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
         compose.onNodeWithText("Tutup mangkuk").performClick()
         compose.onNodeWithText("Buka mangkuk").performClick()
