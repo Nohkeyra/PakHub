@@ -1,5 +1,10 @@
 package com.example.booking
 
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -82,6 +87,24 @@ class BookingScreenTest {
         Coil.setImageLoader(
             ImageLoader.Builder(context).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build(),
         )
+    }
+
+    @Test
+    fun `a long press on a dish tells more and chooses nothing`() {
+        val dish = draft.dishes.first()
+        show("2-hidangan-ringkas", BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false))
+        compose.onAllNodes(hasText(dish.description(english = false))).assertCountEquals(0)
+        compose.onNodeWithTag("dish_${dish.id}").assertIsOn().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_details").assertExists()
+        compose.onNode(hasText(dish.description(english = false))).assertExists()
+        assertEquals(emptyList<String>(), actions.calls)
+        val sheet = (compose.onNodeWithTag("dish_details").fetchSemanticsNode().root as ViewRootForTest).view.rootView
+        compose.runOnUiThread {
+            val picture = Bitmap.createBitmap(sheet.width, sheet.height, Bitmap.Config.ARGB_8888)
+            sheet.draw(Canvas(picture))
+            File("build/screens/2-hidangan-keterangan.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
     }
 
     @Test

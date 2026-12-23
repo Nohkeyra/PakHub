@@ -1,5 +1,13 @@
 package com.example.feature.booking
 
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.combinedClickable
 import com.example.core.designsystem.flushEnd
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,7 +35,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -58,9 +65,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
@@ -102,6 +107,8 @@ fun BookingMenuStep(
                 (term.isEmpty() || dish.nameEn.contains(term, true) || dish.nameBm.contains(term, true))
         }
     }
+    var opened by remember { mutableStateOf<MenuDish?>(null) }
+    opened?.let { DishSheet(it, english, onDismiss = { opened = null }) }
     val selectedIds = remember(draft.dishes) { draft.dishes.map { it.id }.toSet() }
 
     LazyVerticalGrid(
@@ -181,6 +188,7 @@ fun BookingMenuStep(
                         english = english,
                         selected = dish.id in selectedIds,
                         onToggle = { onToggleDish(dish) },
+                        onDetails = { opened = dish },
                     )
                 }
             }
@@ -228,7 +236,7 @@ fun categoryLabel(category: String): String = when (category) {
 }
 
 @Composable
-private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onToggle: () -> Unit) {
+private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onToggle: () -> Unit, onDetails: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     val fill by animateColorAsState(
         if (selected) WawasanTheme.colors.accentSoft else MaterialTheme.colorScheme.surface,
@@ -247,10 +255,15 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
     ) {
         Column(
             modifier = Modifier
-                .toggleable(value = selected, role = Role.Checkbox, onValueChange = { on ->
-                    haptics.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                .combinedClickable(
+                    role = Role.Checkbox,
+                    onLongClickLabel = stringResource(R.string.booking_dish_details),
+                    onLongClick = onDetails,
+                ) {
+                    haptics.performHapticFeedback(if (selected) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
                     onToggle()
-                })
+                }
+                .semantics { toggleableState = ToggleableState(selected) }
                 .testTag("dish_${dish.id}")
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -283,20 +296,37 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
                     }
                 }
             }
-            // One text of three lines: a short name leaves no gap, and cards stay level.
-            val name = MaterialTheme.typography.titleSmall.toSpanStyle().copy(color = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = buildAnnotatedString {
-                    withStyle(name) { append(dish.name(english)) }
-                    append("\n")
-                    append(dish.description(english))
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = WawasanTheme.colors.textMuted,
-                minLines = 3,
-                maxLines = 3,
+                text = dish.name(english),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = 40.dp).wrapContentHeight(),
             )
+        }
+    }
+}
+
+/** What the card leaves out; a long press on the card opens it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DishSheet(dish: MenuDish, english: Boolean, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 32.dp).testTag("dish_details"),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AsyncImage(
+                model = dishImageModel(dish.image),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().height(200.dp).padding(bottom = 8.dp),
+            )
+            Text(dish.name(english), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (dish.description(english).isNotBlank()) {
+                Text(dish.description(english), style = MaterialTheme.typography.bodyLarge, color = WawasanTheme.colors.textMuted)
+            }
         }
     }
 }

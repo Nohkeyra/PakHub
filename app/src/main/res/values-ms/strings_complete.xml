@@ -187,4 +187,5 @@
     <plurals name="nav_waiting">
         <item quantity="other">%d tempahan menunggu</item>
     </plurals>
+    <string name="booking_dish_details">Lihat keterangan</string>
 </resources>

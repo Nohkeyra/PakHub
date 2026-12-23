@@ -189,4 +189,5 @@
         <item quantity="one">%d order waiting</item>
         <item quantity="other">%d orders waiting</item>
     </plurals>
+    <string name="booking_dish_details">See details</string>
 </resources>
