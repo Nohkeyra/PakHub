@@ -28,7 +28,6 @@ import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -67,11 +66,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
         InMemoryAuthTokenProvider()
     }
 
-    private val moshi: Moshi by lazy {
-        Moshi.Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
-    }
+    // Every type sent or received has a generated adapter; ApiAdaptersTest checks them all.
+    private val moshi: Moshi by lazy { Moshi.Builder().build() }
 
     private val okHttpClient: OkHttpClient by lazy {
         val loggingInterceptor = HttpLoggingInterceptor().apply {

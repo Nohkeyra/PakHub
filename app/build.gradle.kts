@@ -16,8 +16,8 @@ android {
     applicationId = "com.wawasan.hub"
     minSdk = 24
     targetSdk = 37
-    versionCode = 22
-    versionName = "1.17.0"
+    versionCode = 23
+    versionName = "1.18.0"
 
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")
@@ -63,6 +63,9 @@ android {
       initWith(getByName("release"))
       signingConfig = signingConfigs.getByName("debugConfig")
       matchingFallbacks += "release"
+      // Leaves out the code and pictures that the app never uses.
+      isMinifyEnabled = true
+      isShrinkResources = true
     }
   }
   compileOptions {
@@ -135,7 +138,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.logging.interceptor)
-  implementation(libs.moshi.kotlin)
+  implementation(libs.moshi)
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   implementation(libs.retrofit)

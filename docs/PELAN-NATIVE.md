@@ -41,6 +41,7 @@
 | Leret kad Dokumen: kanan WhatsApp, kiri bayaran, sentiasa minta sahkan (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
+| APK lebih kecil: kod dan gambar yang tidak dipakai dibuang masa APK dibina (R8, 1.18.0). JSON dibaca oleh kod yang dijana sahaja; `ApiAdaptersTest` semak setiap jenis | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
 | Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
 | Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |

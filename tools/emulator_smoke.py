@@ -68,6 +68,27 @@ def check_crash():
         sys.exit("The app stopped responding")
 
 
+def google_button():
+    """Without an account nobody can sign in here, but Google's part of the app must at least start."""
+    tap("Continue with Google|Teruskan dengan Google")
+    time.sleep(6)
+    picture("11-google")
+    if "no provider dependencies found" in adb("logcat", "-d"):
+        sys.exit("Google sign-in is missing from the APK")
+
+
+def check_nothing_left_out():
+    """R8 leaves unused code out of the APK. Code that it left out by mistake fails like this."""
+    log = adb("logcat", "-d", f"--uid={app_uid()}")
+    missing = re.findall(r".*(?:ClassNotFoundException|NoClassDefFoundError|NoSuchMethodE|NoSuchFieldE|AbstractMethodError).*", log)
+    if missing:
+        sys.exit("Left out of the APK by mistake:\n" + "\n".join(missing[:10]))
+
+
+def app_uid():
+    return re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE)).group(1)
+
+
 def box_preview():
     """The kraft box needs a real graphics system, so it can only be seen here."""
     for _ in range(4):
@@ -167,6 +188,9 @@ def main():
     adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity", "--es", "orderId", "nobody")
     time.sleep(2)
     find("Log masuk|Sign in")
+
+    google_button()
+    check_nothing_left_out()
 
     flags = adb("shell", "dumpsys", "package", PACKAGE)
     if "DEBUGGABLE" in flags.split("flags=[", 1)[-1].split("]", 1)[0]:
