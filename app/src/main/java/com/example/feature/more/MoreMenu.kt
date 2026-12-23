@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.R
+import com.example.core.designsystem.failureText
+import com.example.data.repository.AdminActionResult
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanSwitch
@@ -105,7 +107,8 @@ fun DeviceSwitches(isAdmin: Boolean) {
     val scope = rememberCoroutineScope()
     var pushOn by remember { mutableStateOf(PushManager.isEnabled(context)) }
     var pushBusy by remember { mutableStateOf(false) }
-    var pushError by remember { mutableStateOf<String?>(null) }
+    var pushError by remember { mutableStateOf<AdminActionResult.Failure?>(null) }
+    var pushDenied by remember { mutableStateOf(false) }
     var lockOn by remember { mutableStateOf(AppLock.isEnabled(context)) }
     val lockTitle = stringResource(R.string.lock_title)
     val denied = stringResource(R.string.push_denied)
@@ -113,6 +116,7 @@ fun DeviceSwitches(isAdmin: Boolean) {
     fun setPush(enabled: Boolean) {
         pushBusy = true
         pushError = null
+        pushDenied = false
         scope.launch {
             if (enabled) pushError = PushManager.turnOn(context, isAdmin) else PushManager.turnOff(context)
             pushOn = PushManager.isEnabled(context)
@@ -120,7 +124,7 @@ fun DeviceSwitches(isAdmin: Boolean) {
         }
     }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) setPush(true) else pushError = denied
+        if (granted) setPush(true) else pushDenied = true
     }
 
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
@@ -131,7 +135,8 @@ fun DeviceSwitches(isAdmin: Boolean) {
                     PackageManager.PERMISSION_GRANTED
                 if (on && needsPermission) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else setPush(on)
             }
-            pushError?.let { ToolMessage(it, isError = true) }
+            pushError?.let { ToolMessage(stringResource(R.string.push_failed, failureText(it)), isError = true) }
+            if (pushDenied) ToolMessage(denied, isError = true)
             val activity = LocalActivity.current
             if (activity != null && AppLock.isAvailable(context)) {
                 HorizontalDivider(color = WawasanTheme.colors.border)

@@ -140,7 +140,7 @@ fun CustomerHomeScreen(
                 ordersState is LiveDataState.Loading -> item { SkeletonCards(2) }
                 ordersState is LiveDataState.Error -> item {
                     Column {
-                        ToolMessage(stringResource(R.string.home_orders_failed, ordersState.detail), isError = true)
+                        ToolMessage(stringResource(R.string.home_orders_failed), isError = true)
                         TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                     }
                 }

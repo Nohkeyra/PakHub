@@ -11,6 +11,7 @@ import com.example.data.remote.UpdateDeliveryStageRequestDto
 import com.example.data.remote.UpdateOrderStatusRequestDto
 import com.example.data.remote.UpdatePaymentStatusRequestDto
 import com.example.data.remote.WawasanApiService
+import com.example.data.local.WhatsappSendLog
 import com.example.domain.model.CachedPdfDocument
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.PaymentAdviceItem
@@ -57,7 +58,16 @@ interface AdminActionRepository {
 
 sealed interface AdminActionResult<out T> {
     data class Success<T>(val value: T) : AdminActionResult<T>
-    data class Failure(val message: String, val httpCode: Int? = null) : AdminActionResult<Nothing>
+
+    /**
+     * [message] is the server's or the system's own text, for logs and checks only. Screens show
+     * [kind] in plain words through `failureText`, never [message].
+     */
+    data class Failure(
+        val message: String,
+        val httpCode: Int? = null,
+        val kind: FailureKind = FailureKind.forHttp(httpCode),
+    ) : AdminActionResult<Nothing>
 }
 
 /**
@@ -70,17 +80,20 @@ class RemoteAdminActionRepository(
     private val apiService: WawasanApiService,
     private val tokenProvider: AuthTokenProvider,
     private val moshi: Moshi,
+    private val idempotencyKeys: IdempotencyKeys = IdempotencyKeys(),
 ) : AdminActionRepository {
 
-    private val cacheDir = File(context.applicationContext.cacheDir, "pdfs")
+    private val appContext = context.applicationContext
+    private val cacheDir = File(appContext.cacheDir, "pdfs")
     private val errorAdapter by lazy { moshi.adapter(GenericApiErrorDto::class.java) }
 
     override suspend fun updateOrderStatus(orderId: String, newStatus: String): AdminActionResult<Unit> =
-        withAuth { bearer ->
+        change("status|$orderId|$newStatus") { bearer, key ->
             val response = apiService.updateOrderStatus(
                 orderId = orderId,
                 body = UpdateOrderStatusRequestDto(status = newStatus),
                 bearerAuthorization = bearer,
+                idempotencyKey = key,
             )
             if (response.isSuccessful && response.body()?.success == true) {
                 AdminActionResult.Success(Unit)
@@ -93,12 +106,13 @@ class RemoteAdminActionRepository(
         }
 
     override suspend fun updatePaymentStatus(orderId: String, paid: Boolean): AdminActionResult<String> =
-        withAuth { bearer ->
+        change("payment|$orderId|$paid") { bearer, key ->
             val target = if (paid) "paid" else "unpaid"
             val response = apiService.updateOrderPaymentStatus(
                 orderId = orderId,
                 body = UpdatePaymentStatusRequestDto(paymentStatus = target),
                 bearerAuthorization = bearer,
+                idempotencyKey = key,
             )
             if (response.isSuccessful && response.body()?.success == true) {
                 AdminActionResult.Success(response.body()?.paymentStatus ?: target)
@@ -111,11 +125,12 @@ class RemoteAdminActionRepository(
         }
 
     override suspend fun updateDeliveryStage(orderId: String, stage: String): AdminActionResult<String> =
-        withAuth { bearer ->
+        change("stage|$orderId|$stage") { bearer, key ->
             val response = apiService.updateDeliveryStage(
                 orderId = orderId,
                 body = UpdateDeliveryStageRequestDto(stage = stage),
                 bearerAuthorization = bearer,
+                idempotencyKey = key,
             )
             if (response.isSuccessful && response.body()?.success == true) {
                 AdminActionResult.Success(response.body()?.deliveryStage ?: stage)
@@ -217,10 +232,11 @@ class RemoteAdminActionRepository(
     }
 
     override suspend fun queueInvoiceEmail(previewId: String): AdminActionResult<String> =
-        withAuth { bearer ->
+        change("email|$previewId") { bearer, key ->
             val response = apiService.queueInvoiceEmail(
                 body = SendInvoiceRequestDto(previewId = previewId),
                 bearerAuthorization = bearer,
+                idempotencyKey = key,
             )
             if (response.isSuccessful && response.body()?.success == true) {
                 AdminActionResult.Success(response.body()?.status ?: "queued")
@@ -236,7 +252,23 @@ class RemoteAdminActionRepository(
         orderId: String,
         recipientPhone: String,
         lang: String,
-    ): AdminActionResult<Unit> = withAuth { bearer ->
+    ): AdminActionResult<Unit> {
+        val previous = withContext(Dispatchers.IO) { WhatsappSendLog.starting(appContext, orderId) }
+        val result = sendWhatsapp(orderId, recipientPhone, lang)
+        val sent = when {
+            result is AdminActionResult.Success -> true
+            (result as AdminActionResult.Failure).kind == FailureKind.UNCERTAIN -> null
+            else -> false
+        }
+        withContext(Dispatchers.IO) { WhatsappSendLog.finished(appContext, orderId, sent, previous) }
+        return result
+    }
+
+    private suspend fun sendWhatsapp(
+        orderId: String,
+        recipientPhone: String,
+        lang: String,
+    ): AdminActionResult<Unit> = change("whatsapp|$orderId|${recipientPhone.trim()}|$lang") { bearer, key ->
         val response = apiService.sendInvoiceWhatsapp(
             body = SendInvoiceWhatsappRequestDto(
                 orderId = orderId,
@@ -244,6 +276,7 @@ class RemoteAdminActionRepository(
                 lang = if (lang == "en") "en" else "bm",
             ),
             bearerAuthorization = bearer,
+            idempotencyKey = key,
         )
         if (response.isSuccessful && response.body()?.success == true) {
             AdminActionResult.Success(Unit)
@@ -295,6 +328,12 @@ class RemoteAdminActionRepository(
             }
         }
 
+    /** A change: sent with its idempotency key, and "no answer" reported as "may already be done". */
+    private suspend fun <T> change(
+        action: String,
+        block: suspend (bearer: String, key: String) -> AdminActionResult<T>,
+    ): AdminActionResult<T> = idempotencyKeys.run(action) { key -> withAuth { bearer -> block(bearer, key) } }
+
     private suspend fun <T> withAuth(block: suspend (String) -> AdminActionResult<T>): AdminActionResult<T> =
         withContext(Dispatchers.IO) {
             val bearer = fetchBearerToken()
@@ -304,7 +343,7 @@ class RemoteAdminActionRepository(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                AdminActionResult.Failure(e.localizedMessage ?: "Network error")
+                failureOf(e)
             }
         }
 

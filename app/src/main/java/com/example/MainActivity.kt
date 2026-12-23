@@ -51,12 +51,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+        requestedOrderId = orderIdFrom(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+        if (savedInstanceState == null) requestedOrderId = orderIdFrom(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -289,5 +289,11 @@ class MainActivity : ComponentActivity() {
         /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
         const val EXTRA_ORDER_ID = "orderId"
         private const val SIGN_OUT_TIMEOUT_MS = 5_000L
+
+        /** Any app can start this exported activity, so only an id shaped like a Firestore order id is used. */
+        private val ORDER_ID = Regex("^[A-Za-z0-9_-]{1,100}$")
+
+        fun orderIdFrom(intent: Intent?): String? =
+            intent?.getStringExtra(EXTRA_ORDER_ID)?.takeIf { ORDER_ID.matches(it) }
     }
 }

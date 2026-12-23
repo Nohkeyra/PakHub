@@ -25,6 +25,7 @@ import com.example.R
 import com.example.WawasanApplication
 import com.example.data.remote.RiderFixDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.FailureKind
 import com.example.di.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +48,9 @@ import java.util.TimeZone
 data class RiderShareState(
     val orderId: String? = null,
     val lastSentAt: Long? = null,
-    val error: String? = null,
+    /** Why the last position did not go out; screens show it in plain words. */
+    val failure: AdminActionResult.Failure? = null,
+    val noGps: Boolean = false,
 )
 
 /** Shares this phone's position for one order while a notification is visible. The server stops it after four hours. */
@@ -72,7 +75,7 @@ class RiderService : Service(), LocationListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            finish(error = null)
+            finish(null)
             return START_NOT_STICKY
         }
         val requested = intent?.getStringExtra(EXTRA_ORDER_ID)
@@ -91,14 +94,15 @@ class RiderService : Service(), LocationListener {
 
     private suspend fun share() {
         when (val started = container.authedCaller.call { container.operationsApi.startRiderSession(orderId, it) }) {
-            is AdminActionResult.Failure -> return finish(started.message)
+            is AdminActionResult.Failure -> return finish(started)
             is AdminActionResult.Success -> {
-                val session = started.value.session ?: return finish("SESSION")
+                val session = started.value.session
+                    ?: return finish(AdminActionResult.Failure("SESSION", kind = FailureKind.SERVER))
                 sessionId = session.id
                 sequence = session.lastSequence
             }
         }
-        if (!listenToGps()) return finish(getString(R.string.rider_no_gps))
+        if (!listenToGps()) return finish(null, noGps = true)
         for (fix in fixes) {
             sequence += 1
             val body = RiderFixDto(
@@ -114,12 +118,12 @@ class RiderService : Service(), LocationListener {
             )
             when (val sent = container.authedCaller.call { container.operationsApi.sendRiderLocation(orderId, body, it) }) {
                 is AdminActionResult.Success -> mutableState.update {
-                    it.copy(lastSentAt = System.currentTimeMillis(), error = null)
+                    it.copy(lastSentAt = System.currentTimeMillis(), failure = null)
                 }
                 is AdminActionResult.Failure -> {
-                    if (sent.message in ENDED_CODES) return finish(sent.message)
+                    if (sent.message in ENDED_CODES) return finish(sent)
                     // A lost connection is temporary; the next position is sent as usual.
-                    mutableState.update { it.copy(error = sent.message) }
+                    mutableState.update { it.copy(failure = sent) }
                 }
             }
         }
@@ -146,20 +150,20 @@ class RiderService : Service(), LocationListener {
     @Deprecated("Still called before Android 10")
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
-    private fun finish(error: String?) {
+    private fun finish(failure: AdminActionResult.Failure?, noGps: Boolean = false) {
         if (isStopping) return
         isStopping = true
         getSystemService(LocationManager::class.java).removeUpdates(this)
         fixes.close()
         scope.launch {
             withContext(NonCancellable) {
-                if (sessionId.isNotBlank() && error == null) {
+                if (sessionId.isNotBlank() && failure == null && !noGps) {
                     withTimeoutOrNull(STOP_TIMEOUT_MS) {
                         val last = RiderFixDto(sessionId, sequence + 1, active = false)
                         container.authedCaller.call { container.operationsApi.sendRiderLocation(orderId, last, it) }
                     }
                 }
-                mutableState.value = RiderShareState(error = error)
+                mutableState.value = RiderShareState(failure = failure, noGps = noGps)
                 ServiceCompat.stopForeground(this@RiderService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }

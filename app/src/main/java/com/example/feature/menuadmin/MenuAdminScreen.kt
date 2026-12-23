@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -75,7 +76,7 @@ fun MenuAdminScreen(
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.error?.let { ToolMessage(it, isError = true) }
+                state.error?.let { ToolMessage(failureText(it), isError = true) }
                 BusyButton(
                     text = stringResource(R.string.menu_admin_add),
                     enabled = canEdit,

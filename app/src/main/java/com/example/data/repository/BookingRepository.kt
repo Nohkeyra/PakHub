@@ -106,7 +106,7 @@ class RemoteBookingRepository(
                     else -> {
                         val error = parseError(response)
                         SubmitOrderResult.Rejected(
-                            message = errorMessage(error, response.code()),
+                            message = errorMessage(error),
                             httpCode = response.code(),
                             needsVerifiedEmail = error?.code == "EMAIL_VERIFICATION_REQUIRED",
                         )
@@ -177,12 +177,12 @@ class RemoteBookingRepository(
                 if (response.isSuccessful) {
                     AdminActionResult.Success(Unit)
                 } else {
-                    AdminActionResult.Failure(errorMessage(parseError(response), response.code()), response.code())
+                    AdminActionResult.Failure(errorMessage(parseError(response)), response.code())
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AdminActionResult.Failure(e.localizedMessage ?: "Network error")
+                failureOf(e)
             }
         }
 
@@ -200,6 +200,7 @@ class RemoteBookingRepository(
         return runCatching { moshi.adapter(GenericApiErrorDto::class.java).fromJson(raw) }.getOrNull()
     }
 
-    private fun errorMessage(error: GenericApiErrorDto?, httpCode: Int): String =
-        error?.error?.takeIf { it.isNotBlank() } ?: "HTTP $httpCode"
+    /** Blank when the server gave no reason; the screen then says the booking was not sent. */
+    private fun errorMessage(error: GenericApiErrorDto?): String =
+        error?.error?.takeIf { it.isNotBlank() }.orEmpty()
 }

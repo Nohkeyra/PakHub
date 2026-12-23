@@ -13,6 +13,7 @@ import com.example.data.repository.OrderStreamResult
 import com.example.data.repository.PdfDocumentRepository
 import com.example.data.repository.PdfDownloadResult
 import com.example.data.repository.PresetStreamResult
+import com.example.data.repository.asChange
 import com.example.data.repository.ProfileStreamResult
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.CompanyPresetRecord
@@ -32,11 +33,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** A snackbar line: [text] on success, or [failure] in plain words on error. */
 data class AdminFeedbackMessage(
     val text: String,
     val isError: Boolean,
     val id: Long = System.nanoTime(),
-)
+    val failure: AdminActionResult.Failure? = null,
+) {
+    companion object {
+        fun failed(failure: AdminActionResult.Failure) = AdminFeedbackMessage("", isError = true, failure = failure)
+    }
+}
 
 sealed interface InvoiceEmailPreviewUiState {
     data object Idle : InvoiceEmailPreviewUiState
@@ -52,7 +59,7 @@ sealed interface InvoiceEmailPreviewUiState {
     ) : InvoiceEmailPreviewUiState
     data class Error(
         val order: OrderRecord,
-        val message: String,
+        val failure: AdminActionResult.Failure,
     ) : InvoiceEmailPreviewUiState
 }
 
@@ -228,7 +235,7 @@ class WorkspaceViewModel(
                         _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
                     }
                     is AdminActionResult.Failure -> {
-                        _actionFeedback.value = AdminFeedbackMessage(result.message, isError = true)
+                        _actionFeedback.value = AdminFeedbackMessage.failed(result)
                     }
                 }
             } finally {
@@ -291,7 +298,7 @@ class WorkspaceViewModel(
                         _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
                     }
                     is AdminActionResult.Failure -> {
-                        _actionFeedback.value = AdminFeedbackMessage(result.message, isError = true)
+                        _actionFeedback.value = AdminFeedbackMessage.failed(result)
                     }
                 }
             } finally {
@@ -310,7 +317,7 @@ class WorkspaceViewModel(
                         _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
                     }
                     is AdminActionResult.Failure -> {
-                        _actionFeedback.value = AdminFeedbackMessage(result.message, isError = true)
+                        _actionFeedback.value = AdminFeedbackMessage.failed(result)
                     }
                 }
             } finally {
@@ -329,7 +336,7 @@ class WorkspaceViewModel(
                         _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
                     }
                     is AdminActionResult.Failure -> {
-                        _actionFeedback.value = AdminFeedbackMessage(result.message, isError = true)
+                        _actionFeedback.value = AdminFeedbackMessage.failed(result)
                     }
                 }
             } finally {
@@ -367,7 +374,7 @@ class WorkspaceViewModel(
                 is AdminActionResult.Failure -> {
                     _emailPreviewState.value = InvoiceEmailPreviewUiState.Error(
                         order = order,
-                        message = result.message,
+                        failure = result,
                     )
                 }
             }
@@ -425,7 +432,7 @@ class WorkspaceViewModel(
                     _actionFeedback.value = AdminFeedbackMessage(queuedLabel, isError = false)
                 }
                 is AdminActionResult.Failure -> {
-                    _emailPreviewState.value = InvoiceEmailPreviewUiState.Error(order, result.message)
+                    _emailPreviewState.value = InvoiceEmailPreviewUiState.Error(order, result)
                 }
             }
         }
@@ -445,7 +452,7 @@ class WorkspaceViewModel(
                         _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
                     }
                     is AdminActionResult.Failure -> {
-                        _actionFeedback.value = AdminFeedbackMessage(result.message, isError = true)
+                        _actionFeedback.value = AdminFeedbackMessage.failed(result)
                     }
                 }
             } finally {
@@ -465,9 +472,9 @@ class WorkspaceViewModel(
         viewModelScope.launch {
             _isActionRunning.value = true
             try {
-                _actionFeedback.value = when (val result = action()) {
+                _actionFeedback.value = when (val result = action().asChange()) {
                     is AdminActionResult.Success -> AdminFeedbackMessage(successLabel, isError = false)
-                    is AdminActionResult.Failure -> AdminFeedbackMessage(result.message, isError = true)
+                    is AdminActionResult.Failure -> AdminFeedbackMessage.failed(result)
                 }
             } finally {
                 _isActionRunning.value = false

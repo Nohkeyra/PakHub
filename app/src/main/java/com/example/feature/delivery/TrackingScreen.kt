@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
+import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.data.remote.RiderLocationResponseDto
 import com.example.data.repository.AdminActionResult
@@ -56,7 +57,8 @@ fun TrackingScreen(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var tracking by remember { mutableStateOf<RiderLocationResponseDto?>(null) }
-    var loadError by remember { mutableStateOf<String?>(null) }
+    var loadFailure by remember { mutableStateOf<AdminActionResult.Failure?>(null) }
+    var noMaps by remember { mutableStateOf(false) }
     val sharing by RiderService.state.collectAsStateWithLifecycle()
     val isSharing = sharing.orderId == order.id
 
@@ -64,8 +66,8 @@ fun TrackingScreen(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 when (val result = container.authedCaller.call { container.operationsApi.riderLocation(order.id, it) }) {
-                    is AdminActionResult.Success -> { tracking = result.value; loadError = null }
-                    is AdminActionResult.Failure -> loadError = result.message
+                    is AdminActionResult.Success -> { tracking = result.value; loadFailure = null }
+                    is AdminActionResult.Failure -> loadFailure = result
                 }
                 delay(POLL_MS)
             }
@@ -105,7 +107,8 @@ fun TrackingScreen(
                 ),
             )
         }
-        loadError?.let { item { ToolMessage(it, isError = true) } }
+        loadFailure?.let { item { ToolMessage(failureText(it), isError = true) } }
+        if (noMaps) item { ToolMessage(stringResource(R.string.tracking_no_maps), isError = true) }
         orderProgress(order)?.let { item { OrderTracker(it) } }
         item {
             WawasanSurfaceCard {
@@ -135,7 +138,8 @@ fun TrackingScreen(
                             }
                         },
                     )
-                    sharing.error?.let { ToolMessage(stringResource(R.string.rider_error, it), isError = true) }
+                    if (sharing.noGps) ToolMessage(stringResource(R.string.rider_no_gps), isError = true)
+                    sharing.failure?.let { ToolMessage(stringResource(R.string.rider_error, failureText(it)), isError = true) }
                     OutlinedButton(
                         onClick = {
                             val destination = if (order.latitude != null && order.longitude != null) {
@@ -148,7 +152,7 @@ fun TrackingScreen(
                             try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             } catch (_: ActivityNotFoundException) {
-                                loadError = context.getString(R.string.tracking_no_maps)
+                                noMaps = true
                             }
                         },
                         shape = MaterialTheme.shapes.medium,

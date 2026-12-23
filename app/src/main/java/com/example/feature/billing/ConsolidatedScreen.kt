@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.billing.OrderPricing
@@ -73,7 +74,7 @@ fun ConsolidatedScreen(
         } else {
             {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.error?.let { ToolMessage(it, isError = true) }
+                    state.error?.let { ToolMessage(failureText(it), isError = true) }
                     if (state.previewed == null) {
                         BusyButton(
                             text = stringResource(R.string.consolidated_preview, formatCents(totalCents)),

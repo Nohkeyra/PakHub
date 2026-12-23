@@ -98,6 +98,7 @@ interface WawasanApiService {
         @Path("orderId") orderId: String,
         @Body body: UpdateOrderStatusRequestDto,
         @Header("Authorization") bearerAuthorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<UpdateOrderStatusResponseDto>
 
     @PATCH("api/admin/orders/{orderId}/payment")
@@ -105,6 +106,7 @@ interface WawasanApiService {
         @Path("orderId") orderId: String,
         @Body body: UpdatePaymentStatusRequestDto,
         @Header("Authorization") bearerAuthorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<UpdatePaymentStatusResponseDto>
 
     @PATCH("api/admin/orders/{orderId}/delivery-stage")
@@ -112,6 +114,7 @@ interface WawasanApiService {
         @Path("orderId") orderId: String,
         @Body body: UpdateDeliveryStageRequestDto,
         @Header("Authorization") bearerAuthorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<UpdateDeliveryStageResponseDto>
 
     @POST("api/admin/invoice-email-preview")
@@ -131,12 +134,14 @@ interface WawasanApiService {
     suspend fun queueInvoiceEmail(
         @Body body: SendInvoiceRequestDto,
         @Header("Authorization") bearerAuthorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<SendInvoiceResponseDto>
 
     @POST("api/send-invoice-whatsapp")
     suspend fun sendInvoiceWhatsapp(
         @Body body: SendInvoiceWhatsappRequestDto,
         @Header("Authorization") bearerAuthorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<SendInvoiceWhatsappResponseDto>
 
     @GET("api/payments/advice")
