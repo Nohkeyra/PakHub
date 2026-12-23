@@ -1,5 +1,8 @@
 package com.example.buttons
 
+import org.junit.Assert.assertNotEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.runtime.mutableStateOf
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.platform.ViewRootForTest
@@ -93,6 +96,8 @@ class ButtonsTest {
 
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
 
+    private var shownTheme: AppThemeMode? = null
+
     private fun press(text: String) {
         val node = compose.onAllNodes(button(text)).onFirst()
         runCatching { node.performScrollTo() }
@@ -142,7 +147,40 @@ class ButtonsTest {
         }
     }
 
+    /** The profile and the guest pages ask Firebase who is signed in. */
+    private fun startFirebase() {
+        val app = compose.activity.applicationContext
+        if (FirebaseApp.getApps(app).isEmpty()) {
+            FirebaseApp.initializeApp(
+                app,
+                FirebaseOptions.Builder().setApplicationId("1:1:android:1").setApiKey("test").setProjectId("test").build(),
+            )
+        }
+    }
+
     // --- tests ---
+
+    @Test
+    fun `every page can switch between light and dark`() {
+        startFirebase()
+        openShell(isAdmin = true)
+        fun switches(page: String) {
+            val before = shownTheme
+            compose.onAllNodesWithTag("theme_switch").assertCountEquals(1)
+            compose.onNodeWithTag("theme_switch").performClick()
+            compose.waitForIdle()
+            assertNotEquals(page, before, shownTheme)
+        }
+        listOf("dashboard", "booking", "documents", "calendar", "settings").forEach { tab(it); switches(it) }
+        val tools = listOf("Profil", "Invois disatukan", "Payment advice", "Pelanggan", "Urus menu", "Semakan server")
+        tools.forEach { tool ->
+            tab("settings")
+            compose.onNodeWithTag("settings_screen").performScrollToNode(button(tool))
+            press(tool)
+            switches(tool)
+            back()
+        }
+    }
 
     @Test
     fun `pictures of the documents in the dark theme`() = documentPictures(AppThemeMode.DARK, "gelap")
@@ -347,13 +385,7 @@ class ButtonsTest {
 
     @Test
     fun `guest opens the menu and the sign-in page`() {
-        val app = compose.activity.applicationContext
-        if (FirebaseApp.getApps(app).isEmpty()) {
-            FirebaseApp.initializeApp(
-                app,
-                FirebaseOptions.Builder().setApplicationId("1:1:android:1").setApiKey("test").setProjectId("test").build(),
-            )
-        }
+        startFirebase()
         val container = TestContainer(compose.activity.applicationContext)
         compose.setContent {
             Themed { GuestArea(container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, { calls += "theme" }, { calls += "language" }, {}) }
@@ -373,8 +405,17 @@ class ButtonsTest {
     }
 
     @Composable
-    private fun Themed(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) =
-        LocalizedContent(AppLanguage.BAHASA_MELAYU) { RestoranWawasanTheme(theme, content) }
+    private fun Themed(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) {
+        var mode by remember { mutableStateOf(theme) }
+        shownTheme = mode
+        LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+            RestoranWawasanTheme(
+                mode,
+                onToggleTheme = { mode = if (mode == AppThemeMode.DARK) AppThemeMode.LIGHT else AppThemeMode.DARK },
+                content = content,
+            )
+        }
+    }
 
     @Composable
     private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>) {
@@ -406,7 +447,7 @@ class ButtonsTest {
             signOutAllError = false,
             themeMode = AppThemeMode.DARK,
             language = AppLanguage.BAHASA_MELAYU,
-            onSelectTheme = {}, onToggleTheme = {}, onSelectLanguage = {}, onToggleLanguage = {},
+            onSelectTheme = {}, onSelectLanguage = {}, onToggleLanguage = {},
             onRetryVerifyRole = {}, onCheckBackendHealth = {}, onRetryFirestoreSync = {}, onRefreshPaymentAdvice = {},
             onMarkPaymentAdviceReviewed = {},
             onOpenOfficialPdf = { order, _, _ -> calls += "pdf ${order.id}" },

@@ -1,5 +1,6 @@
 package com.example.feature.booking
 
+import com.example.core.designsystem.FlowerWithThemeSwitch
 import androidx.compose.foundation.layout.offset
 import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.flushEnd
@@ -72,7 +73,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
-import com.example.core.designsystem.BatikFlower
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
@@ -221,7 +221,7 @@ private fun StepHeader(step: Int) {
                 )
             }
             // The stem runs off the edge of the screen.
-            BatikFlower(modifier = Modifier.offset(x = 20.dp))
+            FlowerWithThemeSwitch(margin = 20.dp, modifier = Modifier.offset(x = 20.dp))
         }
     }
 }

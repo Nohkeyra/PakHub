@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
             }
 
             LocalizedContent(language = uiPrefs.language) {
-                RestoranWawasanTheme(themeMode = uiPrefs.themeMode) {
+                RestoranWawasanTheme(themeMode = uiPrefs.themeMode, onToggleTheme = appViewModel::toggleThemeMode) {
                     if (!isUnlocked) {
                         Surface(color = MaterialTheme.colorScheme.background) {
                             LockScreen(onUnlock = { AppLock.ask(this@MainActivity, lockTitle) { isUnlocked = true } })
@@ -209,7 +209,6 @@ class MainActivity : ComponentActivity() {
                                     themeMode = uiPrefs.themeMode,
                                     language = uiPrefs.language,
                                     onSelectTheme = appViewModel::setThemeMode,
-                                    onToggleTheme = appViewModel::toggleThemeMode,
                                     onSelectLanguage = appViewModel::setLanguage,
                                     onToggleLanguage = appViewModel::toggleLanguage,
                                     onRetryVerifyRole = appViewModel::verifySessionWithBackend,

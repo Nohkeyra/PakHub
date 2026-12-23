@@ -313,7 +313,7 @@ class ScreensTest {
 
     private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {
         LocalizedContent(AppLanguage.BAHASA_MELAYU) {
-            RestoranWawasanTheme(theme) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
+            RestoranWawasanTheme(theme, onToggleTheme = {}) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
         }
     }
 

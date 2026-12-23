@@ -16,6 +16,8 @@
     <string name="action_confirm">Confirm</string>
 
     <!-- Language & Theme -->
+    <string name="theme_to_light">Switch to light</string>
+    <string name="theme_to_dark">Switch to dark</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="language_en">English</string>
@@ -169,7 +171,7 @@
     <string name="admin_invoice_delivery_label">Email delivery</string>
 
     <!-- Payment Advice Inbox -->
-    <string name="advice_title">Payment Advice inbox</string>
+    <string name="advice_title">Payment advice</string>
     <string name="advice_subtitle">Payment emails from customers</string>
     <string name="advice_filter_all">All</string>
     <string name="advice_filter_needs_review">Needs review</string>

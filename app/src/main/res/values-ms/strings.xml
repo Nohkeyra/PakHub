@@ -16,6 +16,8 @@
     <string name="action_confirm">Sahkan</string>
 
     <!-- Language & Theme -->
+    <string name="theme_to_light">Tukar ke cerah</string>
+    <string name="theme_to_dark">Tukar ke gelap</string>
     <string name="theme_dark">Gelap</string>
     <string name="theme_light">Cerah</string>
     <string name="language_en">English</string>
@@ -169,7 +171,7 @@
     <string name="admin_invoice_delivery_label">Status e-mel</string>
 
     <!-- Payment Advice Inbox -->
-    <string name="advice_title">Peti masuk Payment Advice</string>
+    <string name="advice_title">Payment advice</string>
     <string name="advice_subtitle">E-mel bukti bayaran daripada pelanggan</string>
     <string name="advice_filter_all">Semua</string>
     <string name="advice_filter_needs_review">Perlu disemak</string>

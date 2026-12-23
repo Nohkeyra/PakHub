@@ -125,6 +125,9 @@ object WawasanTheme {
         get() = LocalWawasanColors.current
 }
 
+/** Changes between light and dark from any page. Null where nothing can be changed, as in a picture of one part. */
+val LocalThemeToggle = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /**
  * Restoran Wawasan centralized theme.
  *
@@ -134,13 +137,14 @@ object WawasanTheme {
 @Composable
 fun RestoranWawasanTheme(
     themeMode: AppThemeMode = AppThemeMode.DARK,
+    onToggleTheme: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val isDark = themeMode == AppThemeMode.DARK
     val colorScheme = if (isDark) WawasanDarkColorScheme else WawasanLightColorScheme
     val extendedColors = if (isDark) DarkExtendedColors else LightExtendedColors
 
-    CompositionLocalProvider(LocalWawasanColors provides extendedColors) {
+    CompositionLocalProvider(LocalWawasanColors provides extendedColors, LocalThemeToggle provides onToggleTheme) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = WawasanTypography,

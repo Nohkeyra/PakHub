@@ -138,7 +138,6 @@ fun WawasanAppShell(
     themeMode: AppThemeMode,
     language: AppLanguage,
     onSelectTheme: (AppThemeMode) -> Unit,
-    onToggleTheme: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onToggleLanguage: () -> Unit,
     onRetryVerifyRole: () -> Unit,

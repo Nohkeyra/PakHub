@@ -1,5 +1,6 @@
 package com.example.feature.clients
 
+import com.example.core.designsystem.ThemeSwitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,7 +120,9 @@ fun ClientsScreen(
                         text = stringResource(id = R.string.clients_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f),
                     )
+                    ThemeSwitch()
                 }
             }
 
