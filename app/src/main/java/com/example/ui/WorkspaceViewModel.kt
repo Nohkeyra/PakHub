@@ -110,6 +110,10 @@ class WorkspaceViewModel(
     private val _actionFeedback = MutableStateFlow<AdminFeedbackMessage?>(null)
     val actionFeedback: StateFlow<AdminFeedbackMessage?> = _actionFeedback.asStateFlow()
 
+    /** A wa.me link for the screen to open; the admin then presses Send in WhatsApp. */
+    private val _whatsappLink = MutableStateFlow<String?>(null)
+    val whatsappLink: StateFlow<String?> = _whatsappLink.asStateFlow()
+
     private val _emailPreviewState = MutableStateFlow<InvoiceEmailPreviewUiState>(InvoiceEmailPreviewUiState.Idle)
     val emailPreviewState: StateFlow<InvoiceEmailPreviewUiState> = _emailPreviewState.asStateFlow()
 
@@ -449,6 +453,7 @@ class WorkspaceViewModel(
             try {
                 when (val result = adminActionRepository.sendInvoiceWhatsapp(order.id, phone, lang)) {
                     is AdminActionResult.Success -> {
+                        _whatsappLink.value = result.value
                         _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
                     }
                     is AdminActionResult.Failure -> {
@@ -480,6 +485,11 @@ class WorkspaceViewModel(
                 _isActionRunning.value = false
             }
         }
+    }
+
+    fun whatsappLinkHandled(opened: Boolean, notOpenedLabel: String) {
+        _whatsappLink.value = null
+        if (!opened) _actionFeedback.value = AdminFeedbackMessage(notOpenedLabel, isError = true)
     }
 
     fun dismissFeedback() {

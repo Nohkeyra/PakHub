@@ -150,7 +150,7 @@
     <string name="admin_feedback_payment_unpaid">Invois ditanda sebagai BELUM BAYAR.</string>
     <string name="admin_feedback_delivery_updated">Peringkat penghantaran dikemas kini.</string>
     <string name="admin_feedback_email_queued">E-mel invois rasmi telah dimasukkan ke giliran penghantaran.</string>
-    <string name="admin_feedback_whatsapp_sent">Mesej WhatsApp invois rasmi telah dihantar.</string>
+    <string name="admin_feedback_whatsapp_sent">WhatsApp dibuka dengan mesej invois. Tekan Send di sana untuk hantar.</string>
     <string name="admin_email_dialog_title">E-mel invois rasmi</string>
     <string name="admin_email_recipient_label">E-mel penerima</string>
     <string name="admin_email_mode_standard">Standard</string>
@@ -164,7 +164,7 @@
     <string name="admin_email_sending">Menghantar…</string>
     <string name="admin_whatsapp_dialog_title">Hantar invois rasmi (WhatsApp)</string>
     <string name="admin_whatsapp_phone_label">No. telefon penerima (cth. 60123456789)</string>
-    <string name="admin_whatsapp_send_button">Hantar mesej</string>
+    <string name="admin_whatsapp_send_button">Buka di WhatsApp</string>
     <string name="admin_whatsapp_note">Mesej ini guna nombor invois dan jumlah yang disimpan dalam tempahan.</string>
     <string name="admin_invoice_delivery_label">Status e-mel</string>
 

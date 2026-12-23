@@ -95,6 +95,8 @@ data class SendInvoiceWhatsappRequestDto(
 data class SendInvoiceWhatsappResponseDto(
     @Json(name = "success") val success: Boolean = false,
     @Json(name = "messageId") val messageId: String? = null,
+    /** A wa.me link with the invoice message typed in. The server sends nothing itself. */
+    @Json(name = "whatsappUrl") val whatsappUrl: String? = null,
     @Json(name = "error") val error: String? = null,
 )
 

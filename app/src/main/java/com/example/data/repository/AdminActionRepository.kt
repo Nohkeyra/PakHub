@@ -11,7 +11,6 @@ import com.example.data.remote.UpdateDeliveryStageRequestDto
 import com.example.data.remote.UpdateOrderStatusRequestDto
 import com.example.data.remote.UpdatePaymentStatusRequestDto
 import com.example.data.remote.WawasanApiService
-import com.example.data.local.WhatsappSendLog
 import com.example.domain.model.CachedPdfDocument
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.PaymentAdviceItem
@@ -45,11 +44,12 @@ interface AdminActionRepository {
     ): PdfDownloadResult
 
     suspend fun queueInvoiceEmail(previewId: String): AdminActionResult<String>
+    /** Returns the wa.me link that opens WhatsApp with the invoice message typed in. */
     suspend fun sendInvoiceWhatsapp(
         orderId: String,
         recipientPhone: String,
         lang: String,
-    ): AdminActionResult<Unit>
+    ): AdminActionResult<String>
 
     suspend fun getPaymentAdviceInbox(): AdminActionResult<List<PaymentAdviceItem>>
 
@@ -248,27 +248,15 @@ class RemoteAdminActionRepository(
             }
         }
 
+    /**
+     * The server only builds a wa.me link with the invoice message; nothing reaches the client
+     * until the admin presses Send in WhatsApp. So a repeat cannot send twice, and no key is needed.
+     */
     override suspend fun sendInvoiceWhatsapp(
         orderId: String,
         recipientPhone: String,
         lang: String,
-    ): AdminActionResult<Unit> {
-        val previous = withContext(Dispatchers.IO) { WhatsappSendLog.starting(appContext, orderId) }
-        val result = sendWhatsapp(orderId, recipientPhone, lang)
-        val sent = when {
-            result is AdminActionResult.Success -> true
-            (result as AdminActionResult.Failure).kind == FailureKind.UNCERTAIN -> null
-            else -> false
-        }
-        withContext(Dispatchers.IO) { WhatsappSendLog.finished(appContext, orderId, sent, previous) }
-        return result
-    }
-
-    private suspend fun sendWhatsapp(
-        orderId: String,
-        recipientPhone: String,
-        lang: String,
-    ): AdminActionResult<Unit> = change("whatsapp|$orderId|${recipientPhone.trim()}|$lang") { bearer, key ->
+    ): AdminActionResult<String> = withAuth { bearer ->
         val response = apiService.sendInvoiceWhatsapp(
             body = SendInvoiceWhatsappRequestDto(
                 orderId = orderId,
@@ -276,12 +264,13 @@ class RemoteAdminActionRepository(
                 lang = if (lang == "en") "en" else "bm",
             ),
             bearerAuthorization = bearer,
-            idempotencyKey = key,
         )
-        if (response.isSuccessful && response.body()?.success == true) {
-            AdminActionResult.Success(Unit)
-        } else {
-            AdminActionResult.Failure(
+        val link = response.body()?.whatsappUrl
+        when {
+            response.isSuccessful && response.body()?.success == true && link != null && link.startsWith(WHATSAPP_LINK) ->
+                AdminActionResult.Success(link)
+            response.isSuccessful -> AdminActionResult.Failure("No WhatsApp link", kind = FailureKind.SERVER)
+            else -> AdminActionResult.Failure(
                 message = response.body()?.error ?: extractServerError(response),
                 httpCode = response.code(),
             )
@@ -371,5 +360,10 @@ class RemoteAdminActionRepository(
         return parsed?.error?.takeIf { it.isNotBlank() }
             ?: parsed?.code?.takeIf { it.isNotBlank() }
             ?: "HTTP ${response.code()}"
+    }
+
+    private companion object {
+        /** Only a WhatsApp link from the server is opened, never another address. */
+        const val WHATSAPP_LINK = "https://wa.me/"
     }
 }

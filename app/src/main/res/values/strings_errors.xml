@@ -16,7 +16,5 @@
     <string name="error_total_mismatch">The total does not match the prices and charges. Open the order again and check the prices.</string>
     <string name="error_preview_expired">The preview has expired. Prepare it again.</string>
     <string name="push_failed">Notifications could not be turned on. %1$s</string>
-    <string name="whatsapp_sent_before">This invoice was sent by WhatsApp on %1$s. Sending again gives the client a second message.</string>
-    <string name="whatsapp_uncertain_before">The last WhatsApp send of this invoice got no answer from the server, so the client may already have it. Check WhatsApp Business or ask the client first.</string>
-    <string name="whatsapp_send_again">I checked. Send again.</string>
+    <string name="admin_whatsapp_missing">WhatsApp did not open. Check that WhatsApp is installed on this phone.</string>
 </resources>

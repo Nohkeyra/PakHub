@@ -149,6 +149,18 @@ class MainActivity : ComponentActivity() {
                                 val unreviewedAdviceCount by workspaceViewModel.unreviewedAdviceCount.collectAsStateWithLifecycle()
                                 val isActionRunning by workspaceViewModel.isActionRunning.collectAsStateWithLifecycle()
                                 val actionFeedback by workspaceViewModel.actionFeedback.collectAsStateWithLifecycle()
+                                val whatsappLink by workspaceViewModel.whatsappLink.collectAsStateWithLifecycle()
+                                val msgWhatsappMissing = androidx.compose.ui.res.stringResource(R.string.admin_whatsapp_missing)
+                                LaunchedEffect(whatsappLink) {
+                                    val link = whatsappLink ?: return@LaunchedEffect
+                                    val opened = try {
+                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)))
+                                        true
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        false
+                                    }
+                                    workspaceViewModel.whatsappLinkHandled(opened, msgWhatsappMissing)
+                                }
 
                                 val msgStatusUpdated = androidx.compose.ui.res.stringResource(R.string.admin_feedback_status_updated)
                                 val msgPaid = androidx.compose.ui.res.stringResource(R.string.admin_feedback_payment_paid)

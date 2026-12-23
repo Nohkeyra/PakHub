@@ -141,7 +141,6 @@ interface WawasanApiService {
     suspend fun sendInvoiceWhatsapp(
         @Body body: SendInvoiceWhatsappRequestDto,
         @Header("Authorization") bearerAuthorization: String,
-        @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<SendInvoiceWhatsappResponseDto>
 
     @GET("api/payments/advice")

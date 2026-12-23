@@ -6,7 +6,6 @@ import com.example.MainActivity
 import androidx.test.core.app.ApplicationProvider
 import com.example.R
 import com.example.core.designsystem.failureTextRes
-import com.example.data.local.WhatsappSendLog
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
 import com.example.data.repository.IdempotencyKeys
@@ -78,9 +77,9 @@ class ServerActionsTest {
     fun `a change repeated after no answer keeps its key`() = runTest {
         val keys = IdempotencyKeys()
         val sent = mutableListOf<String>()
-        keys.run("whatsapp|o1") { key -> sent += key; failureOf(SocketTimeoutException("timeout")) }
-        keys.run("whatsapp|o1") { key -> sent += key; AdminActionResult.Success(Unit) }
-        keys.run("whatsapp|o1") { key -> sent += key; AdminActionResult.Success(Unit) }
+        keys.run("payment|o1|true") { key -> sent += key; failureOf(SocketTimeoutException("timeout")) }
+        keys.run("payment|o1|true") { key -> sent += key; AdminActionResult.Success(Unit) }
+        keys.run("payment|o1|true") { key -> sent += key; AdminActionResult.Success(Unit) }
         assertEquals(sent[0], sent[1])
         assertNotEquals(sent[1], sent[2])
     }
@@ -92,28 +91,6 @@ class ServerActionsTest {
         keys.run("status|o1") { key -> sent += key; AdminActionResult.Failure("x", 400) }
         keys.run("status|o1") { key -> sent += key; AdminActionResult.Success(Unit) }
         assertNotEquals(sent[0], sent[1])
-    }
-
-    @Test
-    fun `a WhatsApp send is remembered so the next one asks first`() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        assertNull(WhatsappSendLog.lastFor(context, "o1"))
-
-        // Stopped before the answer: the client may have it.
-        WhatsappSendLog.starting(context, "o1")
-        assertEquals(WhatsappSendLog.State.UNCERTAIN, WhatsappSendLog.lastFor(context, "o1")?.state)
-
-        WhatsappSendLog.finished(context, "o1", sent = true, previous = null)
-        assertEquals(WhatsappSendLog.State.SENT, WhatsappSendLog.lastFor(context, "o1")?.state)
-
-        // A send that clearly failed keeps the earlier mark.
-        val previous = WhatsappSendLog.starting(context, "o1")
-        WhatsappSendLog.finished(context, "o1", sent = false, previous = previous)
-        assertEquals(WhatsappSendLog.State.SENT, WhatsappSendLog.lastFor(context, "o1")?.state)
-
-        WhatsappSendLog.starting(context, "o2")
-        WhatsappSendLog.finished(context, "o2", sent = false, previous = null)
-        assertNull(WhatsappSendLog.lastFor(context, "o2"))
     }
 
     @Test

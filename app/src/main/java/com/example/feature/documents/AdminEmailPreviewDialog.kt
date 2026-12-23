@@ -48,15 +48,6 @@ import com.example.domain.model.OrderRecord
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.WawasanTheme
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import com.example.data.local.WhatsappSendLog
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 @Composable
 fun AdminEmailPreviewDialog(
@@ -335,10 +326,6 @@ fun AdminWhatsappDialog(
 ) {
     var phone by remember(order.id) { mutableStateOf(order.contact.trim()) }
     var lang by remember(order.id) { mutableStateOf(if (defaultLang == "en") "en" else "bm") }
-    // The server keeps no record of WhatsApp sends and does not drop a repeat, so the phone warns.
-    val context = LocalContext.current
-    val earlier = remember(order.id) { WhatsappSendLog.lastFor(context, order.id) }
-    var checked by remember(order.id) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -394,37 +381,12 @@ fun AdminWhatsappDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = WawasanTheme.colors.textMuted,
                 )
-                if (earlier != null) {
-                    Text(
-                        text = when (earlier.state) {
-                            WhatsappSendLog.State.SENT ->
-                                stringResource(R.string.whatsapp_sent_before, malaysiaTime(earlier.atMillis))
-                            WhatsappSendLog.State.UNCERTAIN -> stringResource(R.string.whatsapp_uncertain_before)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("whatsapp_sent_before"),
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { checked = it })
-                            .testTag("whatsapp_send_again"),
-                    ) {
-                        Checkbox(checked = checked, onCheckedChange = null)
-                        Text(
-                            text = stringResource(R.string.whatsapp_send_again),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
             }
         },
         confirmButton = {
             Button(
                 onClick = { onSend(phone.trim(), lang) },
-                enabled = phone.count { it.isDigit() } >= 8 && (earlier == null || checked),
+                enabled = phone.count { it.isDigit() } >= 8,
                 modifier = Modifier.testTag("whatsapp_confirm_send_button"),
             ) {
                 Text(text = stringResource(id = R.string.admin_whatsapp_send_button))
@@ -437,8 +399,3 @@ fun AdminWhatsappDialog(
         },
     )
 }
-
-private fun malaysiaTime(millis: Long): String =
-    SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.ROOT)
-        .apply { timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur") }
-        .format(Date(millis))

@@ -15,7 +15,5 @@
     <string name="error_total_mismatch">Jumlah tak sepadan dengan harga dan caj. Buka semula order dan semak harga.</string>
     <string name="error_preview_expired">Pratonton dah tamat tempoh. Sediakan semula.</string>
     <string name="push_failed">Notifikasi tak dapat dihidupkan. %1$s</string>
-    <string name="whatsapp_sent_before">Invois ini dah dihantar melalui WhatsApp pada %1$s. Hantar lagi bermakna klien dapat mesej kedua.</string>
-    <string name="whatsapp_uncertain_before">Hantaran WhatsApp terakhir invois ini tiada jawapan dari server, jadi klien mungkin dah terima. Semak WhatsApp Business atau tanya klien dulu.</string>
-    <string name="whatsapp_send_again">Saya dah semak. Hantar lagi.</string>
+    <string name="admin_whatsapp_missing">WhatsApp tak dapat dibuka. Pastikan WhatsApp ada dalam telefon ini.</string>
 </resources>
