@@ -295,6 +295,12 @@ class ScreensTest {
         save("16-selamat-datang")
     }
 
+    @Test
+    fun welcomeLight() {
+        show(AppThemeMode.LIGHT) { WelcomeScreen(AppThemeMode.LIGHT, AppLanguage.BAHASA_MELAYU, {}, {}, {}, {}) }
+        save("1F-selamat-datang-cerah")
+    }
+
     private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {
         LocalizedContent(AppLanguage.BAHASA_MELAYU) {
             RestoranWawasanTheme(theme) { Surface(color = MaterialTheme.colorScheme.background) { content() } }

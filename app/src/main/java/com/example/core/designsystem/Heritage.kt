@@ -199,6 +199,25 @@ fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Batik cloth that rises from the foot of a screen and melts into its background. Buttons on it need a solid fill. */
+@Composable
+fun BatikClothFoot(modifier: Modifier = Modifier) {
+    val ground = MaterialTheme.colorScheme.background
+    val isDark = ground.luminance() < 0.5f
+    val rise = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { rise.animateTo(1f, tween(WawasanMotion.GRAND, easing = WawasanMotion.Emphasized)) }
+    Image(
+        painter = painterResource(if (isDark) R.drawable.batik_cloth else R.drawable.batik_cloth_light_tall),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.BottomCenter,
+        modifier = modifier.fillMaxWidth().graphicsLayer { alpha = rise.value }.drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0f to ground, 0.3f to ground.copy(alpha = 0.7f), 0.7f to ground.copy(alpha = 0.1f), 1f to ground.copy(alpha = 0.1f)))
+        },
+    )
+}
+
 /** The six-petal flower on its stem. Its stem runs off the end of a header, or stands alone above an empty list. */
 @Composable
 fun BatikFlower(modifier: Modifier = Modifier) {

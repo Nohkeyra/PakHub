@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -210,7 +212,14 @@ private fun KraftBoxStage(
             .height(stageHeight)
             .clip(MaterialTheme.shapes.medium)
             .background(
-                Brush.verticalGradient(listOf(WawasanTheme.colors.surfaceElevated, WawasanTheme.colors.border)),
+                // A lamp over the table: bright in the middle, quiet at the edges.
+                Brush.radialGradient(
+                    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+                        listOf(Color(0xFF6B4E38), Color(0xFF241A16))
+                    } else {
+                        listOf(Color(0xFFFFF1DA), Color(0xFFDDBF97))
+                    },
+                ),
             )
             .testTag("box_stage")
             .semantics { contentDescription = description }

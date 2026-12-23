@@ -27,13 +27,13 @@
 | Peta lokasi, jejak rider, mod "Dalam perjalanan" | Siap, belum diuji di telefon |
 | Widget skrin utama | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
-| Batik kain di kepala "Lagi" dan skrin kunci, bunga batik vektor di kepala tempahan dan alat | Siap, belum diuji di telefon |
+| Batik kain di kepala "Lagi" dan skrin kunci, bunga batik vektor di kepala tempahan dan alat, batik penuh di skrin selamat datang | Siap, belum diuji di telefon |
 | Kemasan reka bentuk 1.5.0: kontras tema cerah, satu gaya butang dan tajuk, jarak kad, pautan sebaris, satu format RM, satu perkataan setiap status | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
 | Reset menu, baiki gambar, semakan invois, tempahan bertindih, OTW berkelompok, cuba semula kerja gagal | Belum dibina |
 | Lokasi disimpan, pilihan notifikasi, beberapa invois dalam satu PDF, dasar privasi | Belum dibina |
-| Kotak kraft 3D dalam pratonton tempahan | Siap, tunggu Noh nilai lancar dan bateri di telefon |
+| Kotak kraft 3D dalam pratonton tempahan | Noh kata ok di telefon; kini atas alas batik, latar baharu belum dilihat di telefon |
 | Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
 | Panduan guna | Belum dibina |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |

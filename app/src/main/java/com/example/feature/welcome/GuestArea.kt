@@ -40,7 +40,7 @@ fun GuestArea(
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (page) {
-            GuestPage.WELCOME -> Box(Modifier.safeDrawingPadding()) {
+            GuestPage.WELCOME -> Box {
                 WelcomeScreen(
                     themeMode = themeMode,
                     language = language,
