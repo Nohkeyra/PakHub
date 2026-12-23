@@ -16,8 +16,8 @@ android {
     applicationId = "com.wawasan.hub"
     minSdk = 24
     targetSdk = 37
-    versionCode = 18
-    versionName = "1.13.1"
+    versionCode = 19
+    versionName = "1.14.0"
 
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")

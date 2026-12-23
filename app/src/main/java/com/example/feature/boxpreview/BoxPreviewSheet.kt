@@ -82,15 +82,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 
-/** The chosen dishes that travel in a kraft box: not a buffet, not a drink, not a soup. */
-fun boxDishes(draft: BookingDraft): List<MenuDish> =
+/** The chosen dishes that are packed one by one, in a kraft box or a paper bowl: not a buffet, not a drink. */
+fun packedDishes(draft: BookingDraft): List<MenuDish> =
     if (draft.servingStyle != ServingStyle.MEAL_BOX) emptyList()
-    else draft.dishes.filter { !it.isDrink && !BoxPacking.usesBowl(it) }
+    else draft.dishes.filter { !it.isDrink }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoxPreviewSheet(draft: BookingDraft, english: Boolean, startWithLast: Boolean, onDismiss: () -> Unit) {
-    val dishes = boxDishes(draft)
+    val dishes = packedDishes(draft)
     var chosenId by rememberSaveable { mutableStateOf((if (startWithLast) dishes.lastOrNull() else dishes.firstOrNull())?.id) }
     val dish = dishes.firstOrNull { it.id == chosenId } ?: dishes.firstOrNull() ?: return
     var isClosed by rememberSaveable { mutableStateOf(false) }
@@ -132,7 +132,6 @@ fun BoxPreviewSheet(draft: BookingDraft, english: Boolean, startWithLast: Boolea
                         )
                     }
                 }
-                if (draft.dishes.any { !it.isDrink && BoxPacking.usesBowl(it) }) Note(R.string.box_preview_bowls, side)
             }
             KraftBoxStage(dish, english, isClosed, onToggle = { isClosed = !isClosed }, modifier = side)
         }
@@ -160,6 +159,7 @@ private fun KraftBoxStage(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val image = dishImageModel(dish.image)
+    val isBowl = BoxPacking.usesBowl(dish)
     val instant = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
@@ -169,7 +169,7 @@ private fun KraftBoxStage(
 
     var picture by remember { mutableStateOf(DishPicture.LOADING) }
 
-    LaunchedEffect(image) {
+    LaunchedEffect(image, isBowl) {
         // The old dish must not stand in for a new one that is slow to arrive.
         val waiting = launch {
             delay(200)
@@ -179,7 +179,7 @@ private fun KraftBoxStage(
         val food = image?.let {
             val request = ImageRequest.Builder(context).data(it).allowHardware(false).build()
             val bitmap = (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
-            bitmap?.let { withContext(Dispatchers.Default) { BoxPictures.food(it) } }
+            bitmap?.let { withContext(Dispatchers.Default) { if (isBowl) BoxPictures.soup(it) else BoxPictures.food(it) } }
         }
         waiting.cancelAndJoin()
         view = view.copy(food = food)
@@ -198,7 +198,9 @@ private fun KraftBoxStage(
         return@Column
     }
 
-    val description = stringResource(R.string.box_preview_description, dish.name(english))
+    val description = stringResource(
+        if (isBowl) R.string.box_preview_description_bowl else R.string.box_preview_description, dish.name(english),
+    )
     // A phone on its side still needs room for the button below.
     val stageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).coerceIn(160f, 320f).dp
     val toggle by rememberUpdatedState(onToggle)
@@ -226,7 +228,7 @@ private fun KraftBoxStage(
                     onClosed = { haptics.performHapticFeedback(HapticFeedbackType.Confirm) },
                 )
             },
-            update = { it.show(view.copy(closed = isClosed)) },
+            update = { it.show(view.copy(bowl = isBowl, closed = isClosed)) },
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
         )
         if (!isReady || picture == DishPicture.LOADING) {
@@ -240,7 +242,14 @@ private fun KraftBoxStage(
         interactionSource = press,
         modifier = Modifier.padding(top = 12.dp).pressScale(press).fillMaxWidth().heightIn(min = 48.dp).testTag("box_toggle"),
         shape = MaterialTheme.shapes.medium,
-    ) { Text(stringResource(if (isClosed) R.string.box_preview_open_box else R.string.box_preview_close_box)) }
+    ) { Text(stringResource(
+        when {
+            isBowl && isClosed -> R.string.box_preview_open_bowl
+            isBowl -> R.string.box_preview_close_bowl
+            isClosed -> R.string.box_preview_open_box
+            else -> R.string.box_preview_close_box
+        },
+    )) }
 }
 
 /**

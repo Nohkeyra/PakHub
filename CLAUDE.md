@@ -8,7 +8,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 - PakHub is the Android app for **admins and signed-in customers**, on par with Pu.
 - Pu (`Nohkeyra/Pu`) stays for the web and iPhone. **Do not change Pu.** Read it as the reference for rules and screens.
 - He likes PakHub because it is calm and well ordered. Ornament (Jawi, batik) belongs in headers and special moments, never behind lists or figures.
-- 3D is welcome where it does a job (the kraft box in the booking preview), not in order lists, prices, invoices or the calendar.
+- 3D is welcome where it does a job (the kraft box and the paper bowl in the booking preview), not in order lists, prices, invoices or the calendar.
 
 ## Same as Pu, in native form (Noh, 23 Dec 2026)
 
@@ -28,7 +28,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 
 ## Work list, in order
 
-1. One 3D kraft box in the booking preview: done, Noh approved it on his phone. The full table scene and the paper bowl wait for his decision.
+1. One 3D kraft box in the booking preview: done, Noh approved it on his phone. The paper bowl for soupy dishes is built (1.14.0). The full table scene waits for his decision.
 2. **Parity with Pu**: the agreed list is built (1.13.0). Still to compare with Pu: the small settings (text size, haptics, keep screen awake, test notification, clear cache).
 3. **In-app update.** The server's `/api/app-version` describes Pu's APK, and this repository is private, so customers cannot download from its Actions page. Decide with Noh where the APK is hosted.
 4. Noh uses it himself for a week or two.

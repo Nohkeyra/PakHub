@@ -49,7 +49,8 @@
 | Bantuan: soalan lazim, terma, dasar privasi, lesen, WhatsApp restoran (1.12.0) | Siap, belum diuji di telefon |
 | Analitik penggunaan, dan bahagiannya dalam dasar privasi | Tidak dibina: PakHub tidak merekod cara app digunakan, jadi tiada apa yang perlu dimatikan |
 | Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
-| Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
+| Mangkuk kertas 3D untuk hidangan berkuah; hanya bahagian kuah diambil daripada gambar, tanpa rim mangkuk seramik (1.14.0) | Siap, belum diuji di telefon |
+| Meja penuh 3D | Belum dibina; tunggu keputusan Noh |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
 | Nama di bawah ikon "Wawasan✘Order" (`launcher_name`); dalam app kekal "Restoran Wawasan" | Siap, belum diuji di telefon |

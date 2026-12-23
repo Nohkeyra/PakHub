@@ -56,7 +56,7 @@ internal object KraftBox {
     const val FOOD_COLUMNS = 40
     const val FOOD_ROWS = 28
 
-    private val PAPER = linear(0xC29B6E)
+    val PAPER = linear(0xC29B6E)
     private val CREASE = linear(0x9E784D)
     private val SLOT = linear(0x3A2414)
     private const val OUTSIDE_GLOSS = 0.05f
@@ -92,7 +92,7 @@ internal object KraftBox {
     fun frontFlap() = MeshBuilder().apply {
         panel(longFlap(FRONT_FLAP_LENGTH), isFlap = true)
         val z = THICKNESS / 2 + 0.002f
-        flat(quad(-0.18f, SLOT_Y - 0.009f, z, 0.18f, SLOT_Y - 0.009f, z, 0.18f, SLOT_Y + 0.009f, z, -0.18f, SLOT_Y + 0.009f, z), SLOT)
+        picture(quad(-0.18f, SLOT_Y - 0.009f, z, 0.18f, SLOT_Y - 0.009f, z, 0.18f, SLOT_Y + 0.009f, z, -0.18f, SLOT_Y + 0.009f, z), SLOT)
     }.build()
 
     fun backFlap() = MeshBuilder().apply {
@@ -207,23 +207,8 @@ internal object KraftBox {
         }
     }
 
-    private fun MeshBuilder.flat(points: List<Vec3>, colour: FloatArray) = square(points, colour)
-
-    private fun MeshBuilder.picture(points: List<Vec3>) = square(points, floatArrayOf(1f, 1f, 1f))
-
-    /** Corners run anticlockwise from the bottom left of the picture. */
-    private fun MeshBuilder.square(points: List<Vec3>, colour: FloatArray) {
-        val normal = (points[1] - points[0]).cross(points[2] - points[0]).unit()
-        for (i in listOf(0, 1, 2, 0, 2, 3)) {
-            vertex(points[i], normal, if (i == 1 || i == 2) 1f else 0f, if (i < 2) 1f else 0f, colour, 0f)
-        }
-    }
-
     private fun quad(vararg v: Float) = List(4) { Vec3(v[it * 3], v[it * 3 + 1], v[it * 3 + 2]) }
 
-    private fun linear(rgb: Int) = floatArrayOf(
-        ((rgb shr 16 and 255) / 255f).pow(2.2f), ((rgb shr 8 and 255) / 255f).pow(2.2f), ((rgb and 255) / 255f).pow(2.2f),
-    )
 }
 
 /** Turns of the flaps in radians for one moment of closing: 0 is open, 1 is closed. */
@@ -236,13 +221,20 @@ internal class FoldPose(progress: Float) {
 
     private companion object {
         const val HALF_TURN = (PI / 2).toFloat()
-        fun mix(from: Float, to: Float, amount: Float) = from + (to - from) * amount
-        fun ease(value: Float, start: Float, end: Float): Float {
-            val t = ((value - start) / (end - start)).coerceIn(0f, 1f)
-            return t * t * t * (t * (t * 6 - 15) + 10)
-        }
     }
 }
+
+internal fun mix(from: Float, to: Float, amount: Float) = from + (to - from) * amount
+
+/** Starts and ends at rest. */
+internal fun ease(value: Float, start: Float, end: Float): Float {
+    val t = ((value - start) / (end - start)).coerceIn(0f, 1f)
+    return t * t * t * (t * (t * 6 - 15) + 10)
+}
+
+internal fun linear(rgb: Int) = floatArrayOf(
+    ((rgb shr 16 and 255) / 255f).pow(2.2f), ((rgb shr 8 and 255) / 255f).pow(2.2f), ((rgb and 255) / 255f).pow(2.2f),
+)
 
 internal fun smoothstep(value: Float, start: Float, end: Float): Float {
     val t = min(1f, maxOf(0f, (value - start) / (end - start)))
@@ -267,6 +259,14 @@ internal class MeshBuilder {
         if (size + STRIDE > data.size) data = data.copyOf(data.size * 2)
         for (value in floatArrayOf(p.x, p.y, p.z, n.x, n.y, n.z, u, v, colour[0], colour[1], colour[2], gloss)) {
             data[size++] = value
+        }
+    }
+
+    /** Corners run anticlockwise from the bottom left of the picture. */
+    fun picture(points: List<Vec3>, colour: FloatArray = floatArrayOf(1f, 1f, 1f)) {
+        val normal = (points[1] - points[0]).cross(points[2] - points[0]).unit()
+        for (i in listOf(0, 1, 2, 0, 2, 3)) {
+            vertex(points[i], normal, if (i == 1 || i == 2) 1f else 0f, if (i < 2) 1f else 0f, colour, 0f)
         }
     }
 

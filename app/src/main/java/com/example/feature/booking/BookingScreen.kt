@@ -83,7 +83,7 @@ import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.ServingStyle
 import com.example.domain.model.formatMalaysiaDate
 import com.example.feature.boxpreview.BoxPreviewSheet
-import com.example.feature.boxpreview.boxDishes
+import com.example.feature.boxpreview.packedDishes
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
 import com.example.ui.BookingUiState
@@ -124,7 +124,7 @@ private fun BookingWizard(
     BackHandler(enabled = state.step > BookingUiState.FIRST_STEP && !state.isSubmitting, onBack = actions::back)
 
     var isPreviewOpen by rememberSaveable { mutableStateOf(false) }
-    val openPreview = { isPreviewOpen = true }.takeIf { boxDishes(state.draft).isNotEmpty() }
+    val openPreview = { isPreviewOpen = true }.takeIf { packedDishes(state.draft).isNotEmpty() }
     if (isPreviewOpen) {
         BoxPreviewSheet(
             draft = state.draft,

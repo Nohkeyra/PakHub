@@ -155,13 +155,33 @@ class BookingScreenTest {
         compose.onNodeWithText("Pratonton tempahan").assertIsDisplayed()
         compose.onNodeWithTag("box_stage").assertIsDisplayed()
         compose.onNodeWithTag("box_toggle").assertIsDisplayed()
-        // The sheet has its own window. The box itself is only seen on the emulator.
+        keepSheet("8-kotak")
+    }
+
+    @Test
+    fun bowlPreview() = previewBowl("9-mangkuk", AppThemeMode.DARK)
+
+    @Test
+    fun bowlPreviewInLight() = previewBowl("9-mangkuk-cerah", AppThemeMode.LIGHT)
+
+    private fun previewBowl(name: String, theme: AppThemeMode) {
+        val curry = MenuDish("kari_kambing", nameBm = "Kari Kambing", category = "lunch", image = "/assets/dishes/cutouts/kari_kambing.webp")
+        show(name, BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes)), theme)
+        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
+        compose.onNodeWithText("Tutup mangkuk").performClick()
+        compose.onNodeWithText("Buka mangkuk").performClick()
+        compose.onNodeWithText("Tutup mangkuk").assertIsDisplayed()
+        keepSheet(name)
+    }
+
+    /** The sheet has its own window. The box and the bowl themselves are only seen on the emulator. */
+    private fun keepSheet(name: String) {
         val sheet = compose.onNodeWithTag("box_stage").fetchSemanticsNode().root as ViewRootForTest
         compose.runOnUiThread {
             val view = sheet.view.rootView
             val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(picture))
-            File("build/screens/8-kotak.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
         }
     }
 
