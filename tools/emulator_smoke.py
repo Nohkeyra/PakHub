@@ -70,6 +70,7 @@ def check_crash():
 
 def google_button():
     """Without an account nobody can sign in here, but Google's part of the app must at least start."""
+    tap("Log masuk|Sign in")
     tap("Continue with Google|Teruskan dengan Google")
     time.sleep(6)
     picture("11-google")
