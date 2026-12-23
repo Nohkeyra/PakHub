@@ -210,7 +210,13 @@ fun DocumentsScreen(
     val listState = rememberLazyListState()
     val bar = remember(listState, density) { DocumentsBarState(listState, density) }
     val behindBar = rememberGraphicsLayer()
-    LaunchedEffect(selectedFilter, searchQuery) { bar.showFirstResult() }
+    // Only a new choice moves the list; coming back from an invoice keeps its place.
+    val choice = "$selectedFilter $searchQuery"
+    var shownChoice by rememberSaveable { mutableStateOf(choice) }
+    LaunchedEffect(choice) {
+        if (choice != shownChoice) bar.showFirstResult()
+        shownChoice = choice
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().seenThrough(behindBar), contentAlignment = Alignment.TopCenter) { LazyColumn(
@@ -404,7 +410,8 @@ fun DocumentsScreen(
         )
     }
 
-    val orderForSheet = selectedOrder
+    // The live order, so a change made elsewhere shows while the sheet is open.
+    val orderForSheet = selectedOrder?.let { opened -> (ordersState as? LiveDataState.Ready)?.data?.firstOrNull { it.id == opened.id } ?: opened }
     if (orderForSheet != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -759,8 +766,12 @@ private fun OrderDetailSheetContent(
         if (order.quoteNo.isNotBlank() && order.quoteNo != order.documentReferenceLabel) {
             DetailLine(stringResource(id = R.string.documents_detail_quote_no), order.quoteNo, mono = true)
         }
-        if (order.invoiceDeliveryStatus.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.admin_invoice_delivery_label), order.invoiceDeliveryStatus, mono = true)
+        val emailProblem = invoiceEmailProblem(order.invoiceDeliveryStatus)
+        if (isAdmin && emailProblem != null) {
+            Column(Modifier.testTag("order_email_problem")) {
+                Text(stringResource(emailProblem.first), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+                Text(stringResource(emailProblem.second), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+            }
         }
         if (order.hasValidPetronasCodeFormat) {
             DetailLine(stringResource(id = R.string.documents_detail_code), order.companyCode, mono = true)
@@ -1005,4 +1016,12 @@ private fun DetailLine(
             modifier = Modifier.weight(0.62f).alignByBaseline(),
         )
     }
+}
+
+/** What went wrong with the invoice e-mail and what to do, as in Pu. Null when there is nothing to do. */
+internal fun invoiceEmailProblem(status: String): Pair<Int, Int>? = when (status) {
+    "failed" -> R.string.admin_invoice_email_failed to R.string.admin_invoice_email_failed_hint
+    "uncertain" -> R.string.admin_invoice_email_uncertain to R.string.admin_invoice_email_uncertain_hint
+    "revised" -> R.string.admin_invoice_revised to R.string.admin_invoice_revised_hint
+    else -> null
 }

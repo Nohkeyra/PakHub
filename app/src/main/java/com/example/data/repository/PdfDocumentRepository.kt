@@ -107,14 +107,7 @@ class RemotePdfDocumentRepository(
             )
         }
 
-        // Verify authentic PDF magic bytes ("%PDF-") so HTML/JSON error pages are never fed to PdfRenderer.
-        if (bytes.size < 5 ||
-            bytes[0] != 0x25.toByte() || // %
-            bytes[1] != 0x50.toByte() || // P
-            bytes[2] != 0x44.toByte() || // D
-            bytes[3] != 0x46.toByte() || // F
-            bytes[4] != 0x2D.toByte()    // -
-        ) {
+        if (!bytes.isPdf()) {
             return@withContext PdfDownloadResult.Failure(PdfErrorReason.INVALID_PDF, "Response is not a PDF")
         }
 
@@ -158,3 +151,8 @@ class RemotePdfDocumentRepository(
         private const val MAX_CACHED_FILES = 12
     }
 }
+
+/** True for a real PDF, so that an error page of the server is never saved or opened as one. */
+fun ByteArray.isPdf(): Boolean = size > PDF_MARK.size && PDF_MARK.indices.all { this[it] == PDF_MARK[it] }
+
+private val PDF_MARK = "%PDF-".toByteArray()

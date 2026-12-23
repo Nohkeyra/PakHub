@@ -435,7 +435,7 @@ class ScreensTest {
     /** Words for developers must not reach the people who use the app. */
     @Test
     fun plainWords() {
-        val banned = Regex("firestore|\\brender\\b|firebase|/api|backend|preset|phase \\d|fasa \\d", RegexOption.IGNORE_CASE)
+        val banned = Regex("firestore|\\brender\\b|firebase|/api|backend|preset|revoke|bypass|authori[sz]ation|phase \\d|fasa \\d", RegexOption.IGNORE_CASE)
         val text = Regex("<string name=\"(\\w+)\">(.*?)</string>")
         val found = listOf("values", "values-ms").flatMap { File("src/main/res/$it").listFiles().orEmpty().toList() }
             .filter { it.name.startsWith("strings") }

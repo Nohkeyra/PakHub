@@ -117,6 +117,7 @@ fun ConsolidatedScreen(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .selectable(isOpen, role = Role.RadioButton) {
+                                if (!isOpen) address = ""
                                 groupKey = first.id
                                 excluded = emptyList()
                                 onSelectionChanged()

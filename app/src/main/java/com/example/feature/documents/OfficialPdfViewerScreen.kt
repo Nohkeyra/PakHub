@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,6 +47,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -71,7 +71,10 @@ import com.example.domain.model.PdfErrorReason
 import com.example.domain.model.PdfViewerUiState
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
+import java.io.Closeable
 import java.io.File
 
 @Composable
@@ -301,52 +304,22 @@ private fun NativePdfPageRenderer(
     var scale by remember(filePath, currentPage) { mutableFloatStateOf(1f) }
     var offset by remember(filePath, currentPage) { mutableStateOf(Offset.Zero) }
 
-    val holder = remember(filePath) {
-        runCatching {
-            val file = File(filePath)
-            val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            val renderer = PdfRenderer(descriptor)
-            PdfSessionHolder(descriptor, renderer)
-        }.getOrNull()
-    }
-
-    DisposableEffect(holder) {
-        if (holder != null) {
-            pageCount = holder.renderer.pageCount
-        } else {
+    LaunchedEffect(filePath) {
+        val pages = withContext(Dispatchers.IO) { runCatching { PdfPages(File(filePath)) }.getOrNull() }
+        if (pages == null) {
             renderError = true
+            return@LaunchedEffect
         }
-        onDispose {
-            renderedBitmap?.recycle()
-            renderedBitmap = null
-            runCatching { holder?.renderer?.close() }
-            runCatching { holder?.descriptor?.close() }
-        }
-    }
-
-    LaunchedEffect(holder, currentPage) {
-        if (holder == null || holder.renderer.pageCount <= 0) return@LaunchedEffect
-        val safeIndex = currentPage.coerceIn(0, holder.renderer.pageCount - 1)
-        val bitmap = withContext(Dispatchers.IO) {
-            runCatching {
-                holder.renderer.openPage(safeIndex).use { page ->
-                    val targetWidth = (page.width * 2).coerceIn(720, 1800)
-                    val targetHeight = (page.height.toFloat() / page.width.toFloat() * targetWidth)
-                        .toInt()
-                        .coerceIn(1, 3200)
-                    val bmp = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
-                    bmp.eraseColor(AndroidColor.WHITE)
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    bmp
-                }
-            }.getOrNull()
-        }
-        if (bitmap == null) {
-            renderError = true
-        } else {
-            renderedBitmap?.recycle()
-            renderedBitmap = bitmap
-            renderError = false
+        pageCount = pages.count
+        try {
+            // A quick second press waits its turn; the page in between is then left out.
+            snapshotFlow { currentPage }.collectLatest { index ->
+                val bitmap = withContext(Dispatchers.IO) { runCatching { pages.draw(index) }.getOrNull() }
+                renderError = bitmap == null
+                if (bitmap != null) renderedBitmap = bitmap
+            }
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { pages.close() }
         }
     }
 
@@ -472,10 +445,33 @@ private fun NativePdfPageRenderer(
     }
 }
 
-private data class PdfSessionHolder(
-    val descriptor: ParcelFileDescriptor,
-    val renderer: PdfRenderer,
-)
+/** The pages of one file. Android draws one page at a time and stops the app if the file closes under it, so each call waits for the last. */
+internal class PdfPages(file: File) : Closeable {
+    private val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    private val renderer = try {
+        PdfRenderer(descriptor)
+    } catch (e: Exception) {
+        descriptor.close()
+        throw e
+    }
+    val count: Int = renderer.pageCount
+
+    @Synchronized
+    fun draw(index: Int): Bitmap = renderer.openPage(index.coerceIn(0, count - 1)).use { page ->
+        val width = (page.width * 2).coerceIn(720, 1800)
+        val height = (page.height.toFloat() / page.width * width).toInt().coerceIn(1, 3200)
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            it.eraseColor(AndroidColor.WHITE)
+            page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        renderer.close()
+        descriptor.close()
+    }
+}
 
 private fun shareOfficialPdf(context: Context, doc: CachedPdfDocument) {
     val file = File(doc.absolutePath)

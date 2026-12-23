@@ -27,12 +27,18 @@ import com.example.data.repository.PdfDocumentRepository
 import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
+import com.example.feature.delivery.RiderService
+import com.example.push.PushManager
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
@@ -52,6 +58,9 @@ interface AppContainer {
     val operationsApi: OperationsApi
     val authedCaller: AuthedCaller
     val idempotencyKeys: IdempotencyKeys
+
+    /** The next person on this phone must not find this account's files, notifications or deliveries. */
+    suspend fun leaveDevice()
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -158,4 +167,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val authedCaller: AuthedCaller by lazy { AuthedCaller(authTokenProvider, moshi) }
 
     override val idempotencyKeys: IdempotencyKeys by lazy { IdempotencyKeys() }
+
+    override suspend fun leaveDevice() {
+        withContext(Dispatchers.IO) { File(appContext.cacheDir, "pdfs").deleteRecursively() }
+        RiderService.stop(appContext)
+        withTimeoutOrNull(LEAVE_TIMEOUT_MS) { PushManager.turnOff(appContext) }
+    }
+
+    private companion object {
+        const val LEAVE_TIMEOUT_MS = 5_000L
+    }
 }

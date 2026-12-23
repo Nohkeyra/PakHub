@@ -42,6 +42,7 @@
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | APK lebih kecil: kod dan gambar yang tidak dipakai dibuang masa APK dibina (R8, 1.18.0). JSON dibaca oleh kod yang dijana sahaja; `ApiAdaptersTest` semak setiap jenis | Siap, belum diuji di telefon |
+| Audit setiap fail (1.18.0): admin kekal admin bila server lambat atau skrin berpusing; log keluar semua peranti kemas telefon hanya selepas server sahkan; padam akaun turut buang PDF, makluman dan kongsi lokasi; simpan profil tidak lagi tersangkut tanpa internet; pemapar PDF selamat bila halaman ditukar laju; Dokumen kekal di tempatnya bila kembali; notifikasi rider ikut bahasa app; masalah e-mel invois ditunjuk kepada admin seperti Pu | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
 | Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
 | Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |

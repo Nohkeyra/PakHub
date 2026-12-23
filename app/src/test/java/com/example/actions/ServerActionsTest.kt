@@ -2,6 +2,20 @@ package com.example.actions
 
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
+import com.example.data.remote.InvoiceEmailPreviewPayloadDto
+import com.example.data.repository.AdminActionRepository
+import com.example.data.repository.isPdf
+import com.example.domain.model.AdminVerificationState
+import com.example.domain.model.OrderRecord
+import com.example.feature.documents.invoiceEmailProblem
+import com.example.ui.InvoiceEmailPreviewUiState
+import com.example.ui.WorkspaceViewModel
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.robolectric.Shadows.shadowOf
+import java.lang.reflect.Proxy
 import com.example.MainActivity
 import androidx.test.core.app.ApplicationProvider
 import com.example.R
@@ -100,4 +114,45 @@ class ServerActionsTest {
         assertNull(open("../users/abc"))
         assertNull(open(""))
     }
+
+    @Test
+    fun `a confirmed admin stays one until the server says otherwise`() {
+        val admin = AdminVerificationState.AdminVerified(claimsRefreshed = false)
+        assertEquals(admin, admin.followedBy(AdminVerificationState.Verifying))
+        assertEquals(admin, admin.followedBy(AdminVerificationState.BackendUnreachable))
+        assertEquals(AdminVerificationState.NotAdmin, admin.followedBy(AdminVerificationState.NotAdmin))
+        val other = AdminVerificationState.NotAdmin
+        assertEquals(AdminVerificationState.BackendUnreachable, other.followedBy(AdminVerificationState.BackendUnreachable))
+        assertEquals(AdminVerificationState.Verifying, AdminVerificationState.Idle.followedBy(AdminVerificationState.Verifying))
+    }
+
+    @Test
+    fun `an e-mail preview closed while it is made stays closed`() {
+        val answer = CompletableDeferred<AdminActionResult<InvoiceEmailPreviewPayloadDto>>()
+        val actions = object : AdminActionRepository by unused() {
+            override suspend fun createInvoiceEmailPreview(orderId: String, recipientEmail: String, lang: String, submissionMode: String) =
+                answer.await()
+        }
+        val model = WorkspaceViewModel(unused(), unused(), unused(), actions, unused())
+        model.createInvoiceEmailPreview(OrderRecord(id = "a"), "ahmad@example.com", "bm", "standard")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(model.emailPreviewState.value is InvoiceEmailPreviewUiState.LoadingPreview)
+        model.dismissEmailPreview()
+        answer.complete(AdminActionResult.Success(InvoiceEmailPreviewPayloadDto("p", "ahmad@example.com", "s", "t", "f.pdf")))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(InvoiceEmailPreviewUiState.Idle, model.emailPreviewState.value)
+    }
+
+    @Test
+    fun `only a real PDF is kept, and only a real e-mail problem is shown`() {
+        assertTrue("%PDF-1.7 ...".toByteArray().isPdf())
+        listOf("", "%PDF-", "<html>error</html>").forEach { assertFalse(it, it.toByteArray().isPdf()) }
+        listOf("", "queued", "delivered", "skipped_no_email", "baru").forEach { assertNull(it, invoiceEmailProblem(it)) }
+        listOf("failed", "uncertain", "revised").forEach { assertNotNull(it, invoiceEmailProblem(it)) }
+    }
+
+    /** Fails the test when it is asked for anything. */
+    private inline fun <reified T : Any> unused(): T = Proxy.newProxyInstance(
+        T::class.java.classLoader, arrayOf(T::class.java),
+    ) { _, method, _ -> error("Not expected: ${method.name}") } as T
 }

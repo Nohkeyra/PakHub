@@ -274,6 +274,13 @@ private fun ActionBar(state: BookingUiState, actions: BookingActions, english: B
                     }
                 }
                 if (state.needsVerifiedEmail) {
+                    if (state.verificationFailed) {
+                        Text(
+                            stringResource(R.string.booking_verification_failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                     TextButton(modifier = Modifier.flushStart(), onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
                         Text(
                             stringResource(

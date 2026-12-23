@@ -33,7 +33,6 @@
     <string name="auth_google_button">Continue with Google</string>
     <string name="auth_signing_in">Signing in…</string>
     <string name="auth_error_generic">Could not sign in with Google. Please try again.</string>
-    <string name="auth_security_note">No anonymous login, shared admin password, or local role bypass is permitted.</string>
     <string name="auth_role_verifying">Verifying role…</string>
     <string name="auth_role_admin">Admin verified</string>
     <string name="auth_role_member">Member account</string>
@@ -43,7 +42,7 @@
     <string name="auth_sign_out_all">Sign out all devices</string>
     <string name="auth_sign_out_all_title">Sign out on all devices?</string>
     <string name="auth_sign_out_all_body">Every phone and browser signed in to this account will be signed out.</string>
-    <string name="auth_sign_out_all_failed">Could not revoke all devices. Please retry when online.</string>
+    <string name="auth_sign_out_all_failed">Could not sign out all devices. Check your connection and try again.</string>
 
     <!-- Backend Health -->
 
@@ -62,9 +61,8 @@
     <string name="documents_filter_invoices">Invoices</string>
     <string name="documents_filter_quotations">Quotations</string>
     <string name="documents_filter_pending">Pending</string>
-    <string name="documents_loading">Loading orders…</string>
     <string name="documents_empty_title">No matching documents</string>
-    <string name="documents_empty_body">Try clearing your search or selecting a different filter. Official receipts are excluded by design.</string>
+    <string name="documents_empty_body">Try clearing your search or selecting a different filter.</string>
     <string name="documents_error_permission">This account may not view these orders. Sign in again and retry.</string>
     <string name="documents_error_generic">Unable to sync orders right now. Check connection and retry.</string>
     <string name="documents_badge_paid">Paid</string>
@@ -111,7 +109,7 @@
     <string name="pdf_viewer_next_page">Next page</string>
     <string name="pdf_viewer_zoom_hint">Pinch or double-tap to zoom</string>
     <string name="pdf_viewer_error_title">Could not open PDF</string>
-    <string name="pdf_viewer_error_unauthorized">Authorization rejected. Re-verify your session and retry.</string>
+    <string name="pdf_viewer_error_unauthorized">You do not have access to this document. Sign in again, then retry.</string>
     <string name="pdf_viewer_error_not_found">No PDF was found for this order.</string>
     <string name="pdf_viewer_error_not_issued">A final billed invoice has not been issued for this order yet.</string>
     <string name="pdf_viewer_error_invalid">The PDF file received is not valid. Try again.</string>
@@ -170,7 +168,13 @@
     <string name="admin_whatsapp_phone_label">Recipient Phone (e.g. 60123456789)</string>
     <string name="admin_whatsapp_send_button">Open in WhatsApp</string>
     <string name="admin_whatsapp_note">This message uses the invoice number and total saved in the order.</string>
-    <string name="admin_invoice_delivery_label">Email delivery</string>
+    <string name="admin_invoice_email_failed">The invoice email was not sent.</string>
+    <string name="admin_invoice_email_failed_hint">Check the email address, then send the invoice again.</string>
+    <string name="admin_invoice_email_uncertain">It is not known whether the invoice email reached the customer.</string>
+    <string name="admin_invoice_email_uncertain_hint">Ask the customer before sending again, so they do not get it twice.</string>
+    <string name="admin_invoice_revised">This invoice was corrected after it was sent. The customer still has the old total.</string>
+    <string name="admin_invoice_revised_hint">Send the corrected invoice to the customer.</string>
+    <string name="booking_verification_failed">Could not send the email. Try again.</string>
 
     <!-- Payment Advice Inbox -->
     <string name="advice_title">Payment advice</string>
@@ -187,7 +191,7 @@
     <string name="advice_empty_title">No Payment Advice emails</string>
     <string name="advice_empty_body">No inbound payment advice messages match this filter right now.</string>
     <string name="advice_error_load">Payment advice could not be loaded. Try again.</string>
-    <string name="advice_error_permission">Admin session required to access payment advice inbox.</string>
+    <string name="advice_error_permission">Only an admin can open payment advice.</string>
     <string name="advice_invoices_mentioned">Mentioned RW invoices</string>
     <string name="advice_invoices_matched">Matched invoices</string>
     <string name="advice_reason_label">Review note</string>

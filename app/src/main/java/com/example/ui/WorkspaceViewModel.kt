@@ -359,16 +359,18 @@ class WorkspaceViewModel(
         lang: String,
         submissionMode: String,
     ) {
-        _emailPreviewState.value = InvoiceEmailPreviewUiState.LoadingPreview(order)
+        val waiting = InvoiceEmailPreviewUiState.LoadingPreview(order)
+        _emailPreviewState.value = waiting
         viewModelScope.launch {
-            when (
-                val result = adminActionRepository.createInvoiceEmailPreview(
-                    orderId = order.id,
-                    recipientEmail = recipientEmail,
-                    lang = lang,
-                    submissionMode = submissionMode,
-                )
-            ) {
+            val result = adminActionRepository.createInvoiceEmailPreview(
+                orderId = order.id,
+                recipientEmail = recipientEmail,
+                lang = lang,
+                submissionMode = submissionMode,
+            )
+            // Closed while the preview was made: it must not open again by itself.
+            if (_emailPreviewState.value !== waiting) return@launch
+            when (result) {
                 is AdminActionResult.Success -> {
                     _emailPreviewState.value = InvoiceEmailPreviewUiState.ReadyToSend(
                         order = order,

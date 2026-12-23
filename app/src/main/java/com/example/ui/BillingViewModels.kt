@@ -8,6 +8,8 @@ import com.example.data.remote.ClientBillingDto
 import com.example.data.remote.ConsolidatedRequestDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
+import com.example.core.time.isoNow
+import com.example.data.repository.isPdf
 import com.example.di.AppContainer
 import com.example.domain.model.CachedPdfDocument
 import com.example.domain.model.OfficialPdfType
@@ -20,15 +22,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
-
-fun isoNow(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
-    .apply { timeZone = TimeZone.getTimeZone("UTC") }
-    .format(Date())
 
 data class PricingUiState(
     val consolidatedClients: Set<String> = emptySet(),
@@ -75,7 +71,7 @@ class PricingViewModel(private val container: AppContainer) : ViewModel() {
                 ),
             )
             // The same prices pressed again after "no answer" carry the same key.
-            val action = "bill|${order.id}|${quote.totalCents}|$mode"
+            val action = "bill|${order.id}|$quote|$mode"
             val result = container.idempotencyKeys.run(action) { key ->
                 container.authedCaller.call { container.operationsApi.updateOrder(request, it, key) }
             }
@@ -124,7 +120,9 @@ class ConsolidatedViewModel(private val container: AppContainer, private val pdf
             is AdminActionResult.Failure -> fail(result)
             is AdminActionResult.Success -> {
                 val file = File(pdfFolder.apply { mkdirs() }, "Preview_$number.pdf")
-                val saved = runCatching { file.writeBytes(result.value.bytes()) }.isSuccess
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching { result.value.bytes().also(file::writeBytes).isPdf() }.getOrDefault(false)
+                }
                 _state.update {
                     it.copy(
                         previewed = request.takeIf { saved },
@@ -152,13 +150,14 @@ class ConsolidatedViewModel(private val container: AppContainer, private val pdf
 
     fun issue() = launchBusy {
         val request = _state.value.previewed ?: return@launchBusy
-        val issued = container.idempotencyKeys.run("consolidated|${request.invoiceNo}") { key ->
+        val issued = container.idempotencyKeys.run("consolidated|$request") { key ->
             container.authedCaller.call { container.operationsApi.commitConsolidated(request, it, key) }
         }
+        // Also after "no answer": this number may be used by now. The server gives it again if it is not.
+        reservedNumber = null
         when (val result = issued) {
             is AdminActionResult.Failure -> fail(result)
             is AdminActionResult.Success -> {
-                reservedNumber = null
                 val numbers = result.value.pages.map { it.invoiceNo }.filter { it.isNotBlank() }
                 _state.update {
                     it.copy(previewed = null, issuedNumbers = numbers.ifEmpty { listOf(result.value.invoiceNo) })

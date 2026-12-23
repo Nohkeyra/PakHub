@@ -1,6 +1,7 @@
 package com.example.core.auth
 
 import android.util.Log
+import com.example.core.time.isoNow
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
@@ -14,10 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import kotlinx.coroutines.withTimeout
 
 enum class EmailAuthMode { SIGN_IN, REGISTER, RESET }
 
@@ -36,6 +34,7 @@ object EmailAuthHelper {
 
     private const val TAG = "WawasanAuth"
     const val MIN_PASSWORD_LENGTH = 6
+    private const val PROFILE_TIMEOUT_MS = 10_000L
 
     suspend fun submit(input: EmailAuthInput): EmailAuthResult = try {
         val email = input.email.trim()
@@ -71,7 +70,7 @@ object EmailAuthHelper {
             ?: error("Missing user after registration")
         try {
             // Fields and names allowed by `firestore.rules` for a new `users/{uid}`.
-            Firebase.firestore.collection("users").document(user.uid).set(
+            val saving = Firebase.firestore.collection("users").document(user.uid).set(
                 mapOf(
                     "uid" to user.uid,
                     "name" to input.name.trim(),
@@ -79,7 +78,9 @@ object EmailAuthHelper {
                     "contact" to input.phone.trim(),
                     "updatedAt" to isoNow(),
                 ),
-            ).await()
+            )
+            // Without a connection Firestore waits forever; it still sends the profile later.
+            withTimeout(PROFILE_TIMEOUT_MS) { saving.await() }
         } catch (e: Exception) {
             Log.w(TAG, "Profile was not saved: ${e.javaClass.simpleName}")
         }
@@ -89,8 +90,4 @@ object EmailAuthHelper {
             Log.w(TAG, "Verification email was not sent: ${e.javaClass.simpleName}")
         }
     }
-
-    private fun isoNow(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
-        .apply { timeZone = TimeZone.getTimeZone("UTC") }
-        .format(Date())
 }

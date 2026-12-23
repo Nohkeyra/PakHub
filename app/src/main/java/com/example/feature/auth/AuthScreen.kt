@@ -25,10 +25,8 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.AccountCircle
 import com.example.core.designsystem.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -267,8 +265,7 @@ fun AuthScreen(
                                     }
                                     is GoogleSignInOutcome.Failure -> {
                                         isLoading = false
-                                        errorMessage = outcome.message?.takeIf { it.isNotBlank() }
-                                            ?: genericErrorText
+                                        errorMessage = genericErrorText
                                     }
                                 }
                             }
@@ -308,30 +305,6 @@ fun AuthScreen(
                     HorizontalDivider(color = WawasanTheme.colors.border)
 
                     EmailAuthForm(onSubmit = EmailAuthHelper::submit, onSignedIn = onSignedIn)
-                }
-            }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = WawasanTheme.colors.surfaceElevated,
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Shield,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = stringResource(id = R.string.auth_security_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WawasanTheme.colors.textMuted,
-                    )
                 }
             }
         }

@@ -311,6 +311,12 @@ class ButtonsTest {
         list.performScrollToIndex(0)
         compose.waitForIdle()
         assertEquals(rest, top())
+
+        // Coming back from another page keeps the place in the list.
+        list.performScrollToNode(hasTestTag("order_card_o20"))
+        tab("settings")
+        tab("documents")
+        compose.onNodeWithTag("order_card_o20").assertIsDisplayed()
     }
 
     /** Blur exists only where the graphics chip draws, so this one does not use a plain canvas. */
@@ -619,6 +625,15 @@ class ButtonsTest {
         compose.onNodeWithTag("pricing_submit").assertExists()
         back()
         compose.onNodeWithTag("documents_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an invoice e-mail that may be lost is told to the admin only`() {
+        openShell(isAdmin = true, orders = listOf(base, invoiced.copy(invoiceDeliveryStatus = "uncertain")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        sees("Tidak pasti sama ada e-mel invois sampai kepada pelanggan.")
+        save("29-emel-tidak-pasti", "order_email_problem")
     }
 
     @Test

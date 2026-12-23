@@ -101,9 +101,6 @@ interface OperationsApi {
     @POST("api/admin/subscribe-to-topic")
     suspend fun subscribeToTopic(@Body body: PushTopicDto, @Header(AUTH) bearer: String): Response<SuccessDto>
 
-    @POST("api/admin/unsubscribe-from-topic")
-    suspend fun unsubscribeFromTopic(@Body body: PushTopicDto, @Header(AUTH) bearer: String): Response<SuccessDto>
-
     // Delivery
     @POST("api/orders/{id}/rider-session")
     suspend fun startRiderSession(@Path("id") id: String, @Header(AUTH) bearer: String): Response<RiderSessionResponseDto>

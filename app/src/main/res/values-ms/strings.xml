@@ -31,7 +31,6 @@
     <string name="auth_google_button">Teruskan dengan Google</string>
     <string name="auth_signing_in">Sedang log masuk…</string>
     <string name="auth_error_generic">Gagal log masuk dengan Google. Sila cuba semula.</string>
-    <string name="auth_security_note">Tiada log masuk tanpa nama, kata laluan admin dikongsi, atau pintasan peranan setempat dibenarkan.</string>
     <string name="auth_role_verifying">Mengesahkan peranan…</string>
     <string name="auth_role_admin">Admin disahkan</string>
     <string name="auth_role_member">Akaun ahli</string>
@@ -41,7 +40,7 @@
     <string name="auth_sign_out_all">Log keluar semua peranti</string>
     <string name="auth_sign_out_all_title">Log keluar pada semua peranti?</string>
     <string name="auth_sign_out_all_body">Semua telefon dan pelayar yang log masuk akaun ini akan dilog keluar.</string>
-    <string name="auth_sign_out_all_failed">Gagal membatalkan semua peranti. Sila cuba semula apabila dalam talian.</string>
+    <string name="auth_sign_out_all_failed">Tak dapat log keluar semua peranti. Semak sambungan dan cuba lagi.</string>
 
     <!-- Backend Health -->
 
@@ -60,9 +59,8 @@
     <string name="documents_filter_invoices">Invois</string>
     <string name="documents_filter_quotations">Sebut harga</string>
     <string name="documents_filter_pending">Menunggu</string>
-    <string name="documents_loading">Memuatkan tempahan…</string>
     <string name="documents_empty_title">Tiada dokumen sepadan</string>
-    <string name="documents_empty_body">Cuba kosongkan carian atau pilih penapis lain. Resit rasmi dikecualikan daripada aplikasi ini.</string>
+    <string name="documents_empty_body">Cuba kosongkan carian atau pilih penapis lain.</string>
     <string name="documents_error_permission">Akaun ini tiada kebenaran untuk melihat tempahan. Log masuk semula dan cuba lagi.</string>
     <string name="documents_error_generic">Tidak dapat menyegerakkan tempahan sekarang. Semak sambungan dan cuba semula.</string>
     <string name="documents_badge_paid">Dibayar</string>
@@ -109,7 +107,7 @@
     <string name="pdf_viewer_next_page">Halaman seterusnya</string>
     <string name="pdf_viewer_zoom_hint">Cubit atau ketik dua kali untuk zum</string>
     <string name="pdf_viewer_error_title">Gagal membuka PDF</string>
-    <string name="pdf_viewer_error_unauthorized">Kebenaran ditolak. Sahkan semula sesi anda dan cuba semula.</string>
+    <string name="pdf_viewer_error_unauthorized">Anda tiada akses kepada dokumen ini. Log masuk semula, kemudian cuba lagi.</string>
     <string name="pdf_viewer_error_not_found">PDF untuk tempahan ini tidak dijumpai.</string>
     <string name="pdf_viewer_error_not_issued">Invois rasmi akhir belum dikeluarkan untuk tempahan ini.</string>
     <string name="pdf_viewer_error_invalid">Fail PDF yang diterima tidak sah. Cuba lagi.</string>
@@ -168,7 +166,13 @@
     <string name="admin_whatsapp_phone_label">No. telefon penerima (cth. 60123456789)</string>
     <string name="admin_whatsapp_send_button">Buka di WhatsApp</string>
     <string name="admin_whatsapp_note">Mesej ini guna nombor invois dan jumlah yang disimpan dalam tempahan.</string>
-    <string name="admin_invoice_delivery_label">Status e-mel</string>
+    <string name="admin_invoice_email_failed">E-mel invois tidak terhantar.</string>
+    <string name="admin_invoice_email_failed_hint">Semak alamat e-mel, kemudian hantar semula invois.</string>
+    <string name="admin_invoice_email_uncertain">Tidak pasti sama ada e-mel invois sampai kepada pelanggan.</string>
+    <string name="admin_invoice_email_uncertain_hint">Tanya pelanggan dahulu sebelum hantar semula, supaya mereka tidak terima dua kali.</string>
+    <string name="admin_invoice_revised">Invois ini dibetulkan selepas dihantar. Pelanggan masih memegang jumlah lama.</string>
+    <string name="admin_invoice_revised_hint">Hantar invois yang dibetulkan kepada pelanggan.</string>
+    <string name="booking_verification_failed">E-mel tidak dapat dihantar. Cuba lagi.</string>
 
     <!-- Payment Advice Inbox -->
     <string name="advice_title">Payment advice</string>
@@ -185,7 +189,7 @@
     <string name="advice_empty_title">Tiada e-mel Payment Advice</string>
     <string name="advice_empty_body">Tiada mesej payment advice sepadan dengan penapis ini buat masa ini.</string>
     <string name="advice_error_load">Payment advice tidak dapat dimuatkan. Cuba lagi.</string>
-    <string name="advice_error_permission">Sesi admin diperlukan untuk mengakses peti masuk payment advice.</string>
+    <string name="advice_error_permission">Hanya admin boleh buka payment advice.</string>
     <string name="advice_invoices_mentioned">No. invois RW disebut</string>
     <string name="advice_invoices_matched">Invois sepadan</string>
     <string name="advice_reason_label">Nota semakan</string>
