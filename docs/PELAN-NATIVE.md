@@ -19,6 +19,8 @@
 | Pelanggan minta batal, ingatkan restoran | Siap, belum diuji di telefon |
 | Tetapkan harga dan bil (keluarkan RW) | Siap, belum diuji di telefon |
 | Invois disatukan, mod bil setiap klien | Siap, belum diuji di telefon |
+| Versi invois: tarikh, jumlah dan PDF setiap versi (1.11.0) | Siap, belum diuji di telefon |
+| Eksport beberapa invois dalam satu PDF | Tidak dibina berasingan: server Pu hanya memberi PDF ini untuk tempahan dalam satu invois disatukan, dan PDF yang sama terbuka daripada mana-mana satu tempahan itu |
 | Urus menu | Siap, belum diuji di telefon |
 | Kalendar dan nota | Siap, belum diuji di telefon |
 | Push notification | Siap, belum diuji di telefon |
@@ -40,8 +42,8 @@
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
-| Reset menu, baiki gambar, semakan invois, tempahan bertindih, cuba semula kerja gagal | Belum dibina |
-| Pilihan notifikasi, beberapa invois dalam satu PDF, dasar privasi | Belum dibina |
+| Reset menu, baiki gambar, tempahan bertindih, cuba semula kerja gagal | Belum dibina |
+| Pilihan notifikasi, dasar privasi | Belum dibina |
 | Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
 | Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
 | Panduan guna | Belum dibina |

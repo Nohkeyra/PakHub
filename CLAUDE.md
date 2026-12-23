@@ -29,7 +29,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 ## Work list, in order
 
 1. One 3D kraft box in the booking preview: done, Noh approved it on his phone. The full table scene and the paper bowl wait for his decision.
-2. **Parity with Pu**, still missing: sending several orders at once (OTW); several invoices in one PDF; invoice revisions; conflicts; repair pictures and reset the menu; retry failed jobs; extend a rider session; notification preferences; privacy policy; user guide.
+2. **Parity with Pu**, still missing: conflicts; repair pictures and reset the menu; retry failed jobs; notification preferences; privacy policy; user guide.
 3. **In-app update.** The server's `/api/app-version` describes Pu's APK, and this repository is private, so customers cannot download from its Actions page. Decide with Noh where the APK is hosted.
 4. Noh uses it himself for a week or two.
 5. **Offline-first and layers** (Room, outbox, Hilt, use cases): https://claude.ai/artifact/67EoeQwe4c6F3KRgpWMMsT. Not confirmed by Noh yet; the customer screens stay, unlike what an earlier draft proposed.

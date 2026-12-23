@@ -424,6 +424,19 @@ class ButtonsTest {
     }
 
     @Test
+    fun `admin opens the versions of an invoice`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        press("Versi invois")
+        sees("RW990001")
+        sees("Versi invois tidak dapat dimuatkan.")
+        press("Cuba semula")
+        back()
+        compose.onNodeWithTag("documents_list").assertIsDisplayed()
+    }
+
+    @Test
     fun `admin order buttons reach the server actions`() {
         openShell(isAdmin = true)
         tab("documents")

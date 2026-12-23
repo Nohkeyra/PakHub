@@ -153,6 +153,10 @@ data class OrderRecord(
     val issuedInvoiceNumber: String
         get() = if (hasIssuedInvoice) storedInvoiceNumber else ""
 
+    /** The server keeps versions of an invoice of its own, not of one that several orders share. */
+    val hasInvoiceVersions: Boolean
+        get() = hasIssuedInvoice && invoiceBatchNo.isBlank() && issuedInvoiceNumber.isNotBlank()
+
     val isPaid: Boolean
         get() = paymentStatus.trim().equals("paid", ignoreCase = true)
 

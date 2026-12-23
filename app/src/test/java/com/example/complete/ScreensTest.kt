@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import com.example.data.remote.InvoiceRevisionDto
+import com.example.feature.documents.RevisionsScreen
+import com.example.ui.RevisionsUiState
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.data.remote.CalendarNoteDto
@@ -103,6 +106,28 @@ class ScreensTest {
         save("11-disatukan")
         compose.onNodeWithText("Pratonton RM 2,501.50").performClick()
         assertEquals(listOf("a", "b"), previewed)
+    }
+
+    @Test
+    fun revisions() = revisions(AppThemeMode.DARK, "1D-versi-invois")
+
+    @Test
+    fun revisionsLight() = revisions(AppThemeMode.LIGHT, "1E-versi-invois-cerah")
+
+    private fun revisions(theme: AppThemeMode, picture: String) {
+        val kept = listOf(
+            InvoiceRevisionDto("b", "2027-01-05T04:05:00.000Z", 160_100),
+            InvoiceRevisionDto("a", "2027-01-03T17:30:00.000Z", 155_000),
+        )
+        val opened = mutableListOf<String>()
+        show(theme) {
+            RevisionsScreen("RW270001", RevisionsUiState(isLoading = false, revisions = kept), { opened += it.id }, {}, {})
+        }
+        save(picture)
+        compose.onNodeWithText("04/01/2027, 01:30").assertExists()
+        compose.onNodeWithText("Versi 2, terkini").performClick()
+        compose.onNodeWithText("Versi 1").performClick()
+        assertEquals(listOf("b", "a"), opened)
     }
 
     @Test

@@ -260,4 +260,10 @@
     <string name="rider_nearby">WhatsApp: hampir sampai</string>
     <string name="rider_nearby_text">Salam, rider Restoran Wawasan sudah berhampiran lokasi anda. Boleh saya sahkan tempat serahan?</string>
     <string name="rider_handed_over">Tempahan sudah diserahkan?</string>
+    <string name="revisions_title">Versi invois</string>
+    <string name="revisions_loading">Memuatkan…</string>
+    <string name="revisions_error">Versi invois tidak dapat dimuatkan.</string>
+    <string name="revisions_empty">Tiada versi disimpan untuk invois ini.</string>
+    <string name="revisions_latest">Versi %1$d, terkini</string>
+    <string name="revisions_older">Versi %1$d</string>
 </resources>

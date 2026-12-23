@@ -39,6 +39,16 @@ interface OperationsApi {
         @Header(AUTH) bearer: String,
     ): Response<ConsolidatedSavedDto>
 
+    @GET("api/admin/invoice/{id}/revisions")
+    suspend fun invoiceRevisions(@Path("id") id: String, @Header(AUTH) bearer: String): Response<InvoiceRevisionsDto>
+
+    @GET("api/admin/invoice/{id}/revisions/{revisionId}/pdf")
+    suspend fun invoiceRevisionPdf(
+        @Path("id") id: String,
+        @Path("revisionId") revisionId: String,
+        @Header(AUTH) bearer: String,
+    ): Response<ResponseBody>
+
     // Menu
     @POST("api/admin/menu")
     suspend fun addDish(@Body body: DishInputDto, @Header(AUTH) bearer: String): Response<SuccessDto>
@@ -236,6 +246,12 @@ data class RiderSessionDto(
 
 @JsonClass(generateAdapter = true)
 data class RiderSessionResponseDto(val session: RiderSessionDto? = null)
+
+@JsonClass(generateAdapter = true)
+data class InvoiceRevisionDto(val id: String, val issuedAt: String = "", val totalCents: Long = 0)
+
+@JsonClass(generateAdapter = true)
+data class InvoiceRevisionsDto(val revisions: List<InvoiceRevisionDto>)
 
 @JsonClass(generateAdapter = true)
 data class RiderExtendDto(val sessionId: String)

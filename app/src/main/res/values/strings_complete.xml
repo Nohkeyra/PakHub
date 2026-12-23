@@ -262,4 +262,10 @@
     <string name="rider_nearby">Message: almost there</string>
     <string name="rider_nearby_text">Hello, your Restoran Wawasan rider is nearby. Could you confirm the handover point?</string>
     <string name="rider_handed_over">Has the order been handed over?</string>
+    <string name="revisions_title">Invoice versions</string>
+    <string name="revisions_loading">Loading…</string>
+    <string name="revisions_error">The versions could not be loaded.</string>
+    <string name="revisions_empty">No versions are kept for this invoice.</string>
+    <string name="revisions_latest">Version %1$d, latest</string>
+    <string name="revisions_older">Version %1$d</string>
 </resources>

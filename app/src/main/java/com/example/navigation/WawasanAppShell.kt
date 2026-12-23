@@ -1,10 +1,12 @@
 package com.example.navigation
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
+import com.example.feature.documents.RevisionsScreen
 import com.example.feature.profile.SavedLocationActions
 import com.example.ui.LocationMessage
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -48,7 +50,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -114,11 +115,12 @@ import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
 import com.example.ui.PricingViewModel
+import com.example.ui.RevisionsViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.WawasanTheme
 import com.example.widget.OrderWidgets
-import java.io.File
 import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun WawasanAppShell(
@@ -480,6 +482,11 @@ fun WawasanAppShell(
                                     },
                                     onReorder = reorder,
                                     onTrack = openTracking,
+                                    onRevisions = {
+                                        navController.navigate("${WawasanDestination.ROUTE_REVISIONS}/${it.id}") {
+                                            launchSingleTop = true
+                                        }
+                                    },
                                     onEditOwn = orderActions::updateOwn,
                                     onHideOwn = orderActions::hideOwn,
                                     onReject = orderActions::reject,
@@ -535,6 +542,26 @@ fun WawasanAppShell(
                                 container = container,
                                 onDelivered = { onUpdateDeliveryStage(order, "delivered") },
                                 onBack = goBack,
+                            )
+                        }
+                        composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            val order = orders.firstOrNull { it.id == entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID) }
+                            if (order == null || !isAdmin) return@composable
+                            val pdfFolder = File(LocalContext.current.cacheDir, "pdfs")
+                            val model: RevisionsViewModel = viewModel { RevisionsViewModel(order, container, pdfFolder) }
+                            val state by model.state.collectAsStateWithLifecycle()
+                            RevisionsScreen(
+                                invoiceNo = order.issuedInvoiceNumber,
+                                state = state,
+                                onOpen = model::open,
+                                onRetry = model::load,
+                                onBack = goBack,
+                            )
+                            OfficialPdfViewerOverlay(
+                                state = state.pdf,
+                                onSwitchLanguage = null,
+                                onRetry = model::retryPdf,
+                                onClose = model::closePdf,
                             )
                         }
                         composable(WawasanDestination.Consolidated.route) {

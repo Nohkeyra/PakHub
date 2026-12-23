@@ -40,6 +40,7 @@ sealed class WawasanDestination(val route: String) {
         const val ARG_ORDER_ID = "orderId"
         const val ROUTE_PRICING = "pricing"
         const val ROUTE_TRACKING = "tracking"
+        const val ROUTE_REVISIONS = "revisions"
         const val ROUTE_CLIENTS = "clients"
         const val ROUTE_SETTINGS = "settings"
         const val ROUTE_PAYMENT_ADVICE = "payment_advice"
