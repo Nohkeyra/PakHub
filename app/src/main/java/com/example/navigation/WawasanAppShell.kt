@@ -116,7 +116,7 @@ import com.example.ui.OrderActionViewModel
 import com.example.ui.PricingViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.WawasanTheme
-import com.example.widget.UpcomingOrdersWidget
+import com.example.widget.OrderWidgets
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -126,6 +126,8 @@ fun WawasanAppShell(
     onBookFrom: ((BookingDraft) -> BookingDraft) -> Unit,
     requestedOrderId: String?,
     onRequestedOrderOpened: () -> Unit,
+    isBookingRequested: Boolean,
+    onRequestedBookingOpened: () -> Unit,
     session: AuthenticatedSession,
     backendHealth: BackendHealthState,
     ordersState: LiveDataState<List<OrderRecord>>,
@@ -216,7 +218,10 @@ fun WawasanAppShell(
         }
     }
     LaunchedEffect(ordersState) {
-        if (ordersState is LiveDataState.Ready) UpcomingOrdersWidget.refresh(context)
+        if (ordersState is LiveDataState.Ready) OrderWidgets.show(context, session.uid, ordersState.data, isAdmin)
+    }
+    LaunchedEffect(isAdmin) {
+        if (isAdmin) OrderWidgets.offerAdminWidgets(context)
     }
 
     val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
@@ -247,6 +252,12 @@ fun WawasanAppShell(
             openOrderId = requestedOrderId
             navigateToTopLevel(WawasanDestination.Documents)
             onRequestedOrderOpened()
+        }
+    }
+    LaunchedEffect(isBookingRequested) {
+        if (isBookingRequested) {
+            navigateToTopLevel(WawasanDestination.Booking)
+            onRequestedBookingOpened()
         }
     }
     val bookFrom: ((BookingDraft) -> BookingDraft) -> Unit = { change ->

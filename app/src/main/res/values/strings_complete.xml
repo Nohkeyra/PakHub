@@ -101,11 +101,6 @@
     <string name="lock_body">Ask for fingerprint, face or screen lock</string>
     <string name="lock_title">Unlock Restoran Wawasan</string>
     <string name="lock_open">Unlock</string>
-    <string name="widget_title">Upcoming orders</string>
-    <string name="widget_description">The next orders on your home screen</string>
-    <string name="widget_signed_out">Sign in to see your orders.</string>
-    <string name="widget_failed">Could not load. Open the app.</string>
-    <string name="widget_empty">No upcoming orders.</string>
     <string name="rider_open">Deliver</string>
     <string name="rider_start">Start sharing my location</string>
     <string name="rider_stop">Stop sharing</string>
@@ -166,7 +161,6 @@
         <item quantity="one">event today\n%1$d pax</item>
         <item quantity="other">events today\n%1$d pax</item>
     </plurals>
-    <string name="widget_order">Order</string>
     <string name="location_saved_title">Saved locations</string>
     <string name="location_saved_empty">Save an office or hall here, then pick it with one press when you book.</string>
     <string name="location_add">Add a location</string>
@@ -190,4 +184,46 @@
         <item quantity="other">%d orders waiting</item>
     </plurals>
     <string name="booking_dish_details">See details</string>
+    <string name="widget_upcoming">Order! Order!</string>
+    <string name="widget_upcoming_short">Order!</string>
+    <string name="widget_upcoming_description">Your next orders: date, time, meal and place.</string>
+    <string name="widget_respond">Respond</string>
+    <string name="widget_respond_description">Orders that wait for your answer.</string>
+    <string name="widget_price">Set Price</string>
+    <string name="widget_price_description">Orders without a price yet.</string>
+    <string name="widget_signed_out">Sign in to see your orders.</string>
+    <string name="widget_admin_only">For the restaurant only.</string>
+    <string name="widget_failed">Could not load. Open the app.</string>
+    <string name="widget_empty">No upcoming orders.</string>
+    <string name="widget_respond_empty">No orders waiting.</string>
+    <string name="widget_price_empty">Every order has a price.</string>
+    <string name="widget_order">Order</string>
+    <string name="widget_late">date passed</string>
+    <string name="widget_more">+%1$d more</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_old">Not up to date</string>
+    <string name="widget_refresh">Refresh</string>
+    <string-array name="widget_days">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <string-array name="widget_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
 </resources>

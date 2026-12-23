@@ -7,10 +7,13 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -18,7 +21,12 @@ import java.util.TimeZone
 
 interface OrderRepository {
     fun observeOrders(uid: String, isAdmin: Boolean): Flow<OrderStreamResult>
+
+    /** One read from the server; the copy on the phone only when the server does not answer. */
+    suspend fun fetchOrders(uid: String, isAdmin: Boolean): FetchedOrders
 }
+
+data class FetchedOrders(val orders: List<OrderRecord>, val isOldCopy: Boolean)
 
 sealed interface OrderStreamResult {
     data class Success(val orders: List<OrderRecord>) : OrderStreamResult
@@ -36,14 +44,7 @@ class FirestoreOrderRepository(
 ) : OrderRepository {
 
     override fun observeOrders(uid: String, isAdmin: Boolean): Flow<OrderStreamResult> = callbackFlow {
-        val firestore = firestoreProvider()
-        val query = if (isAdmin) {
-            firestore.collection("orders").limit(400)
-        } else {
-            firestore.collection("orders").whereEqualTo("userId", uid)
-        }
-
-        val registration = query.addSnapshotListener { snapshot, error ->
+        val registration = ordersQuery(uid, isAdmin).addSnapshotListener { snapshot, error ->
             if (error != null) {
                 trySend(
                     OrderStreamResult.Failure(
@@ -54,22 +55,31 @@ class FirestoreOrderRepository(
                 return@addSnapshotListener
             }
 
-            val parsed = snapshot?.documents
-                .orEmpty()
-                .mapNotNull { doc -> parseOrder(doc) }
-                .filter { order ->
-                    if (isAdmin) !order.deletedByAdmin else !order.deletedByUser
-                }
-                .sortedWith(
-                    compareByDescending<OrderRecord> { it.createdAtMillis ?: Long.MIN_VALUE }
-                        .thenBy { it.id },
-                )
-
-            trySend(OrderStreamResult.Success(parsed))
+            trySend(OrderStreamResult.Success(parseOrders(snapshot, isAdmin)))
         }
 
         awaitClose { registration.remove() }
     }
+
+    override suspend fun fetchOrders(uid: String, isAdmin: Boolean): FetchedOrders {
+        val snapshot = ordersQuery(uid, isAdmin).get().await()
+        return FetchedOrders(parseOrders(snapshot, isAdmin), isOldCopy = snapshot.metadata.isFromCache)
+    }
+
+    private fun ordersQuery(uid: String, isAdmin: Boolean): Query {
+        val orders = firestoreProvider().collection("orders")
+        return if (isAdmin) orders.limit(400) else orders.whereEqualTo("userId", uid)
+    }
+
+    private fun parseOrders(snapshot: QuerySnapshot?, isAdmin: Boolean): List<OrderRecord> =
+        snapshot?.documents
+            .orEmpty()
+            .mapNotNull { doc -> parseOrder(doc) }
+            .filter { order -> if (isAdmin) !order.deletedByAdmin else !order.deletedByUser }
+            .sortedWith(
+                compareByDescending<OrderRecord> { it.createdAtMillis ?: Long.MIN_VALUE }
+                    .thenBy { it.id },
+            )
 
     private fun parseOrder(doc: DocumentSnapshot): OrderRecord? {
         val data = doc.data ?: return null

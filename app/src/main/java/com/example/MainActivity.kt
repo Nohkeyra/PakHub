@@ -40,6 +40,7 @@ import com.example.ui.BookingViewModel
 import com.example.ui.WorkspaceViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import com.example.widget.OrderWidgets
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,15 +49,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     private var requestedOrderId by mutableStateOf<String?>(null)
+    private var isBookingRequested by mutableStateOf(false)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        readRequest(intent)
+    }
+
+    private fun readRequest(intent: Intent) {
         requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+        isBookingRequested = intent.getBooleanExtra(EXTRA_BOOK, false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+        if (savedInstanceState == null) readRequest(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -97,6 +104,10 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
+
+            // Also on sign-out, so the home screen does not keep the orders of the last account.
+            val signedInUid = (authState as? AuthUiState.Authenticated)?.session?.uid
+            LaunchedEffect(uiPrefs.themeMode, uiPrefs.language, signedInUid) { OrderWidgets.redraw(applicationContext) }
 
             LocalizedContent(language = uiPrefs.language) {
                 RestoranWawasanTheme(themeMode = uiPrefs.themeMode, onToggleTheme = appViewModel::toggleThemeMode) {
@@ -188,6 +199,8 @@ class MainActivity : ComponentActivity() {
                                 WawasanAppShell(
                                     requestedOrderId = requestedOrderId,
                                     onRequestedOrderOpened = { requestedOrderId = null },
+                                    isBookingRequested = isBookingRequested,
+                                    onRequestedBookingOpened = { isBookingRequested = false },
                                     container = container,
                                     onBookFrom = bookingViewModel::startFrom,
                                     session = state.session,
@@ -287,6 +300,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
         const val EXTRA_ORDER_ID = "orderId"
+        const val EXTRA_BOOK = "book"
         private const val SIGN_OUT_TIMEOUT_MS = 5_000L
     }
 }

@@ -10,7 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
-import com.example.widget.UpcomingOrdersWidget
+import com.example.widget.OrderWidgets
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.runBlocking
@@ -23,7 +23,7 @@ class WawasanMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         if (!PushManager.isEnabled(this)) return
         if (message.data["type"] in setOf("widget_refresh", "new_order")) {
-            runBlocking { UpcomingOrdersWidget.refresh(applicationContext) }
+            runBlocking { OrderWidgets.refresh(applicationContext) }
         }
         val notification = message.notification ?: return
         val mayNotify = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

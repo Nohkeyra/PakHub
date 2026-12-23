@@ -48,7 +48,7 @@ import com.example.domain.model.ordersToCsv
 import com.example.feature.lock.AppLock
 import com.example.push.PushManager
 import com.example.ui.theme.WawasanTheme
-import com.example.widget.UpcomingOrdersWidget
+import com.example.widget.OrderWidgets
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -141,7 +141,7 @@ fun DeviceSwitches(isAdmin: Boolean) {
                         AppLock.setEnabled(context, on)
                         AppLock.hideFromRecents(activity)
                         lockOn = on
-                        scope.launch { UpcomingOrdersWidget.refresh(context) }
+                        scope.launch { OrderWidgets.redraw(context) }
                     }
                 }
             }

@@ -19,6 +19,12 @@ private class LocalizedContext(base: Context, private val localized: Resources) 
     override fun getResources(): Resources = localized
 }
 
+/** This context with its texts in [language], for places outside the screens such as a widget. */
+fun Context.localized(language: AppLanguage): Context {
+    val configuration = Configuration(resources.configuration).apply { setLocale(language.toLocale()) }
+    return LocalizedContext(this, createConfigurationContext(configuration).resources)
+}
+
 /**
  * Provides a localized [Configuration] and [Context] for instant, flicker-free
  * switching between English (`values/`) and Bahasa Melayu (`values-ms/`) resources.

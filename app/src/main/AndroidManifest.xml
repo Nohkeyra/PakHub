@@ -63,13 +63,39 @@
         <receiver
             android:name=".widget.UpcomingOrdersWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_title">
+            android:label="@string/widget_upcoming">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/upcoming_orders_widget" />
+        </receiver>
+
+        <!-- Off until an admin signs in, so customers do not see these two in the widget list. -->
+        <receiver
+            android:name=".widget.RespondWidgetReceiver"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/widget_respond">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/respond_widget" />
+        </receiver>
+        <receiver
+            android:name=".widget.SetPriceWidgetReceiver"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/widget_price">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/price_widget" />
         </receiver>
 
         <provider

@@ -110,6 +110,7 @@ class ButtonsTest {
 
     private val calls = mutableListOf<String>()
     private var requested by androidx.compose.runtime.mutableStateOf<String?>(null)
+    private var bookingRequested by androidx.compose.runtime.mutableStateOf(false)
     private val base = OrderRecord(
         id = "o1", userId = "u", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com",
         contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
@@ -394,6 +395,15 @@ class ButtonsTest {
     }
 
     @Test
+    fun `the booking button of the widget opens the booking`() {
+        openShell(isAdmin = false)
+        bookingRequested = true
+        compose.waitForIdle()
+        sees("Untuk acara yang mana?")
+        assertEquals(false, bookingRequested)
+    }
+
+    @Test
     fun `a widget row or a notification opens its own order`() {
         openShell(isAdmin = true)
         requested = "o1"
@@ -559,6 +569,8 @@ class ButtonsTest {
             container = container,
             onBookFrom = booking::startFrom,
             requestedOrderId = requested,
+            isBookingRequested = bookingRequested,
+            onRequestedBookingOpened = { bookingRequested = false },
             onRequestedOrderOpened = { requested = null },
             session = AuthenticatedSession(
                 "u", "Ahmad", "ahmad@example.com", true, null,
