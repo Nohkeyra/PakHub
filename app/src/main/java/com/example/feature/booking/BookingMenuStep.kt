@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.core.designsystem.BatikFlower
 import com.example.core.designsystem.bleed
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingMeal
@@ -185,12 +186,15 @@ fun BookingMenuStep(
 
         if (shown.isEmpty()) {
             fullWidth("empty") {
-                Text(
-                    text = stringResource(R.string.booking_menu_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = WawasanTheme.colors.textMuted,
-                    modifier = Modifier.padding(vertical = 24.dp),
-                )
+                Column(modifier = Modifier.padding(vertical = 24.dp)) {
+                    BatikFlower()
+                    Text(
+                        text = stringResource(R.string.booking_menu_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = WawasanTheme.colors.textMuted,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
             }
         }
 

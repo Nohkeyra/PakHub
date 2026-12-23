@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The six-petal Wawasan flower, traced from wawasan-batik-flower.svg in the web app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="110dp" android:height="62dp" android:viewportWidth="220" android:viewportHeight="124">
+  <group android:translateY="-5">
+    <path android:pathData="M0,85 Q55,54 112,80 T220,73" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="0.75" android:strokeLineJoin="round" />
+    <path android:pathData="M52,78 C22,54 27,25 52,13 C68,39 65,61 52,78Z" android:fillColor="#244B2B" android:strokeColor="#AD8C38" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    <path android:pathData="M52,78 Q46,42 52,13" android:strokeColor="#77964A" android:strokeWidth="1" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    <path android:pathData="M66,83 C80,46 107,39 122,53 C111,77 88,89 66,83Z" android:fillColor="#244B2B" android:strokeColor="#AD8C38" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    <path android:pathData="M66,83 Q93,66 122,53" android:strokeColor="#77964A" android:strokeWidth="1" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    <group android:translateX="54" android:translateY="91" android:rotation="0">
+      <path android:pathData="M0,-32 C-13,-48 -21,-21 0,-6 C21,-21 13,-48 0,-32Z" android:fillColor="#9B2F17" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="54" android:translateY="91" android:rotation="60">
+      <path android:pathData="M0,-32 C-13,-48 -21,-21 0,-6 C21,-21 13,-48 0,-32Z" android:fillColor="#9B2F17" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="54" android:translateY="91" android:rotation="120">
+      <path android:pathData="M0,-32 C-13,-48 -21,-21 0,-6 C21,-21 13,-48 0,-32Z" android:fillColor="#9B2F17" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="54" android:translateY="91" android:rotation="180">
+      <path android:pathData="M0,-32 C-13,-48 -21,-21 0,-6 C21,-21 13,-48 0,-32Z" android:fillColor="#9B2F17" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="54" android:translateY="91" android:rotation="240">
+      <path android:pathData="M0,-32 C-13,-48 -21,-21 0,-6 C21,-21 13,-48 0,-32Z" android:fillColor="#9B2F17" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="54" android:translateY="91" android:rotation="300">
+      <path android:pathData="M0,-32 C-13,-48 -21,-21 0,-6 C21,-21 13,-48 0,-32Z" android:fillColor="#9B2F17" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    </group>
+    <path android:pathData="M48,91 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0Z" android:fillColor="#D69B35" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" />
+    <path android:pathData="M89.0,112.0 L90.8,112.5 M95.9,113.7 L97.6,114.0 M102.9,114.7 L104.7,114.8 M110.0,114.8 L111.5,114.6 M116.7,113.7 L118.4,113.1 M123.1,110.8 L124.5,109.8 M128.3,106.1 L129.3,104.7 M131.8,100.1 L132.5,98.5 M134.0,93.4 L134.4,91.7 M135.1,86.6 L135.1,84.8 M133.6,79.9 L132.4,78.6 M127.5,76.9 L125.8,76.8 M120.5,77.6 L118.9,78.1 M114.5,80.8 L113.2,82.1 M111.9,86.8 L112.8,88.5" android:strokeColor="#BA7828" android:strokeWidth="1.65" android:strokeAlpha="1" android:strokeLineJoin="round" android:strokeLineCap="round" />
+  </group>
+</vector>

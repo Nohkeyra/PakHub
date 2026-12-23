@@ -27,7 +27,7 @@
 | Peta lokasi, jejak rider, mod "Dalam perjalanan" | Siap, belum diuji di telefon |
 | Widget skrin utama | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
-| Batik kain penuh sahaja: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, alas kotak. Batik kecil dibuang (Noh tidak gemar); gantinya pinggan hidangan: "Teringin yang mana?" di Utama pelanggan dan pinggan di kepala tempahan | Siap, belum diuji di telefon |
+| Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, alas kotak. Bunga batik vektor di kepala skrin kekal. Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
 | Kemasan reka bentuk 1.5.0: kontras tema cerah, satu gaya butang dan tajuk, jarak kad, pautan sebaris, satu format RM, satu perkataan setiap status | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |

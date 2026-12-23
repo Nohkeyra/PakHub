@@ -192,3 +192,9 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
         },
     )
 }
+
+/** The six-petal flower on its stem. Its stem runs off the end of a header, or stands alone above an empty list. */
+@Composable
+fun BatikFlower(modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.size(110.dp, 62.dp))
+}
