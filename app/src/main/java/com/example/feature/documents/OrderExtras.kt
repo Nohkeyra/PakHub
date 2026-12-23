@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.flushStart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,10 +82,13 @@ fun OrderExtraButtons(order: OrderRecord, isAdmin: Boolean, actions: OrderExtraA
             if (!isAdmin && order.status == OrderStatus.BILLED) {
                 TextButton(onClick = { dialog = ExtraDialog.HIDE }) { Text(stringResource(R.string.order_hide)) }
             }
-            if (isAdmin) {
-                TextButton(onClick = { dialog = ExtraDialog.DELETE }) {
-                    Text(stringResource(R.string.order_delete), color = MaterialTheme.colorScheme.error)
-                }
+        }
+        if (isAdmin) {
+            TextButton(
+                onClick = { dialog = ExtraDialog.DELETE },
+                modifier = Modifier.flushStart().testTag("order_delete"),
+            ) {
+                Text(stringResource(R.string.order_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     }

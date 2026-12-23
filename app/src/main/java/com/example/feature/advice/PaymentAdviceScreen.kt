@@ -26,7 +26,8 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.bleed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -167,7 +168,11 @@ fun PaymentAdviceScreen(
                     PaymentAdviceFilter.MATCHED to R.string.advice_filter_matched,
                     PaymentAdviceFilter.REVIEWED to R.string.advice_filter_reviewed,
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(
+                    modifier = Modifier.bleed(20.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     items(filterItems) { (filter, labelRes) ->
                         val count = counts[filter] ?: 0
                         val selected = selectedFilter == filter
@@ -487,7 +492,7 @@ private fun PaymentAdviceCard(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 } else {
                     Icon(

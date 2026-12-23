@@ -1,5 +1,6 @@
 package com.example.feature.home
 
+import com.example.core.designsystem.flushStart
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -31,7 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -137,7 +138,7 @@ fun CustomerHomeScreen(
                 ordersState is LiveDataState.Error -> item {
                     Column {
                         ToolMessage(stringResource(R.string.home_orders_failed, ordersState.detail), isError = true)
-                        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                        TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                     }
                 }
                 upcoming.isEmpty() -> item { ToolMessage(stringResource(R.string.home_no_upcoming)) }
@@ -153,7 +154,7 @@ fun CustomerHomeScreen(
                 }
             }
             if (orders.size > upcoming.size) {
-                item { TextButton(onClick = onViewOrders) { Text(stringResource(R.string.home_all_orders)) } }
+                item { TextButton(modifier = Modifier.flushStart(), onClick = onViewOrders) { Text(stringResource(R.string.home_all_orders)) } }
             }
             item { BatikBand(delayMillis = 300) }
         }
@@ -191,7 +192,7 @@ fun OrderTracker(reached: Int, modifier: Modifier = Modifier) {
     } else {
         null
     }
-    val gold = MaterialTheme.colorScheme.primary
+    val gold = WawasanTheme.colors.accentFill
     val track = WawasanTheme.colors.border
     Row(
         modifier = modifier.fillMaxWidth().drawBehind {
@@ -223,7 +224,7 @@ fun OrderTracker(reached: Int, modifier: Modifier = Modifier) {
                         Icon(
                             Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = WawasanTheme.colors.onAccentFill,
                             modifier = Modifier.size(16.dp),
                         )
                     }

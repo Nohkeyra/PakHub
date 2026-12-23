@@ -25,7 +25,11 @@ val WawasanLightSurfaceElevated = Color(0xFFF5ECDE)
 val WawasanLightBorder = Color(0xFFDFD3C3)
 val WawasanLightText = Color(0xFF211A19)
 val WawasanLightTextMuted = Color(0xFF665850)
-val WawasanLightAccent = Color(0xFFFF6B00)
+// The brand orange is too light to read as text on cream (2.7:1), so it only fills buttons, under dark ink (6:1).
+// Words, icons and lines use the deeper orange (4.8:1 or more on every light surface).
+val WawasanLightAccentFill = Color(0xFFFF6B00)
+val WawasanLightOnAccentFill = Color(0xFF211A19)
+val WawasanLightAccent = Color(0xFFB04600)
 val WawasanLightOnAccent = Color(0xFFFFFFFF)
 val WawasanLightAccentContainer = Color(0xFFFFE5D0)
 val WawasanLightOnAccentContainer = Color(0xFF4A1E00)

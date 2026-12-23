@@ -1,5 +1,9 @@
 package com.example.buttons
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.platform.ViewRootForTest
+import java.io.File
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -113,15 +117,52 @@ class ButtonsTest {
         compose.waitForIdle()
     }
 
-    private fun openShell(isAdmin: Boolean, orders: List<OrderRecord> = listOf(base, invoiced)) {
+    private fun openShell(
+        isAdmin: Boolean,
+        orders: List<OrderRecord> = listOf(base, invoiced),
+        theme: AppThemeMode = AppThemeMode.DARK,
+    ) {
         val container = TestContainer(compose.activity.applicationContext)
         compose.setContent {
-            Themed { Shell(container, isAdmin, orders) }
+            Themed(theme) { Shell(container, isAdmin, orders) }
         }
         compose.waitForIdle()
     }
 
+    /** Saves the window that holds [tag]; a sheet has a window of its own. */
+    private fun save(name: String, tag: String) {
+        compose.waitForIdle()
+        val root = compose.onNodeWithTag(tag).fetchSemanticsNode().root as ViewRootForTest
+        compose.runOnUiThread {
+            val view = root.view.rootView
+            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(picture))
+            File("build/screens").mkdirs()
+            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
+    }
+
     // --- tests ---
+
+    @Test
+    fun `pictures of the documents in the dark theme`() = documentPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the documents in the light theme`() = documentPictures(AppThemeMode.LIGHT, "cerah")
+
+    private fun documentPictures(theme: AppThemeMode, suffix: String) {
+        openShell(isAdmin = true, theme = theme)
+        tab("documents")
+        save("20-dokumen-$suffix", "documents_list")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        save("21-tempahan-$suffix", "sheet_open_invoice_pdf_button")
+        compose.onNodeWithTag("order_delete").performScrollTo()
+        save("22-tempahan-bawah-$suffix", "order_delete")
+        press("Tutup")
+        tab("settings")
+        pressInList("settings_screen", "Pelanggan")
+        save("23-pelanggan-$suffix", "nav_settings")
+    }
 
     @Test
     fun `translated screens still reach the activity`() {
@@ -319,8 +360,8 @@ class ButtonsTest {
     }
 
     @Composable
-    private fun Themed(content: @Composable () -> Unit) =
-        LocalizedContent(AppLanguage.BAHASA_MELAYU) { RestoranWawasanTheme(content = content) }
+    private fun Themed(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) =
+        LocalizedContent(AppLanguage.BAHASA_MELAYU) { RestoranWawasanTheme(theme, content) }
 
     @Composable
     private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>) {

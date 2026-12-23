@@ -1,5 +1,7 @@
 package com.example.feature.booking
 
+import com.example.core.designsystem.flushStart
+import com.example.core.designsystem.flushEnd
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -33,12 +35,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -253,14 +255,14 @@ private fun ActionBar(state: BookingUiState, actions: BookingActions, english: B
                             modifier = Modifier.weight(1f),
                         )
                         if (state.step == BookingUiState.MENU_STEP && onPreview != null) {
-                            TextButton(onClick = onPreview, modifier = Modifier.testTag("booking_preview")) {
+                            TextButton(onClick = onPreview, modifier = Modifier.flushEnd().testTag("booking_preview")) {
                                 Text(stringResource(R.string.box_preview_open))
                             }
                         }
                     }
                 }
                 if (state.needsVerifiedEmail) {
-                    TextButton(onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
+                    TextButton(modifier = Modifier.flushStart(), onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
                         Text(
                             stringResource(
                                 if (state.verificationSent) {
@@ -418,7 +420,9 @@ private fun BookingSummary(
 
 @Composable
 private fun SummaryCard(title: String, rows: List<Pair<String, String>>, onEdit: (() -> Unit)?) {
-    WawasanSurfaceCard {
+    // The button is taller than the title, so the card gives that height back.
+    val top = if (onEdit == null) 16.dp else 4.dp
+    WawasanSurfaceCard(contentPadding = PaddingValues(start = 16.dp, top = top, end = 16.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
@@ -426,10 +430,10 @@ private fun SummaryCard(title: String, rows: List<Pair<String, String>>, onEdit:
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            if (onEdit != null) TextButton(onClick = onEdit) { Text(stringResource(R.string.booking_edit)) }
+            if (onEdit != null) TextButton(modifier = Modifier.flushEnd(), onClick = onEdit) { Text(stringResource(R.string.booking_edit)) }
         }
-        rows.filter { it.second.isNotBlank() }.forEach { (label, value) ->
-            Column(modifier = Modifier.padding(top = 8.dp)) {
+        rows.filter { it.second.isNotBlank() }.forEachIndexed { index, (label, value) ->
+            Column(modifier = Modifier.padding(top = if (index == 0 && onEdit != null) 0.dp else 8.dp)) {
                 Text(label, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                 Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
@@ -475,7 +479,7 @@ private fun UnconfirmedContent(
             shape = MaterialTheme.shapes.medium,
         ) { Text(stringResource(R.string.booking_view_orders)) }
         BookingSummary(state.draft, english, onEditStep = null)
-        TextButton(onClick = { confirmDiscard = true }, enabled = !state.isSubmitting) {
+        TextButton(modifier = Modifier.flushStart(), onClick = { confirmDiscard = true }, enabled = !state.isSubmitting) {
             Text(stringResource(R.string.booking_unconfirmed_edit))
         }
     }
@@ -519,13 +523,13 @@ private fun BookingConfirmationContent(
                 modifier = Modifier
                     .graphicsLayer { scaleX = stamp.value; scaleY = stamp.value }
                     .size(80.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    .background(WawasanTheme.colors.accentFill, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = WawasanTheme.colors.onAccentFill,
                     modifier = Modifier.size(44.dp),
                 )
             }

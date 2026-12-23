@@ -177,12 +177,49 @@ class ScreensTest {
     }
 
     @Test
+    fun paymentAdvice() {
+        val advice = listOf(
+            com.example.domain.model.PaymentAdviceItem(
+                "p1", "Payment advice 2027", "akaun@example.com", "2027-01-06T02:00:00Z", "Bayaran untuk RW270001",
+                "needs_review", "Jumlah tidak sama", listOf("RW270001"), listOf("RW270001"), listOf("a"),
+            ),
+        )
+        show(AppThemeMode.LIGHT) {
+            com.example.feature.advice.PaymentAdviceScreen(
+                LiveDataState.Ready(advice), LiveDataState.Ready(listOf(order)), null, AppLanguage.BAHASA_MELAYU, {}, {}, { _, _, _ -> }, {},
+            )
+        }
+        save("24-bayaran-cerah")
+    }
+
+    @Test
+    fun clients() {
+        val client = com.example.domain.model.CompanyPresetRecord(
+            "c1", companyName = "Contoh Sdn Bhd", companyCode = "1234", billingAddress = "Putrajaya",
+            deliveryAddress = "Menara Contoh", contactName = "Ahmad", contactPhone = "0123456789",
+        )
+        show(AppThemeMode.LIGHT) {
+            com.example.feature.clients.ClientsScreen(
+                presetsState = LiveDataState.Ready(listOf(client)), profileState = LiveDataState.Ready(null),
+                ordersState = LiveDataState.Ready(listOf(order)), onRetrySync = {}, onBack = {}, isAdmin = true,
+            )
+        }
+        save("25-pelanggan-data-cerah")
+    }
+
+    @Test
     fun lock() {
         var asked = 0
         show { LockScreen(onUnlock = { asked++ }) }
         save("1D-kunci")
         compose.onNodeWithText("Buka kunci").performClick()
         assertEquals(2, asked)
+    }
+
+    @Test
+    fun lockLight() {
+        show(AppThemeMode.LIGHT) { LockScreen(onUnlock = {}) }
+        save("1E-kunci-cerah")
     }
 
     @Test

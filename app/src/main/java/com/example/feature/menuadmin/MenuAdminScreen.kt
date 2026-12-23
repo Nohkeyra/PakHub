@@ -1,5 +1,9 @@
 package com.example.feature.menuadmin
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.Icons
+import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,13 +84,16 @@ fun MenuAdminScreen(
         },
     ) {
         item {
-            BookingTextField(query, { query = it }, stringResource(R.string.booking_menu_search))
+            BookingTextField(
+                query, { query = it }, stringResource(R.string.booking_menu_search),
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            )
         }
         if (state.isOffline && !state.isLoading) {
             item {
                 Column {
                     ToolMessage(stringResource(R.string.menu_admin_offline), isError = true)
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+                    TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                 }
             }
         }

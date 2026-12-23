@@ -128,6 +128,7 @@ fun BookingTextField(
     maxLength: Int = 200,
     minLines: Int = 1,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -135,6 +136,7 @@ fun BookingTextField(
         modifier = modifier.fillMaxWidth(),
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
+        leadingIcon = leadingIcon,
         isError = issue != null,
         supportingText = issue?.let { { Text(issueMessage(it)) } },
         singleLine = minLines == 1,

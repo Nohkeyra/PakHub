@@ -290,9 +290,9 @@ fun WawasanAppShell(
                                         )
                                     },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                        selectedIconColor = WawasanTheme.colors.onAccentFill,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = WawasanTheme.colors.accentFill,
                                         unselectedIconColor = WawasanTheme.colors.textMuted,
                                         unselectedTextColor = WawasanTheme.colors.textMuted,
                                     ),
@@ -341,9 +341,9 @@ fun WawasanAppShell(
                                         )
                                     },
                                     colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                        selectedIconColor = WawasanTheme.colors.onAccentFill,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = WawasanTheme.colors.accentFill,
                                         unselectedIconColor = WawasanTheme.colors.textMuted,
                                         unselectedTextColor = WawasanTheme.colors.textMuted,
                                     ),

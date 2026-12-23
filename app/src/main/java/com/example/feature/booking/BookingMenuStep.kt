@@ -1,5 +1,6 @@
 package com.example.feature.booking
 
+import com.example.core.designsystem.flushEnd
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.designsystem.BatikFlower
+import com.example.core.designsystem.bleed
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
@@ -131,7 +133,7 @@ fun BookingMenuStep(
                     shape = MaterialTheme.shapes.medium,
                 )
                 Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.bleed(20.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     (listOf(ALL) + categories).forEach { option ->
@@ -154,7 +156,7 @@ fun BookingMenuStep(
                             color = WawasanTheme.colors.textMuted,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = onRetryMenu) { Text(stringResource(R.string.action_retry)) }
+                        TextButton(modifier = Modifier.flushEnd(), onClick = onRetryMenu) { Text(stringResource(R.string.action_retry)) }
                     }
                 }
             }
@@ -267,13 +269,13 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
                     Box(
                         modifier = Modifier
                             .size(24.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            .background(WawasanTheme.colors.accentFill, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = WawasanTheme.colors.onAccentFill,
                             modifier = Modifier.size(16.dp),
                         )
                     }

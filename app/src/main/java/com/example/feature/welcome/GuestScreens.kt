@@ -1,5 +1,6 @@
 package com.example.feature.welcome
 
+import com.example.core.designsystem.flushEnd
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,7 +83,7 @@ fun WelcomeScreen(
                 TextButton(onClick = onToggleLanguage) {
                     Text(if (language == AppLanguage.ENGLISH) "Bahasa Melayu" else "English")
                 }
-                TextButton(onClick = onToggleTheme) {
+                TextButton(modifier = Modifier.flushEnd(), onClick = onToggleTheme) {
                     Text(stringResource(if (isDark) R.string.theme_light else R.string.theme_dark))
                 }
             }

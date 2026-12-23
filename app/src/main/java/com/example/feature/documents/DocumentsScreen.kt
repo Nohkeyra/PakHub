@@ -38,7 +38,9 @@ import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.bleed
+import com.example.feature.billing.mealLabel
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -48,7 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -238,7 +240,11 @@ fun DocumentsScreen(
                     DocumentFilter.INVOICES to R.string.documents_filter_invoices,
                     DocumentFilter.QUOTATIONS to R.string.documents_filter_quotations,
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(
+                    modifier = Modifier.bleed(20.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     items(filterItems) { (filter, labelRes) ->
                         val count = counts[filter] ?: 0
                         val selected = selectedFilter == filter
@@ -781,7 +787,7 @@ private fun OrderDetailSheetContent(
         if (order.menu.isNotBlank() || order.meals.isNotEmpty()) {
             val summary = listOfNotNull(
                 order.menu.takeIf { it.isNotBlank() },
-                order.meals.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                order.meals.map { stringResource(mealLabel(it)) }.takeIf { it.isNotEmpty() }?.joinToString(", "),
                 order.quantity.takeIf { it > 0 }?.let { "$it pax" },
             ).joinToString(" · ")
             DetailLine(stringResource(id = R.string.documents_detail_menu), summary)

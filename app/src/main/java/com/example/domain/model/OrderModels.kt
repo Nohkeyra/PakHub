@@ -1,6 +1,7 @@
 package com.example.domain.model
 
-import java.text.NumberFormat
+import com.example.domain.billing.formatCents
+import kotlin.math.roundToLong
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -342,12 +343,13 @@ private val ISO_DATETIME_PREFIX = Regex("^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2})
 fun formatMalaysiaDateTime(raw: String): String {
     val trimmed = raw.trim()
     if (trimmed.isBlank()) return "—"
-    runCatching {
-        val patterns = listOf(
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-        )
-        for (p in patterns) {
+    val patterns = listOf(
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+    )
+    for (p in patterns) {
+        // Each pattern on its own: a time without milliseconds fails the first one.
+        runCatching {
             val parsed = SimpleDateFormat(p, Locale.ROOT).apply {
                 timeZone = TimeZone.getTimeZone("UTC")
             }.parse(trimmed)
@@ -403,10 +405,9 @@ sealed interface PdfViewerUiState {
     ) : PdfViewerUiState
 }
 
+/** 1601.0 to "RM 1,601.00", the same on every phone. */
 fun formatMyr(amount: Double): String {
-    val formatter = NumberFormat.getCurrencyInstance(Locale("ms", "MY"))
-    val formatted = formatter.format(amount)
-    return formatted.replace("MYR", "RM").trim()
+    return formatCents((amount * 100).roundToLong())
 }
 
 private val ISO_DATE_PREFIX = Regex("^(\\d{4})-(\\d{2})-(\\d{2})")

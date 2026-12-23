@@ -85,10 +85,10 @@
     <string name="home_orders_failed">Your orders did not load: %1$s</string>
     <string name="home_all_orders">See all orders</string>
     <string name="progress_received">Received</string>
-    <string name="progress_approved">Confirmed</string>
-    <string name="progress_invoiced">Invoiced</string>
+    <string name="progress_approved">Approved</string>
+    <string name="progress_invoiced">Billed</string>
     <string name="progress_delivery">On the way</string>
-    <string name="progress_done">Done</string>
+    <string name="progress_done">Completed</string>
     <string name="welcome_body">Halal catering in Putrajaya since 1986</string>
     <string name="welcome_book">See the menu and book</string>
     <string name="welcome_sign_in">Sign in</string>
@@ -161,6 +161,9 @@
     <string name="greeting_noon">Good day</string>
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
-    <string name="admin_home_events_today">events today\n%1$d pax</string>
+    <plurals name="admin_home_events_today">
+        <item quantity="one">event today\n%1$d pax</item>
+        <item quantity="other">events today\n%1$d pax</item>
+    </plurals>
     <string name="widget_order">Order</string>
 </resources>

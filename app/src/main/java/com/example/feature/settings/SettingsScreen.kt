@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -20,13 +21,13 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -206,7 +207,7 @@ fun SettingsScreen(
                                 enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("settings_reverify_role_button"),
                             ) {
                                 Icon(
@@ -228,7 +229,7 @@ fun SettingsScreen(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("settings_sign_out_button"),
                         ) {
                             if (isSigningOut) {
@@ -257,7 +258,7 @@ fun SettingsScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("settings_sign_out_all_button"),
                             ) {
                                 Icon(
@@ -282,13 +283,6 @@ fun SettingsScreen(
 
             item {
                 WawasanSurfaceCard {
-                    Text(
-                        text = stringResource(id = R.string.settings_theme_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Spacer(modifier = Modifier.height(12.dp))
                     val modes = listOf(AppThemeMode.DARK, AppThemeMode.LIGHT)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         modes.forEachIndexed { index, mode ->
@@ -324,13 +318,6 @@ fun SettingsScreen(
 
             item {
                 WawasanSurfaceCard {
-                    Text(
-                        text = stringResource(id = R.string.settings_language_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Spacer(modifier = Modifier.height(12.dp))
                     val languages = listOf(AppLanguage.ENGLISH, AppLanguage.BAHASA_MELAYU)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         languages.forEachIndexed { index, lang ->
