@@ -111,7 +111,7 @@ fun SettingsScreen(
                 .widthIn(max = 760.dp)
                 .testTag("settings_screen"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
                 BatikClothHeader(stringResource(id = R.string.settings_title))
@@ -154,15 +154,9 @@ fun SettingsScreen(
                             text = stringResource(id = roleTextRes),
                             highlighted = session.adminState is AdminVerificationState.AdminVerified,
                         )
-                        WawasanStatusBadge(
-                            text = stringResource(
-                                id = if (session.emailVerified) {
-                                    R.string.auth_email_verified
-                                } else {
-                                    R.string.auth_email_unverified
-                                },
-                            ),
-                        )
+                        if (!session.emailVerified) {
+                            WawasanStatusBadge(text = stringResource(R.string.auth_email_unverified))
+                        }
                     }
 
                     if (signOutAllError) {
@@ -193,11 +187,11 @@ fun SettingsScreen(
                     }
 
                     HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 14.dp),
+                        modifier = Modifier.padding(vertical = 10.dp),
                         color = WawasanTheme.colors.border,
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // Only useful when the check did not finish; customers never need it.
                         if (session.adminState !is AdminVerificationState.NotAdmin &&
                             session.adminState !is AdminVerificationState.AdminVerified
@@ -274,7 +268,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Theme Mode Switcher
+            // Theme and language
             item {
                 WawasanSectionHeader(
                     title = stringResource(id = R.string.settings_section_appearance),
@@ -306,18 +300,6 @@ fun SettingsScreen(
                             }
                         }
                     }
-                }
-            }
-
-            // Language Switcher
-            item {
-                WawasanSectionHeader(
-                    title = stringResource(id = R.string.settings_section_language),
-                )
-            }
-
-            item {
-                WawasanSurfaceCard {
                     val languages = listOf(AppLanguage.ENGLISH, AppLanguage.BAHASA_MELAYU)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         languages.forEachIndexed { index, lang ->

@@ -49,7 +49,7 @@ data class OrderExtraActions(
     val onDeleteAsAdmin: (OrderRecord) -> Unit = {},
 )
 
-private enum class ExtraDialog { EDIT, HIDE, DELETE }
+private enum class ExtraDialog { EDIT, HIDE }
 
 @Composable
 fun OrderExtraButtons(order: OrderRecord, isAdmin: Boolean, actions: OrderExtraActions, onDone: () -> Unit) {
@@ -57,16 +57,24 @@ fun OrderExtraButtons(order: OrderRecord, isAdmin: Boolean, actions: OrderExtraA
     val run = { action: () -> Unit -> onDone(); action() }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (isAdmin && OrderPricing.canPrice(order)) {
+        val canPrice = isAdmin && OrderPricing.canPrice(order)
+        val isPriced = (order.totalAmount ?: 0.0) > 0
+        // Setting the price is the next step for a new order; changing it later is only one of the options.
+        if (canPrice && !isPriced) {
             Button(
                 onClick = { run { actions.onPrice(order) } },
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("order_price"),
             ) {
-                Text(stringResource(if ((order.totalAmount ?: 0.0) > 0) R.string.pricing_change else R.string.pricing_title))
+                Text(stringResource(R.string.pricing_title))
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canPrice && isPriced) {
+                OutlinedButton(onClick = { run { actions.onPrice(order) } }, modifier = Modifier.testTag("order_price")) {
+                    Text(stringResource(R.string.pricing_change))
+                }
+            }
             if (order.canUpdateDeliveryStage) {
                 OutlinedButton(onClick = { run { actions.onTrack(order) } }) {
                     Text(stringResource(if (isAdmin) R.string.rider_open else R.string.tracking_open))
@@ -81,14 +89,6 @@ fun OrderExtraButtons(order: OrderRecord, isAdmin: Boolean, actions: OrderExtraA
             // The server removes an order from the customer's history only after billing.
             if (!isAdmin && order.status == OrderStatus.BILLED) {
                 TextButton(onClick = { dialog = ExtraDialog.HIDE }) { Text(stringResource(R.string.order_hide)) }
-            }
-        }
-        if (isAdmin) {
-            TextButton(
-                onClick = { dialog = ExtraDialog.DELETE },
-                modifier = Modifier.flushStart().testTag("order_delete"),
-            ) {
-                Text(stringResource(R.string.order_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -106,14 +106,24 @@ fun OrderExtraButtons(order: OrderRecord, isAdmin: Boolean, actions: OrderExtraA
             onConfirm = { run { actions.onHideOwn(order) } },
             onDismiss = { dialog = null },
         )
-        ExtraDialog.DELETE -> ConfirmDialog(
+        null -> Unit
+    }
+}
+
+@Composable
+fun OrderDeleteButton(order: OrderRecord, actions: OrderExtraActions, onDone: () -> Unit) {
+    var isAsking by remember { mutableStateOf(false) }
+    TextButton(onClick = { isAsking = true }, modifier = Modifier.flushStart().testTag("order_delete")) {
+        Text(stringResource(R.string.order_delete), color = MaterialTheme.colorScheme.error)
+    }
+    if (isAsking) {
+        ConfirmDialog(
             title = stringResource(R.string.order_delete),
             body = stringResource(R.string.order_delete_body, order.documentReferenceLabel),
             confirm = stringResource(R.string.order_delete),
-            onConfirm = { run { actions.onDeleteAsAdmin(order) } },
-            onDismiss = { dialog = null },
+            onConfirm = { onDone(); actions.onDeleteAsAdmin(order) },
+            onDismiss = { isAsking = false },
         )
-        null -> Unit
     }
 }
 

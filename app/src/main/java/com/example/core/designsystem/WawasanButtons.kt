@@ -27,8 +27,11 @@ fun Button(
         containerColor = WawasanTheme.colors.accentFill,
         contentColor = WawasanTheme.colors.onAccentFill,
     ),
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
-) = androidx.compose.material3.Button(onClick, modifier, enabled, shape, colors, content = content)
+) = androidx.compose.material3.Button(
+    onClick, modifier, enabled, shape, colors, contentPadding = contentPadding, content = content,
+)
 
 /** Material's outlined button in the app's one button shape. Import this one, not Material's. */
 @Composable

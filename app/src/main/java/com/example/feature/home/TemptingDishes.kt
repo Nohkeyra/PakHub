@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -73,28 +75,27 @@ fun TemptingDishes(menu: List<MenuDish>, english: Boolean, onPick: (MenuDish) ->
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, WawasanTheme.colors.border),
-                    modifier = Modifier.pressScale(press).width(176.dp).testTag("home_dish_${dish.id}"),
+                    modifier = Modifier.pressScale(press).width(152.dp).testTag("home_dish_${dish.id}"),
                 ) {
                     Column {
                         Box(
-                            modifier = Modifier.fillMaxWidth().height(148.dp).background(lampLight()),
+                            modifier = Modifier.fillMaxWidth().height(120.dp).background(lampLight()),
                             contentAlignment = Alignment.Center,
                         ) {
                             AsyncImage(
                                 model = dishImageModel(dish.image),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxWidth().height(148.dp).padding(8.dp),
+                                modifier = Modifier.fillMaxWidth().height(120.dp).padding(8.dp),
                             )
                         }
                         Text(
                             dish.name(english),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            minLines = 2,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 40.dp).wrapContentHeight(),
                         )
                     }
                 }

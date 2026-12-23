@@ -115,18 +115,30 @@ fun CalendarScreen(
             item {
                 WawasanSurfaceCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            formatMalaysiaDate(date, null),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                        val sessions = state.sessions[date].orEmpty()
+                        val isFree = sessions.values.all { it.count == 0 }
+                        Row {
+                            Text(
+                                formatMalaysiaDate(date, null),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f).alignByBaseline(),
+                            )
+                            // Without an answer from the server, or beside an order of this day, it would be untrue.
+                            if (isFree && state.error == null && active[date].isNullOrEmpty()) {
+                                Text(
+                                    stringResource(R.string.calendar_no_booking),
+                                    color = WawasanTheme.colors.textMuted,
+                                    modifier = Modifier.alignByBaseline(),
+                                )
+                            }
+                        }
                         if (holiday != null) {
                             ToolMessage(
                                 stringResource(R.string.booking_holiday, if (english) holiday.nameEn else holiday.nameBm),
                             )
                         }
-                        val sessions = state.sessions[date].orEmpty()
-                        listOf(
+                        if (!isFree) listOf(
                             "breakfast" to R.string.booking_meal_breakfast,
                             "lunch" to R.string.booking_meal_lunch,
                             "hi_tea" to R.string.booking_meal_hi_tea,

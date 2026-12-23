@@ -90,16 +90,16 @@ fun ChoiceTile(
     ) {
         Column(
             modifier = interaction
-                .heightIn(min = 104.dp)
-                .padding(horizontal = 8.dp, vertical = 14.dp),
+                .heightIn(min = 88.dp)
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (selected) MaterialTheme.colorScheme.primary else WawasanTheme.colors.textMuted,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(24.dp),
             )
             Text(
                 text = title,

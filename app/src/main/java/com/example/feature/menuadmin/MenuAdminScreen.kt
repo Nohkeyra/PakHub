@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
@@ -98,7 +99,7 @@ fun MenuAdminScreen(
             }
         }
         items(shown, key = { it.id }) { dish ->
-            WawasanSurfaceCard(onClick = if (canEdit) ({ editing = dish }) else null) {
+            WawasanSurfaceCard(onClick = if (canEdit) ({ editing = dish }) else null, contentPadding = RowCardPadding) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

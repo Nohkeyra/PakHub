@@ -34,7 +34,6 @@
     <string name="auth_role_admin">Admin verified</string>
     <string name="auth_role_member">Member account</string>
     <string name="auth_role_unreachable">Could not check</string>
-    <string name="auth_email_verified">Verified</string>
     <string name="auth_email_unverified">Unverified</string>
     <string name="auth_sign_out">Sign out (this device)</string>
     <string name="auth_sign_out_all">Sign out all devices</string>
@@ -83,6 +82,8 @@
     <string name="documents_detail_close">Close</string>
     <string name="documents_action_view_invoice">View official invoice PDF</string>
     <string name="documents_action_view_quotation">View quotation PDF</string>
+    <string name="documents_pdf_invoice">Invoice PDF</string>
+    <string name="documents_pdf_quotation">Quotation PDF</string>
     <string name="documents_invoice_not_issued_hint">The invoice PDF is available once the order is billed.</string>
     <string name="status_order_pending">Pending</string>
     <string name="status_order_approved">Approved</string>
@@ -137,8 +138,8 @@
     <string name="admin_action_mark_unpaid">Mark unpaid</string>
     <string name="admin_action_on_the_way">Mark on the way</string>
     <string name="admin_action_delivered">Mark delivered</string>
-    <string name="admin_action_email_invoice">Send invoice email</string>
-    <string name="admin_action_whatsapp">Send via WhatsApp</string>
+    <string name="admin_action_email_invoice">Email invoice</string>
+    <string name="admin_action_whatsapp">WhatsApp</string>
     <string name="admin_action_status_label">Update order status</string>
     <string name="admin_confirm_title">Confirm change</string>
     <string name="admin_confirm_status_body">Change order %1$s to %2$s?</string>
@@ -194,7 +195,6 @@
     <!-- Settings Screen -->
     <string name="settings_title">More</string>
     <string name="settings_section_account">Signed-in account</string>
-    <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_section_language">Language</string>
+    <string name="settings_section_appearance">Display and language</string>
     <string name="settings_verify_role_button">Re-verify role</string>
 </resources>

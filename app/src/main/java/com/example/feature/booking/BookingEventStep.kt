@@ -57,7 +57,7 @@ fun BookingEventStep(
     onEdit: ((BookingDraft) -> BookingDraft) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         FormSection(stringResource(R.string.booking_event_type), issue = issues[BookingField.EVENT_TYPE]) {
             TileRow(Modifier.selectableGroup()) {
                 ChoiceTile(

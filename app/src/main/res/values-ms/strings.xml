@@ -34,7 +34,6 @@
     <string name="auth_role_admin">Admin disahkan</string>
     <string name="auth_role_member">Akaun ahli</string>
     <string name="auth_role_unreachable">Tidak dapat disemak</string>
-    <string name="auth_email_verified">Disahkan</string>
     <string name="auth_email_unverified">Belum disahkan</string>
     <string name="auth_sign_out">Log keluar (peranti ini)</string>
     <string name="auth_sign_out_all">Log keluar semua peranti</string>
@@ -83,6 +82,8 @@
     <string name="documents_detail_close">Tutup</string>
     <string name="documents_action_view_invoice">Lihat PDF invois rasmi</string>
     <string name="documents_action_view_quotation">Lihat PDF sebut harga</string>
+    <string name="documents_pdf_invoice">PDF invois</string>
+    <string name="documents_pdf_quotation">PDF sebut harga</string>
     <string name="documents_invoice_not_issued_hint">PDF invois tersedia selepas tempahan dibilkan.</string>
     <string name="status_order_pending">Menunggu</string>
     <string name="status_order_approved">Diluluskan</string>
@@ -137,8 +138,8 @@
     <string name="admin_action_mark_unpaid">Tanda belum bayar</string>
     <string name="admin_action_on_the_way">Dalam perjalanan</string>
     <string name="admin_action_delivered">Tanda dihantar</string>
-    <string name="admin_action_email_invoice">Hantar e-mel invois</string>
-    <string name="admin_action_whatsapp">Hantar melalui WhatsApp</string>
+    <string name="admin_action_email_invoice">E-mel invois</string>
+    <string name="admin_action_whatsapp">WhatsApp</string>
     <string name="admin_action_status_label">Kemas kini status tempahan</string>
     <string name="admin_confirm_title">Sahkan perubahan</string>
     <string name="admin_confirm_status_body">Tukar status tempahan %1$s kepada %2$s?</string>
@@ -194,7 +195,6 @@
     <!-- Settings Screen -->
     <string name="settings_title">Lagi</string>
     <string name="settings_section_account">Akaun log masuk</string>
-    <string name="settings_section_appearance">Penampilan</string>
-    <string name="settings_section_language">Bahasa</string>
+    <string name="settings_section_appearance">Paparan dan bahasa</string>
     <string name="settings_verify_role_button">Sahkan semula peranan</string>
 </resources>

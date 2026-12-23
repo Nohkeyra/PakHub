@@ -58,7 +58,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
@@ -281,20 +283,18 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
                     }
                 }
             }
+            // One text of three lines: a short name leaves no gap, and cards stay level.
+            val name = MaterialTheme.typography.titleSmall.toSpanStyle().copy(color = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = dish.name(english),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = dish.description(english),
+                text = buildAnnotatedString {
+                    withStyle(name) { append(dish.name(english)) }
+                    append("\n")
+                    append(dish.description(english))
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = WawasanTheme.colors.textMuted,
-                minLines = 2,
-                maxLines = 2,
+                minLines = 3,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }

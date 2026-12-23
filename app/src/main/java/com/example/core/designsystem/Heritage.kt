@@ -159,7 +159,7 @@ fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
             title,
             style = MaterialTheme.typography.headlineLarge,
             color = if (isDark) HeritageCream else HeritageInk,
-            modifier = Modifier.heightIn(min = 116.dp).wrapContentHeight(Alignment.Bottom).padding(20.dp).semantics { heading() },
+            modifier = Modifier.heightIn(min = 88.dp).wrapContentHeight(Alignment.Bottom).padding(horizontal = 20.dp, vertical = 14.dp).semantics { heading() },
         )
     }
 }
