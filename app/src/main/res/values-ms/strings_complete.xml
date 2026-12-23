@@ -181,6 +181,10 @@
         <item quantity="other">%d tempahan menunggu</item>
     </plurals>
     <string name="booking_dish_details">Lihat keterangan</string>
+    <string name="shortcut_waiting">Order menunggu</string>
+    <string name="more_widgets">Pasang widget</string>
+    <string name="widget_add">Pasang</string>
+    <string name="widget_add_again">Pasang lagi</string>
     <string name="widget_upcoming">Order! Order!</string>
     <string name="widget_upcoming_short">Order!</string>
     <string name="widget_upcoming_description">Tempahan seterusnya: tarikh, masa, sajian dan tempat.</string>

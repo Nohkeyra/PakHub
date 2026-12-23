@@ -183,6 +183,10 @@
         <item quantity="other">%d orders waiting</item>
     </plurals>
     <string name="booking_dish_details">See details</string>
+    <string name="shortcut_waiting">Waiting orders</string>
+    <string name="more_widgets">Add a widget</string>
+    <string name="widget_add">Add</string>
+    <string name="widget_add_again">Add another</string>
     <string name="widget_upcoming">Order! Order!</string>
     <string name="widget_upcoming_short">Order!</string>
     <string name="widget_upcoming_description">Your next orders: date, time, meal and place.</string>

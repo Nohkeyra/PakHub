@@ -79,7 +79,15 @@ import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.PdfViewerUiState
 import com.example.feature.welcome.GuestArea
+import com.example.navigation.AppPlace
+import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
+import com.example.widget.RespondWidgetReceiver
+import com.example.widget.UpcomingOrdersWidgetReceiver
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import androidx.core.content.pm.ShortcutManagerCompat
+import org.robolectric.Shadows.shadowOf
 import com.example.ui.BookingViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.AppThemeMode
@@ -110,7 +118,7 @@ class ButtonsTest {
 
     private val calls = mutableListOf<String>()
     private var requested by androidx.compose.runtime.mutableStateOf<String?>(null)
-    private var bookingRequested by androidx.compose.runtime.mutableStateOf(false)
+    private var place by androidx.compose.runtime.mutableStateOf<AppPlace?>(null)
     private val base = OrderRecord(
         id = "o1", userId = "u", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com",
         contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
@@ -398,10 +406,78 @@ class ButtonsTest {
     @Test
     fun `the booking button of the widget opens the booking`() {
         openShell(isAdmin = false)
-        bookingRequested = true
+        place = AppPlace.of("booking")
         compose.waitForIdle()
         sees("Untuk acara yang mana?")
-        assertEquals(false, bookingRequested)
+        assertEquals(null, place)
+    }
+
+    @Test
+    fun `a long press on the icon leads to the calendar or the waiting orders`() {
+        openShell(isAdmin = true)
+        place = AppPlace.CALENDAR
+        compose.waitForIdle()
+        sees("Tempah tarikh ini")
+        place = AppPlace.WAITING
+        compose.waitForIdle()
+        sees("Contoh Sdn Bhd")
+        compose.onAllNodes(hasText("Dua Sdn Bhd")).assertCountEquals(0)
+        assertEquals(null, place)
+    }
+
+    @Test
+    fun `admin picks one of the three widgets`() {
+        val widgets = shadowOf(AppWidgetManager.getInstance(compose.activity))
+        widgets.setRequestPinAppWidgetSupported(true)
+        openShell(isAdmin = true)
+        tab("settings")
+        pressInList("settings_screen", "Pasang widget")
+        listOf("Order! Order!", "Respond", "Set Price").forEach { sees(it) }
+        compose.onNodeWithTag("widget_add_respond").performClick()
+        compose.waitForIdle()
+        val respond = ComponentName(compose.activity, RespondWidgetReceiver::class.java)
+        assertEquals(1, AppWidgetManager.getInstance(compose.activity).getAppWidgetIds(respond).size)
+    }
+
+    @Test
+    fun `a customer adds the only widget at once`() {
+        shadowOf(AppWidgetManager.getInstance(compose.activity)).setRequestPinAppWidgetSupported(true)
+        openShell(isAdmin = false)
+        tab("settings")
+        pressInList("settings_screen", "Pasang widget")
+        val upcoming = ComponentName(compose.activity, UpcomingOrdersWidgetReceiver::class.java)
+        assertEquals(1, AppWidgetManager.getInstance(compose.activity).getAppWidgetIds(upcoming).size)
+        compose.onNodeWithTag("widget_add_respond").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the icon offers only what the account can use`() {
+        fun offered(places: List<AppPlace>, language: AppLanguage): List<String> {
+            AppShortcuts.show(compose.activity, places, language)
+            return ShortcutManagerCompat.getDynamicShortcuts(compose.activity).sortedBy { it.rank }.map { it.shortLabel.toString() }
+        }
+        assertEquals(listOf("Order menunggu", "Kalendar", "Tempah"), offered(AppPlace.forAdmin, AppLanguage.BAHASA_MELAYU))
+        assertEquals(listOf("Order", "Documents"), offered(AppPlace.forCustomer, AppLanguage.ENGLISH))
+        assertEquals(listOf("Tempah"), offered(AppPlace.forGuest, AppLanguage.BAHASA_MELAYU))
+        assertEquals(null, AppPlace.of("../settings"))
+    }
+
+    @Test
+    fun `a guest who asks for the booking lands in it`() {
+        startFirebase()
+        val container = TestContainer(compose.activity.applicationContext)
+        var isRequested by mutableStateOf(true)
+        compose.setContent {
+            Themed {
+                GuestArea(
+                    container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, {}, {}, {},
+                    isBookingRequested = isRequested, onRequestedBookingOpened = { isRequested = false },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_1").assertExists()
+        assertEquals(false, isRequested)
     }
 
     @Test
@@ -583,8 +659,8 @@ class ButtonsTest {
             container = container,
             onBookFrom = booking::startFrom,
             requestedOrderId = requested,
-            isBookingRequested = bookingRequested,
-            onRequestedBookingOpened = { bookingRequested = false },
+            requestedPlace = place,
+            onRequestedPlaceOpened = { place = null },
             onRequestedOrderOpened = { requested = null },
             session = AuthenticatedSession(
                 "u", "Ahmad", "ahmad@example.com", true, null,

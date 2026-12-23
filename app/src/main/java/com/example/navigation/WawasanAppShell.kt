@@ -133,8 +133,8 @@ fun WawasanAppShell(
     onBookFrom: ((BookingDraft) -> BookingDraft) -> Unit,
     requestedOrderId: String?,
     onRequestedOrderOpened: () -> Unit,
-    isBookingRequested: Boolean,
-    onRequestedBookingOpened: () -> Unit,
+    requestedPlace: AppPlace?,
+    onRequestedPlaceOpened: () -> Unit,
     session: AuthenticatedSession,
     backendHealth: BackendHealthState,
     ordersState: LiveDataState<List<OrderRecord>>,
@@ -263,11 +263,19 @@ fun WawasanAppShell(
             onRequestedOrderOpened()
         }
     }
-    LaunchedEffect(isBookingRequested) {
-        if (isBookingRequested) {
-            navigateToTopLevel(WawasanDestination.Booking)
-            onRequestedBookingOpened()
+    // The button of a widget, or a long press on the app's icon.
+    LaunchedEffect(requestedPlace) {
+        when (requestedPlace) {
+            null -> return@LaunchedEffect
+            AppPlace.BOOKING -> navigateToTopLevel(WawasanDestination.Booking)
+            AppPlace.CALENDAR -> navigateToTopLevel(WawasanDestination.Calendar)
+            AppPlace.DOCUMENTS -> navigateToTopLevel(WawasanDestination.Documents)
+            AppPlace.WAITING -> {
+                openFilter = DocumentFilter.PENDING
+                navigateToTopLevel(WawasanDestination.Documents)
+            }
         }
+        onRequestedPlaceOpened()
     }
     val bookFrom: ((BookingDraft) -> BookingDraft) -> Unit = { change ->
         onBookFrom(change)

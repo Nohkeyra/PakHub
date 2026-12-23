@@ -32,12 +32,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.localization.LocalizedContent
+import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthUiState
 import com.example.domain.model.LiveDataState
 import com.example.feature.delivery.RiderService
 import com.example.feature.lock.AppLock
 import com.example.feature.lock.LockScreen
 import com.example.feature.welcome.GuestArea
+import com.example.navigation.AppPlace
+import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
 import com.example.push.PushManager
 import com.example.ui.AppViewModel
@@ -54,7 +57,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     private var requestedOrderId by mutableStateOf<String?>(null)
-    private var isBookingRequested by mutableStateOf(false)
+    private var requestedPlace by mutableStateOf<AppPlace?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -63,7 +66,7 @@ class MainActivity : ComponentActivity() {
 
     private fun readRequest(intent: Intent) {
         requestedOrderId = orderIdFrom(intent)
-        isBookingRequested = intent.getBooleanExtra(EXTRA_BOOK, false)
+        requestedPlace = AppPlace.of(intent.getStringExtra(EXTRA_PLACE))
         saveWidgetPosition(intent)
     }
 
@@ -124,6 +127,17 @@ class MainActivity : ComponentActivity() {
             // Also on sign-out, so the home screen does not keep the orders of the last account.
             val signedInUid = (authState as? AuthUiState.Authenticated)?.session?.uid
             LaunchedEffect(uiPrefs.themeMode, uiPrefs.language, signedInUid) { OrderWidgets.redraw(applicationContext) }
+            val adminState = (authState as? AuthUiState.Authenticated)?.session?.adminState
+            LaunchedEffect(uiPrefs.language, signedInUid, adminState) {
+                val places = when {
+                    signedInUid == null -> AppPlace.forGuest
+                    adminState is AdminVerificationState.AdminVerified -> AppPlace.forAdmin
+                    adminState is AdminVerificationState.NotAdmin -> AppPlace.forCustomer
+                    // Not known yet, or no connection: what stood there last time stays.
+                    else -> return@LaunchedEffect
+                }
+                AppShortcuts.show(applicationContext, places, uiPrefs.language)
+            }
 
             LocalizedContent(language = uiPrefs.language) {
                 RestoranWawasanTheme(themeMode = uiPrefs.themeMode, onToggleTheme = appViewModel::toggleThemeMode) {
@@ -142,6 +156,8 @@ class MainActivity : ComponentActivity() {
                                 onToggleTheme = appViewModel::toggleThemeMode,
                                 onToggleLanguage = appViewModel::toggleLanguage,
                                 onSignedIn = appViewModel::verifySessionWithBackend,
+                                isBookingRequested = requestedPlace == AppPlace.BOOKING,
+                                onRequestedBookingOpened = { requestedPlace = null },
                             )
                         }
                         is AuthUiState.Authenticated -> {
@@ -227,8 +243,8 @@ class MainActivity : ComponentActivity() {
                                 WawasanAppShell(
                                     requestedOrderId = requestedOrderId,
                                     onRequestedOrderOpened = { requestedOrderId = null },
-                                    isBookingRequested = isBookingRequested,
-                                    onRequestedBookingOpened = { isBookingRequested = false },
+                                    requestedPlace = requestedPlace,
+                                    onRequestedPlaceOpened = { requestedPlace = null },
                                     container = container,
                                     onBookFrom = bookingViewModel::startFrom,
                                     session = state.session,
@@ -328,7 +344,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
         const val EXTRA_ORDER_ID = "orderId"
-        const val EXTRA_BOOK = "book"
+        const val EXTRA_PLACE = "place"
         const val EXTRA_WIDGET_ID = "widget_id"
         private const val SIGN_OUT_TIMEOUT_MS = 5_000L
 

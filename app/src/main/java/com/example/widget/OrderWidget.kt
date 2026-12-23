@@ -55,6 +55,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.example.MainActivity
+import com.example.navigation.AppPlace
 import com.example.R
 import com.example.core.localization.localized
 import com.example.domain.calendar.CalendarMonth
@@ -434,7 +435,7 @@ private fun WidgetMessage(context: Context, colors: WidgetColors, look: WidgetLo
             Spacer(GlanceModifier.height(12.dp))
             Box(
                 GlanceModifier.height(48.dp).background(ImageProvider(R.drawable.widget_button)).cornerRadius(20.dp)
-                    .clickable(open(context) { putExtra(MainActivity.EXTRA_BOOK, true) }).padding(horizontal = 20.dp),
+                    .clickable(open(context) { putExtra(MainActivity.EXTRA_PLACE, AppPlace.BOOKING.key) }).padding(horizontal = 20.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(context.getString(R.string.home_book), maxLines = 1, style = style(HeaderInk, 14, bold = true))

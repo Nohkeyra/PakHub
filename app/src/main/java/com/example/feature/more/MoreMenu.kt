@@ -75,6 +75,10 @@ fun MoreMenu(
     onDiagnostics: () -> Unit,
     onHelp: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val canAddWidgets = remember { WidgetPinning.isAvailable(context) }
+    var isPickingWidget by remember { mutableStateOf(false) }
+    if (isPickingWidget) WidgetPickerSheet(onDismiss = { isPickingWidget = false })
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
         val rows = buildList {
             add(R.string.profile_title to onProfile)
@@ -85,6 +89,9 @@ fun MoreMenu(
                 add(R.string.menu_admin_title to onMenuAdmin)
                 add(R.string.more_export to onExport)
                 add(R.string.diagnostics_title to onDiagnostics)
+            }
+            if (canAddWidgets) {
+                add(R.string.more_widgets to { if (isAdmin) isPickingWidget = true else WidgetPinning.request(context, HomeWidget.UPCOMING) })
             }
             add(R.string.help_title to onHelp)
         }

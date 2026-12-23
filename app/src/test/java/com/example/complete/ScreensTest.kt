@@ -9,6 +9,7 @@ import com.example.data.remote.PriceConflictDto
 import com.example.domain.model.CustomerNotice
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.more.CustomerNotices
+import com.example.feature.more.WidgetPicker
 import com.example.feature.help.HelpScreen
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -236,6 +237,18 @@ class ScreensTest {
 
     @Test
     fun failedJobsLight() = failedJobs(AppThemeMode.LIGHT, "1M-kerja-gagal-cerah")
+
+    @Test
+    fun widgetPicker() {
+        show { WidgetPicker() }
+        save("pasang-widget")
+    }
+
+    @Test
+    fun widgetPickerInLight() {
+        show(AppThemeMode.LIGHT) { WidgetPicker() }
+        save("pasang-widget-cerah")
+    }
 
     private fun failedJobs(theme: AppThemeMode, picture: String) {
         show(theme) {
