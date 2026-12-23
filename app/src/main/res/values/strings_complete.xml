@@ -96,6 +96,7 @@
     <string name="push_title">Notifications</string>
     <string name="push_body">Turning this on moves your notifications from the old app to this one.</string>
     <string name="push_denied">Allow notifications for this app in Android settings first.</string>
+    <string name="push_delivered">Delivered. Enjoy your meal!</string>
     <string name="push_channel">Orders</string>
     <string name="lock_setting">App lock</string>
     <string name="lock_body">Ask for fingerprint, face or screen lock</string>
@@ -257,6 +258,9 @@
     <string name="rider_replaced">Another delivery is being shared now.</string>
     <string name="rider_ended">Location sharing has ended.</string>
     <string name="rider_replaces">Sharing for the other order will stop.</string>
+    <string name="rider_automatic">Delivered by itself</string>
+    <string name="rider_automatic_at">50 m from the venue</string>
+    <string name="rider_automatic_no_pin">This order has no pin on the map</string>
     <string name="rider_until">Shared until %1$s</string>
     <string name="rider_ending">Sharing ends at %1$s</string>
     <string name="rider_extend">4 more hours</string>

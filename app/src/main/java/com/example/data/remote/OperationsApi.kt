@@ -96,7 +96,7 @@ interface OperationsApi {
 
     // Push
     @POST("api/user/fcm-token")
-    suspend fun savePushToken(@Body body: PushTokenDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+    suspend fun savePushToken(@Body body: PushTokenDto, @Header(AUTH) bearer: String): Response<PushTokenResponseDto>
 
     @POST("api/admin/subscribe-to-topic")
     suspend fun subscribeToTopic(@Body body: PushTopicDto, @Header(AUTH) bearer: String): Response<SuccessDto>
@@ -250,7 +250,13 @@ data class CalendarNoteInputDto(val date: String, val note: String)
 data class OwnOrderUpdateDto(val orderId: String, val notes: String, val time: String?)
 
 @JsonClass(generateAdapter = true)
-data class PushTokenDto(val fcmToken: String)
+data class PushTokenDto(val fcmToken: String, val app: String = PAKHUB)
+
+/** How this app names itself to the server, and how a server that knows it answers. */
+const val PAKHUB = "pakhub"
+
+@JsonClass(generateAdapter = true)
+data class PushTokenResponseDto(val app: String? = null)
 
 @JsonClass(generateAdapter = true)
 data class PushTopicDto(val token: String, val topic: String)

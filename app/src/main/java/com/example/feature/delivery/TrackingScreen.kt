@@ -88,12 +88,21 @@ fun TrackingScreen(
     var needsLocation by remember { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         needsLocation = granted[Manifest.permission.ACCESS_FINE_LOCATION] != true
-        if (!needsLocation) RiderService.start(context, order.id)
+        if (!needsLocation) RiderService.start(context, order)
     }
     LifecycleResumeEffect(Unit) {
         if (RiderService.hasLocationPermission(context)) needsLocation = false
         onPauseOrDispose {}
     }
+
+    var isAutomatic by remember { mutableStateOf(AutoDelivered.isOn(context)) }
+    fun share() = permissions.launch(
+        buildList {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.toTypedArray(),
+    )
 
     val rider = tracking?.riderLocation?.takeIf { tracking?.live == true }
     val restaurant = stringResource(R.string.tracking_restaurant)
@@ -155,6 +164,7 @@ fun TrackingScreen(
                         needsLocation = needsLocation,
                         isNearby = rider != null && isNearby(rider, order),
                         isBusy = isBusy,
+                        isAutomatic = isAutomatic,
                         failure = actionFailure ?: sharing.failure,
                         problem = noApp ?: R.string.rider_no_gps.takeIf { sharing.noGps },
                     ),
@@ -162,18 +172,12 @@ fun TrackingScreen(
                         onLeave = {
                             run {
                                 val result = container.authedCaller.call { container.operationsApi.startOtw(order.id, it) }
+                                // The phone knows that it has arrived only while it shares its position.
+                                if (result is AdminActionResult.Success && isAutomatic && order.latitude != null && !isSharing) share()
                                 (result as? AdminActionResult.Failure)?.asChange()
                             }
                         },
-                        onShare = {
-                            permissions.launch(
-                                buildList {
-                                    add(Manifest.permission.ACCESS_FINE_LOCATION)
-                                    add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-                                }.toTypedArray(),
-                            )
-                        },
+                        onShare = ::share,
                         onStop = { RiderService.stop(context) },
                         onExtend = { session?.let { run { RiderService.extend(container, order.id, it.id) } } },
                         onNavigate = {
@@ -198,6 +202,10 @@ fun TrackingScreen(
                         onDelivered = {
                             if (isSharing) RiderService.stop(context)
                             onDelivered()
+                        },
+                        onAutomatic = { on ->
+                            AutoDelivered.set(context, on)
+                            isAutomatic = on
                         },
                         onAllowLocation = { PermissionSettings.openApp(context) },
                     ),

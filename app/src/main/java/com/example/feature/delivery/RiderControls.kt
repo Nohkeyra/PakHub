@@ -24,6 +24,7 @@ import com.example.data.repository.AdminActionResult
 import com.example.domain.model.OrderRecord
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ConfirmDialog
+import com.example.feature.more.SwitchRow
 import com.example.feature.more.ToolMessage
 
 /** What the rider sees under the map. */
@@ -37,6 +38,8 @@ data class RiderControlsState(
     val needsLocation: Boolean = false,
     val isNearby: Boolean = false,
     val isBusy: Boolean = false,
+    /** Mark the order delivered on arrival; otherwise only the button does. */
+    val isAutomatic: Boolean = false,
     val failure: AdminActionResult.Failure? = null,
     /** Something on this phone: no map or phone app, or location switched off. */
     @param:StringRes val problem: Int? = null,
@@ -51,6 +54,7 @@ data class RiderActions(
     val onCall: () -> Unit,
     val onNearby: () -> Unit,
     val onDelivered: () -> Unit,
+    val onAutomatic: (Boolean) -> Unit,
     val onAllowLocation: () -> Unit,
 )
 
@@ -85,6 +89,14 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
             )
             OutlineAction(stringResource(R.string.rider_extend), actions.onExtend, isEnabled = !state.isBusy)
         }
+        val hasPin = order.latitude != null && order.longitude != null
+        SwitchRow(
+            title = stringResource(R.string.rider_automatic),
+            body = stringResource(if (hasPin) R.string.rider_automatic_at else R.string.rider_automatic_no_pin),
+            checked = state.isAutomatic && hasPin,
+            enabled = hasPin,
+            onChange = actions.onAutomatic,
+        )
         if (state.needsLocation) PermissionNotice(stringResource(R.string.rider_permission), actions.onAllowLocation)
         state.problem?.let { ToolMessage(stringResource(it), isError = true) }
         state.failure?.let { ToolMessage(riderMessage(it), isError = true) }

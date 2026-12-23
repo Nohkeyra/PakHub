@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import com.example.R
 import com.example.WawasanApplication
+import com.example.data.remote.PAKHUB
 import com.example.data.remote.PushTokenDto
 import com.example.data.remote.PushTopicDto
 import com.example.data.repository.AdminActionResult
@@ -25,6 +26,7 @@ object PushManager {
     private const val PREFERENCES = "wawasan_device"
     private const val KEY_ENABLED = "push_enabled"
     private const val KEY_ADMIN = "push_admin"
+    private const val KEY_NAMED = "push_named"
 
     private fun preferences(context: Context) = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
@@ -71,13 +73,31 @@ object PushManager {
         if (isEnabled(context)) register(context, token, preferences(context).getBoolean(KEY_ADMIN, false))
     }
 
+    /**
+     * The server sends the delivery progress only to a device that it knows as PakHub. Phones that turned
+     * notifications on before that, or before the server learned it, register once more.
+     */
+    suspend fun nameDevice(context: Context) {
+        val kept = preferences(context)
+        if (!isEnabled(context) || kept.getBoolean(KEY_ADMIN, false) || kept.getBoolean(KEY_NAMED, false)) return
+        try {
+            register(context, Firebase.messaging.token.await(), isAdmin = false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Tried again the next time the app opens.
+        }
+    }
+
     private suspend fun register(context: Context, token: String, isAdmin: Boolean): AdminActionResult.Failure? {
         val container = (context.applicationContext as WawasanApplication).appContainer
         val result = container.authedCaller.call { bearer ->
             if (isAdmin) {
                 container.operationsApi.subscribeToTopic(PushTopicDto(token, ADMIN_TOPIC), bearer)
             } else {
-                container.operationsApi.savePushToken(PushTokenDto(token), bearer)
+                container.operationsApi.savePushToken(PushTokenDto(token), bearer).also {
+                    preferences(context).edit().putBoolean(KEY_NAMED, it.body()?.app == PAKHUB).apply()
+                }
             }
         }
         return result as? AdminActionResult.Failure

@@ -223,7 +223,7 @@ fun CustomerNotices(muted: Set<CustomerNotice>, onChange: suspend (CustomerNotic
 }
 
 @Composable
-private fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier

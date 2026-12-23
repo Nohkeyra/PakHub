@@ -96,6 +96,7 @@
     <string name="push_title">Notifikasi</string>
     <string name="push_body">Bila dihidupkan, notifikasi berpindah dari app lama ke app ini.</string>
     <string name="push_denied">Benarkan notifikasi untuk app ini dalam tetapan Android dahulu.</string>
+    <string name="push_delivered">Dah sampai. Selamat menjamu selera!</string>
     <string name="push_channel">Tempahan</string>
     <string name="lock_setting">Kunci app</string>
     <string name="lock_body">Minta cap jari, wajah atau kunci skrin</string>
@@ -255,6 +256,9 @@
     <string name="rider_replaced">Penghantaran lain sedang dikongsi sekarang.</string>
     <string name="rider_ended">Perkongsian lokasi sudah tamat.</string>
     <string name="rider_replaces">Perkongsian untuk tempahan yang satu lagi akan berhenti.</string>
+    <string name="rider_automatic">Delivered automatik</string>
+    <string name="rider_automatic_at">50 m dari lokasi</string>
+    <string name="rider_automatic_no_pin">Tempahan ini tiada pin pada peta</string>
     <string name="rider_until">Dikongsi sehingga %1$s</string>
     <string name="rider_ending">Perkongsian tamat pada %1$s</string>
     <string name="rider_extend">Tambah 4 jam</string>

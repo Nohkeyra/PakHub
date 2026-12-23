@@ -29,6 +29,8 @@ import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
 import com.example.data.repository.asChange
 import com.example.di.AppContainer
+import com.example.domain.delivery.Arrival
+import com.example.domain.model.OrderRecord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,6 +77,12 @@ class RiderService : Service(), LocationListener {
     private var sequence = 0L
     private var isStopping = false
     private var sharing: Job? = null
+    private var venue: Location? = null
+    private var clientTitle = ""
+    private var arrival = Arrival()
+
+    /** Asked the server to close the order; the server then ends the session, also when its answer got lost. */
+    private var hasAskedDelivered = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -111,6 +119,17 @@ class RiderService : Service(), LocationListener {
         while (fixes.tryReceive().isSuccess) Unit
         sessionId = ""
         orderId = requested
+        clientTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        venue = if (intent.hasExtra(EXTRA_LATITUDE) && intent.hasExtra(EXTRA_LONGITUDE)) {
+            Location("venue").apply {
+                latitude = intent.getDoubleExtra(EXTRA_LATITUDE, 0.0)
+                longitude = intent.getDoubleExtra(EXTRA_LONGITUDE, 0.0)
+            }
+        } else {
+            null
+        }
+        arrival = Arrival()
+        hasAskedDelivered = false
         mutableState.value = RiderShareState(orderId = orderId)
         sharing = scope.launch { share() }
         return START_NOT_STICKY
@@ -146,13 +165,52 @@ class RiderService : Service(), LocationListener {
                     it.copy(lastSentAt = System.currentTimeMillis(), failure = null)
                 }
                 is AdminActionResult.Failure -> {
-                    if (sent.message in ENDED_CODES) return finish(sent)
+                    // After a lost answer to "delivered" the order itself shows how it ended.
+                    if (sent.message in ENDED_CODES) return finish(sent.takeUnless { hasAskedDelivered }, isEnded = true)
                     // A lost connection is temporary; the next position is sent as usual.
                     mutableState.update { it.copy(failure = sent) }
                 }
             }
+            val hasArrived = venue?.let { arrival.isReached(fix.distanceTo(it), fix.accuracy) } == true
+            if (hasArrived && AutoDelivered.isOn(this) && markDelivered()) return finish(null, isEnded = true)
         }
     }
+
+    /** False when the server did not confirm it; the next position tries again. */
+    private suspend fun markDelivered(): Boolean {
+        hasAskedDelivered = true
+        return when (val result = container.adminActionRepository.updateDeliveryStage(orderId, "delivered")) {
+            is AdminActionResult.Success -> {
+                announceDelivered()
+                true
+            }
+            is AdminActionResult.Failure -> {
+                mutableState.update { it.copy(failure = result) }
+                false
+            }
+        }
+    }
+
+    /** The rider sees which order closed by itself. */
+    private fun announceDelivered() = getSystemService(NotificationManager::class.java).notify(
+        orderId.hashCode(),
+        NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.tracking_delivered))
+            .setContentText(clientTitle)
+            .setAutoCancel(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this,
+                    orderId.hashCode(),
+                    Intent(this, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra(MainActivity.EXTRA_ORDER_ID, orderId),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .build(),
+    )
 
     /** Keeps the end of the session in the notification right. */
     private fun followEnd() {
@@ -184,14 +242,15 @@ class RiderService : Service(), LocationListener {
     @Deprecated("Still called before Android 10")
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
-    private fun finish(failure: AdminActionResult.Failure?, noGps: Boolean = false) {
+    /** [isEnded] when the server has already closed the session. */
+    private fun finish(failure: AdminActionResult.Failure?, noGps: Boolean = false, isEnded: Boolean = false) {
         if (isStopping) return
         isStopping = true
         getSystemService(LocationManager::class.java).removeUpdates(this)
         fixes.close()
         scope.launch {
             withContext(NonCancellable) {
-                if (sessionId.isNotBlank() && failure == null && !noGps) {
+                if (sessionId.isNotBlank() && failure == null && !noGps && !isEnded) {
                     withTimeoutOrNull(STOP_TIMEOUT_MS) {
                         val last = RiderFixDto(sessionId, sequence + 1, active = false)
                         container.authedCaller.call { container.operationsApi.sendRiderLocation(orderId, last, it) }
@@ -238,6 +297,9 @@ class RiderService : Service(), LocationListener {
         private const val ACTION_STOP = "com.example.STOP_RIDER"
         private const val ACTION_EXTEND = "com.example.EXTEND_RIDER"
         private const val EXTRA_ORDER_ID = "order_id"
+        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_LATITUDE = "latitude"
+        private const val EXTRA_LONGITUDE = "longitude"
         private const val UPDATE_MS = 5_000L
         private const val STOP_TIMEOUT_MS = 8_000L
         private const val MAX_ACCURACY_M = 100f
@@ -250,9 +312,17 @@ class RiderService : Service(), LocationListener {
             context, Manifest.permission.ACCESS_FINE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
 
-        fun start(context: Context, orderId: String) = ContextCompat.startForegroundService(
+        fun start(context: Context, order: OrderRecord) = ContextCompat.startForegroundService(
             context,
-            Intent(context, RiderService::class.java).putExtra(EXTRA_ORDER_ID, orderId),
+            Intent(context, RiderService::class.java)
+                .putExtra(EXTRA_ORDER_ID, order.id)
+                .putExtra(EXTRA_TITLE, order.displayClientTitle)
+                .apply {
+                    if (order.latitude != null && order.longitude != null) {
+                        putExtra(EXTRA_LATITUDE, order.latitude)
+                        putExtra(EXTRA_LONGITUDE, order.longitude)
+                    }
+                },
         )
 
         fun stop(context: Context) {

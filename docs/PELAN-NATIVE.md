@@ -52,7 +52,8 @@
 | Mangkuk kertas 3D untuk hidangan berkuah; hanya bahagian kuah diambil daripada gambar, tanpa rim mangkuk seramik (1.14.0) | Siap, belum diuji di telefon |
 | Tekan lama ikon app: admin Order menunggu, Kalendar, Tempah; pelanggan Tempah, Dokumen; tetamu Tempah (1.15.0) | Siap, belum diuji di telefon |
 | Pasang widget dari menu Lagi (1.15.0) | Siap, belum diuji di telefon |
-| Bar kemajuan tempahan pada skrin kunci pelanggan | Belum dibina; perlu satu mesej baharu daripada server Pu, tunggu keputusan Noh |
+| Bar kemajuan penghantaran pada skrin kunci pelanggan: OTW, kemudian sampai (1.16.0) | Siap, belum diuji di telefon; perlu PR #221 dalam Pu di-merge dahulu |
+| Delivered automatik pada 50 m, atau manual dengan butang; pilihan rider pada telefon itu (1.16.0). Tiada dalam Pu | Siap, belum diuji di telefon |
 | Meja penuh 3D | Belum dibina; tunggu keputusan Noh |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
@@ -88,7 +89,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 | Izin | Untuk apa | Bila ditanya | Kalau ditolak |
 |---|---|---|---|
 | Internet, status rangkaian | Pelayan, Firestore, peta | Tidak ditanya | – |
-| Notifikasi | Status tempahan, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
+| Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
 | Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
 | Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |

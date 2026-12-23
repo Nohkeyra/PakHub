@@ -138,6 +138,9 @@ class MainActivity : ComponentActivity() {
                 }
                 AppShortcuts.show(applicationContext, places, uiPrefs.language)
             }
+            LaunchedEffect(signedInUid, adminState) {
+                if (signedInUid != null && adminState is AdminVerificationState.NotAdmin) PushManager.nameDevice(applicationContext)
+            }
 
             LocalizedContent(language = uiPrefs.language) {
                 RestoranWawasanTheme(themeMode = uiPrefs.themeMode, onToggleTheme = appViewModel::toggleThemeMode) {

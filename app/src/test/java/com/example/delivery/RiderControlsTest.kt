@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.data.repository.AdminActionResult
+import com.example.domain.delivery.Arrival
 import com.example.domain.model.OrderRecord
 import com.example.feature.delivery.RiderActions
 import com.example.feature.delivery.RiderControls
@@ -48,8 +49,9 @@ class RiderControlsTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val order = OrderRecord(id = "a", to = "Syarikat Contoh Sdn Bhd", contact = "0123456789", time = "12:00")
+    private val order = OrderRecord(id = "a", to = "Syarikat Contoh Sdn Bhd", contact = "0123456789", time = "12:00", latitude = 2.93, longitude = 101.69)
     private val other = OrderRecord(id = "b", to = "Agensi Contoh", time = "12:30")
+    private var shown by mutableStateOf(order)
     private val calls = mutableListOf<String>()
     private var state by mutableStateOf(RiderControlsState())
 
@@ -62,11 +64,12 @@ class RiderControlsTest {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.padding(20.dp)) {
                         RiderControls(
-                            order, state,
+                            shown, state,
                             RiderActions(
                                 onLeave = { calls += "leave" }, onShare = { calls += "share" }, onStop = { calls += "stop" },
                                 onExtend = { calls += "extend" }, onNavigate = { calls += "navigate" }, onCall = { calls += "call" },
                                 onNearby = { calls += "nearby" }, onDelivered = { calls += "delivered" }, onAllowLocation = { calls += "allow" },
+                                onAutomatic = { calls += "automatic $it" },
                             ),
                             now = noon,
                         )
@@ -121,6 +124,35 @@ class RiderControlsTest {
         state = state.copy(endsAt = noon - 1)
         compose.waitForIdle()
         compose.onAllNodesWithText("Tambah 4 jam").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the rider chooses between automatic and the button`() {
+        show()
+        tap("Delivered automatik")
+        assertEquals(listOf("automatic true"), calls)
+        state = RiderControlsState(isSharing = true, isAutomatic = true, endsAt = noon + 3_600_000L)
+        save("automatik")
+        tap("Delivered automatik")
+        tap("Tanda dihantar")
+        tap("Tanda dihantar")
+        assertEquals(listOf("automatic true", "automatic false", "delivered"), calls)
+        shown = other
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Tempahan ini tiada pin pada peta").assertCountEquals(1)
+    }
+
+    @Test
+    fun `an order closes only after the rider came from away, with a sharp position`() {
+        val atTheDoor = Arrival()
+        assertEquals(false, atTheDoor.isReached(20f, 10f))
+        val rider = Arrival()
+        assertEquals(false, rider.isReached(130f, 60f))
+        assertEquals(false, rider.isReached(40f, 10f))
+        assertEquals(false, rider.isReached(900f, 10f))
+        assertEquals(false, rider.isReached(51f, 10f))
+        assertEquals(false, rider.isReached(40f, 80f))
+        assertEquals(true, rider.isReached(50f, 10f))
     }
 
     @Test
