@@ -226,4 +226,16 @@
         <item>Nov</item>
         <item>Dec</item>
     </string-array>
+    <string name="widget_look_style">Style</string>
+    <string name="widget_look_solid">Solid</string>
+    <string name="widget_look_glass">Glass</string>
+    <string name="widget_look_opacity">Opacity</string>
+    <string name="widget_look_line">Second line</string>
+    <string name="widget_look_place">Place</string>
+    <string name="widget_look_menu">Menu</string>
+    <string name="widget_look_company">Company</string>
+    <string name="widget_look_time">Show time</string>
+    <string name="widget_look_all">Same style and opacity on all widgets</string>
+    <string name="widget_look_cancel">Cancel</string>
+    <string name="widget_look_save">Save</string>
 </resources>

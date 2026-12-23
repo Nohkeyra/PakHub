@@ -100,6 +100,22 @@ class WidgetPictureTest {
         assertTrue("Data lama" in draw("lama", WidgetKind.UPCOMING, all.copy(isOld = true)))
     }
 
+    @Test
+    fun `every style and choice of the settings`() {
+        for (isDark in listOf(true, false)) {
+            val theme = if (isDark) "gelap" else "cerah"
+            draw("kaca-$theme", WidgetKind.RESPOND, all, isDark = isDark, look = WidgetLook(isGlass = true, secondLine = SecondLine.MENU, showTime = false))
+            draw("70-$theme", WidgetKind.RESPOND, all, isDark = isDark, look = WidgetLook(opacity = 70, secondLine = SecondLine.MENU, showTime = false))
+            draw("85-$theme", WidgetKind.RESPOND, all, isDark = isDark, look = WidgetLook(opacity = 85))
+        }
+        val company = WidgetLook(secondLine = SecondLine.COMPANY, showTime = false)
+        assertTrue("Agensi Contoh" in draw("syarikat", WidgetKind.UPCOMING, all, look = company))
+        // The app lock wins over the choice to show the company.
+        assertFalse("Agensi Contoh" in draw("syarikat-dikunci", WidgetKind.UPCOMING, all, look = company, isPrivate = true))
+        val timed = draw("masa", WidgetKind.RESPOND, all, look = WidgetLook(showTime = true))
+        assertTrue(timed, "Rab 16" in timed && "08:00" in timed)
+    }
+
     /** The cases of `WidgetFormatTest` in Pu. */
     @Test
     fun `rows read as in Pu`() {
@@ -140,6 +156,7 @@ class WidgetPictureTest {
         language: AppLanguage = AppLanguage.BAHASA_MELAYU,
         isDark: Boolean = true,
         isPrivate: Boolean = false,
+        look: WidgetLook = WidgetLook.default(kind),
         width: Int = 372,
         height: Int = 260,
     ): String {
@@ -147,7 +164,7 @@ class WidgetPictureTest {
         val widget = object : GlanceAppWidget() {
             override val sizeMode = SizeMode.Exact
             override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent {
-                WidgetScreen(kind, WidgetView(content, isDark, language, isPrivate), isLoading = false, today = today)
+                WidgetScreen(kind, WidgetView(content, isDark, language, isPrivate), look, isLoading = false, today = today)
             }
         }
         val views = runBlocking { widget.compose(activity, size = DpSize(width.dp, height.dp)) }

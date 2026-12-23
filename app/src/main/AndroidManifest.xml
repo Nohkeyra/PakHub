@@ -40,6 +40,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Exported because the launcher opens it; it works only on this app's own widgets. -->
+        <activity
+            android:name=".widget.WidgetSettingsActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.RestoranWawasan.Overlay">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".feature.delivery.RiderService"
             android:exported="false"

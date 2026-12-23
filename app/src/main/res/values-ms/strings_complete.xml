@@ -224,4 +224,16 @@
         <item>Nov</item>
         <item>Dis</item>
     </string-array>
+    <string name="widget_look_style">Gaya</string>
+    <string name="widget_look_solid">Pejal</string>
+    <string name="widget_look_glass">Kaca</string>
+    <string name="widget_look_opacity">Kelegapan</string>
+    <string name="widget_look_line">Baris kedua</string>
+    <string name="widget_look_place">Lokasi</string>
+    <string name="widget_look_menu">Menu</string>
+    <string name="widget_look_company">Syarikat</string>
+    <string name="widget_look_time">Tunjuk waktu</string>
+    <string name="widget_look_all">Samakan gaya dan kelegapan pada semua widget</string>
+    <string name="widget_look_cancel">Batal</string>
+    <string name="widget_look_save">Simpan</string>
 </resources>

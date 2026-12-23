@@ -3,4 +3,10 @@
     <style name="Theme.RestoranWawasan" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/wawasan_dark_bg</item>
     </style>
+
+    <!-- The home screen with its widget stays visible above the widget settings. -->
+    <style name="Theme.RestoranWawasan.Overlay">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
 </resources>

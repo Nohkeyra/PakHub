@@ -59,6 +59,7 @@ fun widgetList(
     orders: List<OrderRecord>,
     today: String,
     isPrivate: Boolean,
+    look: WidgetLook = WidgetLook.default(kind),
     isNarrow: Boolean = false,
 ): WidgetList {
     val shown = when (kind) {
@@ -69,7 +70,7 @@ fun widgetList(
     val rows = shown.take(MAX_ROWS).mapIndexed { index, order ->
         val date = order.eventDateKey
         val isSameDay = index > 0 && date.isNotBlank() && shown[index - 1].eventDateKey == date
-        row(context, kind, order, today, isPrivate, isNarrow, isSameDay)
+        row(context, kind, order, today, isPrivate, look, isNarrow, isSameDay)
     }
     return WidgetList(rows, shown.size)
 }
@@ -80,6 +81,7 @@ private fun row(
     order: OrderRecord,
     today: String,
     isPrivate: Boolean,
+    look: WidgetLook,
     isNarrow: Boolean,
     isSameDay: Boolean,
 ): WidgetRow {
@@ -92,26 +94,22 @@ private fun row(
     val late = if (isLate) context.getString(R.string.widget_late) else ""
     val dayMonth = part(date, 8).ifEmpty { "–" }.let { day -> if (date.isBlank()) day else "$day ${month(context, date)}" }
     return when (kind) {
-        WidgetKind.UPCOMING -> WidgetRow(
+        WidgetKind.UPCOMING, WidgetKind.RESPOND -> WidgetRow(
             orderId = order.id,
-            // A date in another month carries its month, so it never reads as this month.
             top = when {
                 isSameDay -> ""
-                date.take(7) == today.take(7) -> "${weekday(context, date)} ${part(date, 8)}"
+                !look.showTime -> part(date, 8).ifEmpty { "–" }
+                // A date in another month carries its month, so it never reads as this month.
+                date.isNotBlank() && date.take(7) == today.take(7) -> "${weekday(context, date)} ${part(date, 8)}"
                 else -> dayMonth
             },
-            bottom = order.time,
+            bottom = when {
+                look.showTime -> order.time
+                isSameDay || date.isBlank() -> ""
+                else -> month(context, date)
+            },
             title = mealAndPax.ifEmpty { anyOrder },
-            detail = if (isPrivate) menuBrief(order.dishNames) else place(order).ifEmpty { menuBrief(order.dishNames) },
-            isLate = false,
-            isSameDay = isSameDay,
-        )
-        WidgetKind.RESPOND -> WidgetRow(
-            orderId = order.id,
-            top = if (isSameDay) "" else part(date, 8).ifEmpty { "–" },
-            bottom = if (isSameDay || date.isBlank()) "" else month(context, date),
-            title = mealAndPax.ifEmpty { anyOrder },
-            detail = line(late, menuBrief(order.dishNames)),
+            detail = line(late, secondLine(order, if (isPrivate) SecondLine.MENU else look.secondLine)),
             isLate = isLate,
             isSameDay = isSameDay,
         )
@@ -126,6 +124,12 @@ private fun row(
         )
     }
 }
+
+private fun secondLine(order: OrderRecord, choice: SecondLine): String = when (choice) {
+    SecondLine.PLACE -> place(order)
+    SecondLine.MENU -> ""
+    SecondLine.COMPANY -> order.displayClientTitle
+}.ifEmpty { menuBrief(order.dishNames) }
 
 private fun line(first: String, second: String) = listOf(first, second).filter { it.isNotBlank() }.joinToString(" · ")
 

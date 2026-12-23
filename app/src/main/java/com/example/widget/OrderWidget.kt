@@ -23,6 +23,7 @@ import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
@@ -72,6 +73,7 @@ abstract class OrderWidget(private val kind: WidgetKind) : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // With nothing known yet, the widget keeps its last picture until the orders are read.
+        val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val first = OrderWidgets.current(context) ?: OrderWidgets.load(context)
         provideContent {
             // For about a minute after an update Glance keeps this session and does not run
@@ -79,11 +81,13 @@ abstract class OrderWidget(private val kind: WidgetKind) : GlanceAppWidget() {
             val change by OrderWidgets.changes.collectAsState()
             val isLoading by OrderWidgets.isLoading.collectAsState()
             var view by remember { mutableStateOf(first) }
+            var look by remember { mutableStateOf(WidgetLooks.get(context, widgetId, kind)) }
             LaunchedEffect(change) {
+                look = WidgetLooks.get(context, widgetId, kind)
                 OrderWidgets.current(context)?.let { view = it }
                 view = OrderWidgets.load(context)
             }
-            WidgetScreen(kind, view, isLoading, CalendarMonth.todayKey())
+            WidgetScreen(kind, view, look, isLoading, CalendarMonth.todayKey())
         }
     }
 }
@@ -92,15 +96,22 @@ class UpcomingOrdersWidget : OrderWidget(WidgetKind.UPCOMING)
 class RespondWidget : OrderWidget(WidgetKind.RESPOND)
 class SetPriceWidget : OrderWidget(WidgetKind.SET_PRICE)
 
-class UpcomingOrdersWidgetReceiver : GlanceAppWidgetReceiver() {
+abstract class OrderWidgetReceiver : GlanceAppWidgetReceiver() {
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        WidgetLooks.delete(context, appWidgetIds)
+    }
+}
+
+class UpcomingOrdersWidgetReceiver : OrderWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = UpcomingOrdersWidget()
 }
 
-class RespondWidgetReceiver : GlanceAppWidgetReceiver() {
+class RespondWidgetReceiver : OrderWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = RespondWidget()
 }
 
-class SetPriceWidgetReceiver : GlanceAppWidgetReceiver() {
+class SetPriceWidgetReceiver : OrderWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = SetPriceWidget()
 }
 
@@ -115,18 +126,25 @@ private class WidgetColors(
     val accent: Color,
     val late: Color,
     val line: Color,
-    @DrawableRes val shell: Int,
-    @DrawableRes val panel: Int,
+    /** By opacity. */
+    val shells: Map<Int, Int>,
+    val panels: Map<Int, Int>,
+    @DrawableRes val glassShell: Int,
+    @DrawableRes val glassPanel: Int,
     @DrawableRes val mark: Int,
 )
 
 private val Dark = WidgetColors(
     WawasanDarkText, WawasanDarkTextMuted, WawasanDarkAccent, WawasanDarkError, WawasanDarkBorder,
-    R.drawable.widget_shell_dark, R.drawable.widget_panel_dark, R.drawable.widget_rm_dark,
+    mapOf(100 to R.drawable.widget_shell_dark, 85 to R.drawable.widget_shell_dark_85, 70 to R.drawable.widget_shell_dark_70),
+    mapOf(100 to R.drawable.widget_panel_dark, 85 to R.drawable.widget_panel_dark_85, 70 to R.drawable.widget_panel_dark_70),
+    R.drawable.widget_glass_shell_dark, R.drawable.widget_glass_panel_dark, R.drawable.widget_rm_dark,
 )
 private val Light = WidgetColors(
     WawasanLightText, WawasanLightTextMuted, WawasanLightAccent, WawasanLightError, WawasanLightBorder,
-    R.drawable.widget_shell_light, R.drawable.widget_panel_light, R.drawable.widget_rm_light,
+    mapOf(100 to R.drawable.widget_shell_light, 85 to R.drawable.widget_shell_light_85, 70 to R.drawable.widget_shell_light_70),
+    mapOf(100 to R.drawable.widget_panel_light, 85 to R.drawable.widget_panel_light_85, 70 to R.drawable.widget_panel_light_70),
+    R.drawable.widget_glass_shell_light, R.drawable.widget_glass_panel_light, R.drawable.widget_rm_light,
 )
 
 /** The gold header is the same in both themes, with ink on it. */
@@ -143,25 +161,31 @@ private fun style(color: Color, size: Int, bold: Boolean = false, align: TextAli
     textAlign = align,
 )
 
+private fun GlanceModifier.shell(colors: WidgetColors, look: WidgetLook) =
+    background(ImageProvider(if (look.isGlass) colors.glassShell else colors.shells.getValue(look.opacity))).cornerRadius(24.dp)
+
+private fun GlanceModifier.panel(colors: WidgetColors, look: WidgetLook) =
+    background(ImageProvider(if (look.isGlass) colors.glassPanel else colors.panels.getValue(look.opacity))).cornerRadius(12.dp)
+
 private fun open(context: Context, change: Intent.() -> Unit = {}) =
     actionStartActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply(change))
 
 private fun openOrder(context: Context, id: String) = open(context) { putExtra(MainActivity.EXTRA_ORDER_ID, id) }
 
 @Composable
-internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, isLoading: Boolean, today: String) {
+internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, look: WidgetLook, isLoading: Boolean, today: String) {
     val base = LocalContext.current
     val context = base.localized(view.language)
     val colors = if (view.isDark) Dark else Light
     val content = view.content
     val isAllowed = content is WidgetContent.Orders && (kind == WidgetKind.UPCOMING || content.isAdmin)
     val list = if (isAllowed) {
-        widgetList(context, kind, (content as WidgetContent.Orders).orders, today, view.isPrivate, LocalSize.current.width < SHORT_TITLE)
+        widgetList(context, kind, (content as WidgetContent.Orders).orders, today, view.isPrivate, look, LocalSize.current.width < SHORT_TITLE)
     } else {
         null
     }
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(ImageProvider(colors.shell)).cornerRadius(24.dp).padding(12.dp),
+        modifier = GlanceModifier.fillMaxSize().shell(colors, look).padding(12.dp),
     ) {
         WidgetHeader(
             context = context,
@@ -178,6 +202,7 @@ internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, isLoading: Boolean
             list == null -> WidgetMessage(
                 context,
                 colors,
+                look,
                 when (content) {
                     WidgetContent.SignedOut -> R.string.widget_signed_out
                     WidgetContent.Failed -> R.string.widget_failed
@@ -187,6 +212,7 @@ internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, isLoading: Boolean
             list.rows.isEmpty() -> WidgetMessage(
                 context,
                 colors,
+                look,
                 when (kind) {
                     WidgetKind.UPCOMING -> R.string.widget_empty
                     WidgetKind.RESPOND -> R.string.widget_respond_empty
@@ -194,15 +220,15 @@ internal fun WidgetScreen(kind: WidgetKind, view: WidgetView, isLoading: Boolean
                 },
                 canBook = kind == WidgetKind.UPCOMING && content is WidgetContent.Orders && !content.isAdmin,
             )
-            LocalSize.current.width < COMPACT -> OneOrder(context, kind, colors, list)
-            else -> Box(GlanceModifier.fillMaxSize().background(ImageProvider(colors.panel)).cornerRadius(12.dp)) {
+            LocalSize.current.width < COMPACT -> OneOrder(context, kind, colors, look, list)
+            else -> Box(GlanceModifier.fillMaxSize().panel(colors, look)) {
                 LazyColumn(GlanceModifier.fillMaxSize()) {
                     itemsIndexed(list.rows, itemId = { _, row -> row.orderId.hashCode().toLong() }) { index, row ->
                         Column(GlanceModifier.fillMaxWidth()) {
                             if (index > 0) {
                                 Divider(colors, start = if (row.isSameDay && kind != WidgetKind.SET_PRICE) 68.dp else 12.dp)
                             }
-                            OrderRow(context, kind, colors, row, isFirst = index == 0)
+                            OrderRow(context, kind, colors, look, row, isFirst = index == 0)
                         }
                     }
                 }
@@ -267,17 +293,19 @@ private fun WidgetHeader(context: Context, kind: WidgetKind, count: Int, note: I
 }
 
 @Composable
-private fun OrderRow(context: Context, kind: WidgetKind, colors: WidgetColors, row: WidgetRow, isFirst: Boolean) {
-    // On Respond the day is the figure to read; on the other two the day and the time weigh the same.
-    val isBigDay = kind == WidgetKind.RESPOND
+private fun OrderRow(context: Context, kind: WidgetKind, colors: WidgetColors, look: WidgetLook, row: WidgetRow, isFirst: Boolean) {
+    // Without the time the day alone is the figure to read.
+    val hasTime = kind != WidgetKind.SET_PRICE && look.showTime
+    val isBigDay = kind != WidgetKind.SET_PRICE && !look.showTime
     val topColor = when {
         row.isLate -> colors.late
-        kind == WidgetKind.UPCOMING -> if (isFirst) colors.accent else colors.muted
+        kind == WidgetKind.UPCOMING && isFirst -> colors.accent
+        hasTime -> colors.muted
         else -> colors.text
     }
     val bottomColor = when {
         row.isLate -> colors.late
-        kind == WidgetKind.UPCOMING -> colors.text
+        hasTime -> colors.text
         else -> colors.muted
     }
     Row(
@@ -289,7 +317,7 @@ private fun OrderRow(context: Context, kind: WidgetKind, colors: WidgetColors, r
                 Text(row.top, maxLines = 1, style = style(topColor, if (isBigDay) 16 else 12, bold = true, align = TextAlign.Center))
             }
             if (row.bottom.isNotEmpty()) {
-                Text(row.bottom, maxLines = 1, style = style(bottomColor, 12, bold = kind == WidgetKind.UPCOMING, align = TextAlign.Center))
+                Text(row.bottom, maxLines = 1, style = style(bottomColor, 12, bold = hasTime, align = TextAlign.Center))
             }
         }
         Spacer(GlanceModifier.width(8.dp))
@@ -317,15 +345,15 @@ private fun Divider(colors: WidgetColors, start: Dp) {
 
 /** The smallest size: the next order, then how many follow. */
 @Composable
-private fun OneOrder(context: Context, kind: WidgetKind, colors: WidgetColors, list: WidgetList) {
+private fun OneOrder(context: Context, kind: WidgetKind, colors: WidgetColors, look: WidgetLook, list: WidgetList) {
     val row = list.rows.first()
     Column(
-        GlanceModifier.fillMaxWidth().background(ImageProvider(colors.panel)).cornerRadius(12.dp)
+        GlanceModifier.fillMaxWidth().panel(colors, look)
             .clickable(openOrder(context, row.orderId)).padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         val day = listOf(row.top, row.bottom).filter { it.isNotEmpty() }
         Text(
-            day.joinToString(if (kind == WidgetKind.UPCOMING) " · " else " "),
+            day.joinToString(if (kind != WidgetKind.SET_PRICE && look.showTime) " · " else " "),
             maxLines = 1,
             style = style(if (row.isLate) colors.late else colors.accent, 12, bold = true),
         )
@@ -341,9 +369,9 @@ private fun OneOrder(context: Context, kind: WidgetKind, colors: WidgetColors, l
 }
 
 @Composable
-private fun WidgetMessage(context: Context, colors: WidgetColors, text: Int, canBook: Boolean = false) {
+private fun WidgetMessage(context: Context, colors: WidgetColors, look: WidgetLook, text: Int, canBook: Boolean = false) {
     Column(
-        GlanceModifier.fillMaxSize().background(ImageProvider(colors.panel)).cornerRadius(12.dp).clickable(open(context)).padding(12.dp),
+        GlanceModifier.fillMaxSize().panel(colors, look).clickable(open(context)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
