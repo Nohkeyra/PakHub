@@ -56,14 +56,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # The APK on people's phones is signed with this key. Outside pull requests a missing
+      # secret fails the build: an APK with a random key cannot update the installed app and
+      # Google sign-in rejects it. A pull request may still build with a throwaway key.
       - name: Prepare debug.keystore (matches Firebase SHA-1)
         shell: bash
         env:
           DEBUG_KEYSTORE_SECRET: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ -n "$DEBUG_KEYSTORE_SECRET" ]; then
             printf '%s' "$DEBUG_KEYSTORE_SECRET" | tr -d '\r\n ' | base64 -d > debug.keystore
             echo "Restored debug.keystore from GitHub secret."
+          elif [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "::error::Secret DEBUG_KEYSTORE_BASE64 is not set. Refusing to sign the APK with a random key."
+            exit 1
           else
             echo "::warning::Secret DEBUG_KEYSTORE_BASE64 is not set. Generating a fresh debug.keystore — add the SHA-1/SHA-256 below to Firebase Console (com.wawasan.hub) so Google Sign-In works on this APK."
             keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -87,10 +94,15 @@ jobs:
 
       - name: Check keystore SHA-1 is registered in Firebase
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           SHA1="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | sed -n 's/.*SHA1: //p' | tr -d ': \r' | tr 'A-F' 'a-f')"
           if jq -e --arg sha "$SHA1" '.client[] | select(.client_info.android_client_info.package_name == "com.wawasan.hub") | .oauth_client[]? | select(.android_info.certificate_hash? == $sha)' app/google-services.json > /dev/null; then
             echo "Keystore SHA-1 matches Firebase."
+          elif [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "::error::Keystore SHA-1 $SHA1 is not registered in app/google-services.json. Google Sign-In would fail on this APK. Set the DEBUG_KEYSTORE_BASE64 secret to the registered keystore."
+            exit 1
           else
             echo "::warning::Keystore SHA-1 $SHA1 is not registered in app/google-services.json. Google Sign-In will fail on this APK. Set the DEBUG_KEYSTORE_BASE64 secret to the registered keystore."
           fi

@@ -9,6 +9,7 @@ import com.example.WawasanApplication
 import com.example.data.remote.PushTokenDto
 import com.example.data.remote.PushTopicDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.failureOf
 import com.google.firebase.Firebase
 import com.google.firebase.messaging.messaging
 import kotlinx.coroutines.CancellationException
@@ -40,8 +41,8 @@ object PushManager {
         )
     }
 
-    /** Null on success, otherwise the reason. */
-    suspend fun turnOn(context: Context, isAdmin: Boolean): String? = try {
+    /** Null on success, otherwise why it failed. */
+    suspend fun turnOn(context: Context, isAdmin: Boolean): AdminActionResult.Failure? = try {
         val token = Firebase.messaging.token.await()
         val error = register(context, token, isAdmin)
         if (error == null) {
@@ -51,7 +52,7 @@ object PushManager {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        e.localizedMessage ?: "Firebase"
+        failureOf(e)
     }
 
     /** Deleting the token also ends every topic subscription of this device. */
@@ -70,7 +71,7 @@ object PushManager {
         if (isEnabled(context)) register(context, token, preferences(context).getBoolean(KEY_ADMIN, false))
     }
 
-    private suspend fun register(context: Context, token: String, isAdmin: Boolean): String? {
+    private suspend fun register(context: Context, token: String, isAdmin: Boolean): AdminActionResult.Failure? {
         val container = (context.applicationContext as WawasanApplication).appContainer
         val result = container.authedCaller.call { bearer ->
             if (isAdmin) {
@@ -79,6 +80,6 @@ object PushManager {
                 container.operationsApi.savePushToken(PushTokenDto(token), bearer)
             }
         }
-        return (result as? AdminActionResult.Failure)?.message
+        return result as? AdminActionResult.Failure
     }
 }

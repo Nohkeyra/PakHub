@@ -19,7 +19,11 @@ interface OperationsApi {
 
     // Billing
     @POST("api/admin/orders")
-    suspend fun updateOrder(@Body body: AdminOrderRequestDto, @Header(AUTH) bearer: String): Response<OrderUpdateResponseDto>
+    suspend fun updateOrder(
+        @Body body: AdminOrderRequestDto,
+        @Header(AUTH) bearer: String,
+        @Header("Idempotency-Key") idempotencyKey: String?,
+    ): Response<OrderUpdateResponseDto>
 
     @GET("api/admin/billing-settings")
     suspend fun billingSettings(@Header(AUTH) bearer: String): Response<BillingSettingsDto>
@@ -37,6 +41,7 @@ interface OperationsApi {
     suspend fun commitConsolidated(
         @Body body: ConsolidatedRequestDto,
         @Header(AUTH) bearer: String,
+        @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<ConsolidatedSavedDto>
 
     // Menu
