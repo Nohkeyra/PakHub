@@ -69,15 +69,10 @@
     <string name="documents_badge_unpaid">Unpaid</string>
     <string name="documents_badge_batch">Consolidated</string>
     <string name="documents_detail_pax_format">%1$d pax</string>
-    <string name="documents_detail_event_date">Event date</string>
     <string name="documents_detail_contact">Contact person</string>
     <string name="documents_detail_email">Email</string>
     <string name="documents_detail_phone">Phone</string>
-    <string name="documents_detail_location">Delivery location</string>
     <string name="documents_detail_billing_address">Billing address</string>
-    <string name="documents_detail_menu">Menu &amp; meals</string>
-    <string name="documents_detail_notes">Notes</string>
-    <string name="documents_detail_total">Total amount</string>
     <string name="documents_detail_code">Company code</string>
     <string name="documents_detail_invoice_no">Official invoice no.</string>
     <string name="documents_detail_quote_no">Quotation no.</string>
@@ -86,7 +81,6 @@
     <string name="documents_action_view_quotation">View quotation PDF</string>
     <string name="documents_pdf_invoice">Invoice PDF</string>
     <string name="documents_pdf_quotation">Quotation PDF</string>
-    <string name="documents_invoice_not_issued_hint">The invoice PDF is available once the order is billed.</string>
     <string name="status_order_pending">Pending</string>
     <string name="status_order_approved">Approved</string>
     <string name="status_order_billed">Billed</string>
@@ -135,14 +129,12 @@
     <string name="clients_detail_department">Department / division</string>
 
     <!-- Phase 3 Admin Actions -->
-    <string name="admin_section_actions">Admin actions</string>
     <string name="admin_action_mark_paid">Mark paid</string>
     <string name="admin_action_mark_unpaid">Mark unpaid</string>
     <string name="admin_action_on_the_way">Mark on the way</string>
     <string name="admin_action_delivered">Mark delivered</string>
     <string name="admin_action_email_invoice">Email invoice</string>
     <string name="admin_action_whatsapp">WhatsApp</string>
-    <string name="admin_action_status_label">Update order status</string>
     <string name="admin_confirm_title">Confirm change</string>
     <string name="admin_confirm_status_body">Change order %1$s to %2$s?</string>
     <string name="admin_confirm_paid_body">Mark invoice %1$s as paid?</string>
@@ -205,4 +197,21 @@
     <string name="settings_section_account">Signed-in account</string>
     <string name="settings_section_appearance">Display and language</string>
     <string name="settings_verify_role_button">Re-verify role</string>
+
+    <!-- Order sheet -->
+    <string name="sheet_no_price">No price yet</string>
+    <string name="sheet_details">Full details</string>
+    <string name="sheet_more">More</string>
+    <string name="sheet_back">Back</string>
+    <string name="sheet_rider">Rider</string>
+    <string name="sheet_track">Track</string>
+    <string name="sheet_quotation">Quotation</string>
+    <string name="sheet_edit">Change</string>
+    <string name="sheet_hide">Remove</string>
+    <string name="sheet_status">Change status</string>
+    <string name="sheet_email_failed">Invoice email was not sent</string>
+    <string name="sheet_email_uncertain">Invoice email may not have arrived</string>
+    <string name="sheet_email_revised">Corrected invoice not sent yet</string>
+    <string name="sheet_other_day_title">On the way now?</string>
+    <string name="sheet_other_day_body">The event is on %1$s. The customer is told at once.</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.example.complete
 
+import com.example.domain.model.nextStep
+import com.example.domain.model.OrderStep
 import com.example.domain.billing.OrderPricing
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.MenuDish
@@ -131,5 +133,28 @@ class DomainTest {
             today = "2026-12-22",
         )
         assertEquals(listOf("early", "a"), shown.map { it.id })
+    }
+
+    @Test
+    fun `the order sheet offers the step that comes next`() {
+        val new = OrderRecord(id = "o", status = OrderStatus.PENDING)
+        val billed = new.copy(status = OrderStatus.BILLED, officialInvoiceNo = "RW990001", totalAmount = 900.0)
+        val away = billed.copy(deliveryStage = "on_the_way")
+        val there = billed.copy(deliveryStage = "delivered")
+        val steps = listOf(
+            new to (OrderStep.PRICE to OrderStep.REMIND),
+            billed to (OrderStep.ON_THE_WAY to OrderStep.OPEN_INVOICE),
+            billed.copy(isPickup = true) to (OrderStep.MARK_PAID to OrderStep.OPEN_INVOICE),
+            away to (OrderStep.DELIVERED to OrderStep.TRACK),
+            there to (OrderStep.MARK_PAID to OrderStep.OPEN_INVOICE),
+            there.copy(paymentStatus = "paid") to (null to OrderStep.OPEN_INVOICE),
+            billed.copy(status = OrderStatus.CANCEL_REQUESTED, billedAt = "2026-12-01") to (OrderStep.DECIDE to OrderStep.OPEN_INVOICE),
+            new.copy(status = OrderStatus.REJECTED) to (null to OrderStep.REORDER),
+            new.copy(status = OrderStatus.CANCELLED) to (null to OrderStep.REORDER),
+        )
+        steps.forEach { (order, expected) ->
+            assertEquals("restaurant, $order", expected.first, order.nextStep(isAdmin = true))
+            assertEquals("customer, $order", expected.second, order.nextStep(isAdmin = false))
+        }
     }
 }

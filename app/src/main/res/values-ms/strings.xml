@@ -67,15 +67,10 @@
     <string name="documents_badge_unpaid">Belum bayar</string>
     <string name="documents_badge_batch">Gabungan</string>
     <string name="documents_detail_pax_format">%1$d pax</string>
-    <string name="documents_detail_event_date">Tarikh majlis</string>
     <string name="documents_detail_contact">Pegawai dihubungi</string>
     <string name="documents_detail_email">E-mel</string>
     <string name="documents_detail_phone">Telefon</string>
-    <string name="documents_detail_location">Lokasi penghantaran</string>
     <string name="documents_detail_billing_address">Alamat bil</string>
-    <string name="documents_detail_menu">Menu &amp; hidangan</string>
-    <string name="documents_detail_notes">Catatan</string>
-    <string name="documents_detail_total">Jumlah keseluruhan</string>
     <string name="documents_detail_code">Kod syarikat</string>
     <string name="documents_detail_invoice_no">No. invois rasmi</string>
     <string name="documents_detail_quote_no">No. sebut harga</string>
@@ -84,7 +79,6 @@
     <string name="documents_action_view_quotation">Lihat PDF sebut harga</string>
     <string name="documents_pdf_invoice">PDF invois</string>
     <string name="documents_pdf_quotation">PDF sebut harga</string>
-    <string name="documents_invoice_not_issued_hint">PDF invois tersedia selepas tempahan dibilkan.</string>
     <string name="status_order_pending">Menunggu</string>
     <string name="status_order_approved">Diluluskan</string>
     <string name="status_order_billed">Dibilkan</string>
@@ -133,14 +127,12 @@
     <string name="clients_detail_department">Jabatan / bahagian</string>
 
     <!-- Phase 3 Admin Actions -->
-    <string name="admin_section_actions">Tindakan admin</string>
     <string name="admin_action_mark_paid">Tanda dibayar</string>
     <string name="admin_action_mark_unpaid">Tanda belum bayar</string>
     <string name="admin_action_on_the_way">Dalam perjalanan</string>
     <string name="admin_action_delivered">Tanda dihantar</string>
     <string name="admin_action_email_invoice">E-mel invois</string>
     <string name="admin_action_whatsapp">WhatsApp</string>
-    <string name="admin_action_status_label">Kemas kini status tempahan</string>
     <string name="admin_confirm_title">Sahkan perubahan</string>
     <string name="admin_confirm_status_body">Tukar status tempahan %1$s kepada %2$s?</string>
     <string name="admin_confirm_paid_body">Tandakan invois %1$s sebagai dibayar?</string>
@@ -203,4 +195,21 @@
     <string name="settings_section_account">Akaun log masuk</string>
     <string name="settings_section_appearance">Paparan dan bahasa</string>
     <string name="settings_verify_role_button">Sahkan semula peranan</string>
+
+    <!-- Lembaran tempahan -->
+    <string name="sheet_no_price">Belum ada harga</string>
+    <string name="sheet_details">Butiran penuh</string>
+    <string name="sheet_more">Lagi</string>
+    <string name="sheet_back">Kembali</string>
+    <string name="sheet_rider">Rider</string>
+    <string name="sheet_track">Jejak</string>
+    <string name="sheet_quotation">Sebut harga</string>
+    <string name="sheet_edit">Ubah</string>
+    <string name="sheet_hide">Buang</string>
+    <string name="sheet_status">Tukar status</string>
+    <string name="sheet_email_failed">E-mel invois tidak terhantar</string>
+    <string name="sheet_email_uncertain">E-mel invois tidak pasti sampai</string>
+    <string name="sheet_email_revised">Invois dibetulkan, belum dihantar</string>
+    <string name="sheet_other_day_title">Bertolak sekarang?</string>
+    <string name="sheet_other_day_body">Majlis ini pada %1$s. Pelanggan terus dimaklumkan.</string>
 </resources>

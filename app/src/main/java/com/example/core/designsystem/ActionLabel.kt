@@ -73,7 +73,10 @@ fun ActionLabel(step: ActionStep, text: String, doneText: String, icon: ImageVec
 /** A button cannot be pressed while it is busy or done, but a done one must not look switched off. */
 @Composable
 fun doneButtonColors(step: ActionStep, isOutlined: Boolean = false): ButtonColors {
-    val usual = if (isOutlined) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors()
+    val usual = if (isOutlined) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors(
+        containerColor = WawasanTheme.colors.accentFill,
+        contentColor = WawasanTheme.colors.onAccentFill,
+    )
     if (step != ActionStep.DONE) return usual
     return usual.copy(disabledContainerColor = WawasanTheme.colors.accentFill, disabledContentColor = WawasanTheme.colors.onAccentFill)
 }

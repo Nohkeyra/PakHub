@@ -1,6 +1,5 @@
 package com.example.feature.help
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.open
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
@@ -123,9 +123,4 @@ private fun Licence(entry: String) {
 /** `RESTORAN_CONTACT.whatsappRaw` in Pu. */
 private const val RESTAURANT_WHATSAPP = "60173157721"
 
-private fun Context.openWhatsapp(): Boolean = try {
-    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$RESTAURANT_WHATSAPP")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    true
-} catch (_: ActivityNotFoundException) {
-    false
-}
+private fun Context.openWhatsapp(): Boolean = open(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$RESTAURANT_WHATSAPP"))

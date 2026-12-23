@@ -2,7 +2,6 @@ package com.example.feature.delivery
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.location.Location
 import android.net.Uri
@@ -32,6 +31,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
+import com.example.core.dial
+import com.example.core.open
 import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.permissions.PermissionSettings
@@ -191,8 +192,7 @@ fun TrackingScreen(
                             noApp = R.string.tracking_no_maps.takeUnless { context.open(Intent.ACTION_VIEW, uri) }
                         },
                         onCall = {
-                            val number = order.contact.filter { it.isDigit() || it == '+' }
-                            noApp = R.string.rider_no_app.takeUnless { context.open(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)) }
+                            noApp = R.string.rider_no_app.takeUnless { context.dial(order.contact) }
                         },
                         onNearby = {
                             val uri = Uri.parse("https://wa.me/${whatsappNumber(order.contact)}").buildUpon()
@@ -228,11 +228,4 @@ private fun isNearby(rider: RiderLocationDto, order: OrderRecord): Boolean {
 internal fun whatsappNumber(contact: String): String {
     val digits = contact.filter(Char::isDigit)
     return if (digits.startsWith("0")) "6$digits" else digits
-}
-
-private fun Context.open(action: String, uri: Uri): Boolean = try {
-    startActivity(Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    true
-} catch (_: ActivityNotFoundException) {
-    false
 }

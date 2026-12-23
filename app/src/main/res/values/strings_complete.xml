@@ -102,7 +102,6 @@
     <string name="lock_body">Ask for fingerprint, face or screen lock</string>
     <string name="lock_title">Unlock Restoran Wawasan</string>
     <string name="lock_open">Unlock</string>
-    <string name="rider_open">Deliver</string>
     <string name="rider_start">Start sharing my location</string>
     <string name="rider_stop">Stop sharing</string>
     <string name="rider_sharing">Sharing your location</string>
