@@ -421,6 +421,17 @@ class ScreensTest {
         save("1B-dalam-perjalanan")
     }
 
+    /** The server has just answered with an invoice number. */
+    @Test
+    fun billed() {
+        compose.mainClock.autoAdvance = false
+        show { PricingScreen(order, PricingUiState(savedInvoiceNo = "RW270001"), onSubmit = {}, onBack = {}) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("pricing_submit").assertIsNotEnabled()
+        compose.onNodeWithText("Sudah dibil: RW270001").assertExists()
+        compose.runOnUiThread { picture("10-harga-siap") }
+    }
+
     /** Words for developers must not reach the people who use the app. */
     @Test
     fun plainWords() {
@@ -486,13 +497,15 @@ class ScreensTest {
 
     private fun save(name: String) {
         compose.waitForIdle()
-        compose.runOnUiThread {
-            val view = compose.activity.window.decorView
-            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(picture))
-            File("build/screens").mkdirs()
-            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
-        }
+        compose.runOnUiThread { picture(name) }
+    }
+
+    private fun picture(name: String) {
+        val view = compose.activity.window.decorView
+        val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(picture))
+        File("build/screens").mkdirs()
+        File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
     }
 
     private companion object {

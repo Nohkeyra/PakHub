@@ -58,6 +58,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.performScrollToIndex
+import android.graphics.HardwareRenderer
+import android.graphics.PixelFormat
+import android.graphics.RenderNode
+import android.media.ImageReader
 import com.example.core.auth.findActivity
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
@@ -88,6 +94,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import androidx.core.content.pm.ShortcutManagerCompat
 import org.robolectric.Shadows.shadowOf
+import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.AppThemeMode
@@ -119,6 +126,7 @@ class ButtonsTest {
     private val calls = mutableListOf<String>()
     private var requested by androidx.compose.runtime.mutableStateOf<String?>(null)
     private var place by androidx.compose.runtime.mutableStateOf<AppPlace?>(null)
+    private var feedback by androidx.compose.runtime.mutableStateOf<AdminFeedbackMessage?>(null)
     private val base = OrderRecord(
         id = "o1", userId = "u", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com",
         contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
@@ -216,6 +224,119 @@ class ButtonsTest {
         compose.onNodeWithTag("admin_confirm_dialog_ok").performClick()
         compose.waitForIdle()
         assertEquals(listOf("paid o2 true"), calls)
+    }
+
+    @Test
+    fun `a pressed button waits for the server and only then says it is done`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        // An older message is not the answer to this press.
+        feedback = AdminFeedbackMessage("Lama", isError = false, id = 1)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        val otw = compose.onNodeWithTag("admin_stage_otw_button")
+        otw.performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(600)
+        assertEquals(listOf("stage o2 on_the_way"), calls)
+        otw.assertIsNotEnabled()
+        otw.assert(!hasText("Dalam perjalanan"))
+
+        feedback = AdminFeedbackMessage("Siap", isError = false, id = 2)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        otw.assert(hasText("Dalam perjalanan"))
+        save("26-butang-siap", "admin_stage_otw_button")
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("admin_stage_otw_button").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a refused action never shows a tick and the order can be pressed again`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("documents_list").performScrollToNode(hasTestTag("order_card_o2"))
+        compose.onNodeWithTag("order_card_o2").performTouchInput { swipe(center, center - Offset(170.dp.toPx(), 0f), 300) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("admin_confirm_dialog_ok").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("admin_confirm_dialog_ok").assertIsNotEnabled()
+        feedback = AdminFeedbackMessage.failed(AdminActionResult.Failure("x", 500))
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("admin_confirm_dialog_ok").assertCountEquals(0)
+        compose.onNodeWithTag("order_card_o2").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("admin_toggle_payment_button").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("admin_confirm_dialog_ok").assertIsEnabled()
+    }
+
+    @Test
+    fun `search and filters stay on top of a long list, dark`() = longList(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `search and filters stay on top of a long list, light`() = longList(AppThemeMode.LIGHT, "cerah")
+
+    private fun longList(theme: AppThemeMode, suffix: String) {
+        val many = (10..29).map { invoiced.copy(id = "o$it", to = "Syarikat $it Sdn Bhd", officialInvoiceNo = "RW9900$it") } +
+            invoiced.copy(id = "road", to = "Atas Jalan Sdn Bhd", deliveryStage = "on_the_way", eventDateRaw = "2099-01-05")
+        openShell(isAdmin = true, orders = many + base, theme = theme)
+        tab("documents")
+        val list = compose.onNodeWithTag("documents_list")
+        fun top() = compose.onNodeWithTag("documents_bar").fetchSemanticsNode().boundsInRoot.top - list.fetchSemanticsNode().boundsInRoot.top
+        val rest = top()
+        assertTrue("the bar stands under the title", rest > 40f)
+        save("27-dokumen-atas-$suffix", "documents_list")
+
+        // A finger on the bar itself also moves the list.
+        compose.onNodeWithTag("documents_bar").performTouchInput { swipe(center, center - Offset(0f, 700f), 400) }
+        compose.waitForIdle()
+        assertEquals(0f, top())
+        hardwarePicture("28-dokumen-melekat-$suffix")
+
+        compose.onNodeWithTag("documents_filter_pending").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_card_o1").assertIsDisplayed()
+        compose.onNodeWithTag("documents_filter_all").performClick()
+        compose.waitForIdle()
+        list.performScrollToIndex(12)
+        compose.onNodeWithTag("documents_search_input").performTextInput("RW990025")
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_card_o25").assertIsDisplayed()
+        compose.onNode(hasContentDescription("Tutup") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        list.performScrollToIndex(0)
+        compose.waitForIdle()
+        assertEquals(rest, top())
+    }
+
+    /** Blur exists only where the graphics chip draws, so this one does not use a plain canvas. */
+    private fun hardwarePicture(name: String) {
+        lateinit var picture: Bitmap
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            ImageReader.newInstance(view.width, view.height, PixelFormat.RGBA_8888, 1).use { reader ->
+                val content = RenderNode("screen").apply { setPosition(0, 0, view.width, view.height) }
+                view.draw(content.beginRecording())
+                content.endRecording()
+                val renderer = HardwareRenderer().apply {
+                    setSurface(reader.surface)
+                    setContentRoot(content)
+                }
+                renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+                reader.acquireLatestImage().use { image ->
+                    val plane = image.planes[0]
+                    picture = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, view.height, Bitmap.Config.ARGB_8888)
+                    picture.copyPixelsFromBuffer(plane.buffer)
+                }
+                renderer.destroy()
+            }
+        }
+        File("build/screens").mkdirs()
+        File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 80, it) }
     }
 
     // Robolectric never gets idle while a dialog with a text field is open, so the WhatsApp dialog
@@ -678,7 +799,7 @@ class ButtonsTest {
             reviewingAdviceId = null,
             unreviewedAdviceCount = 0,
             isActionRunning = false,
-            actionFeedback = null,
+            actionFeedback = feedback,
             isSigningOut = false,
             signOutAllError = false,
             themeMode = AppThemeMode.DARK,

@@ -228,7 +228,7 @@ private fun KraftBoxStage(
                     onClosed = { haptics.performHapticFeedback(HapticFeedbackType.Confirm) },
                 )
             },
-            update = { it.show(view.copy(bowl = isBowl, closed = isClosed)) },
+            update = { it.showCarton(view.copy(bowl = isBowl, closed = isClosed)) },
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
         )
         if (!isReady || picture == DishPicture.LOADING) {

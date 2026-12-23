@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -41,23 +39,17 @@ import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.RequestQuote
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import com.example.core.designsystem.Button
-import com.example.core.designsystem.bleed
 import com.example.feature.billing.mealLabel
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.example.core.designsystem.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,7 +69,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ActionLabel
+import com.example.core.designsystem.ActionStep
+import com.example.core.designsystem.DONE_MILLIS
+import com.example.core.designsystem.doneButtonColors
+import com.example.core.designsystem.seenThrough
 import com.example.core.designsystem.SkeletonCards
+import com.example.ui.AdminFeedbackMessage
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import com.example.core.designsystem.flushEnd
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -95,6 +98,7 @@ import com.example.ui.theme.WawasanTheme
 fun DocumentsScreen(
     isAdmin: Boolean,
     isActionRunning: Boolean,
+    actionFeedback: AdminFeedbackMessage?,
     ordersState: LiveDataState<List<OrderRecord>>,
     language: AppLanguage,
     onOpenOfficialPdf: (OrderRecord, OfficialPdfType, String) -> Unit,
@@ -121,6 +125,25 @@ fun DocumentsScreen(
     var pendingConfirm by remember { mutableStateOf<PendingAdminConfirm?>(null) }
     var rejectOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var cancelOrder by remember { mutableStateOf<OrderRecord?>(null) }
+
+    // The button that was pressed stays until the server has answered.
+    var sent by remember { mutableStateOf<SentAction?>(null) }
+    val answer = actionFeedback?.takeIf { feedback -> sent.let { it != null && it.after != feedback.id } }
+    val progress = ActionProgress(
+        button = sent?.name,
+        step = if (answer == null) ActionStep.BUSY else if (answer.isError) ActionStep.READY else ActionStep.DONE,
+    )
+    fun send(name: String, action: () -> Unit) {
+        sent = SentAction(name, actionFeedback?.id)
+        action()
+    }
+    LaunchedEffect(sent, answer?.id) {
+        if (sent == null || answer == null) return@LaunchedEffect
+        if (!answer.isError) delay(DONE_MILLIS)
+        sent = null
+        pendingConfirm = null
+        selectedOrder = null
+    }
 
     // Another screen asked to open one order.
     LaunchedEffect(openOrderId, ordersState) {
@@ -183,11 +206,15 @@ fun DocumentsScreen(
         )
     }
 
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        LazyColumn(
+    val density = LocalDensity.current
+    val listState = rememberLazyListState()
+    val bar = remember(listState, density) { DocumentsBarState(listState, density) }
+    val behindBar = rememberGraphicsLayer()
+    LaunchedEffect(selectedFilter, searchQuery) { bar.showFirstResult() }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().seenThrough(behindBar), contentAlignment = Alignment.TopCenter) { LazyColumn(
+            state = bar.list,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 760.dp)
@@ -207,92 +234,8 @@ fun DocumentsScreen(
                 }
             }
 
-            item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("documents_search_input"),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = null,
-                            tint = WawasanTheme.colors.textMuted,
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Close,
-                                    contentDescription = stringResource(id = R.string.documents_detail_close),
-                                )
-                            }
-                        }
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringResource(id = R.string.documents_search_placeholder),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = WawasanTheme.colors.border,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                )
-            }
-
-            item {
-                val filterItems = listOf(
-                    DocumentFilter.ALL to R.string.documents_filter_all,
-                    DocumentFilter.PENDING to R.string.documents_filter_pending,
-                    DocumentFilter.UNPAID to R.string.documents_badge_unpaid,
-                    DocumentFilter.INVOICES to R.string.documents_filter_invoices,
-                    DocumentFilter.QUOTATIONS to R.string.documents_filter_quotations,
-                )
-                LazyRow(
-                    modifier = Modifier.bleed(20.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(filterItems) { (filter, labelRes) ->
-                        val count = counts[filter] ?: 0
-                        val selected = selectedFilter == filter
-                        FilterChip(
-                            selected = selected,
-                            onClick = { selectedFilter = filter },
-                            modifier = Modifier.testTag("documents_filter_${filter.name.lowercase()}"),
-                            label = {
-                                Text(
-                                    text = if (ordersState is LiveDataState.Ready) {
-                                        "${stringResource(id = labelRes)} ($count)"
-                                    } else {
-                                        stringResource(id = labelRes)
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = WawasanTheme.colors.border,
-                                selectedBorderColor = MaterialTheme.colorScheme.primary,
-                            ),
-                        )
-                    }
-                }
-            }
+            // The search bar lies over this row.
+            item(key = "bar") { Spacer(Modifier.height(with(LocalDensity.current) { bar.rowHeight.toDp() })) }
 
             when (ordersState) {
                 LiveDataState.Loading -> item { SkeletonCards(4) }
@@ -429,8 +372,16 @@ fun DocumentsScreen(
                     }
                 }
             }
-
-        }
+        } }
+        DocumentsBar(
+            state = bar,
+            behind = behindBar,
+            query = searchQuery,
+            onQuery = { searchQuery = it },
+            filter = selectedFilter,
+            onFilter = { selectedFilter = it },
+            counts = counts.takeIf { ordersState is LiveDataState.Ready },
+        )
     }
 
     rejectOrder?.let { order ->
@@ -457,7 +408,10 @@ fun DocumentsScreen(
     if (orderForSheet != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
-            onDismissRequest = { selectedOrder = null },
+            onDismissRequest = {
+                sent = null
+                selectedOrder = null
+            },
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
@@ -495,10 +449,8 @@ fun DocumentsScreen(
                     selectedOrder = null
                     pendingConfirm = PendingAdminConfirm.PaymentToggle(orderForSheet, markPaid)
                 },
-                onUpdateDeliveryStage = { stage ->
-                    selectedOrder = null
-                    onUpdateDeliveryStage(orderForSheet, stage)
-                },
+                onUpdateDeliveryStage = { stage -> send(stage) { onUpdateDeliveryStage(orderForSheet, stage) } },
+                progress = progress,
                 onOpenEmailComposer = {
                     selectedOrder = null
                     onOpenEmailComposer(orderForSheet)
@@ -507,15 +459,23 @@ fun DocumentsScreen(
                     selectedOrder = null
                     whatsappOrder = orderForSheet
                 },
-                onDismiss = { selectedOrder = null },
+                onDismiss = {
+                    sent = null
+                    selectedOrder = null
+                },
             )
         }
     }
 
     val confirm = pendingConfirm
     if (confirm != null) {
+        val step = progress.of(CONFIRMED)
+        val dismiss = {
+            sent = null
+            pendingConfirm = null
+        }
         AlertDialog(
-            onDismissRequest = { pendingConfirm = null },
+            onDismissRequest = dismiss,
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(text = stringResource(id = R.string.admin_confirm_title)) },
             text = {
@@ -540,19 +500,32 @@ fun DocumentsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        when (confirm) {
-                            is PendingAdminConfirm.StatusChange -> onUpdateOrderStatus(confirm.order, confirm.target)
-                            is PendingAdminConfirm.PaymentToggle -> onTogglePaymentStatus(confirm.order, confirm.markPaid)
+                        send(CONFIRMED) {
+                            when (confirm) {
+                                is PendingAdminConfirm.StatusChange -> onUpdateOrderStatus(confirm.order, confirm.target)
+                                is PendingAdminConfirm.PaymentToggle -> onTogglePaymentStatus(confirm.order, confirm.markPaid)
+                            }
                         }
-                        pendingConfirm = null
                     },
+                    enabled = step == ActionStep.READY && !isActionRunning,
+                    colors = doneButtonColors(step),
                     modifier = Modifier.testTag("admin_confirm_dialog_ok"),
                 ) {
-                    Text(text = stringResource(id = R.string.action_confirm))
+                    ActionLabel(
+                        step = step,
+                        text = stringResource(R.string.action_confirm),
+                        doneText = stringResource(
+                            when (confirm) {
+                                is PendingAdminConfirm.StatusChange -> confirm.target.labelResId()
+                                is PendingAdminConfirm.PaymentToggle ->
+                                    if (confirm.markPaid) R.string.documents_badge_paid else R.string.documents_badge_unpaid
+                            },
+                        ),
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingConfirm = null }) {
+                TextButton(onClick = dismiss, enabled = step != ActionStep.DONE) {
                     Text(text = stringResource(id = R.string.action_cancel))
                 }
             },
@@ -581,6 +554,16 @@ private fun OrderPeriod.labelResId(): Int = when (this) {
     OrderPeriod.NO_DATE -> R.string.period_no_date
 }
 
+/** One press that waits for its answer. [after] is the message that was already there, so not the answer. */
+private data class SentAction(val name: String, val after: Long?)
+
+/** What the pressed button shows. A value, so Compose sees that it has changed. */
+private data class ActionProgress(val button: String?, val step: ActionStep) {
+    fun of(name: String): ActionStep = if (name == button) step else ActionStep.READY
+}
+
+private const val CONFIRMED = "confirmed"
+
 private sealed interface PendingAdminConfirm {
     data class StatusChange(val order: OrderRecord, val target: OrderStatus) : PendingAdminConfirm
     data class PaymentToggle(val order: OrderRecord, val markPaid: Boolean) : PendingAdminConfirm
@@ -598,6 +581,7 @@ fun OrderDocumentCard(
     WawasanSurfaceCard(
         onClick = onClick,
         modifier = modifier.testTag("order_card_${order.id}"),
+        isLive = order.isOnTheWay,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(
@@ -728,6 +712,7 @@ private fun OrderDetailSheetContent(
     onRequestStatusChange: (OrderStatus) -> Unit,
     onRequestPaymentToggle: (Boolean) -> Unit,
     onUpdateDeliveryStage: (String) -> Unit,
+    progress: ActionProgress,
     onOpenEmailComposer: () -> Unit,
     onOpenWhatsappDialog: () -> Unit,
     onDismiss: () -> Unit,
@@ -934,24 +919,29 @@ private fun OrderDetailSheetContent(
                         if (order.effectiveDeliveryStage != "on_the_way") {
                             OutlinedButton(
                                 onClick = { onUpdateDeliveryStage("on_the_way") },
-                                enabled = !isActionRunning,
+                                enabled = !isActionRunning && progress.of("on_the_way") == ActionStep.READY,
+                                colors = doneButtonColors(progress.of("on_the_way"), isOutlined = true),
                                 modifier = Modifier.testTag("admin_stage_otw_button"),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.LocalShipping,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
+                                ActionLabel(
+                                    step = progress.of("on_the_way"),
+                                    text = stringResource(R.string.admin_action_on_the_way),
+                                    doneText = stringResource(R.string.status_order_in_transit),
+                                    icon = Icons.Outlined.LocalShipping,
                                 )
-                                Spacer(modifier = Modifier.size(6.dp))
-                                Text(text = stringResource(id = R.string.admin_action_on_the_way))
                             }
                         }
                         OutlinedButton(
                             onClick = { onUpdateDeliveryStage("delivered") },
-                            enabled = !isActionRunning,
+                            enabled = !isActionRunning && progress.of("delivered") == ActionStep.READY,
+                            colors = doneButtonColors(progress.of("delivered"), isOutlined = true),
                             modifier = Modifier.testTag("admin_stage_delivered_button"),
                         ) {
-                            Text(text = stringResource(id = R.string.admin_action_delivered))
+                            ActionLabel(
+                                step = progress.of("delivered"),
+                                text = stringResource(R.string.admin_action_delivered),
+                                doneText = stringResource(R.string.status_order_delivered),
+                            )
                         }
                     }
                 }

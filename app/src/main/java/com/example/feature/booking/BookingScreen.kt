@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.gleam
+import com.example.core.designsystem.openingRings
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
 import com.example.domain.booking.BookingDraft
@@ -528,7 +530,7 @@ private fun BookingConfirmationContent(
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             stamp.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
         }
-        Box(contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.openingRings(), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
                     .graphicsLayer { scaleX = stamp.value; scaleY = stamp.value }
@@ -555,7 +557,7 @@ private fun BookingConfirmationContent(
             style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.testTag("booking_reference"),
+            modifier = Modifier.gleam(isPlaying = true, delayMillis = 500).testTag("booking_reference"),
         )
         Text(
             text = stringResource(R.string.booking_done_body),

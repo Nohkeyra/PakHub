@@ -41,6 +41,8 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
+import com.example.core.designsystem.DONE_MILLIS
+import kotlinx.coroutines.delay
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -485,6 +487,7 @@ fun WawasanAppShell(
                             DocumentsScreen(
                                 isAdmin = isAdmin,
                                 isActionRunning = isActionRunning,
+                                actionFeedback = actionFeedback,
                                 ordersState = ordersState,
                                 language = language,
                                 onOpenOfficialPdf = onOpenOfficialPdf,
@@ -547,8 +550,9 @@ fun WawasanAppShell(
                             }
                             LaunchedEffect(state.savedInvoiceNo) {
                                 if (state.savedInvoiceNo != null) {
-                                    goBack()
                                     scope.launch { snackbarHostState.showSnackbar(savedText) }
+                                    delay(DONE_MILLIS)
+                                    goBack()
                                 }
                             }
                             PricingScreen(order, state, onSubmit = { model.submit(order, it) }, onBack = goBack)

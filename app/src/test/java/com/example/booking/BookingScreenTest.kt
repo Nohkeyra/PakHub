@@ -191,13 +191,24 @@ class BookingScreenTest {
     @Test
     fun confirmed() = show(
         "6-siap",
-        BookingUiState(
-            step = 4,
-            confirmation = BookingConfirmation("id", "QT260001", QuotationEmailStatus.SENT, "ahmad@example.com"),
-        ),
+        confirmed,
     )
 
-    private fun show(name: String, state: BookingUiState, theme: AppThemeMode = AppThemeMode.DARK) {
+    private val confirmed = BookingUiState(
+        step = 4,
+        confirmation = BookingConfirmation("id", "QT260001", QuotationEmailStatus.SENT, "ahmad@example.com"),
+    )
+
+    /** The rings and the sweep of light are gone after a second, so their pictures are taken on the way. */
+    @Test
+    fun confirmedOnTheWay() {
+        compose.mainClock.autoAdvance = false
+        show("6-siap-gelang-cerah", confirmed, AppThemeMode.LIGHT, afterMillis = 330)
+        compose.mainClock.advanceTimeBy(420)
+        picture("6-siap-kilau-cerah")
+    }
+
+    private fun show(name: String, state: BookingUiState, theme: AppThemeMode = AppThemeMode.DARK, afterMillis: Long = 0) {
         compose.setContent {
             LocalizedContent(AppLanguage.BAHASA_MELAYU) {
                 RestoranWawasanTheme(theme) {
@@ -207,7 +218,11 @@ class BookingScreenTest {
                 }
             }
         }
-        compose.waitForIdle()
+        if (afterMillis == 0L) compose.waitForIdle() else compose.mainClock.advanceTimeBy(afterMillis)
+        picture(name)
+    }
+
+    private fun picture(name: String) {
         val folder = File("build/screens").apply { mkdirs() }
         File(folder, "$name.jpg").outputStream().use { output ->
             compose.runOnUiThread {
