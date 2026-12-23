@@ -51,12 +51,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+        requestedOrderId = orderIdFrom(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestedOrderId = intent.getStringExtra(EXTRA_ORDER_ID)
+        if (savedInstanceState == null) requestedOrderId = orderIdFrom(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -149,6 +149,18 @@ class MainActivity : ComponentActivity() {
                                 val unreviewedAdviceCount by workspaceViewModel.unreviewedAdviceCount.collectAsStateWithLifecycle()
                                 val isActionRunning by workspaceViewModel.isActionRunning.collectAsStateWithLifecycle()
                                 val actionFeedback by workspaceViewModel.actionFeedback.collectAsStateWithLifecycle()
+                                val whatsappLink by workspaceViewModel.whatsappLink.collectAsStateWithLifecycle()
+                                val msgWhatsappMissing = androidx.compose.ui.res.stringResource(R.string.admin_whatsapp_missing)
+                                LaunchedEffect(whatsappLink) {
+                                    val link = whatsappLink ?: return@LaunchedEffect
+                                    val opened = try {
+                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)))
+                                        true
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        false
+                                    }
+                                    workspaceViewModel.whatsappLinkHandled(opened, msgWhatsappMissing)
+                                }
 
                                 val msgStatusUpdated = androidx.compose.ui.res.stringResource(R.string.admin_feedback_status_updated)
                                 val msgPaid = androidx.compose.ui.res.stringResource(R.string.admin_feedback_payment_paid)
@@ -289,5 +301,11 @@ class MainActivity : ComponentActivity() {
         /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
         const val EXTRA_ORDER_ID = "orderId"
         private const val SIGN_OUT_TIMEOUT_MS = 5_000L
+
+        /** Any app can start this exported activity, so only an id shaped like a Firestore order id is used. */
+        private val ORDER_ID = Regex("^[A-Za-z0-9_-]{1,100}$")
+
+        fun orderIdFrom(intent: Intent?): String? =
+            intent?.getStringExtra(EXTRA_ORDER_ID)?.takeIf { ORDER_ID.matches(it) }
     }
 }

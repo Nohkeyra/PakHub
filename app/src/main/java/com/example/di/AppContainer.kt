@@ -11,6 +11,7 @@ import com.example.data.remote.AuthTokenProvider
 import com.example.data.remote.FirebaseIdTokenInterceptor
 import com.example.data.remote.InMemoryAuthTokenProvider
 import com.example.data.remote.OperationsApi
+import com.example.data.remote.ReadRetryInterceptor
 import com.example.data.remote.WawasanApiService
 import com.example.data.repository.AuthedCaller
 import com.example.data.repository.AdminActionRepository
@@ -20,6 +21,7 @@ import com.example.data.repository.ClientDirectoryRepository
 import com.example.data.repository.FirebaseWawasanAuthRepository
 import com.example.data.repository.FirestoreClientDirectoryRepository
 import com.example.data.repository.FirestoreOrderRepository
+import com.example.data.repository.IdempotencyKeys
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.PdfDocumentRepository
 import com.example.data.repository.RemoteAdminActionRepository
@@ -27,6 +29,7 @@ import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -49,6 +52,7 @@ interface AppContainer {
     val bookingDraftStore: BookingDraftStore
     val operationsApi: OperationsApi
     val authedCaller: AuthedCaller
+    val idempotencyKeys: IdempotencyKeys
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -79,6 +83,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
             }
         }
         OkHttpClient.Builder()
+            // A change is never sent twice by OkHttp itself; see ReadRetryInterceptor.
+            .retryOnConnectionFailure(false)
+            .addInterceptor(ReadRetryInterceptor())
+            // Short keep-alive, so fewer requests start on a connection the server already closed.
+            .connectionPool(ConnectionPool(5, 30, TimeUnit.SECONDS))
             .addInterceptor(FirebaseIdTokenInterceptor(authTokenProvider))
             .addInterceptor(loggingInterceptor)
             .connectTimeout(25, TimeUnit.SECONDS)
@@ -131,6 +140,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
             apiService = apiService,
             tokenProvider = authTokenProvider,
             moshi = moshi,
+            idempotencyKeys = idempotencyKeys,
         )
     }
 
@@ -150,4 +160,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val operationsApi: OperationsApi by lazy { retrofit.create(OperationsApi::class.java) }
 
     override val authedCaller: AuthedCaller by lazy { AuthedCaller(authTokenProvider, moshi) }
+
+    override val idempotencyKeys: IdempotencyKeys by lazy { IdempotencyKeys() }
 }

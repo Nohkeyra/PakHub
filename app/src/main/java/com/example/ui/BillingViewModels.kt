@@ -7,6 +7,7 @@ import com.example.data.remote.AdminOrderRequestDto
 import com.example.data.remote.ClientBillingDto
 import com.example.data.remote.ConsolidatedRequestDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.FailureKind
 import com.example.di.AppContainer
 import com.example.domain.model.CachedPdfDocument
 import com.example.domain.model.OfficialPdfType
@@ -32,7 +33,7 @@ fun isoNow(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.R
 data class PricingUiState(
     val consolidatedClients: Set<String> = emptySet(),
     val isBusy: Boolean = false,
-    val error: String? = null,
+    val error: AdminActionResult.Failure? = null,
     /** Set when the server saved the prices. Blank when no RW number was issued. */
     val savedInvoiceNo: String? = null,
 )
@@ -73,7 +74,12 @@ class PricingViewModel(private val container: AppContainer) : ViewModel() {
                     billedAt = order.billedAtRaw.ifBlank { now },
                 ),
             )
-            when (val result = container.authedCaller.call { container.operationsApi.updateOrder(request, it) }) {
+            // The same prices pressed again after "no answer" carry the same key.
+            val action = "bill|${order.id}|${quote.totalCents}|$mode"
+            val result = container.idempotencyKeys.run(action) { key ->
+                container.authedCaller.call { container.operationsApi.updateOrder(request, it, key) }
+            }
+            when (result) {
                 is AdminActionResult.Success -> {
                     if (input.rememberForClient) {
                         container.authedCaller.call {
@@ -83,7 +89,7 @@ class PricingViewModel(private val container: AppContainer) : ViewModel() {
                     val issued = result.value.invoiceNo?.takeIf { it.startsWith("RW") }.orEmpty()
                     _state.update { it.copy(isBusy = false, savedInvoiceNo = issued) }
                 }
-                is AdminActionResult.Failure -> _state.update { it.copy(isBusy = false, error = result.message) }
+                is AdminActionResult.Failure -> _state.update { it.copy(isBusy = false, error = result) }
             }
         }
     }
@@ -91,7 +97,7 @@ class PricingViewModel(private val container: AppContainer) : ViewModel() {
 
 data class ConsolidatedUiState(
     val isBusy: Boolean = false,
-    val error: String? = null,
+    val error: AdminActionResult.Failure? = null,
     val pdf: PdfViewerUiState = PdfViewerUiState.Idle,
     /** The exact request that was previewed; only this one may be issued. */
     val previewed: ConsolidatedRequestDto? = null,
@@ -108,13 +114,14 @@ class ConsolidatedViewModel(private val container: AppContainer, private val pdf
         val number = reservedNumber ?: when (
             val reserved = container.authedCaller.call { container.operationsApi.reserveInvoiceNumber(it) }
         ) {
-            is AdminActionResult.Success -> reserved.value.nextInvoiceNo ?: return@launchBusy fail("No invoice number")
-            is AdminActionResult.Failure -> return@launchBusy fail(reserved.message)
+            is AdminActionResult.Success -> reserved.value.nextInvoiceNo
+                ?: return@launchBusy fail(AdminActionResult.Failure("No invoice number", kind = FailureKind.SERVER))
+            is AdminActionResult.Failure -> return@launchBusy fail(reserved)
         }
         reservedNumber = number
         val request = ConsolidatedRequestDto(orderIds, number, includeNotes, lang, address.trim())
         when (val result = container.authedCaller.call { container.operationsApi.previewConsolidated(request, it) }) {
-            is AdminActionResult.Failure -> fail(result.message)
+            is AdminActionResult.Failure -> fail(result)
             is AdminActionResult.Success -> {
                 val file = File(pdfFolder.apply { mkdirs() }, "Preview_$number.pdf")
                 val saved = runCatching { file.writeBytes(result.value.bytes()) }.isSuccess
@@ -145,8 +152,11 @@ class ConsolidatedViewModel(private val container: AppContainer, private val pdf
 
     fun issue() = launchBusy {
         val request = _state.value.previewed ?: return@launchBusy
-        when (val result = container.authedCaller.call { container.operationsApi.commitConsolidated(request, it) }) {
-            is AdminActionResult.Failure -> fail(result.message)
+        val issued = container.idempotencyKeys.run("consolidated|${request.invoiceNo}") { key ->
+            container.authedCaller.call { container.operationsApi.commitConsolidated(request, it, key) }
+        }
+        when (val result = issued) {
+            is AdminActionResult.Failure -> fail(result)
             is AdminActionResult.Success -> {
                 reservedNumber = null
                 val numbers = result.value.pages.map { it.invoiceNo }.filter { it.isNotBlank() }
@@ -162,7 +172,7 @@ class ConsolidatedViewModel(private val container: AppContainer, private val pdf
 
     fun closePdf() = _state.update { it.copy(pdf = PdfViewerUiState.Idle) }
 
-    private fun fail(message: String) = _state.update { it.copy(error = message) }
+    private fun fail(failure: AdminActionResult.Failure) = _state.update { it.copy(error = failure) }
 
     private fun launchBusy(work: suspend () -> Unit) {
         if (_state.value.isBusy) return

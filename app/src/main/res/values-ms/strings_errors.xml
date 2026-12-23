@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_offline">Tiada sambungan ke server, jadi tiada apa-apa dihantar. Semak internet dan cuba lagi.</string>
+    <string name="error_no_answer">Server lambat menjawab. Cuba lagi dalam seminit.</string>
+    <string name="error_uncertain">Server tak menjawab, jadi tindakan ini mungkin dah berjaya. Semak order dulu sebelum cuba lagi.</string>
+    <string name="error_signed_out">Sesi log masuk dah tamat. Log masuk semula dan cuba lagi.</string>
+    <string name="error_conflict">Order ini dah berubah. Semak semula sebelum teruskan.</string>
+    <string name="error_not_found">Order ini dah tiada.</string>
+    <string name="error_rejected">Server tak terima permintaan ini. Semak butiran dan cuba lagi.</string>
+    <string name="error_server">Server ada masalah sekarang. Cuba lagi dalam beberapa minit.</string>
+    <string name="error_paid_invoice_locked">Invois ini dah dibayar, jadi harganya tak boleh diubah. Tanda belum bayar dulu kalau bayaran itu tersilap.</string>
+    <string name="error_payment_needs_invoice">Hanya order yang ada invois boleh ditanda dibayar atau belum bayar.</string>
+    <string name="error_needs_invoice_number">Order ini belum ada nombor invois. Bil order dulu.</string>
+    <string name="error_step_not_allowed">Order ini tak boleh ke peringkat itu dari peringkat sekarang.</string>
+    <string name="error_total_mismatch">Jumlah tak sepadan dengan harga dan caj. Buka semula order dan semak harga.</string>
+    <string name="error_preview_expired">Pratonton dah tamat tempoh. Sediakan semula.</string>
+    <string name="push_failed">Notifikasi tak dapat dihidupkan. %1$s</string>
+    <string name="admin_whatsapp_missing">WhatsApp tak dapat dibuka. Pastikan WhatsApp ada dalam telefon ini.</string>
+</resources>

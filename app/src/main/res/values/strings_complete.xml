@@ -83,7 +83,7 @@
     <string name="home_craving">What are you craving?</string>
     <string name="home_upcoming">Upcoming orders</string>
     <string name="home_no_upcoming">No upcoming orders.</string>
-    <string name="home_orders_failed">Your orders did not load: %1$s</string>
+    <string name="home_orders_failed">Your orders did not load. Check the internet and try again.</string>
     <string name="home_all_orders">See all orders</string>
     <string name="progress_received">Received</string>
     <string name="progress_approved">Approved</string>

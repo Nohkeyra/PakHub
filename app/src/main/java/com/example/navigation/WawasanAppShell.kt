@@ -60,6 +60,7 @@ import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
 import com.example.core.designsystem.WawasanBrandEmblem
 import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.failureTextRes
 import com.example.core.localization.AppLanguage
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.di.AppContainer
@@ -183,7 +184,7 @@ fun WawasanAppShell(
 
     LaunchedEffect(orderActionError) {
         orderActionError?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(context.getString(failureTextRes(it)))
             orderActions.clearError()
         }
     }
@@ -195,7 +196,7 @@ fun WawasanAppShell(
 
     LaunchedEffect(actionFeedback?.id) {
         val feedback = actionFeedback ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(feedback.text)
+        snackbarHostState.showSnackbar(feedback.failure?.let { context.getString(failureTextRes(it)) } ?: feedback.text)
         onDismissFeedback()
     }
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.failureText
 import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.domain.billing.OrderPricing
@@ -84,7 +85,7 @@ fun PricingScreen(
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.error?.let { ToolMessage(it, isError = true) }
+                state.error?.let { ToolMessage(failureText(it), isError = true) }
                 BusyButton(
                     text = stringResource(if (consolidated) R.string.pricing_save_prices else R.string.pricing_bill),
                     enabled = quote != null,
