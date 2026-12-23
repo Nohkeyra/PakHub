@@ -93,6 +93,17 @@ interface OperationsApi {
     @POST("api/orders/{id}/rider-session")
     suspend fun startRiderSession(@Path("id") id: String, @Header(AUTH) bearer: String): Response<RiderSessionResponseDto>
 
+    @POST("api/orders/{id}/rider-session/extend")
+    suspend fun extendRiderSession(
+        @Path("id") id: String,
+        @Body body: RiderExtendDto,
+        @Header(AUTH) bearer: String,
+    ): Response<RiderSessionResponseDto>
+
+    /** Every delivery of the same meal in the next hour leaves together; the server closes them after an hour. */
+    @POST("api/admin/orders/{id}/otw")
+    suspend fun startOtw(@Path("id") id: String, @Header(AUTH) bearer: String): Response<OtwBatchDto>
+
     @POST("api/orders/{id}/rider-location")
     suspend fun sendRiderLocation(
         @Path("id") id: String,
@@ -227,6 +238,12 @@ data class RiderSessionDto(
 data class RiderSessionResponseDto(val session: RiderSessionDto? = null)
 
 @JsonClass(generateAdapter = true)
+data class RiderExtendDto(val sessionId: String)
+
+@JsonClass(generateAdapter = true)
+data class OtwBatchDto(val batchId: String = "", val orderIds: List<String> = emptyList(), val autoCloseAt: String = "")
+
+@JsonClass(generateAdapter = true)
 data class RiderFixDto(
     val sessionId: String,
     val sequence: Long,
@@ -246,7 +263,9 @@ data class RiderLocationDto(val lat: Double, val lng: Double, val heading: Doubl
 @JsonClass(generateAdapter = true)
 data class RiderLocationResponseDto(
     val riderLocation: RiderLocationDto? = null,
+    val session: RiderSessionDto? = null,
     val deliveryStage: String? = null,
+    val otwBatchId: String? = null,
     val live: Boolean = false,
     val code: String? = null,
 )

@@ -1,28 +1,25 @@
 package com.example.feature.delivery
 
-import com.example.core.permissions.PermissionSettings
-import com.example.core.permissions.PermissionNotice
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.location.Location
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,27 +27,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.permissions.PermissionSettings
+import com.example.data.remote.RiderLocationDto
 import com.example.data.remote.RiderLocationResponseDto
 import com.example.data.repository.AdminActionResult
 import com.example.di.AppContainer
+import com.example.domain.delivery.OtwGroup
 import com.example.domain.model.OrderRecord
 import com.example.feature.home.OrderTracker
 import com.example.feature.home.orderProgress
-import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val POLL_MS = 5_000L
 
 @Composable
 fun TrackingScreen(
     order: OrderRecord,
+    orders: List<OrderRecord>,
     isAdmin: Boolean,
     container: AppContainer,
     onDelivered: () -> Unit,
@@ -63,7 +65,12 @@ fun TrackingScreen(
     val sharing by RiderService.state.collectAsStateWithLifecycle()
     val isSharing = sharing.orderId == order.id
 
-    LaunchedEffect(order.id) {
+    var refresh by remember { mutableIntStateOf(0) }
+    var isBusy by remember { mutableStateOf(false) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(order.id, refresh) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 when (val result = container.authedCaller.call { container.operationsApi.riderLocation(order.id, it) }) {
@@ -124,31 +131,47 @@ fun TrackingScreen(
         }
         if (isAdmin && order.canUpdateDeliveryStage) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BusyButton(
-                        text = stringResource(if (isSharing) R.string.rider_stop else R.string.rider_start),
-                        enabled = isSharing || sharing.orderId == null,
-                        onClick = {
-                            if (isSharing) {
-                                RiderService.stop(context)
-                            } else {
-                                permissions.launch(
-                                    buildList {
-                                        add(Manifest.permission.ACCESS_FINE_LOCATION)
-                                        add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                            add(Manifest.permission.POST_NOTIFICATIONS)
-                                        }
-                                    }.toTypedArray(),
-                                )
+                fun run(task: suspend () -> String?) {
+                    isBusy = true
+                    actionError = null
+                    scope.launch {
+                        actionError = task()
+                        isBusy = false
+                        refresh++
+                    }
+                }
+                val session = tracking?.session?.takeIf { it.active }
+                RiderControls(
+                    order = order,
+                    state = RiderControlsState(
+                        group = if (tracking?.otwBatchId == null) OtwGroup.of(order, orders) else emptyList(),
+                        isSharing = isSharing,
+                        isSharingOther = sharing.orderId != null && !isSharing,
+                        endsAt = session?.let { RiderService.millis(it.expiresAt) },
+                        needsLocation = needsLocation,
+                        isNearby = rider != null && isNearby(rider, order),
+                        isBusy = isBusy,
+                        error = actionError ?: sharing.error,
+                    ),
+                    actions = RiderActions(
+                        onLeave = {
+                            run {
+                                val result = container.authedCaller.call { container.operationsApi.startOtw(order.id, it) }
+                                (result as? AdminActionResult.Failure)?.message
                             }
                         },
-                    )
-                    // With only an approximate place, or after two refusals, Android asks nothing more.
-                    if (needsLocation) PermissionNotice(stringResource(R.string.rider_permission)) { PermissionSettings.openApp(context) }
-                    sharing.error?.let { ToolMessage(stringResource(R.string.rider_error, it), isError = true) }
-                    OutlinedButton(
-                        onClick = {
+                        onShare = {
+                            permissions.launch(
+                                buildList {
+                                    add(Manifest.permission.ACCESS_FINE_LOCATION)
+                                    add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+                                }.toTypedArray(),
+                            )
+                        },
+                        onStop = { RiderService.stop(context) },
+                        onExtend = { session?.let { run { RiderService.extend(container, order.id, it.id) } } },
+                        onNavigate = {
                             val destination = if (order.latitude != null && order.longitude != null) {
                                 "${order.latitude},${order.longitude}"
                             } else {
@@ -156,25 +179,49 @@ fun TrackingScreen(
                             }
                             val uri = Uri.parse("https://www.google.com/maps/dir/?api=1").buildUpon()
                                 .appendQueryParameter("destination", destination).build()
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            } catch (_: ActivityNotFoundException) {
-                                loadError = context.getString(R.string.tracking_no_maps)
+                            if (!context.open(Intent.ACTION_VIEW, uri)) actionError = context.getString(R.string.tracking_no_maps)
+                        },
+                        onCall = {
+                            val number = order.contact.filter { it.isDigit() || it == '+' }
+                            if (!context.open(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))) {
+                                actionError = context.getString(R.string.rider_no_app)
                             }
                         },
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    ) { Text(stringResource(R.string.tracking_navigate)) }
-                    OutlinedButton(
-                        onClick = {
+                        onNearby = {
+                            val uri = Uri.parse("https://wa.me/${whatsappNumber(order.contact)}").buildUpon()
+                                .appendQueryParameter("text", context.getString(R.string.rider_nearby_text)).build()
+                            if (!context.open(Intent.ACTION_VIEW, uri)) actionError = context.getString(R.string.rider_no_app)
+                        },
+                        onDelivered = {
                             if (isSharing) RiderService.stop(context)
                             onDelivered()
                         },
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    ) { Text(stringResource(R.string.admin_action_delivered)) }
-                }
+                        onAllowLocation = { PermissionSettings.openApp(context) },
+                    ),
+                )
             }
         }
     }
+}
+
+private const val NEARBY_M = 200f
+
+private fun isNearby(rider: RiderLocationDto, order: OrderRecord): Boolean {
+    if (order.latitude == null || order.longitude == null) return false
+    val distance = FloatArray(1)
+    Location.distanceBetween(rider.lat, rider.lng, order.latitude, order.longitude, distance)
+    return distance[0] <= NEARBY_M
+}
+
+/** Malaysian numbers are written with a leading 0; WhatsApp wants the country code. */
+internal fun whatsappNumber(contact: String): String {
+    val digits = contact.filter(Char::isDigit)
+    return if (digits.startsWith("0")) "6$digits" else digits
+}
+
+private fun Context.open(action: String, uri: Uri): Boolean = try {
+    startActivity(Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
 }

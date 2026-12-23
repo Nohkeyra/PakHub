@@ -108,7 +108,6 @@
     <string name="rider_sharing_body">The customer can follow this delivery.</string>
     <string name="rider_channel">Delivery location</string>
     <string name="rider_no_gps">Turn on location on this phone.</string>
-    <string name="rider_error">Location not sent: %1$s</string>
     <string name="tracking_open">Track delivery</string>
     <string name="tracking_title">Delivery</string>
     <string name="tracking_restaurant">Restoran Wawasan</string>
@@ -243,4 +242,24 @@
     <string name="widget_frost_permission">Needs “All files access” to read the wallpaper. No other file is read.</string>
     <string name="widget_frost_no_picture">This wallpaper cannot be blurred, so the widget shows plain glass.</string>
     <string name="rider_permission">Allow precise location for this app.</string>
+    <string name="otw_start">On the way</string>
+    <string name="otw_body">Each customer is told. These deliveries close by themselves after one hour.</string>
+    <string name="otw_confirm">Leave now</string>
+    <string name="otw_today_only">Only for deliveries of today.</string>
+    <string name="otw_delivery_only">This order is not marked as a delivery.</string>
+    <string name="otw_no_time">This order has no valid event time.</string>
+    <string name="otw_changed">The order has changed. Open it again.</string>
+    <string name="rider_not_eligible">The status of this order does not allow this.</string>
+    <string name="rider_replaced">Another delivery is being shared now.</string>
+    <string name="rider_ended">Location sharing has ended.</string>
+    <string name="rider_failed">That did not work. Check the connection and try again.</string>
+    <string name="rider_replaces">Sharing for the other order will stop.</string>
+    <string name="rider_until">Shared until %1$s</string>
+    <string name="rider_ending">Sharing ends at %1$s</string>
+    <string name="rider_extend">4 more hours</string>
+    <string name="rider_call">Call</string>
+    <string name="rider_no_app">No app found for this.</string>
+    <string name="rider_nearby">Message: almost there</string>
+    <string name="rider_nearby_text">Hello, your Restoran Wawasan rider is nearby. Could you confirm the handover point?</string>
+    <string name="rider_handed_over">Has the order been handed over?</string>
 </resources>

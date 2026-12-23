@@ -23,11 +23,13 @@ import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.WawasanApplication
+import com.example.data.remote.RiderExtendDto
 import com.example.data.remote.RiderFixDto
 import com.example.data.repository.AdminActionResult
 import com.example.di.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -35,10 +37,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,6 +53,8 @@ import java.util.TimeZone
 data class RiderShareState(
     val orderId: String? = null,
     val lastSentAt: Long? = null,
+    /** When the server ends this session. */
+    val endsAt: Long? = null,
     val error: String? = null,
 )
 
@@ -62,12 +70,14 @@ class RiderService : Service(), LocationListener {
     private var sessionId = ""
     private var sequence = 0L
     private var isStopping = false
+    private var sharing: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         container = (application as WawasanApplication).appContainer
+        followEnd()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -75,17 +85,30 @@ class RiderService : Service(), LocationListener {
             finish(error = null)
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_EXTEND) {
+            // From a notification that outlived its service.
+            if (orderId.isBlank()) stopSelf()
+            scope.launch { extend(container, orderId, sessionId)?.let { message -> mutableState.update { it.copy(error = message) } } }
+            return START_NOT_STICKY
+        }
         val requested = intent?.getStringExtra(EXTRA_ORDER_ID)
-        if (requested == null || orderId.isNotBlank()) return START_NOT_STICKY
-        orderId = requested
+        if (requested == null) return START_NOT_STICKY
+        // Android stops an app that asks for a foreground service and does not show it, so this comes first.
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
             notification(),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
         )
+        if (isStopping || requested == orderId) return START_NOT_STICKY
+        // Another order takes over; the server closes the session of the one before.
+        sharing?.cancel()
+        getSystemService(LocationManager::class.java).removeUpdates(this)
+        while (fixes.tryReceive().isSuccess) Unit
+        sessionId = ""
+        orderId = requested
         mutableState.value = RiderShareState(orderId = orderId)
-        scope.launch { share() }
+        sharing = scope.launch { share() }
         return START_NOT_STICKY
     }
 
@@ -96,6 +119,7 @@ class RiderService : Service(), LocationListener {
                 val session = started.value.session ?: return finish("SESSION")
                 sessionId = session.id
                 sequence = session.lastSequence
+                mutableState.update { it.copy(endsAt = millis(session.expiresAt)) }
             }
         }
         if (!listenToGps()) return finish(getString(R.string.rider_no_gps))
@@ -121,6 +145,15 @@ class RiderService : Service(), LocationListener {
                     // A lost connection is temporary; the next position is sent as usual.
                     mutableState.update { it.copy(error = sent.message) }
                 }
+            }
+        }
+    }
+
+    /** Keeps the end of the session in the notification right. */
+    private fun followEnd() {
+        scope.launch {
+            state.map { it.endsAt }.distinctUntilChanged().filterNotNull().collect {
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
             }
         }
     }
@@ -183,17 +216,22 @@ class RiderService : Service(), LocationListener {
         NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.rider_sharing))
-            .setContentText(getString(R.string.rider_sharing_body))
+            .setContentText(state.value.endsAt?.let { getString(R.string.rider_until, clock(it)) } ?: getString(R.string.rider_sharing_body))
+            .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), flags))
             .addAction(0, getString(R.string.rider_stop), PendingIntent.getService(this, 2, stopIntent(this), flags))
+            .addAction(0, getString(R.string.rider_extend), PendingIntent.getService(this, 3, extendIntent(), flags))
             .build()
     }
+
+    private fun extendIntent() = Intent(this, RiderService::class.java).setAction(ACTION_EXTEND)
 
     companion object {
         private const val CHANNEL = "rider_location"
         private const val NOTIFICATION_ID = 41
         private const val ACTION_STOP = "com.example.STOP_RIDER"
+        private const val ACTION_EXTEND = "com.example.EXTEND_RIDER"
         private const val EXTRA_ORDER_ID = "order_id"
         private const val UPDATE_MS = 5_000L
         private const val STOP_TIMEOUT_MS = 8_000L
@@ -217,6 +255,30 @@ class RiderService : Service(), LocationListener {
         }
 
         private fun stopIntent(context: Context) = Intent(context, RiderService::class.java).setAction(ACTION_STOP)
+
+        /** Four more hours from now, also for a session that another phone started. Null on success, otherwise the reason. */
+        suspend fun extend(container: AppContainer, orderId: String, sessionId: String): String? {
+            if (sessionId.isBlank()) return null
+            val body = RiderExtendDto(sessionId)
+            return when (val result = container.authedCaller.call { container.operationsApi.extendRiderSession(orderId, body, it) }) {
+                is AdminActionResult.Failure -> result.message
+                is AdminActionResult.Success -> {
+                    val endsAt = result.value.session?.let { millis(it.expiresAt) }
+                    mutableState.update { if (it.orderId == orderId) it.copy(endsAt = endsAt, error = null) else it }
+                    null
+                }
+            }
+        }
+
+        fun millis(iso: String): Long? = try {
+            isoFormat().parse(iso)?.time
+        } catch (_: ParseException) {
+            null
+        }
+
+        /** Malaysia time, like every time in the app. */
+        fun clock(at: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT)
+            .apply { timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur") }.format(Date(at))
 
         private fun isoFormat() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply {
             timeZone = TimeZone.getTimeZone("UTC")

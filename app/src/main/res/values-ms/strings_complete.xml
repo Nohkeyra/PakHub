@@ -108,7 +108,6 @@
     <string name="rider_sharing_body">Pelanggan boleh ikuti penghantaran ini.</string>
     <string name="rider_channel">Lokasi penghantaran</string>
     <string name="rider_no_gps">Hidupkan lokasi pada telefon ini.</string>
-    <string name="rider_error">Lokasi tidak dihantar: %1$s</string>
     <string name="tracking_open">Jejak penghantaran</string>
     <string name="tracking_title">Penghantaran</string>
     <string name="tracking_restaurant">Restoran Wawasan</string>
@@ -241,4 +240,24 @@
     <string name="widget_frost_permission">Perlukan izin “Akses semua fail” untuk membaca kertas dinding. Fail lain tidak dibaca.</string>
     <string name="widget_frost_no_picture">Kertas dinding ini tidak boleh dikaburkan, jadi widget menunjukkan kaca biasa.</string>
     <string name="rider_permission">Benarkan lokasi tepat untuk app ini.</string>
+    <string name="otw_start">Dalam perjalanan</string>
+    <string name="otw_body">Setiap pelanggan akan dimaklumkan. Penghantaran ini ditutup sendiri selepas satu jam.</string>
+    <string name="otw_confirm">Gerak sekarang</string>
+    <string name="otw_today_only">Untuk penghantaran hari ini sahaja.</string>
+    <string name="otw_delivery_only">Tempahan ini tidak ditanda sebagai penghantaran.</string>
+    <string name="otw_no_time">Waktu majlis tempahan ini tidak sah.</string>
+    <string name="otw_changed">Tempahan sudah berubah. Buka semula.</string>
+    <string name="rider_not_eligible">Status tempahan ini tidak membenarkannya.</string>
+    <string name="rider_replaced">Penghantaran lain sedang dikongsi sekarang.</string>
+    <string name="rider_ended">Perkongsian lokasi sudah tamat.</string>
+    <string name="rider_failed">Belum berjaya. Semak sambungan dan cuba lagi.</string>
+    <string name="rider_replaces">Perkongsian untuk tempahan yang satu lagi akan berhenti.</string>
+    <string name="rider_until">Dikongsi sehingga %1$s</string>
+    <string name="rider_ending">Perkongsian tamat pada %1$s</string>
+    <string name="rider_extend">Tambah 4 jam</string>
+    <string name="rider_call">Telefon</string>
+    <string name="rider_no_app">Tiada app yang sesuai dijumpai.</string>
+    <string name="rider_nearby">WhatsApp: hampir sampai</string>
+    <string name="rider_nearby_text">Salam, rider Restoran Wawasan sudah berhampiran lokasi anda. Boleh saya sahkan tempat serahan?</string>
+    <string name="rider_handed_over">Tempahan sudah diserahkan?</string>
 </resources>

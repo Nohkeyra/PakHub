@@ -530,6 +530,7 @@ fun WawasanAppShell(
                             if (order == null) return@composable
                             TrackingScreen(
                                 order = order,
+                                orders = orders,
                                 isAdmin = isAdmin,
                                 container = container,
                                 onDelivered = { onUpdateDeliveryStage(order, "delivered") },

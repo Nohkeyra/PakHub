@@ -175,6 +175,8 @@ class FirestoreOrderRepository(
             deletedByUser = data["deletedByUser"] == true,
             time = data.str("time"),
             isPickup = isPickup(data["delivery"]),
+            isDelivery = isDelivery(data["delivery"]),
+            otwBatchId = data.str("otwBatchId"),
             latitude = ((data["locationCoordinates"] as? Map<*, *>)?.get("lat") as? Number)?.toDouble(),
             longitude = ((data["locationCoordinates"] as? Map<*, *>)?.get("lng") as? Number)?.toDouble(),
             invoiceDocumentId = data.str("invoiceDocumentId"),
@@ -190,6 +192,10 @@ class FirestoreOrderRepository(
         is Map<*, *> -> listOf("method", "type", "mode", "deliveryType").any { isPickup(delivery[it] as? String) }
         else -> false
     }
+
+    /** Port of `deliveryOrder` in `server/services/otwOrders.ts`. */
+    private fun isDelivery(delivery: Any?): Boolean =
+        delivery == "delivery" || (delivery as? Map<*, *>)?.get("type") == "delivery"
 
     private fun Map<String, Any>.str(key: String): String =
         (this[key] as? String)?.trim().orEmpty()

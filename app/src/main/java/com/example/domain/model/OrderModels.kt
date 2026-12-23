@@ -101,6 +101,10 @@ data class OrderRecord(
     /** HH:mm, Malaysia time. */
     val time: String = "",
     val isPickup: Boolean = false,
+    /** Written as a delivery; an older order may say neither this nor pickup. */
+    val isDelivery: Boolean = false,
+    /** Set while and after this order travels in a group. */
+    val otwBatchId: String = "",
     val latitude: Double? = null,
     val longitude: Double? = null,
     val invoiceDocumentId: String = "",

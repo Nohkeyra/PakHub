@@ -25,6 +25,7 @@
 | Profil boleh diubah, ulang order, padam akaun | Siap, belum diuji di telefon |
 | Tetamu boleh lihat menu, cap jari, hantar semula e-mel pengesahan | Siap, belum diuji di telefon |
 | Peta lokasi, jejak rider, mod "Dalam perjalanan" | Siap, belum diuji di telefon |
+| "Dalam perjalanan" berkelompok (hidangan sama, 60 minit berikutnya), tambah 4 jam kongsi lokasi (juga dari notifikasi), tukar tempahan yang dikongsi, telefon dan WhatsApp pelanggan (1.10.0) | Siap, belum diuji di telefon |
 | Widget skrin utama: Order! Order!, Respond dan Set Price seperti Pu, ikut tema dan bahasa app. Tekan baris buka tempahan dalam app. Pelanggan nampak Order! Order! sahaja (1.7.0) | Siap, belum diuji di telefon |
 | Tetapan setiap widget (tekan lama, ikon pensel): gaya Pejal atau Kaca, kelegapan, baris kedua, waktu, samakan semua (1.8.0) | Siap, belum diuji di telefon |
 | Gaya widget Kaca kabur: kertas dinding dikaburkan di belakang tempahan (1.9.0). Tiada dalam Pu; Noh minta | Siap, belum diuji di telefon |
@@ -39,7 +40,7 @@
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
-| Reset menu, baiki gambar, semakan invois, tempahan bertindih, OTW berkelompok, cuba semula kerja gagal, tambah masa kongsi lokasi rider | Belum dibina |
+| Reset menu, baiki gambar, semakan invois, tempahan bertindih, cuba semula kerja gagal | Belum dibina |
 | Pilihan notifikasi, beberapa invois dalam satu PDF, dasar privasi | Belum dibina |
 | Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
 | Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
