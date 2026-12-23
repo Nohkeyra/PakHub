@@ -81,7 +81,8 @@ def box_preview():
     adb("shell", "input", "text", "merah")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1)
-    tap("Ayam Masak Merah")
+    # A dish card reads its name first, then its description on the next line.
+    tap(r"Ayam Masak Merah\s.+")
     tap("Lihat kotak 3D|See the box in 3D")
     find("Tutup kotak|Close the box")
     time.sleep(4)
