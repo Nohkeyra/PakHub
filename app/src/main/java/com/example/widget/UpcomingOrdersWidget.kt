@@ -66,7 +66,7 @@ import kotlinx.coroutines.withTimeout
 private const val LOAD_TIMEOUT_MS = 15_000L
 private const val MAX_ROWS = 20
 
-private sealed interface WidgetContent {
+internal sealed interface WidgetContent {
     data object SignedOut : WidgetContent
     data object Failed : WidgetContent
     data class Orders(val orders: List<OrderRecord>) : WidgetContent
@@ -140,7 +140,7 @@ private fun style(color: Color, size: Int, bold: Boolean = false) = TextStyle(
 )
 
 @Composable
-private fun WidgetBody(content: WidgetContent, showNames: Boolean) {
+internal fun WidgetBody(content: WidgetContent, showNames: Boolean) {
     val context = LocalContext.current
     Column(
         modifier = GlanceModifier
