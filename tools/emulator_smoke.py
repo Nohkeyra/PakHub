@@ -150,6 +150,12 @@ def box_preview():
     picture("10-bowl-closed")
     if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
         sys.exit("The 3D bowl did not start")
+    # Two dishes: the whole order stands on one table in the hall.
+    tap("Semua|All")
+    time.sleep(6)
+    picture("13-table")
+    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
+        sys.exit("The 3D table did not start")
     check_crash()
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)

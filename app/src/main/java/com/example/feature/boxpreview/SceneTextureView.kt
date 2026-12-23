@@ -2,7 +2,6 @@ package com.example.feature.boxpreview
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -14,22 +13,20 @@ import android.os.HandlerThread
 import android.util.Log
 import android.view.Choreographer
 import android.view.TextureView
-import com.example.R
 
 /**
- * Shows the carton. Frames are drawn on their own thread and only while something moves:
- * a still carton costs no battery.
+ * Shows a 3D scene. Frames are drawn on their own thread and only while something moves:
+ * a still scene costs no battery.
  */
 @SuppressLint("ViewConstructor")
-internal class KraftBoxTextureView(
+internal class SceneTextureView(
     context: Context,
     private val onReady: () -> Unit,
     private val onUnavailable: () -> Unit,
-    onClosed: () -> Unit,
+    /** Called on the drawing thread, again when Android took the graphics chip away. */
+    private val newScene: () -> GlScene,
 ) : TextureView(context), TextureView.SurfaceTextureListener {
-    private val reportClosed = Runnable { onClosed() }
-
-    /** Outlives the surface, so the carton comes back as it was after the app was in the background. */
+    /** Outlives the surface, so the scene comes back as it was after the app was in the background. */
     @Volatile
     private var wanted = BoxView()
     private val lean = PhoneLeanSensor(this) { yaw, tilt -> show(wanted.copy(leanYaw = yaw, leanTilt = tilt)) }
@@ -40,13 +37,8 @@ internal class KraftBoxTextureView(
         surfaceTextureListener = this
     }
 
-    private fun newRenderer() = KraftBoxRenderer(
-        batik = { BitmapFactory.decodeResource(resources, R.drawable.batik_cloth) },
-        onClosed = { post(reportClosed) },
-    )
-
-    /** The carton as the screen wants it. How the phone leans is known here only. */
-    fun showCarton(view: BoxView) {
+    /** The scene as the screen wants it. How the phone leans is known here only. */
+    fun showScene(view: BoxView) {
         lean.isWanted = !view.instant
         show(view.copy(leanYaw = wanted.leanYaw, leanTilt = wanted.leanTilt))
     }
@@ -88,7 +80,7 @@ internal class KraftBoxTextureView(
         private var screen: Screen? = null
 
         // Never shared: the thread of an earlier surface may still be finishing its last frame.
-        private var renderer = newRenderer()
+        private var scene = newScene()
         private var width = width
         private var height = height
         private var hasRetried = false
@@ -102,8 +94,8 @@ internal class KraftBoxTextureView(
         private fun open() {
             try {
                 screen = Screen(surface)
-                renderer.create()
-                renderer.resize(width, height)
+                scene.create()
+                scene.resize(width, height)
                 request()
             } catch (error: RuntimeException) {
                 fail(error)
@@ -118,7 +110,7 @@ internal class KraftBoxTextureView(
             handler.post {
                 width = newWidth
                 height = newHeight
-                renderer.resize(newWidth, newHeight)
+                scene.resize(newWidth, newHeight)
                 request()
             }
         }
@@ -143,7 +135,7 @@ internal class KraftBoxTextureView(
             // After a rest the clock starts again, so nothing jumps.
             val seconds = if (lastFrame == 0L) 1 / 60f else ((now - lastFrame) / 1e9f).coerceIn(0f, 0.05f)
             try {
-                val isMoving = renderer.draw(wanted, seconds)
+                val isMoving = scene.draw(wanted, seconds)
                 screen.swap()
                 hasRetried = false
                 lastFrame = if (isMoving) now else 0L
@@ -159,7 +151,7 @@ internal class KraftBoxTextureView(
             if (!hasRetried) {
                 hasRetried = true
                 Log.i("KraftBox", "Starting again", error)
-                renderer = newRenderer()
+                scene = newScene()
                 open()
                 return
             }

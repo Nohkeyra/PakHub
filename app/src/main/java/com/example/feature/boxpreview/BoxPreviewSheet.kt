@@ -1,5 +1,9 @@
 package com.example.feature.boxpreview
 
+import android.view.View
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.content.Context
 import com.example.core.designsystem.lampLight
 import android.graphics.drawable.BitmapDrawable
 import android.provider.Settings
@@ -87,12 +91,27 @@ fun packedDishes(draft: BookingDraft): List<MenuDish> =
     if (draft.servingStyle != ServingStyle.MEAL_BOX) emptyList()
     else draft.dishes.filter { !it.isDrink }
 
+/** Everything that can stand on one table: a buffet, or more than one box, bowl or drink. */
+fun tableDishes(draft: BookingDraft): List<MenuDish> =
+    if (draft.servingStyle == ServingStyle.BUFFET || draft.dishes.size > 1) draft.dishes else emptyList()
+
+/** Drinks alone have nothing to show in a box. */
+fun hasPreview(draft: BookingDraft): Boolean = packedDishes(draft).isNotEmpty() || tableDishes(draft).isNotEmpty()
+
+/** The chip that shows everything on one table. */
+private const val TABLE = ""
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoxPreviewSheet(draft: BookingDraft, english: Boolean, startWithLast: Boolean, onDismiss: () -> Unit) {
     val dishes = packedDishes(draft)
-    var chosenId by rememberSaveable { mutableStateOf((if (startWithLast) dishes.lastOrNull() else dishes.firstOrNull())?.id) }
-    val dish = dishes.firstOrNull { it.id == chosenId } ?: dishes.firstOrNull() ?: return
+    val table = tableDishes(draft)
+    var chosenId by rememberSaveable {
+        mutableStateOf(if (table.isNotEmpty() && (!startWithLast || dishes.isEmpty())) TABLE else dishes.lastOrNull()?.id)
+    }
+    // Null shows the table.
+    val dish = if (chosenId == TABLE && table.isNotEmpty()) null else dishes.firstOrNull { it.id == chosenId } ?: dishes.firstOrNull()
+    if (dish == null && table.isEmpty()) return
     var isClosed by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(
@@ -113,30 +132,40 @@ fun BoxPreviewSheet(draft: BookingDraft, english: Boolean, startWithLast: Boolea
                     modifier = side.semantics { heading() },
                 )
                 // The row runs to the edge of the screen, so a cut-off name shows there is more.
-                Row(
+                if (dishes.isNotEmpty()) Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()).then(side),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (table.isNotEmpty()) {
+                        Choice(stringResource(R.string.box_preview_all), isChosen = dish == null) { chosenId = TABLE }
+                    }
                     dishes.forEach { option ->
-                        FilterChip(
-                            selected = option.id == dish.id,
-                            onClick = {
-                                chosenId = option.id
-                                isClosed = false
-                            },
-                            label = { Text(option.name(english)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                            ),
-                        )
+                        Choice(option.name(english), isChosen = option.id == dish?.id) {
+                            chosenId = option.id
+                            isClosed = false
+                        }
                     }
                 }
             }
-            KraftBoxStage(dish, english, isClosed, onToggle = { isClosed = !isClosed }, modifier = side)
+            if (dish == null) {
+                TableStage(table, isBuffet = draft.servingStyle == ServingStyle.BUFFET, english, side)
+            } else {
+                KraftBoxStage(dish, english, isClosed, onToggle = { isClosed = !isClosed }, modifier = side)
+            }
         }
     }
 }
+
+@Composable
+private fun Choice(name: String, isChosen: Boolean, onChoose: () -> Unit) = FilterChip(
+    selected = isChosen,
+    onClick = onChoose,
+    label = { Text(name) },
+    colors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = WawasanTheme.colors.accentSoft,
+        selectedLabelColor = WawasanTheme.colors.accentSoftContent,
+    ),
+)
 
 @Composable
 private fun Note(text: Int, modifier: Modifier = Modifier) = Text(
@@ -160,11 +189,7 @@ private fun KraftBoxStage(
     val haptics = LocalHapticFeedback.current
     val image = dishImageModel(dish.image)
     val isBowl = BoxPacking.usesBowl(dish)
-    val instant = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
-    var isReady by remember { mutableStateOf(false) }
-    var isUnavailable by remember { mutableStateOf(false) }
+    val instant = rememberInstant()
     var view by remember { mutableStateOf(BoxView(instant = instant)) }
 
     var picture by remember { mutableStateOf(DishPicture.LOADING) }
@@ -177,64 +202,29 @@ private fun KraftBoxStage(
             view = view.copy(food = null)
         }
         val food = image?.let {
-            val request = ImageRequest.Builder(context).data(it).allowHardware(false).build()
-            val bitmap = (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
-            bitmap?.let { withContext(Dispatchers.Default) { if (isBowl) BoxPictures.soup(it) else BoxPictures.food(it) } }
+            loadPicture(context, it)?.let { withContext(Dispatchers.Default) { if (isBowl) BoxPictures.soup(it) else BoxPictures.food(it) } }
         }
         waiting.cancelAndJoin()
         view = view.copy(food = food)
         picture = if (food == null) DishPicture.MISSING else DishPicture.READY
     }
 
-    if (isUnavailable) {
-        AsyncImage(model = image, contentDescription = null, modifier = Modifier.fillMaxWidth().height(200.dp))
-        Text(
-            text = stringResource(R.string.box_preview_unavailable),
-            style = MaterialTheme.typography.bodyMedium,
-            color = WawasanTheme.colors.textMuted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        return@Column
-    }
-
     val description = stringResource(
         if (isBowl) R.string.box_preview_description_bowl else R.string.box_preview_description, dish.name(english),
     )
-    // A phone on its side still needs room for the button below.
-    val stageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).coerceIn(160f, 320f).dp
     val toggle by rememberUpdatedState(onToggle)
-    // Not fully clear at first: Android may skip a clear view, and then the carton would never start.
-    val appear = animateFloatAsState(if (isReady) 1f else 0.02f, tween(WawasanMotion.STANDARD), label = "boxAppear")
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(stageHeight)
-            .clip(MaterialTheme.shapes.medium)
-            .background(lampLight())
-            .testTag("box_stage")
-            .semantics { contentDescription = description }
-            .pointerInput(Unit) {
-                turnWithFinger(onTurn = { yaw, tilt, zoom -> view = view.turned(yaw, tilt, zoom) }, onTap = { toggle() })
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        AndroidView(
-            factory = {
-                KraftBoxTextureView(
-                    context = it,
-                    onReady = { isReady = true },
-                    onUnavailable = { isUnavailable = true },
-                    onClosed = { haptics.performHapticFeedback(HapticFeedbackType.Confirm) },
-                )
-            },
-            update = { it.showCarton(view.copy(bowl = isBowl, closed = isClosed)) },
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
-        )
-        if (!isReady || picture == DishPicture.LOADING) {
-            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
-        }
+    val isShown = Stage(
+        view = view.copy(bowl = isBowl, closed = isClosed),
+        description = description,
+        isLoading = picture == DishPicture.LOADING,
+        image = image,
+        onTurn = { yaw, tilt, zoom -> view = view.turned(yaw, tilt, zoom) },
+        onTap = { toggle() },
+    ) { host ->
+        val batik = { BitmapFactory.decodeResource(context.resources, R.drawable.batik_cloth) }
+        KraftBoxRenderer(batik, { HallFiles.read(context.assets) }, onClosed = { host.post { haptics.performHapticFeedback(HapticFeedbackType.Confirm) } })
     }
+    if (!isShown) return@Column
     Note(if (picture == DishPicture.MISSING) R.string.box_preview_no_picture else R.string.box_preview_hint)
     val press = remember { MutableInteractionSource() }
     OutlinedButton(
@@ -250,6 +240,122 @@ private fun KraftBoxStage(
             else -> R.string.box_preview_close_box
         },
     )) }
+}
+
+/** Everything on one table. The pictures come one by one, so an empty tray fills when its picture is there. */
+@Composable
+private fun TableStage(dishes: List<MenuDish>, isBuffet: Boolean, english: Boolean, modifier: Modifier = Modifier) =
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val context = LocalContext.current
+        val images = dishes.map { dishImageModel(it.image) }
+        val instant = rememberInstant()
+        // Boxes stand open with their lids up, so they are seen from higher.
+        var view by remember { mutableStateOf(BoxView(yaw = 0.35f, tilt = if (isBuffet) 1.1f else 0.85f, instant = instant)) }
+        var table by remember {
+            mutableStateOf(
+                dishes.map { dish ->
+                    val isSoup = BoxPacking.usesBowl(dish)
+                    TableDish(
+                        id = dish.id,
+                        serving = when {
+                            dish.isDrink -> Serving.GLASS
+                            isBuffet -> if (isSoup) Serving.POT else Serving.TRAY
+                            else -> if (isSoup) Serving.BOWL else Serving.BOX
+                        },
+                    )
+                },
+            )
+        }
+        LaunchedEffect(images) {
+            table.forEachIndexed { index, place ->
+                val bitmap = images[index]?.let { loadPicture(context, it) } ?: return@forEachIndexed
+                val filled = withContext(Dispatchers.Default) {
+                    when (place.serving) {
+                        Serving.GLASS -> BoxPictures.drinkColour(bitmap)?.let { place.copy(colour = it) } ?: place
+                        Serving.POT, Serving.BOWL -> place.copy(food = BoxPictures.soup(bitmap))
+                        Serving.TRAY, Serving.BOX -> place.copy(food = BoxPictures.food(bitmap))
+                    }
+                }
+                table = table.toMutableList().also { it[index] = filled }
+            }
+        }
+        val isShown = Stage(
+            view = view.copy(table = table),
+            description = stringResource(R.string.box_preview_description_table, dishes.joinToString { it.name(english) }),
+            isLoading = false,
+            image = null,
+            onTurn = { yaw, tilt, zoom -> view = view.turned(yaw, tilt, zoom) },
+            onTap = {},
+        ) { TableRenderer({ BitmapFactory.decodeResource(context.resources, R.drawable.batik_cloth) }) { HallFiles.read(context.assets) } }
+        if (isShown) Note(R.string.box_preview_hint)
+    }
+
+/** The phone has animations switched off. */
+@Composable
+private fun rememberInstant(): Boolean {
+    val context = LocalContext.current
+    return remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+}
+
+private suspend fun loadPicture(context: Context, image: String): Bitmap? {
+    val request = ImageRequest.Builder(context).data(image).allowHardware(false).build()
+    return (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
+}
+
+/** The lit place where a 3D scene is drawn and turned. False when this phone cannot draw it; [image] then stands in. */
+@Composable
+private fun Stage(
+    view: BoxView,
+    description: String,
+    isLoading: Boolean,
+    image: String?,
+    onTurn: (yaw: Float, tilt: Float, zoom: Float) -> Unit,
+    onTap: () -> Unit,
+    newScene: (host: View) -> GlScene,
+): Boolean {
+    var isReady by remember { mutableStateOf(false) }
+    var isUnavailable by remember { mutableStateOf(false) }
+    if (isUnavailable) {
+        if (image != null) AsyncImage(model = image, contentDescription = null, modifier = Modifier.fillMaxWidth().height(200.dp))
+        Text(
+            text = stringResource(R.string.box_preview_unavailable),
+            style = MaterialTheme.typography.bodyMedium,
+            color = WawasanTheme.colors.textMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        return false
+    }
+    // A phone on its side still needs room for the button below.
+    val stageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).coerceIn(160f, 320f).dp
+    // Not fully clear at first: Android may skip a clear view, and then the scene would never start.
+    val appear = animateFloatAsState(if (isReady) 1f else 0.02f, tween(WawasanMotion.STANDARD), label = "boxAppear")
+    val glow = if (WawasanTheme.colors.isDark) 0.8f else 1.05f
+    val turn by rememberUpdatedState(onTurn)
+    val tap by rememberUpdatedState(onTap)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(stageHeight)
+            .clip(MaterialTheme.shapes.medium)
+            .background(lampLight())
+            .testTag("box_stage")
+            .semantics { contentDescription = description }
+            .pointerInput(Unit) { turnWithFinger(onTurn = { yaw, tilt, zoom -> turn(yaw, tilt, zoom) }, onTap = { tap() }) },
+        contentAlignment = Alignment.Center,
+    ) {
+        AndroidView(
+            factory = {
+                lateinit var host: SceneTextureView
+                host = SceneTextureView(it, onReady = { isReady = true }, onUnavailable = { isUnavailable = true }) { newScene(host) }
+                host
+            },
+            update = { it.showScene(view.copy(glow = glow)) },
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
+        )
+        if (!isReady || isLoading) CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+    }
+    return true
 }
 
 /**

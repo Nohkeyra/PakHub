@@ -89,7 +89,7 @@ import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.ServingStyle
 import com.example.domain.model.formatMalaysiaDate
 import com.example.feature.boxpreview.BoxPreviewSheet
-import com.example.feature.boxpreview.packedDishes
+import com.example.feature.boxpreview.hasPreview
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
 import com.example.ui.BookingUiState
@@ -130,7 +130,7 @@ private fun BookingWizard(
     BackHandler(enabled = state.step > BookingUiState.FIRST_STEP && !state.isSubmitting, onBack = actions::back)
 
     var isPreviewOpen by rememberSaveable { mutableStateOf(false) }
-    val openPreview = { isPreviewOpen = true }.takeIf { packedDishes(state.draft).isNotEmpty() }
+    val openPreview = { isPreviewOpen = true }.takeIf { hasPreview(state.draft) }
     if (isPreviewOpen) {
         BoxPreviewSheet(
             draft = state.draft,
@@ -142,20 +142,22 @@ private fun BookingWizard(
     }
 
     var opened by remember { mutableStateOf<MenuDish?>(null) }
-    SharedTransitionLayout(Modifier.fillMaxSize()) {
+    val flights = remember { DishFlights() }
+    SharedTransitionLayout(Modifier.fillMaxSize().then(flights.page())) {
         Column(
             // The page of a dish covers the wizard, for a screen reader too.
             if (opened == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {},
         ) {
             StepHeader(state.step)
-            WizardStep(state, actions, english, savedLocations, openPreview, onOpenDish = { opened = it }) { dish ->
-                Modifier.sharedElementWithCallerManagedVisibility(
+            WizardStep(state, actions, english, savedLocations, openPreview, flights, onOpenDish = { opened = it }) { dish ->
+                flights.picture(dish).sharedElementWithCallerManagedVisibility(
                     sharedContentState = rememberSharedContentState(pictureKey(dish)),
                     visible = opened?.id != dish.id,
                     boundsTransform = GrowPicture,
                 )
             }
         }
+        DishesInTheAir(flights)
         AnimatedContent(
             targetState = opened,
             transitionSpec = { fadeIn(tween(WawasanMotion.STANDARD)) togetherWith fadeOut(tween(WawasanMotion.STANDARD)) using null },
@@ -190,6 +192,7 @@ private fun WizardStep(
     english: Boolean,
     savedLocations: SavedLocationActions?,
     openPreview: (() -> Unit)?,
+    flights: DishFlights,
     onOpenDish: (MenuDish) -> Unit,
     pictureModifier: @Composable (MenuDish) -> Modifier,
 ) {
@@ -213,7 +216,10 @@ private fun WizardStep(
                         isMenuLoading = state.isMenuLoading,
                         isMenuFallback = state.isMenuFallback,
                         english = english,
-                        onToggleDish = actions::toggleDish,
+                        onToggleDish = { dish ->
+                            if (state.draft.dishes.none { it.id == dish.id }) flights.launch(dish)
+                            actions.toggleDish(dish)
+                        },
                         onEdit = actions::edit,
                         onRetryMenu = actions::retryMenu,
                         contentPadding = padding,
@@ -244,7 +250,7 @@ private fun WizardStep(
                 }
             }
         }
-        ActionBar(state, actions, english, openPreview)
+        ActionBar(state, actions, english, openPreview, flights)
     }
 }
 
@@ -295,7 +301,13 @@ private fun StepHeader(step: Int) {
 }
 
 @Composable
-private fun ActionBar(state: BookingUiState, actions: BookingActions, english: Boolean, onPreview: (() -> Unit)?) {
+private fun ActionBar(
+    state: BookingUiState,
+    actions: BookingActions,
+    english: Boolean,
+    onPreview: (() -> Unit)?,
+    flights: DishFlights,
+) {
     val isReview = state.step == BookingUiState.REVIEW_STEP
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
@@ -314,7 +326,7 @@ private fun ActionBar(state: BookingUiState, actions: BookingActions, english: B
                         color = MaterialTheme.colorScheme.error,
                     )
                 } else if (summary.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = flights.summary(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = summary,
                             style = MaterialTheme.typography.bodySmall,
@@ -324,7 +336,10 @@ private fun ActionBar(state: BookingUiState, actions: BookingActions, english: B
                             modifier = Modifier.weight(1f),
                         )
                         if (state.step == BookingUiState.MENU_STEP && onPreview != null) {
-                            TextButton(onClick = onPreview, modifier = Modifier.flushEnd().testTag("booking_preview")) {
+                            TextButton(
+                                onClick = onPreview,
+                                modifier = Modifier.flushEnd().nodsOnLanding(flights).testTag("booking_preview"),
+                            ) {
                                 Text(stringResource(R.string.box_preview_open))
                             }
                         }

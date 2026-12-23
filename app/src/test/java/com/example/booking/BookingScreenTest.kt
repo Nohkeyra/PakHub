@@ -14,6 +14,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -142,6 +144,28 @@ class BookingScreenTest {
     }
 
     @Test
+    fun `a chosen dish flies to the foot of the page`() {
+        compose.mainClock.autoAdvance = false
+        val state = BookingUiState(step = 2, draft = draft.copy(dishes = draft.dishes.drop(1)), menu = menu, isMenuLoading = false)
+        show("2-menu-sebelum", state, afterMillis = 600)
+        compose.onNodeWithTag("dish_${draft.dishes.first().id}").performClick()
+        compose.mainClock.advanceTimeBy(240)
+        picture("2-menu-terbang")
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(listOf("dish ${draft.dishes.first().id}"), actions.calls)
+    }
+
+    @Test
+    fun wholeOrderOnTheTable() {
+        show("8-meja-semak", BookingUiState(step = 4, draft = draft.copy(servingStyle = com.example.domain.booking.ServingStyle.BUFFET)))
+        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
+        compose.onNodeWithTag("box_stage").assertIsDisplayed()
+        compose.onNodeWithTag("box_toggle").assertDoesNotExist()
+        keepSheet("8-meja")
+    }
+
+    @Test
     fun menuStepLight() = show(
         "2-menu-siang",
         BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false),
@@ -165,6 +189,10 @@ class BookingScreenTest {
         assertEquals(listOf("submit bm"), actions.calls)
         compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
         compose.onNodeWithText("Pratonton tempahan").assertIsDisplayed()
+        // The review opens on the whole table; a dish by itself has a lid to close.
+        compose.onNodeWithTag("box_toggle").assertDoesNotExist()
+        keepSheet("8-semua")
+        compose.onAllNodesWithText(draft.dishes.first().name(english = false)).onLast().performClick()
         compose.onNodeWithTag("box_stage").assertIsDisplayed()
         compose.onNodeWithTag("box_toggle").assertIsDisplayed()
         keepSheet("8-kotak")
@@ -180,6 +208,7 @@ class BookingScreenTest {
         val curry = MenuDish("kari_kambing", nameBm = "Kari Kambing", category = "lunch", image = "/assets/dishes/cutouts/kari_kambing.webp")
         show(name, BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes.filter { it.id != curry.id })), theme)
         compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
+        compose.onAllNodesWithText("Kari Kambing").onLast().performClick()
         compose.onNodeWithText("Tutup mangkuk").performClick()
         compose.onNodeWithText("Buka mangkuk").performClick()
         compose.onNodeWithText("Tutup mangkuk").assertIsDisplayed()

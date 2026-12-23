@@ -24,6 +24,7 @@ import com.example.data.repository.FirestoreOrderRepository
 import com.example.data.repository.IdempotencyKeys
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.PdfDocumentRepository
+import com.example.data.repository.RouteRepository
 import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
@@ -49,6 +50,7 @@ interface AppContainer {
     val authTokenProvider: AuthTokenProvider
     val apiService: WawasanApiService
     val authRepository: AuthRepository
+    val routeRepository: RouteRepository
     val orderRepository: OrderRepository
     val clientDirectoryRepository: ClientDirectoryRepository
     val pdfDocumentRepository: PdfDocumentRepository
@@ -115,6 +117,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val apiService: WawasanApiService by lazy {
         retrofit.create(WawasanApiService::class.java)
     }
+
+    override val routeRepository by lazy { RouteRepository(apiService, okHttpClient, moshi) }
 
     override val authRepository: AuthRepository by lazy {
         FirebaseWawasanAuthRepository(

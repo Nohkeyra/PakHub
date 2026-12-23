@@ -1,16 +1,5 @@
 package com.example.feature.home
 
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.HorizontalDivider
-import com.example.core.designsystem.RowCardPadding
-import com.example.core.designsystem.WawasanSurfaceCard
-import com.example.domain.model.ordersToRepeat
-import com.example.domain.booking.MenuDish
-import com.example.core.designsystem.flushStart
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -23,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,9 +31,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.rounded.Check
-import com.example.core.designsystem.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,20 +47,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.Button
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageHero
 import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.HeritageWordmark
+import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.SkeletonCards
+import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.flushStart
+import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import com.example.domain.model.ordersToRepeat
 import com.example.feature.documents.OrderDocumentCard
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
@@ -236,7 +240,7 @@ fun greeting(name: String): String {
     return if (first.isBlank()) text else "$text, $first"
 }
 
-/** The line fills up to the step that was reached; a delivery on its way keeps pulsing. */
+/** The line fills up to the step that was reached; on the way, the line to the last step keeps moving. */
 @Composable
 fun OrderTracker(reached: Int, modifier: Modifier = Modifier) {
     val steps = listOf(
@@ -263,6 +267,15 @@ fun OrderTracker(reached: Int, modifier: Modifier = Modifier) {
             val done = (slot * (filled.value - 0.5f)).coerceIn(slot / 2, end)
             drawLine(gold, Offset(slot / 2, y), Offset(done, y), width)
             pulse?.let {
+                val from = slot * (reached - 0.5f) + 12.dp.toPx()
+                val dash = 7.dp.toPx()
+                clipRect(left = from, right = end - 12.dp.toPx()) {
+                    var x = from + dash * 2 * (it.value * 2 % 1f - 1f)
+                    while (x < end) {
+                        drawLine(gold, Offset(x, y), Offset(x + dash, y), width, StrokeCap.Round)
+                        x += dash * 2
+                    }
+                }
                 drawCircle(gold.copy(alpha = 0.5f * (1f - it.value)), (12 + 10 * it.value).dp.toPx(), Offset(slot * (reached - 0.5f), y))
             }
         },
@@ -281,7 +294,11 @@ fun OrderTracker(reached: Int, modifier: Modifier = Modifier) {
                 ) {
                     androidx.compose.animation.AnimatedVisibility(isDone, enter = scaleIn(spring(0.5f)) + fadeIn(), exit = fadeOut()) {
                         Icon(
-                            Icons.Rounded.Check,
+                            if (reached == ON_THE_WAY && index == ON_THE_WAY - 1) {
+                                painterResource(R.drawable.ic_rider)
+                            } else {
+                                rememberVectorPainter(Icons.Rounded.Check)
+                            },
                             contentDescription = null,
                             tint = WawasanTheme.colors.onAccentFill,
                             modifier = Modifier.size(16.dp),

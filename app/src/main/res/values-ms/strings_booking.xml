@@ -125,6 +125,8 @@
     <string name="box_preview_hint">Pusing dengan jari. Cubit untuk dekat.</string>
     <string name="box_preview_description">Set box berisi %1$s</string>
     <string name="box_preview_description_bowl">Mangkuk kertas berisi %1$s</string>
+    <string name="box_preview_all">Semua</string>
+    <string name="box_preview_description_table">Meja dengan %1$s</string>
     <string name="box_preview_unavailable">Paparan 3D tidak dapat ditunjukkan pada telefon ini.</string>
     <string name="box_preview_no_picture">Gambar hidangan ini tidak dapat ditunjukkan sekarang.</string>
     <string name="dish_choose">Tambah dalam tempahan</string>

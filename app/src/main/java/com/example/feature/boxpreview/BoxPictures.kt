@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -202,6 +203,29 @@ internal object BoxPictures {
         return bitmap
     }
 
+    /** The threads of a table cloth, over and under each other. */
+    fun linen(): Bitmap {
+        val size = 128
+        val thread = 4
+        var seed = 511
+        fun random(): Float {
+            seed = seed * 1664525 + 1013904223
+            return (seed.toLong() and 0xFFFFFFFFL) / 4294967296f
+        }
+        val along = FloatArray(size / thread) { random() }
+        val across = FloatArray(size / thread) { random() }
+        val pixels = IntArray(size * size) { index ->
+            val x = index % size
+            val y = index / size
+            val isAcross = (x / thread + y / thread) % 2 == 0
+            val edge = if (isAcross) y % thread else x % thread
+            val own = if (isAcross) across[y / thread] else along[x / thread]
+            val light = 0.86f + 0.1f * own + (if (edge == 0) -0.1f else 0f) + (if (isAcross) 0.03f else 0f)
+            (255 * light).toInt().let { Color.rgb(it, it, it) }
+        }
+        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+    }
+
     /** The batik the carton stands on, with a gold hem. It is squeezed into a square; [KraftBox.cloth] stretches it back. */
     fun cloth(batik: Bitmap): Bitmap {
         val size = 1024
@@ -219,6 +243,50 @@ internal object BoxPictures {
         hem(0.06f, 0.12f, 0xFF0B1730.toInt())
         hem(0.12f, 0.025f, 0xFFD9962B.toInt())
         return cloth
+    }
+
+    /** Batik that goes on and on from left to right, with a gold hem on its two long sides. */
+    fun runner(batik: Bitmap): Bitmap {
+        val size = 1024
+        val cloth = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(cloth)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        canvas.drawBitmap(batik, null, Rect(0, 0, size, size), paint)
+        for ((colour, near, far) in listOf(Triple(0xFF0B1730.toInt(), 0f, 34f), Triple(0xFFD9962B.toInt(), 22f, 32f))) {
+            paint.color = colour
+            canvas.drawRect(0f, near, size.toFloat(), far, paint)
+            canvas.drawRect(0f, size - far, size.toFloat(), size - near, paint)
+        }
+        return cloth
+    }
+
+    /** A dark patch that fades to nothing at its edges. */
+    fun softPatch(): Bitmap {
+        val size = 128
+        val pixels = IntArray(size * size) { index ->
+            val x = (index % size + 0.5f) / size * 2 - 1
+            val y = (index / size + 0.5f) / size * 2 - 1
+            val inside = (1 - smoothstep(abs(x), 0.45f, 1f)) * (1 - smoothstep(abs(y), 0.45f, 1f))
+            Color.argb((175 * inside).toInt(), 12, 7, 4)
+        }
+        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+    }
+
+    /** The colour of a drink: the middle of its picture, without the clear and the nearly white parts. */
+    fun drinkColour(picture: Bitmap): Int? {
+        val sums = LongArray(3)
+        var count = 0
+        sample(picture).forEachIndexed { index, pixel ->
+            val x = index % PLATE_SAMPLE
+            val y = index / PLATE_SAMPLE
+            if (x !in 44..84 || y !in 44..100 || Color.alpha(pixel) < 200) return@forEachIndexed
+            val parts = intArrayOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel))
+            if (parts.min() > 215) return@forEachIndexed
+            parts.forEachIndexed { part, value -> sums[part] += value.toLong() }
+            count++
+        }
+        if (count < 40) return null
+        return Color.rgb((sums[0] / count).toInt(), (sums[1] / count).toInt(), (sums[2] / count).toInt())
     }
 
     fun frontPrint(): Bitmap = print { canvas, paint ->
