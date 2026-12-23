@@ -68,6 +68,47 @@ def check_crash():
         sys.exit("The app stopped responding")
 
 
+def box_preview():
+    """The kraft box needs a real graphics system, so it can only be seen here."""
+    for _ in range(4):
+        if any((n.get("text") or "") in ("Tengah hari", "Lunch") for n in nodes()):
+            break
+        adb("shell", "input", "swipe", "540", "1500", "540", "900", "400")
+        time.sleep(1)
+    tap("Tengah hari|Lunch")
+    tap("Seterusnya: menu|Next: menu")
+    tap("Cari hidangan.*|Find a dish.*")
+    adb("shell", "input", "text", "merah")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1)
+    tap("Ayam Masak Merah")
+    tap("Lihat kotak 3D|See the box in 3D")
+    find("Tutup kotak|Close the box")
+    time.sleep(4)
+    picture("5-box-open")
+    adb("shell", "input", "swipe", "300", "1500", "700", "1500", "300")
+    time.sleep(2)
+    picture("6-box-turned")
+    tap("Tutup kotak|Close the box")
+    time.sleep(4)
+    picture("7-box-closed")
+    # Away and back again: the carton must return.
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(2)
+    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+    time.sleep(4)
+    picture("8-box-again")
+    find("Buka kotak|Open the box")
+    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
+        print(adb("logcat", "-d", "-s", "KraftBox"))
+        sys.exit("The 3D box did not start")
+    check_crash()
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1.5)
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1.5)
+
+
 def main():
     print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
     # Other apps on a slow emulator may hang; their dialogs must not cover ours.
@@ -81,6 +122,7 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
+    box_preview()
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
 

@@ -31,7 +31,8 @@
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
 | Reset menu, baiki gambar, semakan invois, tempahan bertindih, OTW berkelompok, cuba semula kerja gagal | Belum dibina |
 | Lokasi disimpan, pilihan notifikasi, beberapa invois dalam satu PDF, dasar privasi | Belum dibina |
-| Kotak kraft 3D dalam pratonton tempahan | Seterusnya |
+| Kotak kraft 3D dalam pratonton tempahan | Siap, tunggu Noh nilai lancar dan bateri di telefon |
+| Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
 | Panduan guna | Belum dibina |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 
@@ -52,6 +53,8 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 | `src/constants/malaysiaHolidays.ts` | `domain/booking/MalaysiaHolidays.kt` |
 | `src/constants/companies.ts` | `domain/booking/SavedCompanies.kt` |
 | `src/constants/menu.ts` | `assets/default_menu.json` (sandaran bila server tidak menjawab) |
+| `KraftLunchBox3D.tsx`, `cartonFoodLiner.ts` (dalam `src/components/order`) | `feature/boxpreview` |
+| `usesPaperBowl` dalam `cateringTableLayout.ts` | `domain/booking/BoxPacking.kt` |
 | `public/assets/dishes/cutouts` | `assets/dishes/cutouts` |
 
 `BookingPolicyTest` membandingkan peraturan tarikh dengan jawapan kod Pu untuk setiap hari 2026 dan 2027.

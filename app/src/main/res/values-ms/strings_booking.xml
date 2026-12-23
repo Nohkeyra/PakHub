@@ -116,4 +116,13 @@
     </plurals>
     <string name="booking_summary_event">Majlis</string>
     <string name="booking_summary_menu">Menu</string>
+    <string name="box_preview_open">Lihat kotak 3D</string>
+    <string name="box_preview_title">Pratonton tempahan</string>
+    <string name="box_preview_close_box">Tutup kotak</string>
+    <string name="box_preview_open_box">Buka kotak</string>
+    <string name="box_preview_hint">Pusing dengan jari. Cubit untuk dekat.</string>
+    <string name="box_preview_description">Set box berisi %1$s</string>
+    <string name="box_preview_unavailable">Kotak 3D tidak dapat dipaparkan pada telefon ini.</string>
+    <string name="box_preview_bowls">Hidangan berkuah dibungkus dalam mangkuk kertas, jadi tidak ditunjukkan di sini.</string>
+    <string name="box_preview_no_picture">Gambar hidangan ini tidak dapat ditunjukkan sekarang.</string>
 </resources>

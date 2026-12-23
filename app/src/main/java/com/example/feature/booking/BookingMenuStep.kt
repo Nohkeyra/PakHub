@@ -297,7 +297,7 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
 
 /** Uses the picture inside the app when there is one, otherwise the one on the website. */
 @Composable
-private fun dishImageModel(path: String?): String? {
+internal fun dishImageModel(path: String?): String? {
     if (path.isNullOrBlank()) return null
     if (path.startsWith("http")) return path
     val assets = LocalContext.current.assets

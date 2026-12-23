@@ -6,10 +6,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
 import coil.ImageLoader
@@ -64,7 +66,7 @@ class BookingScreenTest {
             eventType = BookingEventType.OFFICE,
             meals = listOf(BookingMeal.BREAKFAST, BookingMeal.LUNCH),
             pax = 60,
-            dishes = menu.filter { it.category == "breakfast" }.take(1) + menu.filter { it.category == "lunch" }.take(2),
+            dishes = menu.filter { it.category == "breakfast" }.take(1) + menu.filter { it.category == "lunch" }.take(3),
             company = "Contoh Sdn Bhd",
             name = "Ahmad bin Abdullah",
             phone = "012-345 6789",
@@ -126,6 +128,18 @@ class BookingScreenTest {
         show("4-semak", BookingUiState(step = 4, draft = draft))
         compose.onNodeWithTag("booking_primary").performClick()
         assertEquals(listOf("submit bm"), actions.calls)
+        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
+        compose.onNodeWithText("Pratonton tempahan").assertIsDisplayed()
+        compose.onNodeWithTag("box_stage").assertIsDisplayed()
+        compose.onNodeWithTag("box_toggle").assertIsDisplayed()
+        // The sheet has its own window. The box itself is only seen on the emulator.
+        val sheet = compose.onNodeWithTag("box_stage").fetchSemanticsNode().root as ViewRootForTest
+        compose.runOnUiThread {
+            val view = sheet.view.rootView
+            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(picture))
+            File("build/screens/8-kotak.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
     }
 
     @Test

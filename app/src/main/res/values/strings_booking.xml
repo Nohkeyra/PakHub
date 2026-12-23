@@ -117,4 +117,13 @@
     </plurals>
     <string name="booking_summary_event">Event</string>
     <string name="booking_summary_menu">Menu</string>
+    <string name="box_preview_open">See the box in 3D</string>
+    <string name="box_preview_title">Order preview</string>
+    <string name="box_preview_close_box">Close the box</string>
+    <string name="box_preview_open_box">Open the box</string>
+    <string name="box_preview_hint">Turn it with a finger. Pinch to come closer.</string>
+    <string name="box_preview_description">Meal box with %1$s</string>
+    <string name="box_preview_unavailable">The 3D box cannot be shown on this phone.</string>
+    <string name="box_preview_bowls">Dishes with gravy or soup are packed in a paper bowl, so they are not shown here.</string>
+    <string name="box_preview_no_picture">The picture of this dish cannot be shown right now.</string>
 </resources>
