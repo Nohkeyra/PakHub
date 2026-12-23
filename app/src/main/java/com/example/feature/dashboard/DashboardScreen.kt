@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikBand
 import com.example.core.designsystem.HeritageHero
 import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.HeritageWordmark
@@ -192,7 +191,6 @@ fun DashboardScreen(
                 }
             }
             item { TextButton(modifier = Modifier.flushStart(), onClick = onCalendar) { Text(stringResource(R.string.admin_home_calendar)) } }
-            item { BatikBand() }
         }
     }
 }

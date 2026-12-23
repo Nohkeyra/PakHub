@@ -80,6 +80,7 @@
     <string name="home_book_title">Halal catering for your event</string>
     <string name="home_book_body">Choose the menu, date and place. We confirm the price.</string>
     <string name="home_book">Book now</string>
+    <string name="home_craving">What are you craving?</string>
     <string name="home_upcoming">Upcoming orders</string>
     <string name="home_no_upcoming">No upcoming orders.</string>
     <string name="home_orders_failed">Your orders did not load: %1$s</string>

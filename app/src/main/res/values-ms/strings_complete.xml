@@ -80,6 +80,7 @@
     <string name="home_book_title">Katering halal untuk majlis anda</string>
     <string name="home_book_body">Pilih menu, tarikh dan tempat. Kami sahkan harganya.</string>
     <string name="home_book">Tempah sekarang</string>
+    <string name="home_craving">Teringin yang mana?</string>
     <string name="home_upcoming">Tempahan akan datang</string>
     <string name="home_no_upcoming">Tiada tempahan akan datang.</string>
     <string name="home_orders_failed">Tempahan tidak dapat dimuatkan: %1$s</string>

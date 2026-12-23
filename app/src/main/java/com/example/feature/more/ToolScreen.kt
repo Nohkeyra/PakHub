@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikFlower
 import com.example.ui.theme.WawasanTheme
 
 /** Shared frame of every screen that opens above a tab: back button, title, scrolling body. */
@@ -47,7 +46,7 @@ fun ToolScreen(
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.fillMaxSize().widthIn(max = 760.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
@@ -64,7 +63,6 @@ fun ToolScreen(
                         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                     }
                 }
-                BatikFlower()
             }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),

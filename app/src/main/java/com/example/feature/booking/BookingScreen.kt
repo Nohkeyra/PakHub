@@ -1,5 +1,9 @@
 package com.example.feature.booking
 
+import androidx.compose.foundation.layout.offset
+import com.example.feature.home.temptingDishes
+import com.example.domain.booking.MenuDish
+import coil.compose.AsyncImage
 import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.flushEnd
 import androidx.activity.compose.BackHandler
@@ -17,6 +21,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,10 +29,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -70,8 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikBand
-import com.example.core.designsystem.BatikFlower
+import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
@@ -127,7 +131,8 @@ private fun BookingWizard(state: BookingUiState, actions: BookingActions, englis
         )
     }
 
-    StepHeader(state.step)
+    val plate = state.draft.dishes.lastOrNull { !it.isDrink && !it.image.isNullOrBlank() } ?: temptingDishes(state.menu).firstOrNull()
+    StepHeader(state.step, plate)
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
             val padding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
@@ -180,7 +185,7 @@ private fun BookingWizard(state: BookingUiState, actions: BookingActions, englis
 }
 
 @Composable
-private fun StepHeader(step: Int) {
+private fun StepHeader(step: Int, plate: MenuDish?) {
     val title = when (step) {
         BookingUiState.FIRST_STEP -> R.string.booking_step_event
         BookingUiState.MENU_STEP -> R.string.booking_step_menu
@@ -219,8 +224,17 @@ private fun StepHeader(step: Int) {
                     modifier = Modifier.semantics { heading() }.testTag("booking_step_$step"),
                 )
             }
-            // The stem runs off the edge of the screen.
-            BatikFlower(modifier = Modifier.offset(x = 20.dp))
+            // The newest chosen dish peeks in from the edge of the screen.
+            if (plate != null) {
+                AnimatedContent(
+                    targetState = plate.image,
+                    transitionSpec = { (slideInHorizontally(spring(0.7f)) { it } + fadeIn()).togetherWith(fadeOut(tween(120))) },
+                    modifier = Modifier.offset(x = 20.dp).size(width = 84.dp, height = 68.dp),
+                    label = "plate",
+                ) { image ->
+                    AsyncImage(dishImageModel(image), contentDescription = null, modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).size(width = 152.dp, height = 112.dp))
+                }
+            }
         }
     }
 }
@@ -505,7 +519,8 @@ private fun BookingConfirmationContent(
     confirmation: BookingConfirmation,
     onStartNew: () -> Unit,
     onViewOrders: () -> Unit,
-) {
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    if (maxHeight >= 600.dp) BatikClothFoot(Modifier.align(Alignment.BottomCenter).height(maxHeight * 0.33f))
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -518,7 +533,6 @@ private fun BookingConfirmationContent(
             stamp.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
         }
         Box(contentAlignment = Alignment.Center) {
-            BatikBand(delayMillis = 150)
             Box(
                 modifier = Modifier
                     .graphicsLayer { scaleX = stamp.value; scaleY = stamp.value }

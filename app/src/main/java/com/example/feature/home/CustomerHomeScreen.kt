@@ -1,5 +1,6 @@
 package com.example.feature.home
 
+import com.example.domain.booking.MenuDish
 import com.example.core.designsystem.flushStart
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -51,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikBand
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageHero
 import com.example.core.designsystem.HeritageInk
@@ -88,6 +88,9 @@ fun CustomerHomeScreen(
     onTrack: (OrderRecord) -> Unit,
     onViewOrders: () -> Unit,
     onRetry: () -> Unit,
+    menu: List<MenuDish> = emptyList(),
+    english: Boolean = false,
+    onPickDish: (MenuDish) -> Unit = {},
     today: String = CalendarMonth.todayKey(),
 ) {
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
@@ -153,10 +156,10 @@ fun CustomerHomeScreen(
                     }
                 }
             }
+            if (menu.isNotEmpty()) item(key = "dishes") { TemptingDishes(menu, english, onPickDish) }
             if (orders.size > upcoming.size) {
                 item { TextButton(modifier = Modifier.flushStart(), onClick = onViewOrders) { Text(stringResource(R.string.home_all_orders)) } }
             }
-            item { BatikBand(delayMillis = 300) }
         }
     }
 }

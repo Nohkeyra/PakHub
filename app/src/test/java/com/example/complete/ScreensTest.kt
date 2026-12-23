@@ -154,7 +154,7 @@ class ScreensTest {
             )
         }
         save("17-utama-admin")
-        compose.onNodeWithTag("dashboard_list").performScrollToIndex(8)
+        compose.onNodeWithTag("dashboard_list").performScrollToIndex(7)
         save("19-utama-admin-bawah")
     }
 
@@ -270,10 +270,20 @@ class ScreensTest {
         show {
             CustomerHomeScreen(
                 "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.APPROVED))),
-                {}, {}, {}, {}, {}, today = "2026-12-22",
+                {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22",
             )
         }
+        Thread.sleep(700) // The plates are read from the APK on another thread.
         save("14-utama")
+    }
+
+    @Test
+    fun homeLight() {
+        show(AppThemeMode.LIGHT) {
+            CustomerHomeScreen("Ahmad", LiveDataState.Ready(emptyList()), {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22")
+        }
+        Thread.sleep(700) // The plates are read from the APK on another thread.
+        save("1G-utama-pelanggan-cerah")
     }
 
     @Test
@@ -315,6 +325,12 @@ class ScreensTest {
             view.draw(Canvas(picture))
             File("build/screens").mkdirs()
             File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
+    }
+
+    private companion object {
+        val DISHES = listOf("nasi_briyani" to "Nasi Briyani", "rendang_daging" to "Rendang Daging", "ayam_masak_merah" to "Ayam Masak Merah").map { (id, name) ->
+            com.example.domain.booking.MenuDish(id, nameBm = name, nameEn = name, category = "lunch", image = "/assets/dishes/cutouts/$id.webp")
         }
     }
 }

@@ -372,6 +372,9 @@ fun WawasanAppShell(
                                     onTrack = openTracking,
                                     onViewOrders = { navigateToTopLevel(WawasanDestination.Documents) },
                                     onRetry = onRetryFirestoreSync,
+                                    menu = bookingState.menu,
+                                    english = english,
+                                    onPickDish = { dish -> bookFrom { it.with(dish) } },
                                 )
                                 return@composable
                             }

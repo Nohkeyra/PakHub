@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -55,7 +53,7 @@ private val Engraving = Color(0xFF4A2200)
 
 /**
  * The golden panel that opens a home screen, engraved with the restaurant's own Jawi
- * calligraphy. Ornament belongs here and in [BatikBand], never behind lists or figures.
+ * calligraphy. Ornament belongs here and in [BatikClothFoot], never behind lists or figures.
  * One gleam crosses it the first time it appears.
  */
 @Composable
@@ -134,39 +132,6 @@ fun HeritageWordmark() {
     )
 }
 
-/** The hibiscus batik. It opens from the flower outward once. */
-@Composable
-fun BatikBand(modifier: Modifier = Modifier, delayMillis: Int = 0) {
-    var hasOpened by rememberSaveable { mutableStateOf(false) }
-    val opening = remember { Animatable(if (hasOpened) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (!hasOpened) {
-            opening.animateTo(1f, tween(WawasanMotion.GRAND, delayMillis, WawasanMotion.Emphasized))
-            hasOpened = true
-        }
-    }
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Image(
-            painter = painterResource(R.drawable.batik_hibiscus),
-            contentDescription = null,
-            contentScale = ContentScale.FillWidth,
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .graphicsLayer {
-                    alpha = opening.value
-                    val scale = 0.9f + 0.1f * opening.value
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .drawWithContent {
-                    val half = size.width / 2 * opening.value
-                    clipRect(left = size.width / 2 - half, right = size.width / 2 + half) { this@drawWithContent.drawContent() }
-                },
-        )
-    }
-}
-
 /**
  * The restaurant's batik cloth as a header, with its title on the shaded side.
  * The same shape as [HeritageHero]. The dark theme wears the navy cloth, the light theme the white one.
@@ -199,6 +164,16 @@ fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** A lamp over food: bright in the middle, quiet at the edges. */
+@Composable
+fun lampLight(): Brush = Brush.radialGradient(
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        listOf(Color(0xFF6B4E38), Color(0xFF241A16))
+    } else {
+        listOf(Color(0xFFFFF1DA), Color(0xFFDDBF97))
+    },
+)
+
 /** Batik cloth that rises from the foot of a screen and melts into its background. Buttons on it need a solid fill. */
 @Composable
 fun BatikClothFoot(modifier: Modifier = Modifier) {
@@ -216,10 +191,4 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
             drawRect(Brush.verticalGradient(0f to ground, 0.3f to ground.copy(alpha = 0.7f), 0.7f to ground.copy(alpha = 0.1f), 1f to ground.copy(alpha = 0.1f)))
         },
     )
-}
-
-/** The six-petal flower on its stem. Its stem runs off the end of a header, or stands alone above an empty list. */
-@Composable
-fun BatikFlower(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.size(110.dp, 62.dp))
 }

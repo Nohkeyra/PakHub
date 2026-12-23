@@ -287,6 +287,19 @@ class ButtonsTest {
     }
 
     @Test
+    fun `a dish on the home screen starts a booking with that dish`() {
+        openShell(isAdmin = false)
+        compose.onNodeWithTag("customer_home").performScrollToNode(androidx.compose.ui.test.hasTestTag("home_dish_ayam"))
+        compose.onNodeWithTag("home_dish_ayam").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_1").assertExists()
+        compose.onNodeWithTag("booking_event_private").performScrollTo().performClick()
+        compose.onNodeWithTag("booking_primary").performClick()
+        compose.waitForIdle()
+        sees("1 hidangan dipilih")
+    }
+
+    @Test
     fun `booking buttons lead from the first step to the menu and back`() {
         openShell(isAdmin = false)
         tab("booking")
@@ -419,7 +432,7 @@ class ButtonsTest {
         ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
 
         override val bookingRepository: BookingRepository = object : BookingRepository {
-            private val menu = listOf(MenuDish("ayam", nameBm = "Ayam", nameEn = "Chicken", category = "lunch"))
+            private val menu = listOf(MenuDish("ayam", nameBm = "Ayam", nameEn = "Chicken", category = "lunch", image = "/assets/dishes/cutouts/ayam_masak_merah.webp"))
             override suspend fun loadBundledMenu() = menu
             override suspend fun loadMenu() = MenuLoad(menu, isFallback = false)
             override suspend fun submitOrder(request: CreateOrderRequestDto) = SubmitOrderResult.Unconfirmed("offline")
