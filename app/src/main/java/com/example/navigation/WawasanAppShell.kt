@@ -7,6 +7,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
 import com.example.feature.documents.RevisionsScreen
+import com.example.feature.help.HelpScreen
+import com.example.feature.more.CustomerNotices
 import com.example.feature.profile.SavedLocationActions
 import com.example.ui.LocationMessage
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -597,6 +599,7 @@ fun WawasanAppShell(
                                 onBack = goBack,
                             )
                         }
+                        composable(WawasanDestination.Help.route) { HelpScreen(goBack) }
                         composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
                         composable(WawasanDestination.Profile.route) {
                             val model = account
@@ -652,9 +655,14 @@ fun WawasanAppShell(
                                             onMenuAdmin = { openTool(WawasanDestination.MenuAdmin) },
                                             onExport = { scope.launch { shareOrdersCsv(context, orders) } },
                                             onDiagnostics = { openTool(WawasanDestination.Diagnostics) },
+                                            onHelp = { openTool(WawasanDestination.Help) },
                                         )
                                     }
                                     item { DeviceSwitches(isAdmin) }
+                                    val profile = profileState as? LiveDataState.Ready
+                                    if (!isAdmin && profile != null) {
+                                        item { CustomerNotices(profile.data?.muted.orEmpty(), account::setNotice) }
+                                    }
                                 },
                             )
                         }

@@ -266,4 +266,19 @@
     <string name="revisions_empty">Tiada versi disimpan untuk invois ini.</string>
     <string name="revisions_latest">Versi %1$d, terkini</string>
     <string name="revisions_older">Versi %1$d</string>
+    <string name="help_title">Bantuan</string>
+    <string name="help_faq">Soalan lazim</string>
+    <string name="help_terms">Terma</string>
+    <string name="help_privacy">Privasi</string>
+    <string name="help_licences">Lesen</string>
+    <string name="help_whatsapp">WhatsApp restoran</string>
+    <string name="help_open">Terbuka</string>
+    <string name="help_closed">Tertutup</string>
+    <string name="notice_status">Status tempahan</string>
+    <string name="notice_status_body">Notifikasi dan e-mel. Penolakan tetap dihantar.</string>
+    <string name="notice_bill">Bil</string>
+    <string name="notice_bill_body">Invois tetap dihantar melalui e-mel.</string>
+    <string name="notice_cancellation">Keputusan pembatalan</string>
+    <string name="notice_cancellation_body">Notifikasi dan e-mel</string>
+    <string name="notice_failed">Tidak disimpan. Semak sambungan dan cuba lagi.</string>
 </resources>

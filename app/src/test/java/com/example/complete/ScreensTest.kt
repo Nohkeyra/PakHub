@@ -1,5 +1,10 @@
 package com.example.complete
 
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import com.example.domain.model.CustomerNotice
+import com.example.feature.more.CustomerNotices
+import com.example.feature.help.HelpScreen
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -128,6 +133,68 @@ class ScreensTest {
         compose.onNodeWithText("Versi 2, terkini").performClick()
         compose.onNodeWithText("Versi 1").performClick()
         assertEquals(listOf("b", "a"), opened)
+    }
+
+    @Test
+    fun help() = help(AppThemeMode.DARK, "1F-bantuan")
+
+    @Test
+    fun helpLight() = help(AppThemeMode.LIGHT, "1G-bantuan-cerah")
+
+    private fun help(theme: AppThemeMode, picture: String) {
+        show(theme) { HelpScreen(onBack = {}) }
+        val answer = "1–29 pack tiada minimum notis"
+        compose.onNodeWithText(answer, substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Berapa awal saya perlu memesan?").performClick()
+        compose.onNodeWithText(answer, substring = true).assertExists()
+        save(picture)
+        compose.onNodeWithText("Privasi").performClick()
+        compose.onNodeWithText("Hak Pemadaman & Akses").performClick()
+        compose.onNodeWithText("pemadaman sepenuhnya", substring = true).assertExists()
+        compose.onNodeWithText("Terma").performClick()
+        compose.onNodeWithText("Invois & Pembayaran").assertExists()
+        compose.onNodeWithText("Lesen").performClick()
+        compose.onNodeWithText("osmdroid").assertExists()
+    }
+
+    /** Every question has its answer, in both languages. */
+    @Test
+    fun helpIsComplete() {
+        val lists = listOf("values", "values-ms").map { folder ->
+            val text = File("src/main/res/$folder/help.xml").readText()
+            Regex("<string-array name=\"(\\w+)\">(.*?)</string-array>", RegexOption.DOT_MATCHES_ALL).findAll(text)
+                .associate { list -> list.groupValues[1] to Regex("<item>(.+?)</item>").findAll(list.groupValues[2]).count() }
+        }
+        val counts = mapOf("faq" to 11, "terms" to 9, "privacy" to 4)
+            .flatMap { (part, count) -> listOf("help_${part}_titles" to count, "help_${part}_bodies" to count) }.toMap()
+        lists.forEach { assertEquals(counts, it) }
+    }
+
+    @Test
+    fun notices() = notices(AppThemeMode.DARK, "1H-makluman")
+
+    @Test
+    fun noticesLight() = notices(AppThemeMode.LIGHT, "1I-makluman-cerah")
+
+    private fun notices(theme: AppThemeMode, picture: String) {
+        val sent = mutableListOf<Pair<CustomerNotice, Boolean>>()
+        var works = true
+        show(theme) {
+            CustomerNotices(setOf(CustomerNotice.BILL)) { notice, on ->
+                sent += notice to on
+                works
+            }
+        }
+        compose.onNodeWithText("Status tempahan").assertIsOn()
+        compose.onNodeWithText("Bil").assertIsOff()
+        save(picture)
+        compose.onNodeWithText("Bil").performClick()
+        compose.onNodeWithText("Bil").assertIsOn()
+        works = false
+        compose.onNodeWithText("Keputusan pembatalan").performClick()
+        compose.onNodeWithText("Keputusan pembatalan").assertIsOn()
+        compose.onNodeWithText("Tidak disimpan. Semak sambungan dan cuba lagi.").assertExists()
+        assertEquals(listOf(CustomerNotice.BILL to true, CustomerNotice.CANCELLATION to false), sent)
     }
 
     @Test

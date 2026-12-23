@@ -49,6 +49,7 @@ import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanSwitch
 import com.example.domain.calendar.CalendarMonth
+import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.ordersToCsv
 import com.example.feature.lock.AppLock
@@ -70,6 +71,7 @@ fun MoreMenu(
     onMenuAdmin: () -> Unit,
     onExport: () -> Unit,
     onDiagnostics: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
         val rows = buildList {
@@ -82,6 +84,7 @@ fun MoreMenu(
                 add(R.string.more_export to onExport)
                 add(R.string.diagnostics_title to onDiagnostics)
             }
+            add(R.string.help_title to onHelp)
         }
         rows.forEachIndexed { index, (label, onClick) ->
             if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
@@ -175,6 +178,38 @@ fun DeviceSwitches(isAdmin: Boolean) {
                 }
             }
         }
+    }
+}
+
+/** What the restaurant tells this customer by notification and e-mail; kept with the account, also for the web. */
+@Composable
+fun CustomerNotices(muted: Set<CustomerNotice>, onChange: suspend (CustomerNotice, Boolean) -> Boolean) {
+    val scope = rememberCoroutineScope()
+    var shown by remember(muted) { mutableStateOf(muted) }
+    var isBusy by remember { mutableStateOf(false) }
+    var hasFailed by remember { mutableStateOf(false) }
+    WawasanSurfaceCard(contentPadding = RowCardPadding) {
+        CustomerNotice.entries.forEachIndexed { index, notice ->
+            if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
+            val (title, body) = when (notice) {
+                CustomerNotice.STATUS -> R.string.notice_status to R.string.notice_status_body
+                CustomerNotice.BILL -> R.string.notice_bill to R.string.notice_bill_body
+                CustomerNotice.CANCELLATION -> R.string.notice_cancellation to R.string.notice_cancellation_body
+            }
+            SwitchRow(stringResource(title), stringResource(body), notice !in shown, !isBusy) { on ->
+                shown = if (on) shown - notice else shown + notice
+                isBusy = true
+                hasFailed = false
+                scope.launch {
+                    if (!onChange(notice, on)) {
+                        shown = muted
+                        hasFailed = true
+                    }
+                    isBusy = false
+                }
+            }
+        }
+        if (hasFailed) ToolMessage(stringResource(R.string.notice_failed), isError = true, modifier = Modifier.padding(bottom = 12.dp))
     }
 }
 

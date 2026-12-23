@@ -303,7 +303,16 @@ data class UserProfileRecord(
     val division: String = "",
     val billingAddress: String = "",
     val savedLocations: List<SavedLocation> = emptyList(),
+    /** What the customer switched off; a missing field on the server means on. */
+    val muted: Set<CustomerNotice> = emptySet(),
 )
+
+/** The switches the server checks before a push and an e-mail: `statusPreferenceKey` in Pu's `emailService.ts`. */
+enum class CustomerNotice(val field: String) {
+    STATUS("notifyOrderStatus"),
+    BILL("notifyBilledUpdates"),
+    CANCELLATION("notifyCancelApproval"),
+}
 
 data class CachedPdfDocument(
     val orderId: String,

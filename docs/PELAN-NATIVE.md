@@ -43,7 +43,9 @@
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
 | Reset menu, baiki gambar, tempahan bertindih, cuba semula kerja gagal | Belum dibina |
-| Pilihan notifikasi, dasar privasi | Belum dibina |
+| Pilihan makluman pelanggan: status, bil, keputusan pembatalan (1.12.0) | Siap, belum diuji di telefon |
+| Bantuan: soalan lazim, terma, dasar privasi, lesen, WhatsApp restoran (1.12.0) | Siap, belum diuji di telefon |
+| Analitik penggunaan, dan bahagiannya dalam dasar privasi | Tidak dibina: PakHub tidak merekod cara app digunakan, jadi tiada apa yang perlu dimatikan |
 | Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
 | Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
 | Panduan guna | Belum dibina |

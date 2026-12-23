@@ -268,4 +268,19 @@
     <string name="revisions_empty">No versions are kept for this invoice.</string>
     <string name="revisions_latest">Version %1$d, latest</string>
     <string name="revisions_older">Version %1$d</string>
+    <string name="help_title">Help</string>
+    <string name="help_faq">Questions</string>
+    <string name="help_terms">Terms</string>
+    <string name="help_privacy">Privacy</string>
+    <string name="help_licences">Licences</string>
+    <string name="help_whatsapp">WhatsApp the restaurant</string>
+    <string name="help_open">Open</string>
+    <string name="help_closed">Closed</string>
+    <string name="notice_status">Order status</string>
+    <string name="notice_status_body">Notification and e-mail. A rejection is always sent.</string>
+    <string name="notice_bill">Bill</string>
+    <string name="notice_bill_body">The invoice itself is always e-mailed.</string>
+    <string name="notice_cancellation">Answer to a cancellation</string>
+    <string name="notice_cancellation_body">Notification and e-mail</string>
+    <string name="notice_failed">Not saved. Check the connection and try again.</string>
 </resources>

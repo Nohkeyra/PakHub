@@ -365,6 +365,7 @@ class ButtonsTest {
             "Pelanggan" to "Pelanggan",
             "Urus menu" to "Tambah hidangan",
             "Semakan server" to "Semak semula",
+            "Bantuan" to "WhatsApp restoran",
         ).forEach { (row, expected) ->
             pressInList("settings_screen", row)
             sees(expected)

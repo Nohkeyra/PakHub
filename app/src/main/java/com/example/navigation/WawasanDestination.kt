@@ -26,6 +26,7 @@ sealed class WawasanDestination(val route: String) {
     data object Diagnostics : WawasanDestination(ROUTE_DIAGNOSTICS)
     data object Clients : WawasanDestination(ROUTE_CLIENTS)
     data object Settings : WawasanDestination(ROUTE_SETTINGS)
+    data object Help : WawasanDestination(ROUTE_HELP)
     data object PaymentAdvice : WawasanDestination(ROUTE_PAYMENT_ADVICE)
 
     companion object {
@@ -43,6 +44,7 @@ sealed class WawasanDestination(val route: String) {
         const val ROUTE_REVISIONS = "revisions"
         const val ROUTE_CLIENTS = "clients"
         const val ROUTE_SETTINGS = "settings"
+        const val ROUTE_HELP = "help"
         const val ROUTE_PAYMENT_ADVICE = "payment_advice"
     }
 }

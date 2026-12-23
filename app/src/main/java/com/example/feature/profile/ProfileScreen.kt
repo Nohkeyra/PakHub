@@ -45,8 +45,8 @@ fun ProfileScreen(
     onBack: () -> Unit,
     savedLocations: SavedLocationActions? = null,
 ) {
-    // Saving an address must not throw away other fields that are still being typed.
-    val fields = stored?.copy(savedLocations = emptyList())
+    // Saving an address or a switch must not throw away other fields that are still being typed.
+    val fields = stored?.copy(savedLocations = emptyList(), muted = emptySet())
     var edited by remember(fields) {
         mutableStateOf(fields ?: UserProfileRecord(uid = session.uid, name = session.displayName, email = session.email))
     }

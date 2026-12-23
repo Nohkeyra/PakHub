@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import com.example.domain.model.CustomerNotice
 import com.example.domain.model.SavedLocation
 import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.UserProfileRecord
@@ -112,6 +113,7 @@ class FirestoreClientDirectoryRepository(
                             division = (data["division"] as? String)?.trim().orEmpty(),
                             billingAddress = (data["billingAddress"] as? String)?.trim().orEmpty(),
                             savedLocations = SavedLocation.listFrom(data["savedLocations"]),
+                            muted = CustomerNotice.entries.filter { data[it.field] == false }.toSet(),
                         ),
                     ),
                 )

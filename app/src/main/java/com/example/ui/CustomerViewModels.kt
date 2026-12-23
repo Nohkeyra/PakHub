@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.domain.model.CustomerNotice
 import com.example.domain.model.SavedLocation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -151,38 +152,42 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
 
     fun locationMessageShown() = _state.update { it.copy(locationMessage = null) }
 
-    /** A transaction, so an address added on the web at the same time is not lost. */
     private fun changeLocations(done: LocationMessage, change: (Any?) -> List<Any?>) {
         viewModelScope.launch {
-            val message = try {
-                val user = checkNotNull(Firebase.auth.currentUser)
-                val document = Firebase.firestore.collection("users").document(user.uid)
-                Firebase.firestore.runTransaction { transaction ->
-                    val stored = transaction.get(document)
-                    val locations = change(stored.get("savedLocations"))
-                    if (stored.exists()) {
-                        transaction.update(document, "savedLocations", locations, "updatedAt", isoNow())
-                    } else {
-                        transaction.set(
-                            document,
-                            mapOf(
-                                "uid" to user.uid,
-                                "name" to user.displayName.orEmpty(),
-                                "email" to user.email.orEmpty(),
-                                "savedLocations" to locations,
-                                "updatedAt" to isoNow(),
-                            ),
-                        )
-                    }
-                }.await()
-                done
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LocationMessage.FAILED
-            }
-            _state.update { it.copy(locationMessage = message) }
+            val isSaved = changeProfile("savedLocations") { change(it) }
+            _state.update { it.copy(locationMessage = if (isSaved) done else LocationMessage.FAILED) }
         }
+    }
+
+    suspend fun setNotice(notice: CustomerNotice, isOn: Boolean): Boolean = changeProfile(notice.field) { isOn }
+
+    /** A transaction, so an address added on the web at the same time is not lost. */
+    private suspend fun changeProfile(field: String, change: (stored: Any?) -> Any): Boolean = try {
+        val user = checkNotNull(Firebase.auth.currentUser)
+        val document = Firebase.firestore.collection("users").document(user.uid)
+        Firebase.firestore.runTransaction { transaction ->
+            val stored = transaction.get(document)
+            val value = change(stored.get(field))
+            if (stored.exists()) {
+                transaction.update(document, field, value, "updatedAt", isoNow())
+            } else {
+                transaction.set(
+                    document,
+                    mapOf(
+                        "uid" to user.uid,
+                        "name" to user.displayName.orEmpty(),
+                        "email" to user.email.orEmpty(),
+                        field to value,
+                        "updatedAt" to isoNow(),
+                    ),
+                )
+            }
+        }.await()
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     fun sendVerification() = launchBusy {
