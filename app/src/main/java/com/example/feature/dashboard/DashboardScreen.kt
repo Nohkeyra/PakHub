@@ -1,5 +1,8 @@
 package com.example.feature.dashboard
 
+import androidx.compose.ui.unit.Density
+import com.example.core.designsystem.BatikClothFoot
+import com.example.core.designsystem.bleed
 import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -94,8 +97,8 @@ fun DashboardScreen(
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("dashboard_list"),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp),
+            verticalArrangement = LastAtTheFoot,
         ) {
             item {
                 HeritageHero(scrolled = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }) {
@@ -191,7 +194,22 @@ fun DashboardScreen(
                 }
             }
             item { TextButton(modifier = Modifier.flushStart(), onClick = onCalendar) { Text(stringResource(R.string.admin_home_calendar)) } }
+            item { BatikClothFoot(Modifier.bleed(20.dp).height(160.dp)) }
         }
+    }
+}
+
+/** On a short day the cloth still lies at the foot of the screen, not in the middle of it. */
+private object LastAtTheFoot : Arrangement.Vertical {
+    override val spacing = 12.dp
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        var top = 0
+        sizes.forEachIndexed { index, size ->
+            outPositions[index] = top
+            top += size + spacing.roundToPx()
+        }
+        if (sizes.isNotEmpty()) outPositions[sizes.lastIndex] = maxOf(outPositions.last(), totalSize - sizes.last())
     }
 }
 
