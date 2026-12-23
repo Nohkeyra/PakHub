@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Restoran Wawasan</string>
+    <!-- The name under the launcher icon only. Inside the app the brand stays app_name. -->
+    <string name="launcher_name" translatable="false">Wawasan✘Order</string>
     <string name="brand_tagline">Est. 1986</string>
     <string name="brand_emblem_desc">Restoran Wawasan official logo</string>
 
