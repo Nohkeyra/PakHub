@@ -6,10 +6,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
+import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.documents.RevisionsScreen
 import com.example.feature.help.HelpScreen
 import com.example.feature.more.CustomerNotices
 import com.example.feature.profile.SavedLocationActions
+import com.example.ui.ConflictsViewModel
 import com.example.ui.LocationMessage
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
@@ -204,6 +206,8 @@ fun WawasanAppShell(
             },
         )
     }
+    val conflicts: ConflictsViewModel = viewModel(key = "conflicts_${session.uid}") { ConflictsViewModel(container) }
+    val conflictsState by conflicts.state.collectAsStateWithLifecycle()
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
     var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
@@ -424,6 +428,7 @@ fun WawasanAppShell(
                                 )
                                 return@composable
                             }
+                            LaunchedEffect(Unit) { conflicts.load() }
                             DashboardScreen(
                                 name = session.displayName,
                                 ordersState = ordersState,
@@ -439,7 +444,12 @@ fun WawasanAppShell(
                                 onCalendar = { navigateToTopLevel(WawasanDestination.Calendar) },
                                 onCheckBackendHealth = onCheckBackendHealth,
                                 onRetry = onRetryFirestoreSync,
+                                conflictCount = conflictsState.conflicts.size,
+                                onConflicts = { openTool(WawasanDestination.Conflicts) },
                             )
+                        }
+                        composable(WawasanDestination.Conflicts.route) {
+                            ConflictsScreen(conflictsState, orders, openOrder, conflicts::dismiss, goBack)
                         }
                         composable(WawasanDestination.PaymentAdvice.route) {
                             PaymentAdviceScreen(
@@ -595,6 +605,7 @@ fun WawasanAppShell(
                                 onSetAvailable = model::setAvailable,
                                 onSave = model::save,
                                 onDelete = model::delete,
+                                onRepairPictures = model::repairPictures,
                                 onRetry = model::reload,
                                 onBack = goBack,
                             )

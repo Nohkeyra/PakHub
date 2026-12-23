@@ -1,8 +1,13 @@
 package com.example.complete
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.onAllNodesWithText
+import com.example.data.remote.FailedJobDto
+import com.example.data.remote.PriceConflictDto
 import com.example.domain.model.CustomerNotice
+import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.more.CustomerNotices
 import com.example.feature.help.HelpScreen
 import android.graphics.Bitmap
@@ -22,6 +27,10 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.example.data.remote.InvoiceRevisionDto
 import com.example.feature.documents.RevisionsScreen
+import com.example.feature.more.FailedJobs
+import com.example.feature.more.RetryFields
+import com.example.feature.more.JobRetry
+import com.example.ui.ConflictsUiState
 import com.example.ui.RevisionsUiState
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
@@ -197,14 +206,67 @@ class ScreensTest {
         assertEquals(listOf(CustomerNotice.BILL to true, CustomerNotice.CANCELLATION to false), sent)
     }
 
+    private var repairs = 0
+
+    @Test
+    fun conflicts() = conflicts(AppThemeMode.DARK, "1J-konflik")
+
+    @Test
+    fun conflictsLight() = conflicts(AppThemeMode.LIGHT, "1K-konflik-cerah")
+
+    private fun conflicts(theme: AppThemeMode, picture: String) {
+        val known = PriceConflictDto("c1", order.id, "RW260001", "Syarikat Satu Sdn Bhd", mapOf("lunch" to 18.5), "2026-12-23T04:05:00.000Z")
+        val calls = mutableListOf<String>()
+        show(theme) {
+            ConflictsScreen(
+                ConflictsUiState(listOf(known, known.copy(id = "c2", orderId = "lain", customerName = "Syarikat Dua Sdn Bhd"))),
+                listOf(order), { calls += "open ${it.id}" }, { calls += "dismiss ${it.id}" }, {},
+            )
+        }
+        save(picture)
+        compose.onAllNodesWithText("18.50", substring = true).assertCountEquals(2)
+        // An order that is no longer in the list cannot be opened, only dismissed.
+        compose.onNodeWithText("Buka tempahan").performClick()
+        compose.onAllNodesWithText("Tutup")[1].performClick()
+        assertEquals(listOf("open ${order.id}", "dismiss c2"), calls)
+    }
+
+    @Test
+    fun failedJobs() = failedJobs(AppThemeMode.DARK, "1L-kerja-gagal")
+
+    @Test
+    fun failedJobsLight() = failedJobs(AppThemeMode.LIGHT, "1M-kerja-gagal-cerah")
+
+    private fun failedJobs(theme: AppThemeMode, picture: String) {
+        show(theme) {
+            FailedJobs(listOf(FailedJobDto("j1", "WWS-01", "calendar", 5), FailedJobDto("j2", "WWS-02", "admin_push", 5)), false) { _, _ -> }
+        }
+        compose.onNodeWithText("Kalendar").assertExists()
+        compose.onNodeWithText("Notifikasi admin").assertExists()
+        save(picture)
+    }
+
+    @Test
+    fun retryNeedsAReasonAndACheck() {
+        val retry = JobRetry()
+        show { RetryFields(retry) }
+        compose.onNodeWithText("Saya sudah semak. Ia mungkin dihantar dua kali.").performClick()
+        assertEquals(false, retry.isComplete)
+        compose.onNodeWithText("Sebab").performTextInput("Kalendar sudah pulih")
+        assertEquals(true, retry.isComplete)
+    }
+
     @Test
     fun menuAdmin() {
         val dishes = listOf(
             MenuDish("1", "Laksa Johor", "Laksa Johor", price = 11.0, category = "breakfast"),
             MenuDish("2", "Beef Rendang", "Rendang Daging", price = 14.5, category = "lunch", available = false),
         )
-        show { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false), false, { _, _ -> }, {}, {}, {}, {}) }
+        show { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false, repaired = 3), false, { _, _ -> }, {}, {}, { repairs++ }, {}, {}) }
         save("12-urus-menu")
+        compose.onNodeWithText("3 gambar dibaiki.").assertExists()
+        compose.onNodeWithText("Baiki gambar").performClick()
+        assertEquals(1, repairs)
     }
 
     @Test
@@ -242,7 +304,7 @@ class ScreensTest {
             DashboardScreen(
                 "Noh",
                 LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false,
-                {}, {}, {}, {}, {}, {}, today = "2026-12-23",
+                {}, {}, {}, {}, {}, {}, today = "2026-12-23", conflictCount = 1,
             )
         }
         save("17-utama-admin")

@@ -3,6 +3,7 @@ package com.example.feature.menuadmin
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.res.pluralStringResource
 import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ fun MenuAdminScreen(
     onSetAvailable: (MenuDish, Boolean) -> Unit,
     onSave: (MenuDish) -> Unit,
     onDelete: (MenuDish) -> Unit,
+    onRepairPictures: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -76,6 +78,12 @@ fun MenuAdminScreen(
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.error?.let { ToolMessage(it, isError = true) }
+                state.repaired?.let {
+                    ToolMessage(
+                        if (it == 0) stringResource(R.string.menu_admin_repaired_none)
+                        else pluralStringResource(R.plurals.menu_admin_repaired, it, it),
+                    )
+                }
                 BusyButton(
                     text = stringResource(R.string.menu_admin_add),
                     enabled = canEdit,
@@ -121,6 +129,11 @@ fun MenuAdminScreen(
                         modifier = Modifier.semantics { contentDescription = "$label: ${dish.name(english)}" },
                     )
                 }
+            }
+        }
+        if (canEdit && query.isBlank()) {
+            item(key = "repair") {
+                TextButton(modifier = Modifier.flushStart(), onClick = onRepairPictures) { Text(stringResource(R.string.menu_admin_repair)) }
             }
         }
     }

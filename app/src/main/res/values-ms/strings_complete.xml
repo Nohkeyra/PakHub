@@ -281,4 +281,19 @@
     <string name="notice_cancellation">Keputusan pembatalan</string>
     <string name="notice_cancellation_body">Notifikasi dan e-mel</string>
     <string name="notice_failed">Tidak disimpan. Semak sambungan dan cuba lagi.</string>
+    <string name="conflicts_title">Konflik harga</string>
+    <string name="conflicts_subtitle">Harga ini tidak disimpan</string>
+    <string name="conflicts_empty">Tiada konflik harga.</string>
+    <string name="conflicts_review">Buka tempahan</string>
+    <string name="conflicts_dismiss">Tutup</string>
+    <string name="menu_admin_repair">Baiki gambar</string>
+    <string name="menu_admin_repaired_none">Tiada gambar perlu dibaiki.</string>
+    <plurals name="menu_admin_repaired"><item quantity="other">%1$d gambar dibaiki.</item></plurals>
+    <string name="job_calendar">Kalendar</string>
+    <string name="job_admin_push">Notifikasi admin</string>
+    <string name="job_customer_push">Notifikasi pelanggan</string>
+    <string name="job_reason">Sebab</string>
+    <string name="job_checked">Saya sudah semak. Ia mungkin dihantar dua kali.</string>
+    <string name="job_queued">Dijadualkan semula. Belum disahkan selesai.</string>
+    <string name="job_failed">Tidak dijadualkan. Semak senarai sebelum cuba lagi.</string>
 </resources>

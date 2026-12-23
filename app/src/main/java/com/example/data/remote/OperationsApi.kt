@@ -131,6 +131,20 @@ interface OperationsApi {
     @GET("api/diagnostics/booking-jobs/failed")
     suspend fun failedJobs(@Header(AUTH) bearer: String): Response<FailedJobsDto>
 
+    @POST("api/diagnostics/booking-jobs/{id}/retry")
+    suspend fun retryJob(@Path("id") id: String, @Body body: JobRetryDto, @Header(AUTH) bearer: String): Response<JobRetryResponseDto>
+
+    // Prices refused because the order had changed
+    @GET("api/admin/conflicts")
+    suspend fun priceConflicts(@Header(AUTH) bearer: String): Response<PriceConflictsDto>
+
+    @POST("api/admin/conflicts/{id}/dismiss")
+    suspend fun dismissPriceConflict(@Path("id") id: String, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    /** Gives every dish whose picture is missing a standard one. */
+    @POST("api/admin/menu/repair-images")
+    suspend fun repairDishPictures(@Header(AUTH) bearer: String): Response<PictureRepairDto>
+
     companion object {
         const val AUTH = "Authorization"
     }
@@ -301,3 +315,25 @@ data class FailedJobDto(val id: String, val orderId: String = "", val kind: Stri
 
 @JsonClass(generateAdapter = true)
 data class FailedJobsDto(val jobs: List<FailedJobDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class JobRetryDto(val reason: String, val reconciled: Boolean = true)
+
+@JsonClass(generateAdapter = true)
+data class JobRetryResponseDto(val status: String = "")
+
+@JsonClass(generateAdapter = true)
+data class PriceConflictDto(
+    val id: String,
+    val orderId: String = "",
+    val invoiceNo: String? = null,
+    val customerName: String? = null,
+    val submittedPrices: Map<String, Double>? = null,
+    val createdAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class PriceConflictsDto(val conflicts: List<PriceConflictDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class PictureRepairDto(val success: Boolean = false, val repairedCount: Int = 0)

@@ -283,4 +283,19 @@
     <string name="notice_cancellation">Answer to a cancellation</string>
     <string name="notice_cancellation_body">Notification and e-mail</string>
     <string name="notice_failed">Not saved. Check the connection and try again.</string>
+    <string name="conflicts_title">Price conflicts</string>
+    <string name="conflicts_subtitle">These prices were not saved</string>
+    <string name="conflicts_empty">No price conflicts.</string>
+    <string name="conflicts_review">Open order</string>
+    <string name="conflicts_dismiss">Dismiss</string>
+    <string name="menu_admin_repair">Repair pictures</string>
+    <string name="menu_admin_repaired_none">No picture needed repair.</string>
+    <plurals name="menu_admin_repaired"><item quantity="one">%1$d picture repaired.</item><item quantity="other">%1$d pictures repaired.</item></plurals>
+    <string name="job_calendar">Calendar</string>
+    <string name="job_admin_push">Admin notification</string>
+    <string name="job_customer_push">Customer notification</string>
+    <string name="job_reason">Reason</string>
+    <string name="job_checked">I have checked. This may be sent twice.</string>
+    <string name="job_queued">Queued to run again. Not confirmed yet.</string>
+    <string name="job_failed">Not queued. Check the list before trying again.</string>
 </resources>

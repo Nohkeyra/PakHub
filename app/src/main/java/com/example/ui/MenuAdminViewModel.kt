@@ -23,6 +23,8 @@ data class MenuAdminUiState(
     val isOffline: Boolean = false,
     val busyDishId: String? = null,
     val error: String? = null,
+    /** How many dishes the last repair gave a picture. */
+    val repaired: Int? = null,
 )
 
 class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
@@ -59,9 +61,25 @@ class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
 
     fun delete(dish: MenuDish) = change(dish.id) { bearer -> deleteDish(dish.id, bearer) }
 
+    fun repairPictures() {
+        if (_state.value.busyDishId != null) return
+        _state.update { it.copy(busyDishId = ALL_DISHES, error = null, repaired = null) }
+        viewModelScope.launch {
+            val result = container.authedCaller.call { container.operationsApi.repairDishPictures(it) }
+            _state.update {
+                it.copy(
+                    busyDishId = null,
+                    error = (result as? AdminActionResult.Failure)?.message,
+                    repaired = (result as? AdminActionResult.Success)?.value?.repairedCount,
+                )
+            }
+            if (result is AdminActionResult.Success) reload()
+        }
+    }
+
     private fun change(id: String, request: suspend OperationsApi.(String) -> Response<SuccessDto>) {
         if (_state.value.busyDishId != null) return
-        _state.update { it.copy(busyDishId = id, error = null) }
+        _state.update { it.copy(busyDishId = id, error = null, repaired = null) }
         viewModelScope.launch {
             val result = container.authedCaller.call { container.operationsApi.request(it) }
             _state.update {
@@ -69,5 +87,9 @@ class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
             }
             if (result is AdminActionResult.Success) reload()
         }
+    }
+
+    private companion object {
+        const val ALL_DISHES = "*"
     }
 }
