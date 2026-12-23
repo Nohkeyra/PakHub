@@ -1,5 +1,6 @@
 package com.example.feature.more
 
+import com.example.core.designsystem.FlowerWithThemeSwitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.BatikFlower
 import com.example.ui.theme.WawasanTheme
 
 /** Shared frame of every screen that opens above a tab: back button, title, scrolling body. */
@@ -64,7 +64,7 @@ fun ToolScreen(
                         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                     }
                 }
-                BatikFlower()
+                FlowerWithThemeSwitch(margin = 20.dp)
             }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),

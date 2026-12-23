@@ -77,7 +77,8 @@ import java.io.File
 @Composable
 fun OfficialPdfViewerOverlay(
     state: PdfViewerUiState,
-    onSwitchLanguage: (String) -> Unit,
+    /** Null when the document exists in one language only. */
+    onSwitchLanguage: ((String) -> Unit)?,
     onRetry: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -160,22 +161,24 @@ fun OfficialPdfViewerOverlay(
                 }
 
                 // EN / BM toggle re-fetches official PDF from server
-                Surface(
-                    onClick = { onSwitchLanguage(if (activeLang == "en") "bm" else "en") },
-                    shape = CircleShape,
-                    color = WawasanTheme.colors.accentSoft,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                    modifier = Modifier.testTag("pdf_viewer_lang_toggle"),
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
+                if (onSwitchLanguage != null) {
+                    Surface(
+                        onClick = { onSwitchLanguage(if (activeLang == "en") "bm" else "en") },
+                        shape = CircleShape,
+                        color = WawasanTheme.colors.accentSoft,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                        modifier = Modifier.testTag("pdf_viewer_lang_toggle"),
                     ) {
-                        Text(
-                            text = if (activeLang == "en") "EN" else "BM",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = WawasanTheme.colors.accentSoftContent,
-                        )
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = if (activeLang == "en") "EN" else "BM",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = WawasanTheme.colors.accentSoftContent,
+                            )
+                        }
                     }
                 }
 

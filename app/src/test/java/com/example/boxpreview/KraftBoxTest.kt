@@ -1,6 +1,7 @@
 package com.example.feature.boxpreview
 
 import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BoxPacking
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.ServingStyle
 import org.junit.Assert.assertArrayEquals
@@ -10,6 +11,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 class KraftBoxTest {
@@ -21,6 +24,7 @@ class KraftBoxTest {
             "body" to KraftBox.body(), "left" to KraftBox.leftFlap(), "right" to KraftBox.rightFlap(),
             "front" to KraftBox.frontFlap(), "back" to KraftBox.backFlap(), "tab" to KraftBox.backTab(),
             "print" to KraftBox.frontPrint(), "sticker" to KraftBox.sticker(), "food" to KraftBox.food(food),
+            "bowl" to PaperBowl.body(), "lid" to PaperBowl.lid(), "lid sticker" to PaperBowl.sticker(), "soup" to PaperBowl.food(),
         )
         for ((name, data) in parts) {
             assertEquals(name, 0, data.size % (3 * MeshBuilder.STRIDE))
@@ -48,6 +52,42 @@ class KraftBoxTest {
         assertEquals((PI / 2).toFloat(), -closed.front, 0.02f)
         assertEquals((PI / 2).toFloat(), closed.back, 0.02f)
         assertEquals(1.25f, closed.tab, 0.001f)
+    }
+
+    @Test
+    fun `the lid clears the rim of the bowl and then sits on it`() {
+        assertEquals(1.1f, LidPose(0f).turn, 0.001f)
+        // The lid stands on the table while the bowl is open: its lowest edge neither sinks nor floats.
+        assertEquals(0f, LidPose(0f).y - 1.075f * sin(1.1f), 0.05f)
+        for (step in 0..100) {
+            val lid = LidPose(step / 100f)
+            val isOverBowl = abs(lid.z) < 1f
+            val lowest = lid.y - 1.075f * sin(lid.turn) - 0.032f
+            if (isOverBowl && step < 82) assertTrue("$step", lowest > 0.55f)
+        }
+        val closed = LidPose(1f)
+        assertEquals(PaperBowl.HEIGHT, closed.y, 0.001f)
+        assertEquals(0f, closed.z, 0f)
+        assertEquals(0f, closed.turn, 0f)
+    }
+
+    @Test
+    fun `only the opening of a bowl seen from the side becomes soup`() {
+        // An oval opening 80 wide and 60 high, and the narrower outside of the bowl below it.
+        val size = 100
+        val pixels = IntArray(size * size) { index ->
+            val x = index % size - 49.5f
+            val y = index / size - 39.5f
+            val isOpening = x * x / 1600 + y * y / 900 <= 1
+            val isOutside = y > 0 && x * x / 1600 + y * y / 2500 <= 1
+            if (isOpening || isOutside) 0xFF804020.toInt() else 0
+        }
+        val opening = FoodLiner.findOpening(pixels, size, size)!!
+        assertEquals(50f, opening.cx, 0.5f)
+        assertEquals(40f, opening.cy, 2f)
+        assertEquals(40f, opening.rx, 0.5f)
+        assertEquals(30f, opening.ry, 2f)
+        assertNull(FoodLiner.findOpening(IntArray(4), 2, 2))
     }
 
     @Test
@@ -80,14 +120,14 @@ class KraftBoxTest {
     }
 
     @Test
-    fun `only dishes that travel in a box are offered`() {
+    fun `every packed dish is offered and soup goes in a bowl`() {
         fun dish(id: String, category: String = "lunch") = MenuDish(id, nameBm = id, category = category)
         val draft = BookingDraft(
             dishes = listOf(dish("ayam_masak_merah"), dish("mee_kari_sarapan", "breakfast"), dish("teh_o", MenuDish.DRINKS)),
         )
-        assertEquals(listOf("ayam_masak_merah"), boxDishes(draft).map { it.id })
-        assertEquals(emptyList<MenuDish>(), boxDishes(draft.copy(servingStyle = ServingStyle.BUFFET)))
+        assertEquals(listOf("ayam_masak_merah" to false, "mee_kari_sarapan" to true), packedDishes(draft).map { it.id to BoxPacking.usesBowl(it) })
+        assertEquals(emptyList<MenuDish>(), packedDishes(draft.copy(servingStyle = ServingStyle.BUFFET)))
         // A dish the owner added himself is recognised by its name.
-        assertEquals(emptyList<MenuDish>(), boxDishes(BookingDraft(dishes = listOf(MenuDish("x1", nameBm = "Kari Kambing", category = "lunch")))))
+        assertTrue(BoxPacking.usesBowl(MenuDish("x1", nameBm = "Kari Kambing", category = "lunch")))
     }
 }

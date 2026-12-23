@@ -1,5 +1,7 @@
 package com.example.ui
 
+import com.example.domain.model.CustomerNotice
+import com.example.domain.model.SavedLocation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.remote.CalendarNoteDto
@@ -100,11 +102,15 @@ class CalendarViewModel(private val container: AppContainer) : ViewModel() {
 
 enum class AccountMessage { SAVED, VERIFICATION_SENT, PASSWORD_WRONG, ADMIN_PROTECTED, FAILED }
 
+enum class LocationMessage { SAVED, REMOVED, FAILED }
+
 data class AccountUiState(
     val isBusy: Boolean = false,
     val message: AccountMessage? = null,
     val detail: String = "",
     val isDeleted: Boolean = false,
+    /** Said once, on the page where the address was changed. */
+    val locationMessage: LocationMessage? = null,
 )
 
 class AccountViewModel(private val container: AppContainer) : ViewModel() {
@@ -135,6 +141,54 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
             document.update(fields).await()
         }
         _state.update { it.copy(message = AccountMessage.SAVED) }
+    }
+
+    fun saveLocation(location: SavedLocation) = changeLocations(LocationMessage.SAVED) {
+        SavedLocation.put(it, location, newId = "loc_${System.currentTimeMillis()}")
+    }
+
+    fun removeLocation(location: SavedLocation) = changeLocations(LocationMessage.REMOVED) {
+        SavedLocation.remove(it, location.id)
+    }
+
+    fun locationMessageShown() = _state.update { it.copy(locationMessage = null) }
+
+    private fun changeLocations(done: LocationMessage, change: (Any?) -> List<Any?>) {
+        viewModelScope.launch {
+            val isSaved = changeProfile("savedLocations") { change(it) }
+            _state.update { it.copy(locationMessage = if (isSaved) done else LocationMessage.FAILED) }
+        }
+    }
+
+    suspend fun setNotice(notice: CustomerNotice, isOn: Boolean): Boolean = changeProfile(notice.field) { isOn }
+
+    /** A transaction, so an address added on the web at the same time is not lost. */
+    private suspend fun changeProfile(field: String, change: (stored: Any?) -> Any): Boolean = try {
+        val user = checkNotNull(Firebase.auth.currentUser)
+        val document = Firebase.firestore.collection("users").document(user.uid)
+        Firebase.firestore.runTransaction { transaction ->
+            val stored = transaction.get(document)
+            val value = change(stored.get(field))
+            if (stored.exists()) {
+                transaction.update(document, field, value, "updatedAt", isoNow())
+            } else {
+                transaction.set(
+                    document,
+                    mapOf(
+                        "uid" to user.uid,
+                        "name" to user.displayName.orEmpty(),
+                        "email" to user.email.orEmpty(),
+                        field to value,
+                        "updatedAt" to isoNow(),
+                    ),
+                )
+            }
+        }.await()
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     fun sendVerification() = launchBusy {

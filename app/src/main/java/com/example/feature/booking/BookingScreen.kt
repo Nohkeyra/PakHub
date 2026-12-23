@@ -1,5 +1,7 @@
 package com.example.feature.booking
 
+import com.example.feature.profile.SavedLocationActions
+import com.example.core.designsystem.FlowerWithThemeSwitch
 import androidx.compose.foundation.layout.offset
 import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.flushEnd
@@ -72,7 +74,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
-import com.example.core.designsystem.BatikFlower
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
@@ -82,7 +83,7 @@ import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.ServingStyle
 import com.example.domain.model.formatMalaysiaDate
 import com.example.feature.boxpreview.BoxPreviewSheet
-import com.example.feature.boxpreview.boxDishes
+import com.example.feature.boxpreview.packedDishes
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
 import com.example.ui.BookingUiState
@@ -97,6 +98,7 @@ fun BookingScreen(
     language: AppLanguage,
     onViewOrders: () -> Unit,
     modifier: Modifier = Modifier,
+    savedLocations: SavedLocationActions? = null,
 ) {
     val english = language == AppLanguage.ENGLISH
     val confirmation = state.confirmation
@@ -106,18 +108,23 @@ fun BookingScreen(
             when {
                 confirmation != null -> BookingConfirmationContent(confirmation, actions::startNew, onViewOrders)
                 state.hasUnconfirmedRequest -> UnconfirmedContent(state, actions, english, onViewOrders)
-                else -> BookingWizard(state, actions, english)
+                else -> BookingWizard(state, actions, english, savedLocations)
             }
         }
     }
 }
 
 @Composable
-private fun BookingWizard(state: BookingUiState, actions: BookingActions, english: Boolean) {
+private fun BookingWizard(
+    state: BookingUiState,
+    actions: BookingActions,
+    english: Boolean,
+    savedLocations: SavedLocationActions?,
+) {
     BackHandler(enabled = state.step > BookingUiState.FIRST_STEP && !state.isSubmitting, onBack = actions::back)
 
     var isPreviewOpen by rememberSaveable { mutableStateOf(false) }
-    val openPreview = { isPreviewOpen = true }.takeIf { boxDishes(state.draft).isNotEmpty() }
+    val openPreview = { isPreviewOpen = true }.takeIf { packedDishes(state.draft).isNotEmpty() }
     if (isPreviewOpen) {
         BoxPreviewSheet(
             draft = state.draft,
@@ -169,6 +176,8 @@ private fun BookingWizard(state: BookingUiState, actions: BookingActions, englis
                                 onSearchLocation = actions::searchLocation,
                                 onPickLocation = actions::pickLocation,
                                 onPickOnMap = actions::pickOnMap,
+                                savedLocations = savedLocations,
+                                onPickSaved = actions::pickSavedLocation,
                             )
                             else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = openPreview)
                         }
@@ -221,7 +230,7 @@ private fun StepHeader(step: Int) {
                 )
             }
             // The stem runs off the edge of the screen.
-            BatikFlower(modifier = Modifier.offset(x = 20.dp))
+            FlowerWithThemeSwitch(margin = 20.dp, modifier = Modifier.offset(x = 20.dp))
         }
     }
 }

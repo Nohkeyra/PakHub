@@ -11,12 +11,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.data.remote.FailedJobDto
+import com.example.data.remote.JobRetryDto
 import com.example.data.repository.AdminActionResult
 import com.example.di.AppContainer
 import com.example.ui.theme.WawasanTheme
@@ -29,6 +31,19 @@ fun DiagnosticsScreen(container: AppContainer, onBack: () -> Unit) {
     val results = remember { mutableStateMapOf<String, Pair<Boolean, String>>() }
     var jobs by remember { mutableStateOf<List<FailedJobDto>>(emptyList()) }
     var round by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    var isRetrying by remember { mutableStateOf(false) }
+    var retried by remember { mutableStateOf<Boolean?>(null) }
+    val retry: (FailedJobDto, String) -> Unit = { job, reason ->
+        isRetrying = true
+        retried = null
+        scope.launch {
+            val result = container.authedCaller.call { container.operationsApi.retryJob(job.id, JobRetryDto(reason), it) }
+            retried = result is AdminActionResult.Success
+            isRetrying = false
+            round++
+        }
+    }
 
     LaunchedEffect(round) {
         results.clear()
@@ -89,9 +104,9 @@ fun DiagnosticsScreen(container: AppContainer, onBack: () -> Unit) {
                 result?.second?.let { ToolMessage(it) }
             }
         }
-        if (jobs.isNotEmpty()) {
-            item { ToolMessage(stringResource(R.string.diagnostics_failed_jobs, jobs.size), isError = true) }
-            items(jobs, key = { it.id }) { job -> ToolMessage("${job.kind} · ${job.orderId} · ${job.attempts}x") }
+        retried?.let { isQueued ->
+            item { ToolMessage(stringResource(if (isQueued) R.string.job_queued else R.string.job_failed), isError = !isQueued) }
         }
+        if (jobs.isNotEmpty()) item { FailedJobs(jobs, isRetrying, retry) }
     }
 }

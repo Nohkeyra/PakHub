@@ -1,5 +1,16 @@
 package com.example.complete
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.onAllNodesWithText
+import com.example.data.remote.FailedJobDto
+import com.example.data.remote.PriceConflictDto
+import com.example.domain.model.CustomerNotice
+import com.example.feature.conflicts.ConflictsScreen
+import com.example.feature.more.CustomerNotices
+import com.example.feature.more.WidgetPicker
+import com.example.feature.help.HelpScreen
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -15,6 +26,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import com.example.data.remote.InvoiceRevisionDto
+import com.example.feature.documents.RevisionsScreen
+import com.example.feature.more.FailedJobs
+import com.example.feature.more.RetryFields
+import com.example.feature.more.JobRetry
+import com.example.ui.ConflictsUiState
+import com.example.ui.RevisionsUiState
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.data.remote.CalendarNoteDto
@@ -106,13 +124,162 @@ class ScreensTest {
     }
 
     @Test
+    fun revisions() = revisions(AppThemeMode.DARK, "1D-versi-invois")
+
+    @Test
+    fun revisionsLight() = revisions(AppThemeMode.LIGHT, "1E-versi-invois-cerah")
+
+    private fun revisions(theme: AppThemeMode, picture: String) {
+        val kept = listOf(
+            InvoiceRevisionDto("b", "2027-01-05T04:05:00.000Z", 160_100),
+            InvoiceRevisionDto("a", "2027-01-03T17:30:00.000Z", 155_000),
+        )
+        val opened = mutableListOf<String>()
+        show(theme) {
+            RevisionsScreen("RW270001", RevisionsUiState(isLoading = false, revisions = kept), { opened += it.id }, {}, {})
+        }
+        save(picture)
+        compose.onNodeWithText("04/01/2027, 01:30").assertExists()
+        compose.onNodeWithText("Versi 2, terkini").performClick()
+        compose.onNodeWithText("Versi 1").performClick()
+        assertEquals(listOf("b", "a"), opened)
+    }
+
+    @Test
+    fun help() = help(AppThemeMode.DARK, "1F-bantuan")
+
+    @Test
+    fun helpLight() = help(AppThemeMode.LIGHT, "1G-bantuan-cerah")
+
+    private fun help(theme: AppThemeMode, picture: String) {
+        show(theme) { HelpScreen(onBack = {}) }
+        val answer = "1–29 pack tiada minimum notis"
+        compose.onNodeWithText(answer, substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Berapa awal saya perlu memesan?").performClick()
+        compose.onNodeWithText(answer, substring = true).assertExists()
+        save(picture)
+        compose.onNodeWithText("Privasi").performClick()
+        compose.onNodeWithText("Hak Pemadaman & Akses").performClick()
+        compose.onNodeWithText("pemadaman sepenuhnya", substring = true).assertExists()
+        compose.onNodeWithText("Terma").performClick()
+        compose.onNodeWithText("Invois & Pembayaran").assertExists()
+        compose.onNodeWithText("Lesen").performClick()
+        compose.onNodeWithText("osmdroid").assertExists()
+    }
+
+    /** Every question has its answer, in both languages. */
+    @Test
+    fun helpIsComplete() {
+        val lists = listOf("values", "values-ms").map { folder ->
+            val text = File("src/main/res/$folder/help.xml").readText()
+            Regex("<string-array name=\"(\\w+)\">(.*?)</string-array>", RegexOption.DOT_MATCHES_ALL).findAll(text)
+                .associate { list -> list.groupValues[1] to Regex("<item>(.+?)</item>").findAll(list.groupValues[2]).count() }
+        }
+        val counts = mapOf("faq" to 11, "terms" to 9, "privacy" to 4)
+            .flatMap { (part, count) -> listOf("help_${part}_titles" to count, "help_${part}_bodies" to count) }.toMap()
+        lists.forEach { assertEquals(counts, it) }
+    }
+
+    @Test
+    fun notices() = notices(AppThemeMode.DARK, "1H-makluman")
+
+    @Test
+    fun noticesLight() = notices(AppThemeMode.LIGHT, "1I-makluman-cerah")
+
+    private fun notices(theme: AppThemeMode, picture: String) {
+        val sent = mutableListOf<Pair<CustomerNotice, Boolean>>()
+        var works = true
+        show(theme) {
+            CustomerNotices(setOf(CustomerNotice.BILL)) { notice, on ->
+                sent += notice to on
+                works
+            }
+        }
+        compose.onNodeWithText("Status tempahan").assertIsOn()
+        compose.onNodeWithText("Bil").assertIsOff()
+        save(picture)
+        compose.onNodeWithText("Bil").performClick()
+        compose.onNodeWithText("Bil").assertIsOn()
+        works = false
+        compose.onNodeWithText("Keputusan pembatalan").performClick()
+        compose.onNodeWithText("Keputusan pembatalan").assertIsOn()
+        compose.onNodeWithText("Tidak disimpan. Semak sambungan dan cuba lagi.").assertExists()
+        assertEquals(listOf(CustomerNotice.BILL to true, CustomerNotice.CANCELLATION to false), sent)
+    }
+
+    private var repairs = 0
+
+    @Test
+    fun conflicts() = conflicts(AppThemeMode.DARK, "1J-konflik")
+
+    @Test
+    fun conflictsLight() = conflicts(AppThemeMode.LIGHT, "1K-konflik-cerah")
+
+    private fun conflicts(theme: AppThemeMode, picture: String) {
+        val known = PriceConflictDto("c1", order.id, "RW260001", "Syarikat Satu Sdn Bhd", mapOf("lunch" to 18.5), "2026-12-23T04:05:00.000Z")
+        val calls = mutableListOf<String>()
+        show(theme) {
+            ConflictsScreen(
+                ConflictsUiState(listOf(known, known.copy(id = "c2", orderId = "lain", customerName = "Syarikat Dua Sdn Bhd"))),
+                listOf(order), { calls += "open ${it.id}" }, { calls += "dismiss ${it.id}" }, {},
+            )
+        }
+        save(picture)
+        compose.onAllNodesWithText("18.50", substring = true).assertCountEquals(2)
+        // An order that is no longer in the list cannot be opened, only dismissed.
+        compose.onNodeWithText("Buka tempahan").performClick()
+        compose.onAllNodesWithText("Tutup")[1].performClick()
+        assertEquals(listOf("open ${order.id}", "dismiss c2"), calls)
+    }
+
+    @Test
+    fun failedJobs() = failedJobs(AppThemeMode.DARK, "1L-kerja-gagal")
+
+    @Test
+    fun failedJobsLight() = failedJobs(AppThemeMode.LIGHT, "1M-kerja-gagal-cerah")
+
+    @Test
+    fun widgetPicker() {
+        show { WidgetPicker() }
+        save("pasang-widget")
+    }
+
+    @Test
+    fun widgetPickerInLight() {
+        show(AppThemeMode.LIGHT) { WidgetPicker() }
+        save("pasang-widget-cerah")
+    }
+
+    private fun failedJobs(theme: AppThemeMode, picture: String) {
+        show(theme) {
+            FailedJobs(listOf(FailedJobDto("j1", "WWS-01", "calendar", 5), FailedJobDto("j2", "WWS-02", "admin_push", 5)), false) { _, _ -> }
+        }
+        compose.onNodeWithText("Kalendar").assertExists()
+        compose.onNodeWithText("Notifikasi admin").assertExists()
+        save(picture)
+    }
+
+    @Test
+    fun retryNeedsAReasonAndACheck() {
+        val retry = JobRetry()
+        show { RetryFields(retry) }
+        compose.onNodeWithText("Saya sudah semak. Ia mungkin dihantar dua kali.").performClick()
+        assertEquals(false, retry.isComplete)
+        compose.onNodeWithText("Sebab").performTextInput("Kalendar sudah pulih")
+        assertEquals(true, retry.isComplete)
+    }
+
+    @Test
     fun menuAdmin() {
         val dishes = listOf(
             MenuDish("1", "Laksa Johor", "Laksa Johor", price = 11.0, category = "breakfast"),
             MenuDish("2", "Beef Rendang", "Rendang Daging", price = 14.5, category = "lunch", available = false),
         )
-        show { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false), false, { _, _ -> }, {}, {}, {}, {}) }
+        show { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false, repaired = 3), false, { _, _ -> }, {}, {}, { repairs++ }, {}, {}) }
         save("12-urus-menu")
+        compose.onNodeWithText("3 gambar dibaiki.").assertExists()
+        compose.onNodeWithText("Baiki gambar").performClick()
+        assertEquals(1, repairs)
     }
 
     @Test
@@ -150,7 +317,7 @@ class ScreensTest {
             DashboardScreen(
                 "Noh",
                 LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false,
-                {}, {}, {}, {}, {}, {}, today = "2026-12-23",
+                {}, {}, {}, {}, {}, {}, today = "2026-12-23", conflictCount = 1,
             )
         }
         save("17-utama-admin")
@@ -313,7 +480,7 @@ class ScreensTest {
 
     private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {
         LocalizedContent(AppLanguage.BAHASA_MELAYU) {
-            RestoranWawasanTheme(theme) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
+            RestoranWawasanTheme(theme, onToggleTheme = {}) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
         }
     }
 

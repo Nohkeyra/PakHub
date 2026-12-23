@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.domain.model.SavedLocation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -64,6 +65,7 @@ interface BookingActions {
     fun toggleDish(dish: MenuDish)
     fun searchLocation(text: String)
     fun pickLocation(suggestion: LocationSuggestionDto)
+    fun pickSavedLocation(location: SavedLocation)
     fun next()
     fun back()
     fun goTo(step: Int)
@@ -165,6 +167,19 @@ class BookingViewModel(
         searchJob?.cancel()
         edit {
             it.copy(location = suggestion.displayName, latitude = suggestion.lat, longitude = suggestion.lng)
+        }
+        _state.update { it.copy(locationSuggestions = emptyList()) }
+    }
+
+    override fun pickSavedLocation(location: SavedLocation) {
+        searchJob?.cancel()
+        edit {
+            it.copy(
+                location = location.address,
+                locationDetails = location.details,
+                latitude = location.latitude,
+                longitude = location.longitude,
+            )
         }
         _state.update { it.copy(locationSuggestions = emptyList()) }
     }

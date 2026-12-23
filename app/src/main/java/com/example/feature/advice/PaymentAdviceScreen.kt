@@ -1,5 +1,6 @@
 package com.example.feature.advice
 
+import com.example.core.designsystem.ThemeSwitch
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -158,6 +159,7 @@ fun PaymentAdviceScreen(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    ThemeSwitch()
                 }
             }
 

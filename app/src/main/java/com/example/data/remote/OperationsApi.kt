@@ -44,6 +44,16 @@ interface OperationsApi {
         @Header("Idempotency-Key") idempotencyKey: String?,
     ): Response<ConsolidatedSavedDto>
 
+    @GET("api/admin/invoice/{id}/revisions")
+    suspend fun invoiceRevisions(@Path("id") id: String, @Header(AUTH) bearer: String): Response<InvoiceRevisionsDto>
+
+    @GET("api/admin/invoice/{id}/revisions/{revisionId}/pdf")
+    suspend fun invoiceRevisionPdf(
+        @Path("id") id: String,
+        @Path("revisionId") revisionId: String,
+        @Header(AUTH) bearer: String,
+    ): Response<ResponseBody>
+
     // Menu
     @POST("api/admin/menu")
     suspend fun addDish(@Body body: DishInputDto, @Header(AUTH) bearer: String): Response<SuccessDto>
@@ -86,7 +96,7 @@ interface OperationsApi {
 
     // Push
     @POST("api/user/fcm-token")
-    suspend fun savePushToken(@Body body: PushTokenDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+    suspend fun savePushToken(@Body body: PushTokenDto, @Header(AUTH) bearer: String): Response<PushTokenResponseDto>
 
     @POST("api/admin/subscribe-to-topic")
     suspend fun subscribeToTopic(@Body body: PushTopicDto, @Header(AUTH) bearer: String): Response<SuccessDto>
@@ -97,6 +107,17 @@ interface OperationsApi {
     // Delivery
     @POST("api/orders/{id}/rider-session")
     suspend fun startRiderSession(@Path("id") id: String, @Header(AUTH) bearer: String): Response<RiderSessionResponseDto>
+
+    @POST("api/orders/{id}/rider-session/extend")
+    suspend fun extendRiderSession(
+        @Path("id") id: String,
+        @Body body: RiderExtendDto,
+        @Header(AUTH) bearer: String,
+    ): Response<RiderSessionResponseDto>
+
+    /** Every delivery of the same meal in the next hour leaves together; the server closes them after an hour. */
+    @POST("api/admin/orders/{id}/otw")
+    suspend fun startOtw(@Path("id") id: String, @Header(AUTH) bearer: String): Response<OtwBatchDto>
 
     @POST("api/orders/{id}/rider-location")
     suspend fun sendRiderLocation(
@@ -114,6 +135,20 @@ interface OperationsApi {
 
     @GET("api/diagnostics/booking-jobs/failed")
     suspend fun failedJobs(@Header(AUTH) bearer: String): Response<FailedJobsDto>
+
+    @POST("api/diagnostics/booking-jobs/{id}/retry")
+    suspend fun retryJob(@Path("id") id: String, @Body body: JobRetryDto, @Header(AUTH) bearer: String): Response<JobRetryResponseDto>
+
+    // Prices refused because the order had changed
+    @GET("api/admin/conflicts")
+    suspend fun priceConflicts(@Header(AUTH) bearer: String): Response<PriceConflictsDto>
+
+    @POST("api/admin/conflicts/{id}/dismiss")
+    suspend fun dismissPriceConflict(@Path("id") id: String, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    /** Gives every dish whose picture is missing a standard one. */
+    @POST("api/admin/menu/repair-images")
+    suspend fun repairDishPictures(@Header(AUTH) bearer: String): Response<PictureRepairDto>
 
     companion object {
         const val AUTH = "Authorization"
@@ -215,7 +250,13 @@ data class CalendarNoteInputDto(val date: String, val note: String)
 data class OwnOrderUpdateDto(val orderId: String, val notes: String, val time: String?)
 
 @JsonClass(generateAdapter = true)
-data class PushTokenDto(val fcmToken: String)
+data class PushTokenDto(val fcmToken: String, val app: String = PAKHUB)
+
+/** How this app names itself to the server, and how a server that knows it answers. */
+const val PAKHUB = "pakhub"
+
+@JsonClass(generateAdapter = true)
+data class PushTokenResponseDto(val app: String? = null)
 
 @JsonClass(generateAdapter = true)
 data class PushTopicDto(val token: String, val topic: String)
@@ -230,6 +271,18 @@ data class RiderSessionDto(
 
 @JsonClass(generateAdapter = true)
 data class RiderSessionResponseDto(val session: RiderSessionDto? = null)
+
+@JsonClass(generateAdapter = true)
+data class InvoiceRevisionDto(val id: String, val issuedAt: String = "", val totalCents: Long = 0)
+
+@JsonClass(generateAdapter = true)
+data class InvoiceRevisionsDto(val revisions: List<InvoiceRevisionDto>)
+
+@JsonClass(generateAdapter = true)
+data class RiderExtendDto(val sessionId: String)
+
+@JsonClass(generateAdapter = true)
+data class OtwBatchDto(val batchId: String = "", val orderIds: List<String> = emptyList(), val autoCloseAt: String = "")
 
 @JsonClass(generateAdapter = true)
 data class RiderFixDto(
@@ -251,7 +304,9 @@ data class RiderLocationDto(val lat: Double, val lng: Double, val heading: Doubl
 @JsonClass(generateAdapter = true)
 data class RiderLocationResponseDto(
     val riderLocation: RiderLocationDto? = null,
+    val session: RiderSessionDto? = null,
     val deliveryStage: String? = null,
+    val otwBatchId: String? = null,
     val live: Boolean = false,
     val code: String? = null,
 )
@@ -271,3 +326,25 @@ data class FailedJobDto(val id: String, val orderId: String = "", val kind: Stri
 
 @JsonClass(generateAdapter = true)
 data class FailedJobsDto(val jobs: List<FailedJobDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class JobRetryDto(val reason: String, val reconciled: Boolean = true)
+
+@JsonClass(generateAdapter = true)
+data class JobRetryResponseDto(val status: String = "")
+
+@JsonClass(generateAdapter = true)
+data class PriceConflictDto(
+    val id: String,
+    val orderId: String = "",
+    val invoiceNo: String? = null,
+    val customerName: String? = null,
+    val submittedPrices: Map<String, Double>? = null,
+    val createdAt: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class PriceConflictsDto(val conflicts: List<PriceConflictDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class PictureRepairDto(val success: Boolean = false, val repairedCount: Int = 0)

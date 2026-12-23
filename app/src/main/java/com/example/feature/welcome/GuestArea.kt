@@ -33,8 +33,16 @@ fun GuestArea(
     onToggleTheme: () -> Unit,
     onToggleLanguage: () -> Unit,
     onSignedIn: () -> Unit,
+    isBookingRequested: Boolean = false,
+    onRequestedBookingOpened: () -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(GuestPage.WELCOME) }
+    LaunchedEffect(isBookingRequested) {
+        if (isBookingRequested) {
+            page = GuestPage.BOOKING
+            onRequestedBookingOpened()
+        }
+    }
     // Declared first: the booking steps add their own back handler, which then wins.
     BackHandler(enabled = page != GuestPage.WELCOME) { page = GuestPage.WELCOME }
 

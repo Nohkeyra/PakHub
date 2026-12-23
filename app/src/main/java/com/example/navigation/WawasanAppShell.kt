@@ -1,5 +1,18 @@
 package com.example.navigation
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import com.example.feature.conflicts.ConflictsScreen
+import com.example.feature.documents.RevisionsScreen
+import com.example.feature.help.HelpScreen
+import com.example.feature.more.CustomerNotices
+import com.example.feature.profile.SavedLocationActions
+import com.example.ui.ConflictsViewModel
+import com.example.ui.LocationMessage
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -41,7 +54,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,11 +120,12 @@ import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
 import com.example.ui.PricingViewModel
+import com.example.ui.RevisionsViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.WawasanTheme
-import com.example.widget.UpcomingOrdersWidget
-import java.io.File
+import com.example.widget.OrderWidgets
 import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun WawasanAppShell(
@@ -120,6 +133,8 @@ fun WawasanAppShell(
     onBookFrom: ((BookingDraft) -> BookingDraft) -> Unit,
     requestedOrderId: String?,
     onRequestedOrderOpened: () -> Unit,
+    requestedPlace: AppPlace?,
+    onRequestedPlaceOpened: () -> Unit,
     session: AuthenticatedSession,
     backendHealth: BackendHealthState,
     ordersState: LiveDataState<List<OrderRecord>>,
@@ -139,7 +154,6 @@ fun WawasanAppShell(
     themeMode: AppThemeMode,
     language: AppLanguage,
     onSelectTheme: (AppThemeMode) -> Unit,
-    onToggleTheme: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onToggleLanguage: () -> Unit,
     onRetryVerifyRole: () -> Unit,
@@ -177,6 +191,24 @@ fun WawasanAppShell(
     val scope = rememberCoroutineScope()
     val english = language == AppLanguage.ENGLISH
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
+    val waiting = if (isAdmin) orders.count { it.isWaiting && !it.deletedByAdmin } else 0
+    val waitingText = if (waiting > 0) pluralStringResource(R.plurals.nav_waiting, waiting, waiting) else null
+    val account: AccountViewModel = viewModel(key = "account_${session.uid}") { AccountViewModel(container) }
+    val accountState by account.state.collectAsStateWithLifecycle()
+    val savedLocations = (profileState as? LiveDataState.Ready)?.let {
+        SavedLocationActions(it.data?.savedLocations.orEmpty(), account::saveLocation, account::removeLocation)
+    }
+    val locationText = accountState.locationMessage?.let {
+        stringResource(
+            when (it) {
+                LocationMessage.SAVED -> R.string.location_message_saved
+                LocationMessage.REMOVED -> R.string.location_message_removed
+                LocationMessage.FAILED -> R.string.location_message_failed
+            },
+        )
+    }
+    val conflicts: ConflictsViewModel = viewModel(key = "conflicts_${session.uid}") { ConflictsViewModel(container) }
+    val conflictsState by conflicts.state.collectAsStateWithLifecycle()
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
     var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
@@ -188,8 +220,17 @@ fun WawasanAppShell(
             orderActions.clearError()
         }
     }
+    LaunchedEffect(locationText) {
+        locationText?.let {
+            snackbarHostState.showSnackbar(it)
+            account.locationMessageShown()
+        }
+    }
     LaunchedEffect(ordersState) {
-        if (ordersState is LiveDataState.Ready) UpcomingOrdersWidget.refresh(context)
+        if (ordersState is LiveDataState.Ready) OrderWidgets.show(context, session.uid, ordersState.data, isAdmin)
+    }
+    LaunchedEffect(isAdmin) {
+        if (isAdmin) OrderWidgets.offerAdminWidgets(context)
     }
 
     val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
@@ -222,9 +263,27 @@ fun WawasanAppShell(
             onRequestedOrderOpened()
         }
     }
+    // The button of a widget, or a long press on the app's icon.
+    LaunchedEffect(requestedPlace) {
+        when (requestedPlace) {
+            null -> return@LaunchedEffect
+            AppPlace.BOOKING -> navigateToTopLevel(WawasanDestination.Booking)
+            AppPlace.CALENDAR -> navigateToTopLevel(WawasanDestination.Calendar)
+            AppPlace.DOCUMENTS -> navigateToTopLevel(WawasanDestination.Documents)
+            AppPlace.WAITING -> {
+                openFilter = DocumentFilter.PENDING
+                navigateToTopLevel(WawasanDestination.Documents)
+            }
+        }
+        onRequestedPlaceOpened()
+    }
     val bookFrom: ((BookingDraft) -> BookingDraft) -> Unit = { change ->
         onBookFrom(change)
         navigateToTopLevel(WawasanDestination.Booking)
+    }
+    val reorder: (OrderRecord) -> Unit = { order ->
+        val menu = bookingState.menu
+        bookFrom { Reorder.draftFrom(order, menu) }
     }
     val openTracking: (OrderRecord) -> Unit = {
         navController.navigate("${WawasanDestination.ROUTE_TRACKING}/${it.id}") { launchSingleTop = true }
@@ -275,12 +334,11 @@ fun WawasanAppShell(
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateToTopLevel(item.destination) },
-                                    modifier = Modifier.testTag(item.testTag),
+                                    modifier = Modifier.testTag(item.testTag).semantics {
+                                        if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
+                                    },
                                     icon = {
-                                        Icon(
-                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                            contentDescription = stringResource(id = item.labelResId),
-                                        )
+                                        NavIcon(item, selected, waiting)
                                     },
                                     label = {
                                         Text(
@@ -327,12 +385,11 @@ fun WawasanAppShell(
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTopLevel(item.destination) },
-                                    modifier = Modifier.testTag(item.testTag),
+                                    modifier = Modifier.testTag(item.testTag).semantics {
+                                        if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
+                                    },
                                     icon = {
-                                        Icon(
-                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                            contentDescription = stringResource(id = item.labelResId),
-                                        )
+                                        NavIcon(item, selected, waiting)
                                     },
                                     label = {
                                         Text(
@@ -376,9 +433,11 @@ fun WawasanAppShell(
                                     menu = bookingState.menu,
                                     english = english,
                                     onPickDish = { dish -> bookFrom { it.with(dish) } },
+                                    onReorder = reorder,
                                 )
                                 return@composable
                             }
+                            LaunchedEffect(Unit) { conflicts.load() }
                             DashboardScreen(
                                 name = session.displayName,
                                 ordersState = ordersState,
@@ -394,7 +453,12 @@ fun WawasanAppShell(
                                 onCalendar = { navigateToTopLevel(WawasanDestination.Calendar) },
                                 onCheckBackendHealth = onCheckBackendHealth,
                                 onRetry = onRetryFirestoreSync,
+                                conflictCount = conflictsState.conflicts.size,
+                                onConflicts = { openTool(WawasanDestination.Conflicts) },
                             )
+                        }
+                        composable(WawasanDestination.Conflicts.route) {
+                            ConflictsScreen(conflictsState, orders, openOrder, conflicts::dismiss, goBack)
                         }
                         composable(WawasanDestination.PaymentAdvice.route) {
                             PaymentAdviceScreen(
@@ -414,6 +478,7 @@ fun WawasanAppShell(
                                 actions = bookingActions,
                                 language = language,
                                 onViewOrders = { navigateToTopLevel(WawasanDestination.Documents) },
+                                savedLocations = savedLocations,
                             )
                         }
                         composable(WawasanDestination.Documents.route) {
@@ -436,11 +501,13 @@ fun WawasanAppShell(
                                             launchSingleTop = true
                                         }
                                     },
-                                    onReorder = { order ->
-                                        val menu = bookingState.menu
-                                        bookFrom { Reorder.draftFrom(order, menu) }
-                                    },
+                                    onReorder = reorder,
                                     onTrack = openTracking,
+                                    onRevisions = {
+                                        navController.navigate("${WawasanDestination.ROUTE_REVISIONS}/${it.id}") {
+                                            launchSingleTop = true
+                                        }
+                                    },
                                     onEditOwn = orderActions::updateOwn,
                                     onHideOwn = orderActions::hideOwn,
                                     onReject = orderActions::reject,
@@ -491,10 +558,31 @@ fun WawasanAppShell(
                             if (order == null) return@composable
                             TrackingScreen(
                                 order = order,
+                                orders = orders,
                                 isAdmin = isAdmin,
                                 container = container,
                                 onDelivered = { onUpdateDeliveryStage(order, "delivered") },
                                 onBack = goBack,
+                            )
+                        }
+                        composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            val order = orders.firstOrNull { it.id == entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID) }
+                            if (order == null || !isAdmin) return@composable
+                            val pdfFolder = File(LocalContext.current.cacheDir, "pdfs")
+                            val model: RevisionsViewModel = viewModel { RevisionsViewModel(order, container, pdfFolder) }
+                            val state by model.state.collectAsStateWithLifecycle()
+                            RevisionsScreen(
+                                invoiceNo = order.issuedInvoiceNumber,
+                                state = state,
+                                onOpen = model::open,
+                                onRetry = model::load,
+                                onBack = goBack,
+                            )
+                            OfficialPdfViewerOverlay(
+                                state = state.pdf,
+                                onSwitchLanguage = null,
+                                onRetry = model::retryPdf,
+                                onClose = model::closePdf,
                             )
                         }
                         composable(WawasanDestination.Consolidated.route) {
@@ -526,18 +614,19 @@ fun WawasanAppShell(
                                 onSetAvailable = model::setAvailable,
                                 onSave = model::save,
                                 onDelete = model::delete,
+                                onRepairPictures = model::repairPictures,
                                 onRetry = model::reload,
                                 onBack = goBack,
                             )
                         }
+                        composable(WawasanDestination.Help.route) { HelpScreen(goBack) }
                         composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
                         composable(WawasanDestination.Profile.route) {
-                            val model: AccountViewModel = viewModel { AccountViewModel(container) }
-                            val state by model.state.collectAsStateWithLifecycle()
+                            val model = account
                             ProfileScreen(
                                 session = session,
                                 stored = (profileState as? LiveDataState.Ready)?.data,
-                                state = state,
+                                state = accountState,
                                 usesPassword = model.usesPassword,
                                 canDelete = session.adminState is AdminVerificationState.NotAdmin,
                                 onSave = { model.save((profileState as? LiveDataState.Ready)?.data, it) },
@@ -549,6 +638,7 @@ fun WawasanAppShell(
                                     }
                                 },
                                 onBack = goBack,
+                                savedLocations = savedLocations,
                             )
                         }
                         composable(WawasanDestination.Clients.route) {
@@ -585,9 +675,14 @@ fun WawasanAppShell(
                                             onMenuAdmin = { openTool(WawasanDestination.MenuAdmin) },
                                             onExport = { scope.launch { shareOrdersCsv(context, orders) } },
                                             onDiagnostics = { openTool(WawasanDestination.Diagnostics) },
+                                            onHelp = { openTool(WawasanDestination.Help) },
                                         )
                                     }
                                     item { DeviceSwitches(isAdmin) }
+                                    val profile = profileState as? LiveDataState.Ready
+                                    if (!isAdmin && profile != null) {
+                                        item { CustomerNotices(profile.data?.muted.orEmpty(), account::setNotice) }
+                                    }
                                 },
                             )
                         }
@@ -612,6 +707,26 @@ fun WawasanAppShell(
             onSwitchLanguage = onSwitchPdfLanguage,
             onRetry = onRetryPdfDownload,
             onClose = onClosePdfViewer,
+        )
+    }
+}
+
+/** The number on "Documents" is what waits for the restaurant, as on the admin's first page. */
+@Composable
+private fun NavIcon(item: TopLevelNavItem, selected: Boolean, waiting: Int) {
+    val count = if (item.destination == WawasanDestination.Documents) waiting else 0
+    BadgedBox(
+        badge = {
+            if (count > 0) {
+                Badge(Modifier.testTag("nav_waiting")) {
+                    Text(if (count > 99) "99+" else count.toString())
+                }
+            }
+        },
+    ) {
+        Icon(
+            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+            contentDescription = stringResource(id = item.labelResId),
         )
     }
 }

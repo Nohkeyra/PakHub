@@ -1,5 +1,6 @@
 package com.example.feature.dashboard
 
+import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.ui.unit.Density
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.bleed
@@ -88,6 +89,8 @@ fun DashboardScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     today: String = CalendarMonth.todayKey(),
+    conflictCount: Int = 0,
+    onConflicts: () -> Unit = {},
 ) {
     val day = remember(ordersState, today) {
         (ordersState as? LiveDataState.Ready)?.data?.let { AdminDay.from(it, today) }
@@ -161,7 +164,7 @@ fun DashboardScreen(
             }
 
             item { SectionTitle(stringResource(R.string.admin_home_todo)) }
-            item(key = "todo") { Box(Modifier.riseIn(1)) { TodoCard(day, unreviewedAdviceCount, onShowOrders, onPaymentAdvice) } }
+            item(key = "todo") { Box(Modifier.riseIn(1)) { TodoCard(day, unreviewedAdviceCount, conflictCount, onShowOrders, onPaymentAdvice, onConflicts) } }
 
             item {
                 SectionTitle(stringResource(R.string.admin_home_today))
@@ -237,8 +240,10 @@ private class Todo(
 private fun TodoCard(
     day: AdminDay,
     unreviewedAdviceCount: Int,
+    conflictCount: Int,
     onShowOrders: (DocumentFilter) -> Unit,
     onPaymentAdvice: () -> Unit,
+    onConflicts: () -> Unit,
 ) {
     val todos = listOf(
         Todo(
@@ -260,6 +265,7 @@ private fun TodoCard(
             unreviewedAdviceCount,
             onPaymentAdvice,
         ),
+        Todo(Icons.Outlined.SyncProblem, stringResource(R.string.conflicts_title), null, conflictCount, onConflicts),
     ).filter { it.count > 0 }
 
     WawasanSurfaceCard(contentPadding = rowPadding(todos.isEmpty())) {

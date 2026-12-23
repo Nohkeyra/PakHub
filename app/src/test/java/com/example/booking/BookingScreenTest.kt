@@ -1,5 +1,10 @@
 package com.example.booking
 
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -85,6 +90,24 @@ class BookingScreenTest {
     }
 
     @Test
+    fun `a long press on a dish tells more and chooses nothing`() {
+        val dish = draft.dishes.first()
+        show("2-hidangan-ringkas", BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false))
+        compose.onAllNodes(hasText(dish.description(english = false))).assertCountEquals(0)
+        compose.onNodeWithTag("dish_${dish.id}").assertIsOn().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_details").assertExists()
+        compose.onNode(hasText(dish.description(english = false))).assertExists()
+        assertEquals(emptyList<String>(), actions.calls)
+        val sheet = (compose.onNodeWithTag("dish_details").fetchSemanticsNode().root as ViewRootForTest).view.rootView
+        compose.runOnUiThread {
+            val picture = Bitmap.createBitmap(sheet.width, sheet.height, Bitmap.Config.ARGB_8888)
+            sheet.draw(Canvas(picture))
+            File("build/screens/2-hidangan-keterangan.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        }
+    }
+
+    @Test
     fun eventStep() {
         show("1-majlis", BookingUiState(draft = draft))
         compose.onNodeWithTag("booking_primary").performClick()
@@ -132,13 +155,33 @@ class BookingScreenTest {
         compose.onNodeWithText("Pratonton tempahan").assertIsDisplayed()
         compose.onNodeWithTag("box_stage").assertIsDisplayed()
         compose.onNodeWithTag("box_toggle").assertIsDisplayed()
-        // The sheet has its own window. The box itself is only seen on the emulator.
+        keepSheet("8-kotak")
+    }
+
+    @Test
+    fun bowlPreview() = previewBowl("9-mangkuk", AppThemeMode.DARK)
+
+    @Test
+    fun bowlPreviewInLight() = previewBowl("9-mangkuk-cerah", AppThemeMode.LIGHT)
+
+    private fun previewBowl(name: String, theme: AppThemeMode) {
+        val curry = MenuDish("kari_kambing", nameBm = "Kari Kambing", category = "lunch", image = "/assets/dishes/cutouts/kari_kambing.webp")
+        show(name, BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes.filter { it.id != curry.id })), theme)
+        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
+        compose.onNodeWithText("Tutup mangkuk").performClick()
+        compose.onNodeWithText("Buka mangkuk").performClick()
+        compose.onNodeWithText("Tutup mangkuk").assertIsDisplayed()
+        keepSheet(name)
+    }
+
+    /** The sheet has its own window. The box and the bowl themselves are only seen on the emulator. */
+    private fun keepSheet(name: String) {
         val sheet = compose.onNodeWithTag("box_stage").fetchSemanticsNode().root as ViewRootForTest
         compose.runOnUiThread {
             val view = sheet.view.rootView
             val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(picture))
-            File("build/screens/8-kotak.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
         }
     }
 
@@ -182,6 +225,7 @@ class BookingScreenTest {
         override fun toggleDish(dish: MenuDish) { calls += "dish ${dish.id}" }
         override fun searchLocation(text: String) { calls += "search" }
         override fun pickLocation(suggestion: LocationSuggestionDto) { calls += "pick" }
+        override fun pickSavedLocation(location: com.example.domain.model.SavedLocation) { calls += "saved ${location.id}" }
         override fun next() { calls += "next" }
         override fun back() { calls += "back" }
         override fun goTo(step: Int) { calls += "goTo $step" }

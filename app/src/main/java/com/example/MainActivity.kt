@@ -1,5 +1,10 @@
 package com.example
 
+import kotlin.math.roundToInt
+import com.example.widget.WidgetPadding
+import com.example.widget.WidgetLooks
+import android.graphics.Point
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -27,12 +32,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.localization.LocalizedContent
+import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthUiState
 import com.example.domain.model.LiveDataState
 import com.example.feature.delivery.RiderService
 import com.example.feature.lock.AppLock
 import com.example.feature.lock.LockScreen
 import com.example.feature.welcome.GuestArea
+import com.example.navigation.AppPlace
+import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
 import com.example.push.PushManager
 import com.example.ui.AppViewModel
@@ -40,6 +48,7 @@ import com.example.ui.BookingViewModel
 import com.example.ui.WorkspaceViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import com.example.widget.OrderWidgets
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,15 +57,32 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     private var requestedOrderId by mutableStateOf<String?>(null)
+    private var requestedPlace by mutableStateOf<AppPlace?>(null)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        readRequest(intent)
+    }
+
+    private fun readRequest(intent: Intent) {
         requestedOrderId = orderIdFrom(intent)
+        requestedPlace = AppPlace.of(intent.getStringExtra(EXTRA_PLACE))
+        saveWidgetPosition(intent)
+    }
+
+    /** A tap on a widget's header says where that widget lies, so its frosted glass shows the right part of the wallpaper. */
+    private fun saveWidgetPosition(intent: Intent) {
+        val header = intent.sourceBounds ?: return
+        val id = intent.getIntExtra(EXTRA_WIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (WidgetLooks.kindOf(this, id) == null) return
+        val padding = (WidgetPadding * resources.displayMetrics.density).roundToInt()
+        WidgetLooks.savePosition(this, id, Point(header.left - padding, header.top - padding))
+        lifecycleScope.launch { OrderWidgets.redraw(applicationContext) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) requestedOrderId = orderIdFrom(intent)
+        if (savedInstanceState == null) readRequest(intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -98,8 +124,26 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
+            // Also on sign-out, so the home screen does not keep the orders of the last account.
+            val signedInUid = (authState as? AuthUiState.Authenticated)?.session?.uid
+            LaunchedEffect(uiPrefs.themeMode, uiPrefs.language, signedInUid) { OrderWidgets.redraw(applicationContext) }
+            val adminState = (authState as? AuthUiState.Authenticated)?.session?.adminState
+            LaunchedEffect(uiPrefs.language, signedInUid, adminState) {
+                val places = when {
+                    signedInUid == null -> AppPlace.forGuest
+                    adminState is AdminVerificationState.AdminVerified -> AppPlace.forAdmin
+                    adminState is AdminVerificationState.NotAdmin -> AppPlace.forCustomer
+                    // Not known yet, or no connection: what stood there last time stays.
+                    else -> return@LaunchedEffect
+                }
+                AppShortcuts.show(applicationContext, places, uiPrefs.language)
+            }
+            LaunchedEffect(signedInUid, adminState) {
+                if (signedInUid != null && adminState is AdminVerificationState.NotAdmin) PushManager.nameDevice(applicationContext)
+            }
+
             LocalizedContent(language = uiPrefs.language) {
-                RestoranWawasanTheme(themeMode = uiPrefs.themeMode) {
+                RestoranWawasanTheme(themeMode = uiPrefs.themeMode, onToggleTheme = appViewModel::toggleThemeMode) {
                     if (!isUnlocked) {
                         Surface(color = MaterialTheme.colorScheme.background) {
                             LockScreen(onUnlock = { AppLock.ask(this@MainActivity, lockTitle) { isUnlocked = true } })
@@ -115,6 +159,8 @@ class MainActivity : ComponentActivity() {
                                 onToggleTheme = appViewModel::toggleThemeMode,
                                 onToggleLanguage = appViewModel::toggleLanguage,
                                 onSignedIn = appViewModel::verifySessionWithBackend,
+                                isBookingRequested = requestedPlace == AppPlace.BOOKING,
+                                onRequestedBookingOpened = { requestedPlace = null },
                             )
                         }
                         is AuthUiState.Authenticated -> {
@@ -200,6 +246,8 @@ class MainActivity : ComponentActivity() {
                                 WawasanAppShell(
                                     requestedOrderId = requestedOrderId,
                                     onRequestedOrderOpened = { requestedOrderId = null },
+                                    requestedPlace = requestedPlace,
+                                    onRequestedPlaceOpened = { requestedPlace = null },
                                     container = container,
                                     onBookFrom = bookingViewModel::startFrom,
                                     session = state.session,
@@ -221,7 +269,6 @@ class MainActivity : ComponentActivity() {
                                     themeMode = uiPrefs.themeMode,
                                     language = uiPrefs.language,
                                     onSelectTheme = appViewModel::setThemeMode,
-                                    onToggleTheme = appViewModel::toggleThemeMode,
                                     onSelectLanguage = appViewModel::setLanguage,
                                     onToggleLanguage = appViewModel::toggleLanguage,
                                     onRetryVerifyRole = appViewModel::verifySessionWithBackend,
@@ -300,6 +347,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
         const val EXTRA_ORDER_ID = "orderId"
+        const val EXTRA_PLACE = "place"
+        const val EXTRA_WIDGET_ID = "widget_id"
         private const val SIGN_OUT_TIMEOUT_MS = 5_000L
 
         /** Any app can start this exported activity, so only an id shaped like a Firestore order id is used. */

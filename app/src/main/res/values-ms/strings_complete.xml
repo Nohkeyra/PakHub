@@ -96,16 +96,12 @@
     <string name="push_title">Notifikasi</string>
     <string name="push_body">Bila dihidupkan, notifikasi berpindah dari app lama ke app ini.</string>
     <string name="push_denied">Benarkan notifikasi untuk app ini dalam tetapan Android dahulu.</string>
+    <string name="push_delivered">Dah sampai. Selamat menjamu selera!</string>
     <string name="push_channel">Tempahan</string>
     <string name="lock_setting">Kunci app</string>
     <string name="lock_body">Minta cap jari, wajah atau kunci skrin</string>
     <string name="lock_title">Buka kunci Restoran Wawasan</string>
     <string name="lock_open">Buka kunci</string>
-    <string name="widget_title">Tempahan akan datang</string>
-    <string name="widget_description">Tempahan seterusnya pada skrin utama</string>
-    <string name="widget_signed_out">Log masuk untuk lihat tempahan.</string>
-    <string name="widget_failed">Tidak dapat dimuatkan. Buka app.</string>
-    <string name="widget_empty">Tiada tempahan akan datang.</string>
     <string name="rider_open">Hantar tempahan</string>
     <string name="rider_start">Mula kongsi lokasi saya</string>
     <string name="rider_stop">Berhenti kongsi</string>
@@ -113,7 +109,6 @@
     <string name="rider_sharing_body">Pelanggan boleh ikuti penghantaran ini.</string>
     <string name="rider_channel">Lokasi penghantaran</string>
     <string name="rider_no_gps">Hidupkan lokasi pada telefon ini.</string>
-    <string name="rider_error">Lokasi tidak dihantar: %1$s</string>
     <string name="tracking_open">Jejak penghantaran</string>
     <string name="tracking_title">Penghantaran</string>
     <string name="tracking_restaurant">Restoran Wawasan</string>
@@ -165,5 +160,147 @@
     <plurals name="admin_home_events_today">
         <item quantity="other">acara hari ini\n%1$d pax</item>
     </plurals>
+    <string name="location_saved_title">Lokasi tersimpan</string>
+    <string name="location_saved_empty">Simpan pejabat atau dewan di sini, kemudian pilih dengan satu tekan semasa menempah.</string>
+    <string name="location_add">Tambah lokasi</string>
+    <string name="location_edit">Ubah lokasi</string>
+    <string name="location_label">Nama lokasi</string>
+    <string name="location_label_hint">Pejabat, Dewan surau</string>
+    <string name="location_save">Simpan</string>
+    <string name="location_save_this">Simpan lokasi ini</string>
+    <string name="location_remove">Buang lokasi ini</string>
+    <string name="location_message_saved">Lokasi disimpan</string>
+    <string name="location_message_removed">Lokasi dibuang</string>
+    <string name="location_message_failed">Lokasi tidak dapat diubah. Semak internet dan cuba lagi.</string>
+    <string name="period_today">Hari ini</string>
+    <string name="period_this_week">Minggu ini</string>
+    <string name="period_later">Akan datang</string>
+    <string name="period_past">Lepas</string>
+    <string name="period_no_date">Tiada tarikh</string>
+    <string name="documents_swipe_hint">Leret kad ke kanan untuk WhatsApp, ke kiri untuk bayaran.</string>
+    <plurals name="nav_waiting">
+        <item quantity="other">%d tempahan menunggu</item>
+    </plurals>
+    <string name="booking_dish_details">Lihat keterangan</string>
+    <string name="shortcut_waiting">Order menunggu</string>
+    <string name="more_widgets">Pasang widget</string>
+    <string name="widget_add">Pasang</string>
+    <string name="widget_add_again">Pasang lagi</string>
+    <string name="widget_upcoming">Order! Order!</string>
+    <string name="widget_upcoming_short">Order!</string>
+    <string name="widget_upcoming_description">Tempahan seterusnya: tarikh, masa, sajian dan tempat.</string>
+    <string name="widget_respond">Respond</string>
+    <string name="widget_respond_description">Tempahan yang menunggu jawapan awak.</string>
+    <string name="widget_price">Set Price</string>
+    <string name="widget_price_description">Tempahan yang belum ada harga.</string>
+    <string name="widget_signed_out">Log masuk untuk lihat tempahan.</string>
+    <string name="widget_admin_only">Untuk restoran sahaja.</string>
+    <string name="widget_failed">Tidak dapat dimuatkan. Buka app.</string>
+    <string name="widget_empty">Tiada tempahan akan datang.</string>
+    <string name="widget_respond_empty">Tiada tempahan menunggu.</string>
+    <string name="widget_price_empty">Semua tempahan ada harga.</string>
     <string name="widget_order">Tempahan</string>
+    <string name="widget_late">lepas tarikh</string>
+    <string name="widget_more">+%1$d lagi</string>
+    <string name="widget_loading">Memuat…</string>
+    <string name="widget_old">Data lama</string>
+    <string name="widget_refresh">Segar semula</string>
+    <string-array name="widget_days">
+        <item>Ahd</item>
+        <item>Isn</item>
+        <item>Sel</item>
+        <item>Rab</item>
+        <item>Kha</item>
+        <item>Jum</item>
+        <item>Sab</item>
+    </string-array>
+    <string-array name="widget_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mac</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ogo</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Dis</item>
+    </string-array>
+    <string name="widget_look_style">Gaya</string>
+    <string name="widget_look_solid">Pejal</string>
+    <string name="widget_look_glass">Kaca</string>
+    <string name="widget_look_opacity">Kelegapan</string>
+    <string name="widget_look_line">Baris kedua</string>
+    <string name="widget_look_place">Lokasi</string>
+    <string name="widget_look_menu">Menu</string>
+    <string name="widget_look_company">Syarikat</string>
+    <string name="widget_look_time">Tunjuk waktu</string>
+    <string name="widget_look_all">Samakan gaya dan kelegapan pada semua widget</string>
+    <string name="widget_look_cancel">Batal</string>
+    <string name="widget_look_save">Simpan</string>
+    <string name="widget_look_frosted">Kaca kabur</string>
+    <string name="permission_open">Buka tetapan</string>
+    <string name="widget_frost_permission">Perlukan izin “Akses semua fail” untuk membaca kertas dinding. Fail lain tidak dibaca.</string>
+    <string name="widget_frost_no_picture">Kertas dinding ini tidak boleh dikaburkan, jadi widget menunjukkan kaca biasa.</string>
+    <string name="rider_permission">Benarkan lokasi tepat untuk app ini.</string>
+    <string name="otw_start">Dalam perjalanan</string>
+    <string name="otw_body">Setiap pelanggan akan dimaklumkan. Penghantaran ini ditutup sendiri selepas satu jam.</string>
+    <string name="otw_confirm">Gerak sekarang</string>
+    <string name="otw_today_only">Untuk penghantaran hari ini sahaja.</string>
+    <string name="otw_delivery_only">Tempahan ini tidak ditanda sebagai penghantaran.</string>
+    <string name="otw_no_time">Waktu majlis tempahan ini tidak sah.</string>
+    <string name="otw_changed">Tempahan sudah berubah. Buka semula.</string>
+    <string name="rider_not_eligible">Status tempahan ini tidak membenarkannya.</string>
+    <string name="rider_replaced">Penghantaran lain sedang dikongsi sekarang.</string>
+    <string name="rider_ended">Perkongsian lokasi sudah tamat.</string>
+    <string name="rider_replaces">Perkongsian untuk tempahan yang satu lagi akan berhenti.</string>
+    <string name="rider_automatic">Delivered automatik</string>
+    <string name="rider_automatic_at">50 m dari lokasi</string>
+    <string name="rider_automatic_no_pin">Tempahan ini tiada pin pada peta</string>
+    <string name="rider_until">Dikongsi sehingga %1$s</string>
+    <string name="rider_ending">Perkongsian tamat pada %1$s</string>
+    <string name="rider_extend">Tambah 4 jam</string>
+    <string name="rider_call">Telefon</string>
+    <string name="rider_no_app">Tiada app yang sesuai dijumpai.</string>
+    <string name="rider_nearby">WhatsApp: hampir sampai</string>
+    <string name="rider_nearby_text">Salam, rider Restoran Wawasan sudah berhampiran lokasi anda. Boleh saya sahkan tempat serahan?</string>
+    <string name="rider_handed_over">Tempahan sudah diserahkan?</string>
+    <string name="revisions_title">Versi invois</string>
+    <string name="revisions_loading">Memuatkan…</string>
+    <string name="revisions_error">Versi invois tidak dapat dimuatkan.</string>
+    <string name="revisions_empty">Tiada versi disimpan untuk invois ini.</string>
+    <string name="revisions_latest">Versi %1$d, terkini</string>
+    <string name="revisions_older">Versi %1$d</string>
+    <string name="help_title">Bantuan</string>
+    <string name="help_faq">Soalan lazim</string>
+    <string name="help_terms">Terma</string>
+    <string name="help_privacy">Privasi</string>
+    <string name="help_licences">Lesen</string>
+    <string name="help_whatsapp">WhatsApp restoran</string>
+    <string name="help_open">Terbuka</string>
+    <string name="help_closed">Tertutup</string>
+    <string name="notice_status">Status tempahan</string>
+    <string name="notice_status_body">Notifikasi dan e-mel. Penolakan tetap dihantar.</string>
+    <string name="notice_bill">Bil</string>
+    <string name="notice_bill_body">Invois tetap dihantar melalui e-mel.</string>
+    <string name="notice_cancellation">Keputusan pembatalan</string>
+    <string name="notice_cancellation_body">Notifikasi dan e-mel</string>
+    <string name="notice_failed">Tidak disimpan. Semak sambungan dan cuba lagi.</string>
+    <string name="conflicts_title">Konflik harga</string>
+    <string name="conflicts_subtitle">Harga ini tidak disimpan</string>
+    <string name="conflicts_empty">Tiada konflik harga.</string>
+    <string name="conflicts_review">Buka tempahan</string>
+    <string name="conflicts_dismiss">Tutup</string>
+    <string name="menu_admin_repair">Baiki gambar</string>
+    <string name="menu_admin_repaired_none">Tiada gambar perlu dibaiki.</string>
+    <plurals name="menu_admin_repaired"><item quantity="other">%1$d gambar dibaiki.</item></plurals>
+    <string name="job_calendar">Kalendar</string>
+    <string name="job_admin_push">Notifikasi admin</string>
+    <string name="job_customer_push">Notifikasi pelanggan</string>
+    <string name="job_reason">Sebab</string>
+    <string name="job_checked">Saya sudah semak. Ia mungkin dihantar dua kali.</string>
+    <string name="job_queued">Dijadualkan semula. Belum disahkan selesai.</string>
+    <string name="job_failed">Tidak dijadualkan. Semak senarai sebelum cuba lagi.</string>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 85% together with the other layer: two layers of alpha a cover 1 - (1 - a)^2. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#9C211A19" />
+    <corners android:radius="24dp" />
+</shape>

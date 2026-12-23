@@ -1,5 +1,6 @@
 package com.example.feature.calendar
 
+import com.example.core.designsystem.ThemeSwitch
 import com.example.core.designsystem.flushEnd
 import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.background
@@ -99,6 +100,7 @@ fun CalendarScreen(
                     IconButton(onClick = { onChangeMonth(1) }) {
                         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.calendar_next))
                     }
+                    ThemeSwitch()
                 }
                 if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }

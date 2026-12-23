@@ -19,24 +19,42 @@
 | Pelanggan minta batal, ingatkan restoran | Siap, belum diuji di telefon |
 | Tetapkan harga dan bil (keluarkan RW) | Siap, belum diuji di telefon |
 | Invois disatukan, mod bil setiap klien | Siap, belum diuji di telefon |
+| Versi invois: tarikh, jumlah dan PDF setiap versi (1.11.0) | Siap, belum diuji di telefon |
+| Eksport beberapa invois dalam satu PDF | Tidak dibina berasingan: server Pu hanya memberi PDF ini untuk tempahan dalam satu invois disatukan, dan PDF yang sama terbuka daripada mana-mana satu tempahan itu |
 | Urus menu | Siap, belum diuji di telefon |
 | Kalendar dan nota | Siap, belum diuji di telefon |
 | Push notification | Siap, belum diuji di telefon |
 | Profil boleh diubah, ulang order, padam akaun | Siap, belum diuji di telefon |
 | Tetamu boleh lihat menu, cap jari, hantar semula e-mel pengesahan | Siap, belum diuji di telefon |
 | Peta lokasi, jejak rider, mod "Dalam perjalanan" | Siap, belum diuji di telefon |
-| Widget skrin utama | Siap, belum diuji di telefon |
+| "Dalam perjalanan" berkelompok (hidangan sama, 60 minit berikutnya), tambah 4 jam kongsi lokasi (juga dari notifikasi), tukar tempahan yang dikongsi, telefon dan WhatsApp pelanggan (1.10.0) | Siap, belum diuji di telefon |
+| Widget skrin utama: Order! Order!, Respond dan Set Price seperti Pu, ikut tema dan bahasa app. Tekan baris buka tempahan dalam app. Pelanggan nampak Order! Order! sahaja (1.7.0) | Siap, belum diuji di telefon |
+| Tetapan setiap widget (tekan lama, ikon pensel): gaya Pejal atau Kaca, kelegapan, baris kedua, waktu, samakan semua (1.8.0) | Siap, belum diuji di telefon |
+| Gaya widget Kaca kabur: kertas dinding dikaburkan di belakang tempahan (1.9.0). Tiada dalam Pu; Noh minta | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
 | Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin, alas kotak. Bunga batik vektor di kepala skrin kekal. Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
 | Kemasan reka bentuk 1.5.0: kontras tema cerah, satu gaya butang dan tajuk, jarak kad, pautan sebaris, satu format RM, satu perkataan setiap status | Siap, belum diuji di telefon |
 | Paparan diringkaskan 1.5.1: butiran tempahan satu baris satu maklumat, kad Dokumen, Urus menu, Lagi, kalendar dan langkah tempahan lebih rapat, sasaran jari kekal 48dp | Siap, belum diuji di telefon |
+| Suis cerah/gelap di kanan atas setiap halaman (1.5.2) | Siap, belum diuji di telefon |
+| Lokasi tersimpan dalam Tempah langkah 3 dan Profil, senarai yang sama dengan web (1.6.0) | Siap, belum diuji di telefon |
+| Tempah semula di Utama pelanggan; Dokumen ikut tarikh; angka menunggu pada ikon Dokumen (admin) (1.6.0) | Siap, belum diuji di telefon |
+| Leret kad Dokumen: kanan WhatsApp, kiri bayaran, sentiasa minta sahkan (admin) (1.6.0) | Siap, belum diuji di telefon |
+| Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
-| Reset menu, baiki gambar, semakan invois, tempahan bertindih, OTW berkelompok, cuba semula kerja gagal | Belum dibina |
-| Lokasi disimpan, pilihan notifikasi, beberapa invois dalam satu PDF, dasar privasi | Belum dibina |
-| Kotak kraft 3D dalam pratonton tempahan | Noh kata ok di telefon; kini atas alas batik, latar baharu belum dilihat di telefon |
-| Mangkuk kertas dan meja penuh 3D | Belum dibina; tunggu keputusan kotak kraft |
-| Panduan guna | Belum dibina |
+| Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
+| Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |
+| Reset menu | Tidak dibina: Pu sendiri tiada fungsi ini |
+| Pilihan makluman pelanggan: status, bil, keputusan pembatalan (1.12.0) | Siap, belum diuji di telefon |
+| Bantuan: soalan lazim, terma, dasar privasi, lesen, WhatsApp restoran (1.12.0) | Siap, belum diuji di telefon |
+| Analitik penggunaan, dan bahagiannya dalam dasar privasi | Tidak dibina: PakHub tidak merekod cara app digunakan, jadi tiada apa yang perlu dimatikan |
+| Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
+| Mangkuk kertas 3D untuk hidangan berkuah; hanya bahagian kuah diambil daripada gambar, tanpa rim mangkuk seramik (1.14.0) | Siap, belum diuji di telefon |
+| Tekan lama ikon app: admin Order menunggu, Kalendar, Tempah; pelanggan Tempah, Dokumen; tetamu Tempah (1.15.0) | Siap, belum diuji di telefon |
+| Pasang widget dari menu Lagi (1.15.0) | Siap, belum diuji di telefon |
+| Bar kemajuan penghantaran pada skrin kunci pelanggan: OTW, kemudian sampai (1.16.0) | Siap, belum diuji di telefon; perlu PR #221 dalam Pu di-merge dahulu |
+| Delivered automatik pada 50 m, atau manual dengan butang; pilihan rider pada telefon itu (1.16.0). Tiada dalam Pu | Siap, belum diuji di telefon |
+| Meja penuh 3D | Belum dibina; tunggu keputusan Noh |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
 | Nama di bawah ikon "Wawasan✘Order" (`launcher_name`); dalam app kekal "Restoran Wawasan" | Siap, belum diuji di telefon |
@@ -65,3 +83,19 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 | `public/assets/dishes/cutouts` | `assets/dishes/cutouts` |
 
 `BookingPolicyTest` membandingkan peraturan tarikh dengan jawapan kod Pu untuk setiap hari 2026 dan 2027.
+
+## Izin Android (disemak 23 Dis 2026)
+
+| Izin | Untuk apa | Bila ditanya | Kalau ditolak |
+|---|---|---|---|
+| Internet, status rangkaian | Pelayan, Firestore, peta | Tidak ditanya | – |
+| Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
+| Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
+| Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
+| Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
+| Akses semua fail | Baca kertas dinding untuk widget Kaca kabur (Android 11+) | Hanya bila gaya itu dipilih | Widget guna gaya Kaca biasa |
+
+Firebase dan WorkManager menambah sendiri: terima mesej, jaga telefon berjaga sekejap, mula semula selepas but.
+Tidak perlu: kamera, galeri, kenalan, telefon, getar. Kongsi PDF dan CSV guna fail dalam app.
+Kemas kini dalam app nanti perlukan `REQUEST_INSTALL_PACKAGES`; belum ditambah.
+Google Play menyekat "Akses semua fail"; buang gaya Kaca kabur jika app masuk Play Store.

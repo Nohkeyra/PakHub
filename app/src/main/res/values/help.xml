@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copied from Pu: wawasanPolicies.ts, and the privacy policy in SettingsPage.tsx without its part on analytics. -->
+<resources>
+    <string-array name="help_faq_titles">
+        <item>Do you cater?</item>
+        <item>How early should I order?</item>
+        <item>What is the minimum quantity?</item>
+        <item>How do I book?</item>
+        <item>Is there a delivery charge?</item>
+        <item>When will I receive an invoice?</item>
+        <item>What payment methods are accepted?</item>
+        <item>Can I change or cancel an order?</item>
+        <item>Are the ingredients halal?</item>
+        <item>What if I have food allergies?</item>
+        <item>Where is your restaurant located?</item>
+    </string-array>
+    <string-array name="help_faq_bodies">
+        <item>Yes, for office and private events, as meal boxes or buffets.</item>
+        <item>1–29 packs have no minimum notice; 30 or more require 12 hours. Urgent orders depend on preparation capacity.</item>
+        <item>Meal boxes: 1 pack. Buffets: 20 pax. Saturdays, Sundays and Putrajaya public holidays: 60 pax for all orders.</item>
+        <item>Contact Wawasan via WhatsApp for an initial discussion. Bookings are confirmed when submitted in the app.</item>
+        <item>Delivery is limited to Putrajaya. Admin sets applicable delivery charges; self-pickup has no delivery charge. Buffet setup defaults to 10% and can be adjusted or waived.</item>
+        <item>After order completion; monthly invoices are generally sent early the following month. There is no fixed payment period.</item>
+        <item>Bank transfer, cash and DuitNow QR.</item>
+        <item>Contact Wawasan. Changes depend on the amendment and quantity; cancellation requires payment for ingredients or food already prepared.</item>
+        <item>We source our ingredients from halal suppliers.</item>
+        <item>Inform us of allergies or dietary needs via WhatsApp before booking for confirmation.</item>
+        <item>We are located in Putrajaya. See Contact Us for the exact location.</item>
+    </string-array>
+    <string-array name="help_terms_titles">
+        <item>Bookings &amp; Confirmation</item>
+        <item>Events &amp; Minimum Quantities</item>
+        <item>Pricing &amp; Quotations</item>
+        <item>Invoicing &amp; Payment</item>
+        <item>Delivery &amp; Charges</item>
+        <item>Changes &amp; Cancellations</item>
+        <item>Menu, Allergies &amp; Storage</item>
+        <item>Delivery &amp; Order Accuracy</item>
+        <item>Buffet Equipment &amp; Leftovers</item>
+    </string-array>
+    <string-array name="help_terms_bodies">
+        <item>Customers normally discuss their requirements with Wawasan via WhatsApp before receiving the booking link. A booking is confirmed upon submission in the app. Orders of 1–29 packs have no minimum notice; orders of 30 packs or more require at least 12 hours before the event. Last-minute orders may be declined if preparation is not feasible.</item>
+        <item>Wawasan caters for office and private events. Buffet orders require at least 20 pax. Saturday, Sunday and Putrajaya public holiday orders require at least 60 pax. Corporate customers may provide a multi-date booking schedule via WhatsApp.</item>
+        <item>Prices depend on the menu, quantity and current ingredient costs and may be adjusted if costs change, including after booking. Price adjustments should be communicated to the customer before preparation.</item>
+        <item>Official invoices are generally issued after order completion, individually or consolidated monthly. Monthly invoices are generally sent at the beginning of the following month. No mandatory deposit or fixed payment period applies; payment follows the customer\'s payment procedures and agreed terms. Bank transfer, cash and DuitNow QR are accepted.</item>
+        <item>Delivery is limited to Putrajaya. Self-pickup is available without delivery charges. Delivery charges are set by the administrator as needed, defaulting to RM0. For multiple sessions, charges may reflect the number of trips and order value. Buffet service charges default to 10% of the food subtotal and may be adjusted or waived. Applicable charges are communicated in advance and itemised separately on the invoice.</item>
+        <item>Changes depend on the type of amendment and order quantity. Accepted quantity reductions are billed at the revised quantity; last-minute increases depend on ingredient availability and preparation capacity. On cancellation, customers bear the cost of ingredients or food already prepared for their order.</item>
+        <item>Ingredients are sourced from halal suppliers. If an ordered dish is unavailable, an equivalent or higher-value substitute is provided at no extra charge. Food allergies and special dietary requirements must be communicated via WhatsApp in advance for confirmation. Storage and consumption guidance depends on the dish and storage method.</item>
+        <item>If delivery is delayed, customers are notified via WhatsApp as soon as possible. Food may be handed to an authorised representative with permission. Errors by Wawasan are corrected by replacing or completing the order at no extra charge.</item>
+        <item>Buffet equipment and setup are subject to the separate service charge. Customers may take leftovers using their own containers. Equipment is collected according to Wawasan\'s schedule and availability. Damage or loss is assessed and resolved through discussion with the customer.</item>
+    </string-array>
+    <string-array name="help_privacy_titles">
+        <item>Information We Collect</item>
+        <item>How We Use Your Data</item>
+        <item>Security &amp; Non-Disclosure</item>
+        <item>Your Rights &amp; Data Erasure</item>
+    </string-array>
+    <string-array name="help_privacy_bodies">
+        <item>Restoran Wawasan collects information you voluntarily provide when requesting catering quotes or placing orders, including full name, WhatsApp phone number, delivery/event venue address, event date, and menu preferences.</item>
+        <item>Your information is used to generate quotation proposals, schedule catering logistics, create official PDF invoices, arrange on-time food delivery to your venue, and send order status updates.</item>
+        <item>We NEVER sell, rent, or disclose your personal data to third parties for marketing. All data transmissions are encrypted using industry-standard SSL/TLS protocols.</item>
+        <item>You have the right to review, update, or request permanent deletion of your profile and cached data at any time via the in-app account settings or by contacting our management team.</item>
+    </string-array>
+    <string-array name="help_licences" translatable="false">
+        <item>Kotlin, Coroutines|Apache License 2.0</item>
+        <item>AndroidX, Jetpack Compose, Glance|Apache License 2.0</item>
+        <item>Firebase Android SDK|Apache License 2.0</item>
+        <item>OkHttp, Retrofit, Moshi|Apache License 2.0</item>
+        <item>Coil|Apache License 2.0</item>
+        <item>osmdroid|Apache License 2.0</item>
+        <item>© OpenStreetMap contributors|ODbL 1.0</item>
+        <item>Plus Jakarta Sans|SIL Open Font License 1.1</item>
+        <item>Uncial Antiqua|SIL Open Font License 1.1</item>
+        <item>JetBrains Mono|SIL Open Font License 1.1</item>
+    </string-array>
+</resources>

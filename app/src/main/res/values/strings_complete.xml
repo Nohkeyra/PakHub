@@ -96,16 +96,12 @@
     <string name="push_title">Notifications</string>
     <string name="push_body">Turning this on moves your notifications from the old app to this one.</string>
     <string name="push_denied">Allow notifications for this app in Android settings first.</string>
+    <string name="push_delivered">Delivered. Enjoy your meal!</string>
     <string name="push_channel">Orders</string>
     <string name="lock_setting">App lock</string>
     <string name="lock_body">Ask for fingerprint, face or screen lock</string>
     <string name="lock_title">Unlock Restoran Wawasan</string>
     <string name="lock_open">Unlock</string>
-    <string name="widget_title">Upcoming orders</string>
-    <string name="widget_description">The next orders on your home screen</string>
-    <string name="widget_signed_out">Sign in to see your orders.</string>
-    <string name="widget_failed">Could not load. Open the app.</string>
-    <string name="widget_empty">No upcoming orders.</string>
     <string name="rider_open">Deliver</string>
     <string name="rider_start">Start sharing my location</string>
     <string name="rider_stop">Stop sharing</string>
@@ -113,7 +109,6 @@
     <string name="rider_sharing_body">The customer can follow this delivery.</string>
     <string name="rider_channel">Delivery location</string>
     <string name="rider_no_gps">Turn on location on this phone.</string>
-    <string name="rider_error">Location not sent: %1$s</string>
     <string name="tracking_open">Track delivery</string>
     <string name="tracking_title">Delivery</string>
     <string name="tracking_restaurant">Restoran Wawasan</string>
@@ -166,5 +161,148 @@
         <item quantity="one">event today\n%1$d pax</item>
         <item quantity="other">events today\n%1$d pax</item>
     </plurals>
+    <string name="location_saved_title">Saved locations</string>
+    <string name="location_saved_empty">Save an office or hall here, then pick it with one press when you book.</string>
+    <string name="location_add">Add a location</string>
+    <string name="location_edit">Edit location</string>
+    <string name="location_label">Name</string>
+    <string name="location_label_hint">Office, Surau hall</string>
+    <string name="location_save">Save</string>
+    <string name="location_save_this">Save this location</string>
+    <string name="location_remove">Remove this location</string>
+    <string name="location_message_saved">Location saved</string>
+    <string name="location_message_removed">Location removed</string>
+    <string name="location_message_failed">The locations could not be changed. Check your internet and try again.</string>
+    <string name="period_today">Today</string>
+    <string name="period_this_week">This week</string>
+    <string name="period_later">Later</string>
+    <string name="period_past">Past</string>
+    <string name="period_no_date">No date</string>
+    <string name="documents_swipe_hint">Swipe a card right for WhatsApp, left for payment.</string>
+    <plurals name="nav_waiting">
+        <item quantity="one">%d order waiting</item>
+        <item quantity="other">%d orders waiting</item>
+    </plurals>
+    <string name="booking_dish_details">See details</string>
+    <string name="shortcut_waiting">Waiting orders</string>
+    <string name="more_widgets">Add a widget</string>
+    <string name="widget_add">Add</string>
+    <string name="widget_add_again">Add another</string>
+    <string name="widget_upcoming">Order! Order!</string>
+    <string name="widget_upcoming_short">Order!</string>
+    <string name="widget_upcoming_description">Your next orders: date, time, meal and place.</string>
+    <string name="widget_respond">Respond</string>
+    <string name="widget_respond_description">Orders that wait for your answer.</string>
+    <string name="widget_price">Set Price</string>
+    <string name="widget_price_description">Orders without a price yet.</string>
+    <string name="widget_signed_out">Sign in to see your orders.</string>
+    <string name="widget_admin_only">For the restaurant only.</string>
+    <string name="widget_failed">Could not load. Open the app.</string>
+    <string name="widget_empty">No upcoming orders.</string>
+    <string name="widget_respond_empty">No orders waiting.</string>
+    <string name="widget_price_empty">Every order has a price.</string>
     <string name="widget_order">Order</string>
+    <string name="widget_late">date passed</string>
+    <string name="widget_more">+%1$d more</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_old">Not up to date</string>
+    <string name="widget_refresh">Refresh</string>
+    <string-array name="widget_days">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <string-array name="widget_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <string name="widget_look_style">Style</string>
+    <string name="widget_look_solid">Solid</string>
+    <string name="widget_look_glass">Glass</string>
+    <string name="widget_look_opacity">Opacity</string>
+    <string name="widget_look_line">Second line</string>
+    <string name="widget_look_place">Place</string>
+    <string name="widget_look_menu">Menu</string>
+    <string name="widget_look_company">Company</string>
+    <string name="widget_look_time">Show time</string>
+    <string name="widget_look_all">Same style and opacity on all widgets</string>
+    <string name="widget_look_cancel">Cancel</string>
+    <string name="widget_look_save">Save</string>
+    <string name="widget_look_frosted">Frosted</string>
+    <string name="permission_open">Open settings</string>
+    <string name="widget_frost_permission">Needs “All files access” to read the wallpaper. No other file is read.</string>
+    <string name="widget_frost_no_picture">This wallpaper cannot be blurred, so the widget shows plain glass.</string>
+    <string name="rider_permission">Allow precise location for this app.</string>
+    <string name="otw_start">On the way</string>
+    <string name="otw_body">Each customer is told. These deliveries close by themselves after one hour.</string>
+    <string name="otw_confirm">Leave now</string>
+    <string name="otw_today_only">Only for deliveries of today.</string>
+    <string name="otw_delivery_only">This order is not marked as a delivery.</string>
+    <string name="otw_no_time">This order has no valid event time.</string>
+    <string name="otw_changed">The order has changed. Open it again.</string>
+    <string name="rider_not_eligible">The status of this order does not allow this.</string>
+    <string name="rider_replaced">Another delivery is being shared now.</string>
+    <string name="rider_ended">Location sharing has ended.</string>
+    <string name="rider_replaces">Sharing for the other order will stop.</string>
+    <string name="rider_automatic">Delivered by itself</string>
+    <string name="rider_automatic_at">50 m from the venue</string>
+    <string name="rider_automatic_no_pin">This order has no pin on the map</string>
+    <string name="rider_until">Shared until %1$s</string>
+    <string name="rider_ending">Sharing ends at %1$s</string>
+    <string name="rider_extend">4 more hours</string>
+    <string name="rider_call">Call</string>
+    <string name="rider_no_app">No app found for this.</string>
+    <string name="rider_nearby">Message: almost there</string>
+    <string name="rider_nearby_text">Hello, your Restoran Wawasan rider is nearby. Could you confirm the handover point?</string>
+    <string name="rider_handed_over">Has the order been handed over?</string>
+    <string name="revisions_title">Invoice versions</string>
+    <string name="revisions_loading">Loading…</string>
+    <string name="revisions_error">The versions could not be loaded.</string>
+    <string name="revisions_empty">No versions are kept for this invoice.</string>
+    <string name="revisions_latest">Version %1$d, latest</string>
+    <string name="revisions_older">Version %1$d</string>
+    <string name="help_title">Help</string>
+    <string name="help_faq">Questions</string>
+    <string name="help_terms">Terms</string>
+    <string name="help_privacy">Privacy</string>
+    <string name="help_licences">Licences</string>
+    <string name="help_whatsapp">WhatsApp the restaurant</string>
+    <string name="help_open">Open</string>
+    <string name="help_closed">Closed</string>
+    <string name="notice_status">Order status</string>
+    <string name="notice_status_body">Notification and e-mail. A rejection is always sent.</string>
+    <string name="notice_bill">Bill</string>
+    <string name="notice_bill_body">The invoice itself is always e-mailed.</string>
+    <string name="notice_cancellation">Answer to a cancellation</string>
+    <string name="notice_cancellation_body">Notification and e-mail</string>
+    <string name="notice_failed">Not saved. Check the connection and try again.</string>
+    <string name="conflicts_title">Price conflicts</string>
+    <string name="conflicts_subtitle">These prices were not saved</string>
+    <string name="conflicts_empty">No price conflicts.</string>
+    <string name="conflicts_review">Open order</string>
+    <string name="conflicts_dismiss">Dismiss</string>
+    <string name="menu_admin_repair">Repair pictures</string>
+    <string name="menu_admin_repaired_none">No picture needed repair.</string>
+    <plurals name="menu_admin_repaired"><item quantity="one">%1$d picture repaired.</item><item quantity="other">%1$d pictures repaired.</item></plurals>
+    <string name="job_calendar">Calendar</string>
+    <string name="job_admin_push">Admin notification</string>
+    <string name="job_customer_push">Customer notification</string>
+    <string name="job_reason">Reason</string>
+    <string name="job_checked">I have checked. This may be sent twice.</string>
+    <string name="job_queued">Queued to run again. Not confirmed yet.</string>
+    <string name="job_failed">Not queued. Check the list before trying again.</string>
 </resources>

@@ -101,6 +101,10 @@ data class OrderRecord(
     /** HH:mm, Malaysia time. */
     val time: String = "",
     val isPickup: Boolean = false,
+    /** Written as a delivery; an older order may say neither this nor pickup. */
+    val isDelivery: Boolean = false,
+    /** Set while and after this order travels in a group. */
+    val otwBatchId: String = "",
     val latitude: Double? = null,
     val longitude: Double? = null,
     val invoiceDocumentId: String = "",
@@ -149,6 +153,10 @@ data class OrderRecord(
     val issuedInvoiceNumber: String
         get() = if (hasIssuedInvoice) storedInvoiceNumber else ""
 
+    /** The server keeps versions of an invoice of its own, not of one that several orders share. */
+    val hasInvoiceVersions: Boolean
+        get() = hasIssuedInvoice && invoiceBatchNo.isBlank() && issuedInvoiceNumber.isNotBlank()
+
     val isPaid: Boolean
         get() = paymentStatus.trim().equals("paid", ignoreCase = true)
 
@@ -171,6 +179,10 @@ data class OrderRecord(
                 name.trim().ifBlank { company.ifBlank { id } }
             }
         }
+
+    /** The dishes without the names of the meals: "Tengahari: Ayam, Ikan" becomes "Ayam, Ikan". */
+    val dishNames: String
+        get() = menu.split(" | ").map { it.substringAfter(": ").trim() }.filter { it.isNotBlank() }.joinToString(", ")
 
     val displayEventDate: String
         get() = formatMalaysiaDate(eventDateRaw, createdAtMillis)
@@ -290,7 +302,17 @@ data class UserProfileRecord(
     val department: String = "",
     val division: String = "",
     val billingAddress: String = "",
+    val savedLocations: List<SavedLocation> = emptyList(),
+    /** What the customer switched off; a missing field on the server means on. */
+    val muted: Set<CustomerNotice> = emptySet(),
 )
+
+/** The switches the server checks before a push and an e-mail: `statusPreferenceKey` in Pu's `emailService.ts`. */
+enum class CustomerNotice(val field: String) {
+    STATUS("notifyOrderStatus"),
+    BILL("notifyBilledUpdates"),
+    CANCELLATION("notifyCancelApproval"),
+}
 
 data class CachedPdfDocument(
     val orderId: String,

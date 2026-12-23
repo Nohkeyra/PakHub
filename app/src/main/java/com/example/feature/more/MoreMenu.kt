@@ -1,5 +1,11 @@
 package com.example.feature.more
 
+import com.example.core.permissions.PermissionSettings
+import com.example.core.permissions.PermissionNotice
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.core.app.NotificationManagerCompat
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -45,12 +51,13 @@ import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanSwitch
 import com.example.domain.calendar.CalendarMonth
+import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.ordersToCsv
 import com.example.feature.lock.AppLock
 import com.example.push.PushManager
 import com.example.ui.theme.WawasanTheme
-import com.example.widget.UpcomingOrdersWidget
+import com.example.widget.OrderWidgets
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,7 +73,12 @@ fun MoreMenu(
     onMenuAdmin: () -> Unit,
     onExport: () -> Unit,
     onDiagnostics: () -> Unit,
+    onHelp: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val canAddWidgets = remember { WidgetPinning.isAvailable(context) }
+    var isPickingWidget by remember { mutableStateOf(false) }
+    if (isPickingWidget) WidgetPickerSheet(onDismiss = { isPickingWidget = false })
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
         val rows = buildList {
             add(R.string.profile_title to onProfile)
@@ -78,6 +90,10 @@ fun MoreMenu(
                 add(R.string.more_export to onExport)
                 add(R.string.diagnostics_title to onDiagnostics)
             }
+            if (canAddWidgets) {
+                add(R.string.more_widgets to { if (isAdmin) isPickingWidget = true else WidgetPinning.request(context, HomeWidget.UPCOMING) })
+            }
+            add(R.string.help_title to onHelp)
         }
         rows.forEachIndexed { index, (label, onClick) ->
             if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
@@ -108,15 +124,15 @@ fun DeviceSwitches(isAdmin: Boolean) {
     var pushOn by remember { mutableStateOf(PushManager.isEnabled(context)) }
     var pushBusy by remember { mutableStateOf(false) }
     var pushError by remember { mutableStateOf<AdminActionResult.Failure?>(null) }
-    var pushDenied by remember { mutableStateOf(false) }
     var lockOn by remember { mutableStateOf(AppLock.isEnabled(context)) }
     val lockTitle = stringResource(R.string.lock_title)
-    val denied = stringResource(R.string.push_denied)
+    // Notifications can be blocked in Android's settings at any time, also after they were turned on here.
+    var isAllowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    var wantsPush by remember { mutableStateOf(false) }
 
     fun setPush(enabled: Boolean) {
         pushBusy = true
         pushError = null
-        pushDenied = false
         scope.launch {
             if (enabled) pushError = PushManager.turnOn(context, isAdmin) else PushManager.turnOff(context)
             pushOn = PushManager.isEnabled(context)
@@ -124,7 +140,16 @@ fun DeviceSwitches(isAdmin: Boolean) {
         }
     }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) setPush(true) else pushDenied = true
+        isAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (granted) setPush(true) else wantsPush = true
+    }
+    LifecycleResumeEffect(Unit) {
+        isAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (isAllowed && wantsPush) {
+            wantsPush = false
+            setPush(true)
+        }
+        onPauseOrDispose {}
     }
 
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
@@ -133,10 +158,21 @@ fun DeviceSwitches(isAdmin: Boolean) {
                 val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
-                if (on && needsPermission) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else setPush(on)
+                when {
+                    !on -> {
+                        wantsPush = false
+                        setPush(false)
+                    }
+                    needsPermission -> askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    !isAllowed -> wantsPush = true
+                    else -> setPush(true)
+                }
+            }
+            if (!isAllowed && (pushOn || wantsPush)) {
+                PermissionNotice(stringResource(R.string.push_denied)) { PermissionSettings.openNotifications(context) }
+                Spacer(Modifier.height(12.dp))
             }
             pushError?.let { ToolMessage(stringResource(R.string.push_failed, failureText(it)), isError = true) }
-            if (pushDenied) ToolMessage(denied, isError = true)
             val activity = LocalActivity.current
             if (activity != null && AppLock.isAvailable(context)) {
                 HorizontalDivider(color = WawasanTheme.colors.border)
@@ -146,7 +182,7 @@ fun DeviceSwitches(isAdmin: Boolean) {
                         AppLock.setEnabled(context, on)
                         AppLock.hideFromRecents(activity)
                         lockOn = on
-                        scope.launch { UpcomingOrdersWidget.refresh(context) }
+                        scope.launch { OrderWidgets.redraw(context) }
                     }
                 }
             }
@@ -154,8 +190,40 @@ fun DeviceSwitches(isAdmin: Boolean) {
     }
 }
 
+/** What the restaurant tells this customer by notification and e-mail; kept with the account, also for the web. */
 @Composable
-private fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+fun CustomerNotices(muted: Set<CustomerNotice>, onChange: suspend (CustomerNotice, Boolean) -> Boolean) {
+    val scope = rememberCoroutineScope()
+    var shown by remember(muted) { mutableStateOf(muted) }
+    var isBusy by remember { mutableStateOf(false) }
+    var hasFailed by remember { mutableStateOf(false) }
+    WawasanSurfaceCard(contentPadding = RowCardPadding) {
+        CustomerNotice.entries.forEachIndexed { index, notice ->
+            if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
+            val (title, body) = when (notice) {
+                CustomerNotice.STATUS -> R.string.notice_status to R.string.notice_status_body
+                CustomerNotice.BILL -> R.string.notice_bill to R.string.notice_bill_body
+                CustomerNotice.CANCELLATION -> R.string.notice_cancellation to R.string.notice_cancellation_body
+            }
+            SwitchRow(stringResource(title), stringResource(body), notice !in shown, !isBusy) { on ->
+                shown = if (on) shown - notice else shown + notice
+                isBusy = true
+                hasFailed = false
+                scope.launch {
+                    if (!onChange(notice, on)) {
+                        shown = muted
+                        hasFailed = true
+                    }
+                    isBusy = false
+                }
+            }
+        }
+        if (hasFailed) ToolMessage(stringResource(R.string.notice_failed), isError = true, modifier = Modifier.padding(bottom = 12.dp))
+    }
+}
+
+@Composable
+internal fun SwitchRow(title: String, body: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier

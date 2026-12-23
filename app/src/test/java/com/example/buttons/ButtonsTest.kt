@@ -1,5 +1,38 @@
 package com.example.buttons
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.Icons
+import com.example.core.designsystem.SwipeActions
+import com.example.core.designsystem.SwipeAction
+import com.example.feature.profile.SavedLocationForm
+import com.example.feature.booking.BookingDetailsStep
+import com.example.feature.profile.SavedLocationsSection
+import com.example.feature.profile.SavedLocationActions
+import com.example.domain.model.SavedLocation
+import com.example.domain.booking.BookingDraft
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Offset
+import org.junit.Assert.assertNotEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.runtime.mutableStateOf
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.platform.ViewRootForTest
@@ -46,7 +79,15 @@ import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.PdfViewerUiState
 import com.example.feature.welcome.GuestArea
+import com.example.navigation.AppPlace
+import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
+import com.example.widget.RespondWidgetReceiver
+import com.example.widget.UpcomingOrdersWidgetReceiver
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import androidx.core.content.pm.ShortcutManagerCompat
+import org.robolectric.Shadows.shadowOf
 import com.example.ui.BookingViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.AppThemeMode
@@ -77,6 +118,7 @@ class ButtonsTest {
 
     private val calls = mutableListOf<String>()
     private var requested by androidx.compose.runtime.mutableStateOf<String?>(null)
+    private var place by androidx.compose.runtime.mutableStateOf<AppPlace?>(null)
     private val base = OrderRecord(
         id = "o1", userId = "u", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com",
         contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
@@ -92,6 +134,9 @@ class ButtonsTest {
     // --- helpers ---
 
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
+
+    private var shownTheme: AppThemeMode? = null
+    private var lastDraft: BookingDraft? = null
 
     private fun press(text: String) {
         val node = compose.onAllNodes(button(text)).onFirst()
@@ -142,7 +187,142 @@ class ButtonsTest {
         }
     }
 
+    /** The profile and the guest pages ask Firebase who is signed in. */
+    private fun startFirebase() {
+        val app = compose.activity.applicationContext
+        if (FirebaseApp.getApps(app).isEmpty()) {
+            FirebaseApp.initializeApp(
+                app,
+                FirebaseOptions.Builder().setApplicationId("1:1:android:1").setApiKey("test").setProjectId("test").build(),
+            )
+        }
+    }
+
     // --- tests ---
+
+    @Test
+    fun `swiping a card to payment asks first`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        fun card() = compose.onNodeWithTag("order_card_o2")
+        compose.onNodeWithTag("documents_list").performScrollToNode(hasTestTag("order_card_o2"))
+        card().performTouchInput { swipe(center, center + Offset(40.dp.toPx(), 0f), 300) }
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("admin_confirm_dialog_ok").assertCountEquals(0)
+
+        card().performTouchInput { swipe(center, center - Offset(170.dp.toPx(), 0f), 300) }
+        compose.waitForIdle()
+        assertTrue("payment waits for a second press", calls.isEmpty())
+        compose.onNodeWithTag("admin_confirm_dialog_ok").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("paid o2 true"), calls)
+    }
+
+    // Robolectric never gets idle while a dialog with a text field is open, so the WhatsApp dialog
+    // and the form of a saved location are pressed outside their dialogs.
+    @Test
+    fun `a swipe acts only past the mark, and only on a side that has an action`() {
+        var left by mutableStateOf<SwipeAction?>(null)
+        compose.setContent {
+            Themed {
+                SwipeActions(SwipeAction(Icons.Outlined.Chat, "WhatsApp") { calls += "whatsapp" }, left, Modifier.testTag("swipe")) {
+                    Text("Kad", Modifier.fillMaxWidth().height(80.dp))
+                }
+            }
+        }
+        fun swipeBy(distance: Dp) {
+            compose.onNodeWithTag("swipe").performTouchInput { swipe(center, center + Offset(distance.toPx(), 0f), 300) }
+            compose.waitForIdle()
+        }
+        swipeBy(60.dp)
+        swipeBy((-170).dp)
+        assertEquals(emptyList<String>(), calls)
+        swipeBy(170.dp)
+        left = SwipeAction(Icons.Outlined.Payments, "Dibayar") { calls += "paid" }
+        swipeBy((-170).dp)
+        assertEquals(listOf("whatsapp", "paid"), calls)
+    }
+
+    @Test
+    fun `the documents tab counts what waits, for the restaurant only`() {
+        openShell(isAdmin = true)
+        compose.onNodeWithTag("nav_waiting", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("nav_documents").assert(hasStateDescription("1 tempahan menunggu"))
+    }
+
+    @Test
+    fun `a customer repeats an old order from the first page`() {
+        openShell(isAdmin = false, orders = listOf(base, base.copy(id = "o9", eventDateRaw = "2020-01-06", status = OrderStatus.COMPLETED)))
+        compose.onAllNodesWithTag("nav_waiting", useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithTag("customer_home").performScrollToNode(hasTestTag("home_repeat_o9"))
+        compose.onNodeWithTag("home_repeat_o9").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_1").assertExists()
+        assertEquals("Menara Contoh", lastDraft?.location)
+        assertEquals("", lastDraft?.date)
+    }
+
+    @Test
+    fun `a saved location fills the address`() {
+        val office = SavedLocation("loc_1", "Pejabat", "Menara Contoh", "Aras 3")
+        val actions = SavedLocationActions(listOf(office), {}, {})
+        var draft by mutableStateOf(BookingDraft(location = "Dewan Baru"))
+        compose.setContent {
+            Themed {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+                    BookingDetailsStep(
+                        draft, emptyMap(), emptyList(), false, { draft = it(draft) }, {}, {}, { _, _ -> },
+                        savedLocations = actions,
+                        onPickSaved = { draft = draft.copy(location = it.address, locationDetails = it.details) },
+                    )
+                    SavedLocationsSection(actions)
+                }
+            }
+        }
+        button("Simpan lokasi ini").let { compose.onNode(it).assertExists() }
+        button("Tambah lokasi").let { compose.onNode(it).assertExists() }
+        compose.onNodeWithTag("saved_location_loc_1").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("Menara Contoh", draft.location)
+        assertEquals("Aras 3", draft.locationDetails)
+        compose.onAllNodesWithTag("location_save_this").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the form of a saved location changes and removes it`() {
+        var location by mutableStateOf(SavedLocation(label = "", address = "Dewan Baru"))
+        compose.setContent { Themed { SavedLocationForm(location, { location = it }, { calls += "remove" }) } }
+        compose.onAllNodes(button("Buang lokasi ini")).assertCountEquals(0)
+        compose.onNodeWithTag("location_label").performTextInput("Dewan")
+        compose.waitForIdle()
+        assertEquals("Dewan", location.label)
+        location = location.copy(id = "loc_1")
+        compose.waitForIdle()
+        press("Buang lokasi ini")
+        assertEquals(listOf("remove"), calls)
+    }
+
+    @Test
+    fun `every page can switch between light and dark`() {
+        startFirebase()
+        openShell(isAdmin = true)
+        fun switches(page: String) {
+            val before = shownTheme
+            compose.onAllNodesWithTag("theme_switch").assertCountEquals(1)
+            compose.onNodeWithTag("theme_switch").performClick()
+            compose.waitForIdle()
+            assertNotEquals(page, before, shownTheme)
+        }
+        listOf("dashboard", "booking", "documents", "calendar", "settings").forEach { tab(it); switches(it) }
+        val tools = listOf("Profil", "Invois disatukan", "Payment advice", "Pelanggan", "Urus menu", "Semakan server")
+        tools.forEach { tool ->
+            tab("settings")
+            compose.onNodeWithTag("settings_screen").performScrollToNode(button(tool))
+            press(tool)
+            switches(tool)
+            back()
+        }
+    }
 
     @Test
     fun `pictures of the documents in the dark theme`() = documentPictures(AppThemeMode.DARK, "gelap")
@@ -193,6 +373,7 @@ class ButtonsTest {
             "Pelanggan" to "Pelanggan",
             "Urus menu" to "Tambah hidangan",
             "Semakan server" to "Semak semula",
+            "Bantuan" to "WhatsApp restoran",
         ).forEach { (row, expected) ->
             pressInList("settings_screen", row)
             sees(expected)
@@ -223,6 +404,83 @@ class ButtonsTest {
     }
 
     @Test
+    fun `the booking button of the widget opens the booking`() {
+        openShell(isAdmin = false)
+        place = AppPlace.of("booking")
+        compose.waitForIdle()
+        sees("Untuk acara yang mana?")
+        assertEquals(null, place)
+    }
+
+    @Test
+    fun `a long press on the icon leads to the calendar or the waiting orders`() {
+        openShell(isAdmin = true)
+        place = AppPlace.CALENDAR
+        compose.waitForIdle()
+        sees("Tempah tarikh ini")
+        place = AppPlace.WAITING
+        compose.waitForIdle()
+        sees("Contoh Sdn Bhd")
+        compose.onAllNodes(hasText("Dua Sdn Bhd")).assertCountEquals(0)
+        assertEquals(null, place)
+    }
+
+    @Test
+    fun `admin picks one of the three widgets`() {
+        val widgets = shadowOf(AppWidgetManager.getInstance(compose.activity))
+        widgets.setRequestPinAppWidgetSupported(true)
+        openShell(isAdmin = true)
+        tab("settings")
+        pressInList("settings_screen", "Pasang widget")
+        listOf("Order! Order!", "Respond", "Set Price").forEach { sees(it) }
+        compose.onNodeWithTag("widget_add_respond").performClick()
+        compose.waitForIdle()
+        val respond = ComponentName(compose.activity, RespondWidgetReceiver::class.java)
+        assertEquals(1, AppWidgetManager.getInstance(compose.activity).getAppWidgetIds(respond).size)
+    }
+
+    @Test
+    fun `a customer adds the only widget at once`() {
+        shadowOf(AppWidgetManager.getInstance(compose.activity)).setRequestPinAppWidgetSupported(true)
+        openShell(isAdmin = false)
+        tab("settings")
+        pressInList("settings_screen", "Pasang widget")
+        val upcoming = ComponentName(compose.activity, UpcomingOrdersWidgetReceiver::class.java)
+        assertEquals(1, AppWidgetManager.getInstance(compose.activity).getAppWidgetIds(upcoming).size)
+        compose.onNodeWithTag("widget_add_respond").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the icon offers only what the account can use`() {
+        fun offered(places: List<AppPlace>, language: AppLanguage): List<String> {
+            AppShortcuts.show(compose.activity, places, language)
+            return ShortcutManagerCompat.getDynamicShortcuts(compose.activity).sortedBy { it.rank }.map { it.shortLabel.toString() }
+        }
+        assertEquals(listOf("Order menunggu", "Kalendar", "Tempah"), offered(AppPlace.forAdmin, AppLanguage.BAHASA_MELAYU))
+        assertEquals(listOf("Order", "Documents"), offered(AppPlace.forCustomer, AppLanguage.ENGLISH))
+        assertEquals(listOf("Tempah"), offered(AppPlace.forGuest, AppLanguage.BAHASA_MELAYU))
+        assertEquals(null, AppPlace.of("../settings"))
+    }
+
+    @Test
+    fun `a guest who asks for the booking lands in it`() {
+        startFirebase()
+        val container = TestContainer(compose.activity.applicationContext)
+        var isRequested by mutableStateOf(true)
+        compose.setContent {
+            Themed {
+                GuestArea(
+                    container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, {}, {}, {},
+                    isBookingRequested = isRequested, onRequestedBookingOpened = { isRequested = false },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_1").assertExists()
+        assertEquals(false, isRequested)
+    }
+
+    @Test
     fun `a widget row or a notification opens its own order`() {
         openShell(isAdmin = true)
         requested = "o1"
@@ -238,6 +496,19 @@ class ButtonsTest {
         compose.onNodeWithTag("order_card_o1").performClick()
         press("Tetapkan harga dan bil")
         compose.onNodeWithTag("pricing_submit").assertExists()
+        back()
+        compose.onNodeWithTag("documents_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `admin opens the versions of an invoice`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        press("Versi invois")
+        sees("RW990001")
+        sees("Versi invois tidak dapat dimuatkan.")
+        press("Cuba semula")
         back()
         compose.onNodeWithTag("documents_list").assertIsDisplayed()
     }
@@ -347,13 +618,7 @@ class ButtonsTest {
 
     @Test
     fun `guest opens the menu and the sign-in page`() {
-        val app = compose.activity.applicationContext
-        if (FirebaseApp.getApps(app).isEmpty()) {
-            FirebaseApp.initializeApp(
-                app,
-                FirebaseOptions.Builder().setApplicationId("1:1:android:1").setApiKey("test").setProjectId("test").build(),
-            )
-        }
+        startFirebase()
         val container = TestContainer(compose.activity.applicationContext)
         compose.setContent {
             Themed { GuestArea(container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, { calls += "theme" }, { calls += "language" }, {}) }
@@ -373,17 +638,29 @@ class ButtonsTest {
     }
 
     @Composable
-    private fun Themed(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) =
-        LocalizedContent(AppLanguage.BAHASA_MELAYU) { RestoranWawasanTheme(theme, content) }
+    private fun Themed(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) {
+        var mode by remember { mutableStateOf(theme) }
+        shownTheme = mode
+        LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+            RestoranWawasanTheme(
+                mode,
+                onToggleTheme = { mode = if (mode == AppThemeMode.DARK) AppThemeMode.LIGHT else AppThemeMode.DARK },
+                content = content,
+            )
+        }
+    }
 
     @Composable
     private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>) {
         val booking = remember { BookingViewModel("u", container.bookingRepository, container.bookingDraftStore) }
         val bookingState by booking.state.collectAsState()
+        lastDraft = bookingState.draft
         WawasanAppShell(
             container = container,
             onBookFrom = booking::startFrom,
             requestedOrderId = requested,
+            requestedPlace = place,
+            onRequestedPlaceOpened = { place = null },
             onRequestedOrderOpened = { requested = null },
             session = AuthenticatedSession(
                 "u", "Ahmad", "ahmad@example.com", true, null,
@@ -406,7 +683,7 @@ class ButtonsTest {
             signOutAllError = false,
             themeMode = AppThemeMode.DARK,
             language = AppLanguage.BAHASA_MELAYU,
-            onSelectTheme = {}, onToggleTheme = {}, onSelectLanguage = {}, onToggleLanguage = {},
+            onSelectTheme = {}, onSelectLanguage = {}, onToggleLanguage = {},
             onRetryVerifyRole = {}, onCheckBackendHealth = {}, onRetryFirestoreSync = {}, onRefreshPaymentAdvice = {},
             onMarkPaymentAdviceReviewed = {},
             onOpenOfficialPdf = { order, _, _ -> calls += "pdf ${order.id}" },

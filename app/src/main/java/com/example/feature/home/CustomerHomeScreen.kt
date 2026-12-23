@@ -1,5 +1,14 @@
 package com.example.feature.home
 
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
+import com.example.core.designsystem.RowCardPadding
+import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.domain.model.ordersToRepeat
 import com.example.domain.booking.MenuDish
 import com.example.core.designsystem.flushStart
 import androidx.compose.animation.animateColorAsState
@@ -91,6 +100,7 @@ fun CustomerHomeScreen(
     menu: List<MenuDish> = emptyList(),
     english: Boolean = false,
     onPickDish: (MenuDish) -> Unit = {},
+    onReorder: (OrderRecord) -> Unit = {},
     today: String = CalendarMonth.todayKey(),
 ) {
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
@@ -98,6 +108,7 @@ fun CustomerHomeScreen(
         orders.filter { it.eventDateKey >= today && orderProgress(it).let { step -> step != null && step < 5 } }
             .sortedBy { it.eventDateKey }
     }
+    val repeat = remember(orders, today) { ordersToRepeat(orders, today) }
     val list = rememberLazyListState()
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -156,9 +167,54 @@ fun CustomerHomeScreen(
                     }
                 }
             }
+            if (repeat.isNotEmpty()) item(key = "repeat") { RepeatOrders(repeat, onReorder) }
             if (menu.isNotEmpty()) item(key = "dishes") { TemptingDishes(menu, english, onPickDish) }
             if (orders.size > upcoming.size) {
                 item { TextButton(modifier = Modifier.flushStart(), onClick = onViewOrders) { Text(stringResource(R.string.home_all_orders)) } }
+            }
+        }
+    }
+}
+
+/** One press fills a new booking with an old order; only the date is left to choose. */
+@Composable
+private fun RepeatOrders(orders: List<OrderRecord>, onReorder: (OrderRecord) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(R.string.order_reorder),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
+        WawasanSurfaceCard(contentPadding = RowCardPadding) {
+            orders.forEachIndexed { index, order ->
+                if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = stringResource(R.string.order_reorder)) { onReorder(order) }
+                        .heightIn(min = 64.dp)
+                        .padding(vertical = 8.dp)
+                        .testTag("home_repeat_${order.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            order.dishNames.ifBlank { order.displayClientTitle },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            order.displayEventDate + " · " + stringResource(R.string.documents_detail_pax_format, order.quantity),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WawasanTheme.colors.textMuted,
+                        )
+                    }
+                    Icon(Icons.Outlined.Replay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }

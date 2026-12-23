@@ -119,6 +119,7 @@ fun HeritageHero(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             content = content,
         )
+        ThemeSwitch(Modifier.align(Alignment.TopEnd).padding(12.dp))
     }
 }
 
@@ -129,6 +130,7 @@ fun HeritageWordmark() {
         style = MaterialTheme.typography.headlineLarge.copy(fontFamily = UncialAntiquaFontFamily),
         color = HeritageInk,
         maxLines = 1,
+        modifier = Modifier.padding(end = 40.dp),
     )
 }
 
@@ -161,6 +163,7 @@ fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
             color = if (isDark) HeritageCream else HeritageInk,
             modifier = Modifier.heightIn(min = 88.dp).wrapContentHeight(Alignment.Bottom).padding(horizontal = 20.dp, vertical = 14.dp).semantics { heading() },
         )
+        ThemeSwitch(Modifier.align(Alignment.TopEnd).padding(12.dp))
     }
 }
 

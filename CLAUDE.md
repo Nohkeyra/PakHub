@@ -8,12 +8,28 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 - PakHub is the Android app for **admins and signed-in customers**, on par with Pu.
 - Pu (`Nohkeyra/Pu`) stays for the web and iPhone. **Do not change Pu.** Read it as the reference for rules and screens.
 - He likes PakHub because it is calm and well ordered. Ornament (Jawi, batik) belongs in headers and special moments, never behind lists or figures.
-- 3D is welcome where it does a job (the kraft box in the booking preview), not in order lists, prices, invoices or the calendar.
+- 3D is welcome where it does a job (the kraft box and the paper bowl in the booking preview), not in order lists, prices, invoices or the calendar.
+
+## Same as Pu, in native form (Noh, 23 Dec 2026)
+
+- **The workflow of PakHub is the workflow of Pu.** Every setup, setting and function of Pu must exist in PakHub too, with the same steps, statuses and rules.
+- The only exception is something that truly does not suit a native Android app. Write it with the reason in `docs/PELAN-NATIVE.md`, and tell Noh. Never leave a function out silently.
+- When Pu gains or changes a function, add it to the status table in `docs/PELAN-NATIVE.md`.
+- **Use what native Android offers** where it does the job better: widgets, notifications, fingerprint, swipe, long press, sharing, the back gesture. The function stays that of Pu; the form may be native.
+- **Everything tidy and in order**: files, code, screens and documents. One place for each thing, no leftovers, no second way to do the same thing.
+
+## Taste of Noh
+
+- Simple screens. Show what is needed to choose or act; put the rest behind a tap or a long press.
+- No sentences that explain how to use the app. People know how to use an app.
+- The small batik flower in the headers stays. No large faint batik behind content.
+- Widgets keep the names and layout of Pu: Order! Order!, Respond, Set Price.
+- Show him pictures of a visual change, in both themes.
 
 ## Work list, in order
 
-1. **One 3D kraft box** in the booking preview: turn with a finger, open and close, chosen dish inside. Reference: `KraftLunchBox3D.tsx` in Pu, which builds its geometry in code. Candidate library: SceneView (Filament). Stop there and let Noh judge smoothness and battery on his phone before building the full table scene.
-2. **Parity with Pu:** saved delivery locations; notification preferences; several invoices in one PDF; privacy policy; booking conflicts; sending several orders at once (OTW); invoice revisions; repair pictures and reset the menu; retry failed jobs.
+1. One 3D kraft box in the booking preview: done, Noh approved it on his phone. The paper bowl for soupy dishes is built (1.14.0). The full table scene waits for his decision.
+2. **Parity with Pu**: the agreed list is built (1.13.0). Still to compare with Pu: the small settings (text size, haptics, keep screen awake, test notification, clear cache).
 3. **In-app update.** The server's `/api/app-version` describes Pu's APK, and this repository is private, so customers cannot download from its Actions page. Decide with Noh where the APK is hosted.
 4. Noh uses it himself for a week or two.
 5. **Offline-first and layers** (Room, outbox, Hilt, use cases): https://claude.ai/artifact/67EoeQwe4c6F3KRgpWMMsT. Not confirmed by Noh yet; the customer screens stay, unlike what an earlier draft proposed.

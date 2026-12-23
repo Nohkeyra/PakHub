@@ -1,5 +1,16 @@
 package com.example.feature.booking
 
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.PaddingValues
+import com.example.core.designsystem.bleed
+import com.example.domain.model.SavedLocation
+import com.example.feature.profile.SavedLocationDialog
+import com.example.feature.profile.SavedLocationActions
 import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +87,8 @@ fun BookingDetailsStep(
     onPickLocation: (LocationSuggestionDto) -> Unit,
     onPickOnMap: (Double, Double) -> Unit,
     modifier: Modifier = Modifier,
+    savedLocations: SavedLocationActions? = null,
+    onPickSaved: (SavedLocation) -> Unit = {},
 ) {
     val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -114,6 +127,8 @@ fun BookingDetailsStep(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
+            val saved = savedLocations?.locations.orEmpty()
+            if (saved.isNotEmpty()) SavedLocationChips(saved, draft, onPickSaved)
             BookingTextField(
                 value = draft.location,
                 onValueChange = onSearchLocation,
@@ -148,6 +163,18 @@ fun BookingDetailsStep(
                 maxLength = BookingPolicy.MAX_LOCATION_DETAILS,
                 keyboardOptions = sentences,
             )
+            if (savedLocations != null && draft.location.isNotBlank() && saved.none { it.address == draft.location.trim() }) {
+                var isSaving by rememberSaveable { mutableStateOf(false) }
+                TextButton(modifier = Modifier.flushStart().testTag("location_save_this"), onClick = { isSaving = true }) {
+                    Text(stringResource(R.string.location_save_this))
+                }
+                if (isSaving) {
+                    val location = remember {
+                        SavedLocation(label = "", address = draft.location.trim(), details = draft.locationDetails.trim())
+                    }
+                    SavedLocationDialog(location, savedLocations, onDismiss = { isSaving = false })
+                }
+            }
         }
 
         if (draft.eventType == BookingEventType.OFFICE) {
@@ -213,6 +240,44 @@ fun BookingDetailsStep(
                 minLines = 3,
                 keyboardOptions = sentences,
             )
+        }
+    }
+}
+
+@Composable
+private fun SavedLocationChips(saved: List<SavedLocation>, draft: BookingDraft, onPick: (SavedLocation) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.location_saved_title),
+            style = MaterialTheme.typography.bodySmall,
+            color = WawasanTheme.colors.textMuted,
+        )
+        LazyRow(
+            modifier = Modifier.bleed(20.dp).selectableGroup(),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(saved, key = { it.id }) { location ->
+                val isSelected = draft.location == location.address && draft.locationDetails == location.details
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onPick(location) },
+                    label = { Text(location.label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+                    leadingIcon = {
+                        Icon(
+                            if (isSelected) Icons.Rounded.Check else Icons.Outlined.Place,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = WawasanTheme.colors.accentSoft,
+                        selectedLabelColor = WawasanTheme.colors.accentSoftContent,
+                        selectedLeadingIconColor = WawasanTheme.colors.accentSoftContent,
+                    ),
+                    modifier = Modifier.testTag("saved_location_${location.id}"),
+                )
+            }
         }
     }
 }

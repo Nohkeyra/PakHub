@@ -12,8 +12,10 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** A dish made ready for the carton: its picture, and how high the food lies at each grid point. */
-internal class BoxFood(val picture: Bitmap, val mound: FloatArray)
+/** A dish made ready for its container. In a carton, [mound] tells how high the food lies at each grid point; soup lies level. */
+internal class BoxFood(val picture: Bitmap, val mound: FloatArray?) {
+    val isSoup get() = mound == null
+}
 
 /**
  * The dish pictures show food on a round plate. Inside the carton the ring of the plate becomes
@@ -37,6 +39,21 @@ internal object FoodLiner {
         }
         if (maxX < 0) return null
         return Plate((minX + maxX + 1) / 2f, (minY + maxY + 1) / 2f, (maxX - minX + 1) / 2f, (maxY - minY + 1) / 2f)
+    }
+
+    /**
+     * The opening of the bowl in the picture. A bowl is seen from the side, so its opening is the
+     * oval around the widest rows, and the rest below is only the outside of the bowl.
+     */
+    fun findOpening(pixels: IntArray, width: Int, height: Int): Plate? {
+        val outline = findPlate(pixels, width, height) ?: return null
+        val spans = IntArray(height) { y ->
+            val row = (0 until width).filter { pixels[y * width + it] ushr 24 >= OPAQUE }
+            if (row.isEmpty()) 0 else row.last() - row.first() + 1
+        }
+        val widest = spans.max() * 0.99f
+        val middle = (spans.indexOfFirst { it >= widest } + spans.indexOfLast { it >= widest } + 1) / 2f
+        return Plate(outline.cx, middle, outline.rx, middle - (outline.cy - outline.ry))
     }
 
     /** How much of a pixel becomes paper, from 0 to 1. [rho] is 1 on the rim of the plate. */
@@ -83,6 +100,9 @@ internal object BoxPictures {
     private const val FOOD_SIZE = 512
     private const val PLATE_SAMPLE = 128
 
+    /** Inside the rim of the bowl in the picture there is only soup. */
+    private const val SOUP_PART = 0.85f
+
     /** Slow work: call it away from the main thread. [dish] must be a software bitmap. */
     fun food(dish: Bitmap): BoxFood {
         val cropWidth = minOf(dish.width.toFloat(), dish.height * KraftBox.FOOD_ASPECT)
@@ -98,12 +118,7 @@ internal object BoxPictures {
         picture.getPixels(pixels, 0, FOOD_SIZE, 0, 0, FOOD_SIZE, FOOD_SIZE)
 
         // The plate is measured on the whole picture, because the crop cuts off its top and bottom.
-        val sample = Bitmap.createBitmap(PLATE_SAMPLE, PLATE_SAMPLE, Bitmap.Config.ARGB_8888)
-        Canvas(sample).drawBitmap(dish, null, Rect(0, 0, PLATE_SAMPLE, PLATE_SAMPLE), smooth)
-        val small = IntArray(PLATE_SAMPLE * PLATE_SAMPLE)
-        sample.getPixels(small, 0, PLATE_SAMPLE, 0, 0, PLATE_SAMPLE, PLATE_SAMPLE)
-        sample.recycle()
-        val found = FoodLiner.findPlate(small, PLATE_SAMPLE, PLATE_SAMPLE)
+        val found = FoodLiner.findPlate(sample(dish), PLATE_SAMPLE, PLATE_SAMPLE)
             ?: return BoxFood(picture, FloatArray((KraftBox.FOOD_COLUMNS + 1) * (KraftBox.FOOD_ROWS + 1)))
         val scaleX = dish.width.toFloat() / PLATE_SAMPLE
         val scaleY = dish.height.toFloat() / PLATE_SAMPLE
@@ -116,6 +131,31 @@ internal object BoxPictures {
         val mound = FoodLiner.dress(pixels, FOOD_SIZE, FOOD_SIZE, plate)
         picture.setPixels(pixels, 0, FOOD_SIZE, 0, 0, FOOD_SIZE, FOOD_SIZE)
         return BoxFood(picture, gridOf(mound))
+    }
+
+    /** Only the soup, stretched from the oval in the picture to the round paper bowl. Slow work, like [food]. */
+    fun soup(dish: Bitmap): BoxFood {
+        val opening = FoodLiner.findOpening(sample(dish), PLATE_SAMPLE, PLATE_SAMPLE)
+        val half = PLATE_SAMPLE / 2f
+        val (cx, cy) = (opening?.cx ?: half) to (opening?.cy ?: half)
+        val (rx, ry) = (opening?.rx ?: half) * SOUP_PART to (opening?.ry ?: half) * SOUP_PART
+        val scaleX = dish.width.toFloat() / PLATE_SAMPLE
+        val scaleY = dish.height.toFloat() / PLATE_SAMPLE
+        val source = Rect(
+            ((cx - rx) * scaleX).toInt(), ((cy - ry) * scaleY).toInt(), ((cx + rx) * scaleX).toInt(), ((cy + ry) * scaleY).toInt(),
+        )
+        val picture = Bitmap.createBitmap(FOOD_SIZE, FOOD_SIZE, Bitmap.Config.ARGB_8888)
+        Canvas(picture).drawBitmap(dish, source, Rect(0, 0, FOOD_SIZE, FOOD_SIZE), Paint(Paint.FILTER_BITMAP_FLAG))
+        return BoxFood(picture, mound = null)
+    }
+
+    private fun sample(dish: Bitmap): IntArray {
+        val small = Bitmap.createBitmap(PLATE_SAMPLE, PLATE_SAMPLE, Bitmap.Config.ARGB_8888)
+        Canvas(small).drawBitmap(dish, null, Rect(0, 0, PLATE_SAMPLE, PLATE_SAMPLE), Paint(Paint.FILTER_BITMAP_FLAG))
+        val pixels = IntArray(PLATE_SAMPLE * PLATE_SAMPLE)
+        small.getPixels(pixels, 0, PLATE_SAMPLE, 0, 0, PLATE_SAMPLE, PLATE_SAMPLE)
+        small.recycle()
+        return pixels
     }
 
     /** One averaged height for every grid point, so the mound has soft edges. */

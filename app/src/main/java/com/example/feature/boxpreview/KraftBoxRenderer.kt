@@ -14,6 +14,8 @@ import kotlin.math.sin
 
 /** What the screen asks for. The renderer moves towards it and then stops drawing. */
 internal data class BoxView(
+    /** A paper bowl instead of the kraft box. */
+    val bowl: Boolean = false,
     val closed: Boolean = false,
     val yaw: Float = 0.616f,
     /** Angle from straight above, so it never goes under the table. */
@@ -30,7 +32,7 @@ internal data class BoxView(
     )
 }
 
-/** Draws the carton with OpenGL ES 2. Every call must come from the thread that owns the context. */
+/** Draws the carton or the bowl with OpenGL ES 2. Every call must come from the thread that owns the context. */
 internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onClosed: () -> Unit) {
     private class Mesh(val buffer: Int, val count: Int)
 
@@ -46,6 +48,9 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
     private lateinit var tab: Mesh
     private lateinit var frontPrint: Mesh
     private lateinit var sticker: Mesh
+    private lateinit var bowl: Mesh
+    private lateinit var lid: Mesh
+    private lateinit var lidSticker: Mesh
     private lateinit var floor: Mesh
     private lateinit var cloth: Mesh
     private var foodMesh: Mesh? = null
@@ -63,6 +68,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
     private var width = 1
     private var height = 1
 
+    private var isBowl = false
     private var fold = 0f
     private var yaw = Float.NaN
     private var tilt = 0f
@@ -94,6 +100,9 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         tab = mesh(KraftBox.backTab())
         frontPrint = mesh(KraftBox.frontPrint())
         sticker = mesh(KraftBox.sticker())
+        bowl = mesh(PaperBowl.body())
+        lid = mesh(PaperBowl.lid())
+        lidSticker = mesh(PaperBowl.sticker())
         floor = mesh(flat(3.2f, 3.2f, -0.012f))
         cloth = mesh(flat(KraftBox.CLOTH_X / 2, KraftBox.CLOTH_Z / 2, -0.01f))
         kraftTexture = texture(BoxPictures.kraft(), repeat = true, isOwned = true)
@@ -118,12 +127,11 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
     /** Moves by [seconds] and draws. Returns true while something still moves. */
     fun draw(wanted: BoxView, seconds: Float): Boolean {
         val isMoving = advance(wanted, seconds)
-        val pose = FoldPose(fold)
         if (isShadowOld) {
-            drawShadowMap(pose)
+            drawShadowMap()
             isShadowOld = false
         }
-        drawScene(pose)
+        drawScene()
         return isMoving
     }
 
@@ -134,9 +142,18 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
             tilt = wanted.tilt
             distance = wanted.distance
         }
-        if (!isStarted) {
+        val target = if (wanted.closed) 1f else 0f
+        if (!isStarted || wanted.bowl != isBowl) {
             isStarted = true
-            fold = if (wanted.closed) 1f else 0f
+            isBowl = wanted.bowl
+            fold = target
+            // Food keeps the shape of its container, so it never moves over to the other one.
+            GLES20.glDeleteTextures(2, intArrayOf(foodTexture, oldFoodTexture), 0)
+            foodTexture = 0
+            oldFoodTexture = 0
+            food = null
+            foodAge = 1f
+            isShadowOld = true
         }
         val follow = if (instant) 1f else 1 - exp(-seconds * 16)
         yaw += (wanted.yaw - yaw) * follow
@@ -144,9 +161,9 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         distance += (wanted.distance - distance) * follow
         var isMoving = abs(wanted.yaw - yaw) + abs(wanted.tilt - tilt) + abs(wanted.distance - distance) > 0.002f
 
-        val target = if (wanted.closed) 1f else 0f
         if (fold != target) {
-            val step = if (instant) 1f else seconds / (if (wanted.closed) CLOSE_SECONDS else OPEN_SECONDS)
+            val duration = if (isBowl) LID_SECONDS else if (wanted.closed) CLOSE_SECONDS else OPEN_SECONDS
+            val step = if (instant) 1f else seconds / duration
             fold = if (target > fold) minOf(target, fold + step) else maxOf(target, fold - step)
             isShadowOld = true
             if (fold == 1f) {
@@ -159,8 +176,10 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         } else if (fold == target && bounceAge < 1f) {
             bounceAge = minOf(1f, bounceAge + seconds / 0.425f)
         }
-        if (wanted.food !== food) {
-            food = wanted.food
+        // A picture that was still on its way for the other container is not for this one.
+        val wantedFood = wanted.food?.takeIf { it.isSoup == isBowl }
+        if (wantedFood !== food) {
+            food = wantedFood
             GLES20.glDeleteTextures(1, intArrayOf(oldFoodTexture), 0)
             oldFoodTexture = foodTexture
             foodTexture = 0
@@ -174,7 +193,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         return isMoving || fold != target || bounceAge < 1f || foodAge < 1f
     }
 
-    private fun drawShadowMap(pose: FoldPose) {
+    private fun drawShadowMap() {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, shadowFrame)
         GLES20.glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE)
         GLES20.glClearColor(1f, 1f, 1f, 1f)
@@ -184,12 +203,12 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         GLES20.glDisable(GLES20.GL_BLEND)
         GLES20.glUseProgram(depth)
         GLES20.glUniformMatrix4fv(uniform(depth, "uCamera"), 1, false, light, 0)
-        drawPaper(depth, pose, lift = 0f)
+        drawPaper(depth, lift = 0f)
         if (foodTexture != 0) foodMesh?.let { drawFood(depth, it, 0f) }
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
     }
 
-    private fun drawScene(pose: FoldPose) {
+    private fun drawScene() {
         Matrix.perspectiveM(projection, 0, FIELD_OF_VIEW, width.toFloat() / height, 0.8f, 20f)
         val eye = Vec3(
             TARGET.x + distance * sin(tilt) * sin(yaw),
@@ -224,7 +243,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         GLES20.glUniform1f(uniform(main, "uMix"), 1f)
         GLES20.glDisable(GLES20.GL_BLEND)
         bindTexture(0, kraftTexture)
-        drawPaper(main, pose, lift)
+        drawPaper(main, lift)
 
         GLES20.glEnable(GLES20.GL_BLEND)
         foodMesh?.let {
@@ -238,15 +257,30 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
                 GLES20.glUniform1f(uniform(main, "uMix"), 1f)
             }
         }
-        bindTexture(0, printTexture)
-        place(main, 0f, lift, 0f)
-        draw(main, frontPrint)
+        if (!isBowl) {
+            bindTexture(0, printTexture)
+            place(main, 0f, lift, 0f)
+            draw(main, frontPrint)
+        }
         bindTexture(0, stickerTexture)
-        placeBackFlap(main, pose, lift)
-        draw(main, sticker)
+        if (isBowl) placeLid(main, lift) else placeBackFlap(main, FoldPose(fold), lift)
+        draw(main, if (isBowl) lidSticker else sticker)
     }
 
-    private fun drawPaper(program: Int, pose: FoldPose, lift: Float) {
+    private fun drawPaper(program: Int, lift: Float) {
+        if (isBowl) {
+            place(program, 0f, lift, 0f)
+            draw(program, bowl)
+            placeLid(program, lift)
+            draw(program, lid)
+        } else {
+            drawCarton(program, FoldPose(fold), lift)
+        }
+    }
+
+    private fun placeLid(program: Int, lift: Float) = LidPose(fold).let { place(program, it.x, it.y + lift, it.z, it.turn) }
+
+    private fun drawCarton(program: Int, pose: FoldPose, lift: Float) {
         val hinge = KraftBox.HEIGHT + lift
         place(program, 0f, lift, 0f)
         draw(program, body)
@@ -268,8 +302,8 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         place(program, 0f, KraftBox.HEIGHT + KraftBox.BACK_FLAP_LIFT + lift, -KraftBox.RIM_Z, pose.back)
 
     private fun drawFood(program: Int, mesh: Mesh, lift: Float) {
-        val drop = if (foodTexture == 0) 0f else (1 - smoothstep(foodAge, 0f, 0.65f)) * 0.12f
-        place(program, 0f, KraftBox.FOOD_HEIGHT + drop + lift, 0f)
+        val drop = if (foodTexture == 0) 0f else (1 - smoothstep(foodAge, 0f, 0.65f)) * (if (isBowl) 0.05f else 0.12f)
+        place(program, 0f, (if (isBowl) PaperBowl.FOOD_HEIGHT else KraftBox.FOOD_HEIGHT) + drop + lift, 0f)
         draw(program, mesh)
     }
 
@@ -287,6 +321,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         GLES20.glUniformMatrix4fv(uniform(program, "uCamera"), 1, false, camera, 0)
         GLES20.glUniformMatrix4fv(uniform(program, "uLight"), 1, false, light, 0)
         GLES20.glUniform3f(uniform(program, "uEye"), eye.x, eye.y, eye.z)
+        GLES20.glUniform1f(uniform(program, "uRound"), if (isBowl) 1f else 0f)
         GLES20.glUniform1i(uniform(program, "uPicture"), 0)
         GLES20.glUniform1i(uniform(program, "uShadow"), 1)
         GLES20.glUniform1i(uniform(program, "uOldPicture"), 2)
@@ -309,7 +344,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
 
     private fun loadFood(food: BoxFood) {
         foodMesh?.let { GLES20.glDeleteBuffers(1, intArrayOf(it.buffer), 0) }
-        foodMesh = mesh(KraftBox.food(food.mound))
+        foodMesh = mesh(food.mound?.let(KraftBox::food) ?: PaperBowl.food())
         foodTexture = texture(food.picture)
     }
 
@@ -409,6 +444,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
 
         /** The food is what people want to see, so the lid opens faster than it closes. */
         const val OPEN_SECONDS = 0.95f
+        const val LID_SECONDS = 0.9f
         const val FIELD_OF_VIEW = 37.8f
         const val SHADOW_SIZE = 1024
         const val SHADOW_REACH = 2.7f
@@ -489,6 +525,16 @@ float sunlight() {
 }
 """
 
+        /** How dark it is right beside the base: square for the carton, round for the bowl. */
+        const val TOUCH = """
+uniform float uRound;
+float touching(vec2 place) {
+  float square = length(max(abs(place) - vec2(0.85, 0.55), 0.0));
+  float beside = mix(square, max(length(place) - 0.62, 0.0), uRound);
+  return exp(-beside * beside * 9.0);
+}
+"""
+
         const val MAIN_FRAGMENT = SHADOW_LOOKUP + """
 uniform sampler2D uPicture;
 uniform sampler2D uOldPicture;
@@ -517,26 +563,24 @@ void main() {
 """
 
         /** Cotton in the same sun as the carton, but darker, so the food stays the brightest thing. */
-        const val FABRIC_FRAGMENT = SHADOW_LOOKUP + """
+        const val FABRIC_FRAGMENT = SHADOW_LOOKUP + TOUCH + """
 uniform sampler2D uPicture;
 varying vec3 vPosition;
 varying vec2 vPlace;
 void main() {
   vec3 base = pow(texture2D(uPicture, vPlace).rgb, vec3(2.2));
   base = mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), base, 0.82);
-  vec2 beside = max(abs(vPosition.xz) - vec2(0.85, 0.55), 0.0);
-  float touch = 1.0 - 0.75 * exp(-dot(beside, beside) * 9.0);
+  float touch = 1.0 - 0.75 * touching(vPosition.xz);
   float light = 0.20 + 0.42 * sunlight();
   gl_FragColor = vec4(pow(base * light * touch, vec3(1.0 / 2.2)), 1.0);
 }
 """
 
-        const val GROUND_FRAGMENT = SHADOW_LOOKUP + """
+        const val GROUND_FRAGMENT = SHADOW_LOOKUP + TOUCH + """
 varying vec3 vPosition;
 void main() {
   // The soft dark patch under the carton, then the shadow of the sun.
-  vec2 beside = max(abs(vPosition.xz) - vec2(0.85, 0.55), 0.0);
-  float touch = 0.5 * exp(-dot(beside, beside) * 9.0);
+  float touch = 0.5 * touching(vPosition.xz);
   float edge = 1.0 - smoothstep(1.8, 3.0, length(vPosition.xz));
   float dark = touch + (1.0 - sunlight()) * 0.26 * edge;
   gl_FragColor = vec4(0.0, 0.0, 0.0, min(dark, 0.7));

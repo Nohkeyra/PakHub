@@ -43,6 +43,7 @@ data class OrderExtraActions(
     val onPrice: (OrderRecord) -> Unit = {},
     val onReorder: (OrderRecord) -> Unit = {},
     val onTrack: (OrderRecord) -> Unit = {},
+    val onRevisions: (OrderRecord) -> Unit = {},
     val onEditOwn: (OrderRecord, time: String, notes: String) -> Unit = { _, _, _ -> },
     val onHideOwn: (OrderRecord) -> Unit = {},
     val onReject: (OrderRecord, reasonCode: String) -> Unit = { _, _ -> },
@@ -82,6 +83,11 @@ fun OrderExtraButtons(order: OrderRecord, isAdmin: Boolean, actions: OrderExtraA
             }
             OutlinedButton(onClick = { run { actions.onReorder(order) } }, modifier = Modifier.testTag("order_reorder")) {
                 Text(stringResource(R.string.order_reorder))
+            }
+            if (isAdmin && order.hasInvoiceVersions) {
+                OutlinedButton(onClick = { run { actions.onRevisions(order) } }, modifier = Modifier.testTag("order_revisions")) {
+                    Text(stringResource(R.string.revisions_title))
+                }
             }
             if (!isAdmin && order.status == OrderStatus.PENDING) {
                 OutlinedButton(onClick = { dialog = ExtraDialog.EDIT }) { Text(stringResource(R.string.order_edit)) }
