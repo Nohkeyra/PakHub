@@ -1,5 +1,6 @@
 package com.example.booking
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsOn
@@ -105,6 +106,17 @@ class BookingScreenTest {
             sheet.draw(Canvas(picture))
             File("build/screens/2-hidangan-keterangan.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
         }
+        compose.onNode(hasContentDescription("Kembali")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_details").assertDoesNotExist()
+        assertEquals(emptyList<String>(), actions.calls)
+
+        compose.onNodeWithTag("dish_${dish.id}").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_choose").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_details").assertDoesNotExist()
+        assertEquals(1, actions.calls.size)
     }
 
     @Test

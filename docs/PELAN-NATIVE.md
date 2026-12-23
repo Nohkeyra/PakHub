@@ -59,6 +59,9 @@
 | Butang admin bertukar jadi tanda siap selepas server sahkan; cahaya di tepi kad tempahan yang OTW; gelang dan kilau bila tempahan dihantar atau invois keluar (1.17.0) | Siap, belum diuji di telefon |
 | Dokumen: carian dan penapis melekat di atas bila skrol, kaca kabur pada Android 12+ (1.17.0) | Siap, belum diuji di telefon |
 | Kotak dan mangkuk 3D ikut condong telefon; berhenti bila animasi telefon ditutup (1.17.0) | Siap, belum diuji di telefon |
+| Lembaran tempahan: satu langkah seterusnya, ikon untuk yang selalu guna, selebihnya dalam "Lagi"; OTW pada hari lain minta sahkan dahulu (1.19.0). Semua fungsi lama kekal, disemak `ButtonsTest` | Siap, belum diuji di telefon |
+| Tekan lama hidangan: gambar membesar dari kad ke halamannya, dan boleh terus dipilih (1.19.0) | Siap, belum diuji di telefon |
+| Pustaka Android, Compose, Firebase, Glance dan log masuk Google dinaik taraf (1.19.0) | Siap, belum diuji di telefon |
 | Meja penuh 3D | Belum dibina; tunggu keputusan Noh |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |

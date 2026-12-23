@@ -1,5 +1,9 @@
 package com.example.feature.booking
 
+import com.example.domain.booking.MenuDish
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.BoundsTransform
 import com.example.feature.profile.SavedLocationActions
 import com.example.core.designsystem.FlowerWithThemeSwitch
 import androidx.compose.foundation.layout.offset
@@ -137,7 +141,58 @@ private fun BookingWizard(
         )
     }
 
-    StepHeader(state.step)
+    var opened by remember { mutableStateOf<MenuDish?>(null) }
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+        Column(
+            // The page of a dish covers the wizard, for a screen reader too.
+            if (opened == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {},
+        ) {
+            StepHeader(state.step)
+            WizardStep(state, actions, english, savedLocations, openPreview, onOpenDish = { opened = it }) { dish ->
+                Modifier.sharedElementWithCallerManagedVisibility(
+                    sharedContentState = rememberSharedContentState(pictureKey(dish)),
+                    visible = opened?.id != dish.id,
+                    boundsTransform = GrowPicture,
+                )
+            }
+        }
+        AnimatedContent(
+            targetState = opened,
+            transitionSpec = { fadeIn(tween(WawasanMotion.STANDARD)) togetherWith fadeOut(tween(WawasanMotion.STANDARD)) using null },
+            label = "dish",
+        ) { dish ->
+            if (dish != null) {
+                DishPage(
+                    dish = dish,
+                    english = english,
+                    isChosen = state.draft.dishes.any { it.id == dish.id },
+                    onToggle = { actions.toggleDish(dish) },
+                    onClose = { opened = null },
+                    pictureModifier = Modifier.sharedElement(
+                        sharedContentState = rememberSharedContentState(pictureKey(dish)),
+                        animatedVisibilityScope = this,
+                        boundsTransform = GrowPicture,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+private fun pictureKey(dish: MenuDish) = "picture-${dish.id}"
+
+private val GrowPicture = BoundsTransform { _, _ -> tween(380, easing = WawasanMotion.Emphasized) }
+
+@Composable
+private fun WizardStep(
+    state: BookingUiState,
+    actions: BookingActions,
+    english: Boolean,
+    savedLocations: SavedLocationActions?,
+    openPreview: (() -> Unit)?,
+    onOpenDish: (MenuDish) -> Unit,
+    pictureModifier: @Composable (MenuDish) -> Modifier,
+) {
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
             val padding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
@@ -162,6 +217,8 @@ private fun BookingWizard(
                         onEdit = actions::edit,
                         onRetryMenu = actions::retryMenu,
                         contentPadding = padding,
+                        onOpenDish = onOpenDish,
+                        pictureModifier = pictureModifier,
                     )
                 } else {
                     Column(

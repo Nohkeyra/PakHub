@@ -103,6 +103,13 @@ def box_preview():
     adb("shell", "input", "text", "merah")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1)
+    # The picture of the dish grows into its page.
+    x, y = find("Ayam Masak Merah")
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+    find("Tambah dalam tempahan|Add to order")
+    time.sleep(1)
+    picture("12-dish")
+    tap("Kembali|Back")
     tap("Ayam Masak Merah")
     tap("Lihat dalam 3D|See it in 3D")
     find("Tutup kotak|Close the box")

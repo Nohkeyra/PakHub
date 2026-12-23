@@ -1,7 +1,5 @@
 package com.example.feature.booking
 
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.state.ToggleableState
@@ -91,6 +89,9 @@ fun BookingMenuStep(
     onEdit: ((BookingDraft) -> BookingDraft) -> Unit,
     onRetryMenu: () -> Unit,
     contentPadding: PaddingValues,
+    onOpenDish: (MenuDish) -> Unit,
+    /** Lets the picture of a card grow into the page of its dish. */
+    pictureModifier: @Composable (MenuDish) -> Modifier,
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -107,8 +108,6 @@ fun BookingMenuStep(
                 (term.isEmpty() || dish.nameEn.contains(term, true) || dish.nameBm.contains(term, true))
         }
     }
-    var opened by remember { mutableStateOf<MenuDish?>(null) }
-    opened?.let { DishSheet(it, english, onDismiss = { opened = null }) }
     val selectedIds = remember(draft.dishes) { draft.dishes.map { it.id }.toSet() }
 
     LazyVerticalGrid(
@@ -188,7 +187,8 @@ fun BookingMenuStep(
                         english = english,
                         selected = dish.id in selectedIds,
                         onToggle = { onToggleDish(dish) },
-                        onDetails = { opened = dish },
+                        onDetails = { onOpenDish(dish) },
+                        pictureModifier = pictureModifier(dish),
                     )
                 }
             }
@@ -236,7 +236,14 @@ fun categoryLabel(category: String): String = when (category) {
 }
 
 @Composable
-private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onToggle: () -> Unit, onDetails: () -> Unit) {
+private fun DishCard(
+    dish: MenuDish,
+    english: Boolean,
+    selected: Boolean,
+    onToggle: () -> Unit,
+    onDetails: () -> Unit,
+    pictureModifier: Modifier,
+) {
     val haptics = LocalHapticFeedback.current
     val fill by animateColorAsState(
         if (selected) WawasanTheme.colors.accentSoft else MaterialTheme.colorScheme.surface,
@@ -273,7 +280,7 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
                     model = dishImageModel(dish.image),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(96.dp).graphicsLayer { scaleX = lift.value; scaleY = lift.value },
+                    modifier = Modifier.fillMaxWidth().height(96.dp).then(pictureModifier).graphicsLayer { scaleX = lift.value; scaleY = lift.value },
                 )
                 androidx.compose.animation.AnimatedVisibility(
                     visible = selected,
@@ -304,29 +311,6 @@ private fun DishCard(dish: MenuDish, english: Boolean, selected: Boolean, onTogg
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.heightIn(min = 40.dp).wrapContentHeight(),
             )
-        }
-    }
-}
-
-/** What the card leaves out; a long press on the card opens it. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DishSheet(dish: MenuDish, english: Boolean, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 32.dp).testTag("dish_details"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            AsyncImage(
-                model = dishImageModel(dish.image),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth().height(200.dp).padding(bottom = 8.dp),
-            )
-            Text(dish.name(english), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-            if (dish.description(english).isNotBlank()) {
-                Text(dish.description(english), style = MaterialTheme.typography.bodyLarge, color = WawasanTheme.colors.textMuted)
-            }
         }
     }
 }
