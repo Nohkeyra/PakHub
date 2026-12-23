@@ -22,14 +22,22 @@ internal data class BoxView(
     val tilt: Float = 0.92f,
     val distance: Float = 6.8f,
     val food: BoxFood? = null,
+    /** How far the phone leans, see [PhoneLean]. */
+    val leanYaw: Float = 0f,
+    val leanTilt: Float = 0f,
     /** The phone has animations switched off. */
     val instant: Boolean = false,
 ) {
     fun turned(yawBy: Float, tiltBy: Float, zoom: Float = 1f) = copy(
         yaw = yaw + yawBy,
-        tilt = (tilt + tiltBy).coerceIn(0.25f, (PI / 2).toFloat() - 0.05f),
+        tilt = (tilt + tiltBy).coerceIn(MIN_TILT, MAX_TILT),
         distance = (distance / zoom).coerceIn(4.2f, 8f),
     )
+
+    companion object {
+        const val MIN_TILT = 0.25f
+        const val MAX_TILT = (PI / 2).toFloat() - 0.05f
+    }
 }
 
 /** Draws the carton or the bowl with OpenGL ES 2. Every call must come from the thread that owns the context. */
@@ -73,6 +81,9 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
     private var yaw = Float.NaN
     private var tilt = 0f
     private var distance = 0f
+    private var leanYaw = 0f
+    private var leanTilt = 0f
+    private var sun = LIGHT
     private var food: BoxFood? = null
     private var foodAge = 1f
     private var bounceAge = 1f
@@ -112,11 +123,17 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         clearTexture = texture(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), isOwned = true)
         createShadowMap()
 
-        Matrix.setLookAtM(view, 0, LIGHT.x * 6, LIGHT.y * 6 + 0.7f, LIGHT.z * 6, 0f, 0.7f, 0f, 0f, 1f, 0f)
-        Matrix.orthoM(projection, 0, -SHADOW_REACH, SHADOW_REACH, -SHADOW_REACH, SHADOW_REACH, 2f, 10f)
-        Matrix.multiplyMM(light, 0, projection, 0, view, 0)
+        aimSun()
 
         check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "The graphics chip refused the carton" }
+    }
+
+    /** The lamp stays in the room while the phone leans, so shine and shadow move over the carton. */
+    private fun aimSun() {
+        sun = Vec3(LIGHT.x + leanYaw * SUN_REACH, LIGHT.y, LIGHT.z - leanTilt * SUN_REACH).unit()
+        Matrix.setLookAtM(view, 0, sun.x * 6, sun.y * 6 + 0.7f, sun.z * 6, 0f, 0.7f, 0f, 0f, 1f, 0f)
+        Matrix.orthoM(projection, 0, -SHADOW_REACH, SHADOW_REACH, -SHADOW_REACH, SHADOW_REACH, 2f, 10f)
+        Matrix.multiplyMM(light, 0, projection, 0, view, 0)
     }
 
     fun resize(width: Int, height: Int) {
@@ -159,7 +176,14 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         yaw += (wanted.yaw - yaw) * follow
         tilt += (wanted.tilt - tilt) * follow
         distance += (wanted.distance - distance) * follow
-        var isMoving = abs(wanted.yaw - yaw) + abs(wanted.tilt - tilt) + abs(wanted.distance - distance) > 0.002f
+        val leanLeft = abs(wanted.leanYaw - leanYaw) + abs(wanted.leanTilt - leanTilt)
+        if (leanLeft > 0.0005f) {
+            leanYaw += (wanted.leanYaw - leanYaw) * follow
+            leanTilt += (wanted.leanTilt - leanTilt) * follow
+            aimSun()
+            isShadowOld = true
+        }
+        val isMoving = abs(wanted.yaw - yaw) + abs(wanted.tilt - tilt) + abs(wanted.distance - distance) + leanLeft > 0.002f
 
         if (fold != target) {
             val duration = if (isBowl) LID_SECONDS else if (wanted.closed) CLOSE_SECONDS else OPEN_SECONDS
@@ -210,10 +234,12 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
 
     private fun drawScene() {
         Matrix.perspectiveM(projection, 0, FIELD_OF_VIEW, width.toFloat() / height, 0.8f, 20f)
+        val around = yaw + leanYaw
+        val above = (tilt + leanTilt).coerceIn(BoxView.MIN_TILT, BoxView.MAX_TILT)
         val eye = Vec3(
-            TARGET.x + distance * sin(tilt) * sin(yaw),
-            TARGET.y + distance * cos(tilt),
-            TARGET.z + distance * sin(tilt) * cos(yaw),
+            TARGET.x + distance * sin(above) * sin(around),
+            TARGET.y + distance * cos(above),
+            TARGET.z + distance * sin(above) * cos(around),
         )
         Matrix.setLookAtM(view, 0, eye.x, eye.y, eye.z, TARGET.x, TARGET.y, TARGET.z, 0f, 1f, 0f)
         Matrix.multiplyMM(camera, 0, projection, 0, view, 0)
@@ -321,6 +347,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         GLES20.glUniformMatrix4fv(uniform(program, "uCamera"), 1, false, camera, 0)
         GLES20.glUniformMatrix4fv(uniform(program, "uLight"), 1, false, light, 0)
         GLES20.glUniform3f(uniform(program, "uEye"), eye.x, eye.y, eye.z)
+        GLES20.glUniform3f(uniform(program, "uSun"), sun.x, sun.y, sun.z)
         GLES20.glUniform1f(uniform(program, "uRound"), if (isBowl) 1f else 0f)
         GLES20.glUniform1i(uniform(program, "uPicture"), 0)
         GLES20.glUniform1i(uniform(program, "uShadow"), 1)
@@ -450,6 +477,7 @@ internal class KraftBoxRenderer(private val batik: () -> Bitmap, private val onC
         const val SHADOW_REACH = 2.7f
         val TARGET = Vec3(-0.14f, 0.5f, -0.12f)
         val LIGHT = Vec3(-2.8f, 5f, 3f).unit()
+        const val SUN_REACH = 0.7f
         val ATTRIBUTES = listOf("aPosition" to 3, "aNormal" to 3, "aPlace" to 2, "aColour" to 3, "aGloss" to 1)
 
         const val PRECISION = """
@@ -540,6 +568,7 @@ uniform sampler2D uPicture;
 uniform sampler2D uOldPicture;
 uniform float uMix;
 uniform vec3 uEye;
+uniform vec3 uSun;
 varying vec3 vPosition;
 varying vec3 vNormal;
 varying vec2 vPlace;
@@ -551,12 +580,11 @@ void main() {
   if (picture.a < 0.02) discard;
   vec3 base = pow(picture.rgb / picture.a, vec3(2.2)) * vColour;
   vec3 normal = normalize(vNormal);
-  vec3 sun = normalize(vec3(-2.8, 5.0, 3.0));
   vec3 eye = normalize(uEye - vPosition);
   float shade = sunlight();
-  float facing = max(dot(normal, sun), 0.0) * shade;
+  float facing = max(dot(normal, uSun), 0.0) * shade;
   vec3 sky = mix(vec3(0.40, 0.29, 0.22), vec3(0.60, 0.57, 0.53), normal.y * 0.5 + 0.5);
-  float shine = pow(max(dot(normal, normalize(sun + eye)), 0.0), 26.0) * vGloss * 0.16 * shade;
+  float shine = pow(max(dot(normal, normalize(uSun + eye)), 0.0), 26.0) * vGloss * 0.16 * shade;
   vec3 colour = base * (sky + vec3(0.92, 0.85, 0.76) * facing) + shine;
   gl_FragColor = vec4(pow(colour, vec3(1.0 / 2.2)) * picture.a, picture.a);
 }

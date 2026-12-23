@@ -52,8 +52,11 @@
 | Mangkuk kertas 3D untuk hidangan berkuah; hanya bahagian kuah diambil daripada gambar, tanpa rim mangkuk seramik (1.14.0) | Siap, belum diuji di telefon |
 | Tekan lama ikon app: admin Order menunggu, Kalendar, Tempah; pelanggan Tempah, Dokumen; tetamu Tempah (1.15.0) | Siap, belum diuji di telefon |
 | Pasang widget dari menu Lagi (1.15.0) | Siap, belum diuji di telefon |
-| Bar kemajuan penghantaran pada skrin kunci pelanggan: OTW, kemudian sampai (1.16.0) | Siap, belum diuji di telefon; perlu PR #221 dalam Pu di-merge dahulu |
+| Bar kemajuan penghantaran pada skrin kunci pelanggan: OTW, kemudian sampai (1.16.0) | Siap, belum diuji di telefon |
 | Delivered automatik pada 50 m, atau manual dengan butang; pilihan rider pada telefon itu (1.16.0). Tiada dalam Pu | Siap, belum diuji di telefon |
+| Butang admin bertukar jadi tanda siap selepas server sahkan; cahaya di tepi kad tempahan yang OTW; gelang dan kilau bila tempahan dihantar atau invois keluar (1.17.0) | Siap, belum diuji di telefon |
+| Dokumen: carian dan penapis melekat di atas bila skrol, kaca kabur pada Android 12+ (1.17.0) | Siap, belum diuji di telefon |
+| Kotak dan mangkuk 3D ikut condong telefon; berhenti bila animasi telefon ditutup (1.17.0) | Siap, belum diuji di telefon |
 | Meja penuh 3D | Belum dibina; tunggu keputusan Noh |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |

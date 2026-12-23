@@ -32,6 +32,7 @@ internal class KraftBoxTextureView(
     /** Outlives the surface, so the carton comes back as it was after the app was in the background. */
     @Volatile
     private var wanted = BoxView()
+    private val lean = PhoneLeanSensor(this) { yaw, tilt -> show(wanted.copy(leanYaw = yaw, leanTilt = tilt)) }
     private var loop: Loop? = null
 
     init {
@@ -44,7 +45,13 @@ internal class KraftBoxTextureView(
         onClosed = { post(reportClosed) },
     )
 
-    fun show(view: BoxView) {
+    /** The carton as the screen wants it. How the phone leans is known here only. */
+    fun showCarton(view: BoxView) {
+        lean.isWanted = !view.instant
+        show(view.copy(leanYaw = wanted.leanYaw, leanTilt = wanted.leanTilt))
+    }
+
+    private fun show(view: BoxView) {
         if (view == wanted) return
         wanted = view
         loop?.wake()
@@ -52,15 +59,22 @@ internal class KraftBoxTextureView(
 
     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
         loop = Loop(surface, width, height)
+        lean.start()
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
         loop?.resize(width, height)
     }
 
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE && loop != null) lean.start() else lean.stop()
+    }
+
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = onReady()
 
     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+        lean.stop()
         loop?.stop()
         loop = null
         // The drawing thread still uses the surface; it lets go of it when it stops.

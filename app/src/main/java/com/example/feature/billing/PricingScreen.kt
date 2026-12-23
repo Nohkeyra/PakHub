@@ -34,6 +34,7 @@ import com.example.R
 import com.example.core.designsystem.failureText
 import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.gleam
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.OrderQuote
 import com.example.domain.billing.formatCents
@@ -90,6 +91,9 @@ fun PricingScreen(
                     text = stringResource(if (consolidated) R.string.pricing_save_prices else R.string.pricing_bill),
                     enabled = quote != null,
                     isBusy = state.isBusy,
+                    doneText = state.savedInvoiceNo?.let { number ->
+                        if (number.isBlank()) stringResource(R.string.pricing_saved) else stringResource(R.string.pricing_saved_invoice, number)
+                    },
                     onClick = { confirming = true },
                     modifier = Modifier.testTag("pricing_submit"),
                 )
@@ -119,7 +123,8 @@ fun PricingScreen(
             }
         }
         item {
-            WawasanSurfaceCard {
+            // An invoice number has just come back from the server.
+            WawasanSurfaceCard(modifier = Modifier.gleam(isPlaying = !state.savedInvoiceNo.isNullOrBlank())) {
                 TotalRow(stringResource(R.string.pricing_food), quote?.foodCents)
                 if (quote != null && quote.serviceCents > 0) {
                     TotalRow(stringResource(R.string.pricing_service), quote.serviceCents)

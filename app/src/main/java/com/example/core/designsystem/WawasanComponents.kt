@@ -86,15 +86,18 @@ fun WawasanSurfaceCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
+    /** Something is under way on this card right now. */
+    isLive: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val border = BorderStroke(1.dp, WawasanTheme.colors.border)
+    val light = if (isLive) Modifier.travellingLight(MaterialTheme.shapes.large) else Modifier
     if (onClick != null) {
         val source = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick,
             interactionSource = source,
-            modifier = modifier.fillMaxWidth().pressScale(source),
+            modifier = modifier.fillMaxWidth().pressScale(source).then(light),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             border = border,
@@ -107,7 +110,7 @@ fun WawasanSurfaceCard(
         }
     } else {
         Surface(
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().then(light),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             border = border,

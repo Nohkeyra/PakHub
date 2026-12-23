@@ -220,6 +220,10 @@ data class OrderRecord(
             else -> ""
         }
 
+    /** The food is on the road right now: not an old order whose stage was never closed. */
+    val isOnTheWay: Boolean
+        get() = status in DELIVERY_ELIGIBLE_STATUSES && effectiveDeliveryStage == "on_the_way"
+
     /**
      * Mirrors `VALID_STATUS_TRANSITIONS` from `src/lib/orderStatus.ts`.
      * Omits `billed` from quick-status buttons when unpriced (total <= 0) because the server

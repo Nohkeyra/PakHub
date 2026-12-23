@@ -32,6 +32,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ActionLabel
+import com.example.core.designsystem.ActionStep
+import com.example.core.designsystem.doneButtonColors
 import com.example.ui.theme.WawasanTheme
 
 /** Shared frame of every screen that opens above a tab: back button, title, scrolling body. */
@@ -96,14 +99,18 @@ fun BusyButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     isBusy: Boolean = false,
+    /** Set once the server has confirmed the work. */
+    doneText: String? = null,
 ) {
+    val step = if (doneText != null) ActionStep.DONE else if (isBusy) ActionStep.BUSY else ActionStep.READY
     Button(
         onClick = onClick,
-        enabled = enabled && !isBusy,
+        enabled = enabled && step == ActionStep.READY,
+        colors = doneButtonColors(step),
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
-        if (isBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(text)
+        ActionLabel(step, text, doneText.orEmpty())
     }
 }
 
