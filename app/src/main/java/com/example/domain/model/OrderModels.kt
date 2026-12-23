@@ -172,6 +172,10 @@ data class OrderRecord(
             }
         }
 
+    /** The dishes without the names of the meals: "Tengahari: Ayam, Ikan" becomes "Ayam, Ikan". */
+    val dishNames: String
+        get() = menu.split(" | ").map { it.substringAfter(": ").trim() }.filter { it.isNotBlank() }.joinToString(", ")
+
     val displayEventDate: String
         get() = formatMalaysiaDate(eventDateRaw, createdAtMillis)
 
@@ -290,6 +294,7 @@ data class UserProfileRecord(
     val department: String = "",
     val division: String = "",
     val billingAddress: String = "",
+    val savedLocations: List<SavedLocation> = emptyList(),
 )
 
 data class CachedPdfDocument(

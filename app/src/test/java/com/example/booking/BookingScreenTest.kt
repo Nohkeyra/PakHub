@@ -182,6 +182,7 @@ class BookingScreenTest {
         override fun toggleDish(dish: MenuDish) { calls += "dish ${dish.id}" }
         override fun searchLocation(text: String) { calls += "search" }
         override fun pickLocation(suggestion: LocationSuggestionDto) { calls += "pick" }
+        override fun pickSavedLocation(location: com.example.domain.model.SavedLocation) { calls += "saved ${location.id}" }
         override fun next() { calls += "next" }
         override fun back() { calls += "back" }
         override fun goTo(step: Int) { calls += "goTo $step" }

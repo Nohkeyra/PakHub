@@ -167,4 +167,26 @@
         <item quantity="other">events today\n%1$d pax</item>
     </plurals>
     <string name="widget_order">Order</string>
+    <string name="location_saved_title">Saved locations</string>
+    <string name="location_saved_empty">Save an office or hall here, then pick it with one press when you book.</string>
+    <string name="location_add">Add a location</string>
+    <string name="location_edit">Edit location</string>
+    <string name="location_label">Name</string>
+    <string name="location_label_hint">Office, Surau hall</string>
+    <string name="location_save">Save</string>
+    <string name="location_save_this">Save this location</string>
+    <string name="location_remove">Remove this location</string>
+    <string name="location_message_saved">Location saved</string>
+    <string name="location_message_removed">Location removed</string>
+    <string name="location_message_failed">The locations could not be changed. Check your internet and try again.</string>
+    <string name="period_today">Today</string>
+    <string name="period_this_week">This week</string>
+    <string name="period_later">Later</string>
+    <string name="period_past">Past</string>
+    <string name="period_no_date">No date</string>
+    <string name="documents_swipe_hint">Swipe a card right for WhatsApp, left for payment.</string>
+    <plurals name="nav_waiting">
+        <item quantity="one">%d order waiting</item>
+        <item quantity="other">%d orders waiting</item>
+    </plurals>
 </resources>

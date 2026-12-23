@@ -1,5 +1,14 @@
 package com.example.feature.documents
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
+import com.example.domain.calendar.CalendarMonth
+import com.example.domain.model.groupByPeriod
+import com.example.domain.model.OrderPeriod
+import com.example.core.designsystem.SwipeActions
+import com.example.core.designsystem.SwipeAction
 import com.example.core.designsystem.ThemeSwitch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -103,6 +112,7 @@ fun DocumentsScreen(
     onFilterOpened: () -> Unit,
     onRetrySync: () -> Unit,
     modifier: Modifier = Modifier,
+    today: String = CalendarMonth.todayKey(),
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(DocumentFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -152,6 +162,14 @@ fun DocumentsScreen(
                 order.companyCode.lowercase().contains(query) ||
                 order.id.lowercase().contains(query)
         }
+    }
+
+    val periods = remember(filteredOrders, today) { groupByPeriod(filteredOrders, today) }
+    val hints = LocalContext.current.let { remember(it) { it.getSharedPreferences("wawasan_hints", Context.MODE_PRIVATE) } }
+    var knowsSwipe by remember { mutableStateOf(hints.getBoolean("swipe", false)) }
+    val swiped = {
+        knowsSwipe = true
+        hints.edit().putBoolean("swipe", true).apply()
     }
 
     val counts = remember(ordersState) {
@@ -352,15 +370,61 @@ fun DocumentsScreen(
                             }
                         }
                     } else {
-                        items(filteredOrders, key = { it.id }) { order ->
-                            OrderDocumentCard(
-                                order = order,
-                                modifier = Modifier.animateItem(),
-                                onClick = { selectedOrder = order },
-                                onQuickPdf = { docType ->
-                                    onOpenOfficialPdf(order, docType, defaultPdfLang)
-                                },
-                            )
+                        if (isAdmin && !knowsSwipe && filteredOrders.any { it.canTogglePayment }) {
+                            item(key = "swipe_hint") {
+                                Text(
+                                    text = stringResource(R.string.documents_swipe_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = WawasanTheme.colors.textMuted,
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                        }
+                        periods.forEach { (period, orders) ->
+                            item(key = period.name) {
+                                Text(
+                                    text = stringResource(period.labelResId()),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.animateItem().padding(top = 8.dp).semantics { heading() },
+                                )
+                            }
+                            items(orders, key = { it.id }) { order ->
+                                SwipeActions(
+                                    toRight = if (isAdmin && order.canEmailIssuedInvoice) {
+                                        SwipeAction(Icons.Outlined.Chat, "WhatsApp") {
+                                            swiped()
+                                            if (!isActionRunning) whatsappOrder = order
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    toLeft = if (isAdmin && order.canTogglePayment) {
+                                        SwipeAction(
+                                            Icons.Outlined.Payments,
+                                            stringResource(
+                                                if (order.isPaid) R.string.documents_badge_unpaid else R.string.documents_badge_paid,
+                                            ),
+                                        ) {
+                                            swiped()
+                                            if (!isActionRunning) {
+                                                pendingConfirm = PendingAdminConfirm.PaymentToggle(order, !order.isPaid)
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier.animateItem(),
+                                ) {
+                                    OrderDocumentCard(
+                                        order = order,
+                                        onClick = { selectedOrder = order },
+                                        onQuickPdf = { docType ->
+                                            onOpenOfficialPdf(order, docType, defaultPdfLang)
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -507,6 +571,14 @@ fun DocumentsScreen(
             onDismiss = { whatsappOrder = null },
         )
     }
+}
+
+private fun OrderPeriod.labelResId(): Int = when (this) {
+    OrderPeriod.TODAY -> R.string.period_today
+    OrderPeriod.THIS_WEEK -> R.string.period_this_week
+    OrderPeriod.LATER -> R.string.period_later
+    OrderPeriod.PAST -> R.string.period_past
+    OrderPeriod.NO_DATE -> R.string.period_no_date
 }
 
 private sealed interface PendingAdminConfirm {

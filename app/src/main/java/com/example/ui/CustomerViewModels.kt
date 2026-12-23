@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.domain.model.SavedLocation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.remote.CalendarNoteDto
@@ -99,11 +100,15 @@ class CalendarViewModel(private val container: AppContainer) : ViewModel() {
 
 enum class AccountMessage { SAVED, VERIFICATION_SENT, PASSWORD_WRONG, ADMIN_PROTECTED, FAILED }
 
+enum class LocationMessage { SAVED, REMOVED, FAILED }
+
 data class AccountUiState(
     val isBusy: Boolean = false,
     val message: AccountMessage? = null,
     val detail: String = "",
     val isDeleted: Boolean = false,
+    /** Said once, on the page where the address was changed. */
+    val locationMessage: LocationMessage? = null,
 )
 
 class AccountViewModel(private val container: AppContainer) : ViewModel() {
@@ -134,6 +139,50 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
             document.update(fields).await()
         }
         _state.update { it.copy(message = AccountMessage.SAVED) }
+    }
+
+    fun saveLocation(location: SavedLocation) = changeLocations(LocationMessage.SAVED) {
+        SavedLocation.put(it, location, newId = "loc_${System.currentTimeMillis()}")
+    }
+
+    fun removeLocation(location: SavedLocation) = changeLocations(LocationMessage.REMOVED) {
+        SavedLocation.remove(it, location.id)
+    }
+
+    fun locationMessageShown() = _state.update { it.copy(locationMessage = null) }
+
+    /** A transaction, so an address added on the web at the same time is not lost. */
+    private fun changeLocations(done: LocationMessage, change: (Any?) -> List<Any?>) {
+        viewModelScope.launch {
+            val message = try {
+                val user = checkNotNull(Firebase.auth.currentUser)
+                val document = Firebase.firestore.collection("users").document(user.uid)
+                Firebase.firestore.runTransaction { transaction ->
+                    val stored = transaction.get(document)
+                    val locations = change(stored.get("savedLocations"))
+                    if (stored.exists()) {
+                        transaction.update(document, "savedLocations", locations, "updatedAt", isoNow())
+                    } else {
+                        transaction.set(
+                            document,
+                            mapOf(
+                                "uid" to user.uid,
+                                "name" to user.displayName.orEmpty(),
+                                "email" to user.email.orEmpty(),
+                                "savedLocations" to locations,
+                                "updatedAt" to isoNow(),
+                            ),
+                        )
+                    }
+                }.await()
+                done
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LocationMessage.FAILED
+            }
+            _state.update { it.copy(locationMessage = message) }
+        }
     }
 
     fun sendVerification() = launchBusy {

@@ -43,9 +43,12 @@ fun ProfileScreen(
     onSendVerification: () -> Unit,
     onDelete: (password: String) -> Unit,
     onBack: () -> Unit,
+    savedLocations: SavedLocationActions? = null,
 ) {
-    var edited by remember(stored) {
-        mutableStateOf(stored ?: UserProfileRecord(uid = session.uid, name = session.displayName, email = session.email))
+    // Saving an address must not throw away other fields that are still being typed.
+    val fields = stored?.copy(savedLocations = emptyList())
+    var edited by remember(fields) {
+        mutableStateOf(fields ?: UserProfileRecord(uid = session.uid, name = session.displayName, email = session.email))
     }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
 
@@ -72,7 +75,7 @@ fun ProfileScreen(
                 }
                 BusyButton(
                     text = stringResource(R.string.profile_save),
-                    enabled = edited.name.isNotBlank() && edited != stored,
+                    enabled = edited.name.isNotBlank() && edited != fields,
                     isBusy = state.isBusy,
                     onClick = { onSave(edited) },
                     modifier = Modifier.testTag("profile_save"),
@@ -106,6 +109,7 @@ fun ProfileScreen(
                 )
             }
         }
+        if (savedLocations != null) item { SavedLocationsSection(savedLocations) }
         if (canDelete) {
             item {
                 TextButton(modifier = Modifier.flushStart(), onClick = { isDeleting = true }) {

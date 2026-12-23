@@ -166,4 +166,25 @@
         <item quantity="other">acara hari ini\n%1$d pax</item>
     </plurals>
     <string name="widget_order">Tempahan</string>
+    <string name="location_saved_title">Lokasi tersimpan</string>
+    <string name="location_saved_empty">Simpan pejabat atau dewan di sini, kemudian pilih dengan satu tekan semasa menempah.</string>
+    <string name="location_add">Tambah lokasi</string>
+    <string name="location_edit">Ubah lokasi</string>
+    <string name="location_label">Nama lokasi</string>
+    <string name="location_label_hint">Pejabat, Dewan surau</string>
+    <string name="location_save">Simpan</string>
+    <string name="location_save_this">Simpan lokasi ini</string>
+    <string name="location_remove">Buang lokasi ini</string>
+    <string name="location_message_saved">Lokasi disimpan</string>
+    <string name="location_message_removed">Lokasi dibuang</string>
+    <string name="location_message_failed">Lokasi tidak dapat diubah. Semak internet dan cuba lagi.</string>
+    <string name="period_today">Hari ini</string>
+    <string name="period_this_week">Minggu ini</string>
+    <string name="period_later">Akan datang</string>
+    <string name="period_past">Lepas</string>
+    <string name="period_no_date">Tiada tarikh</string>
+    <string name="documents_swipe_hint">Leret kad ke kanan untuk WhatsApp, ke kiri untuk bayaran.</string>
+    <plurals name="nav_waiting">
+        <item quantity="other">%d tempahan menunggu</item>
+    </plurals>
 </resources>

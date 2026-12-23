@@ -1,5 +1,35 @@
 package com.example.buttons
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.Icons
+import com.example.core.designsystem.SwipeActions
+import com.example.core.designsystem.SwipeAction
+import com.example.feature.profile.SavedLocationForm
+import com.example.feature.booking.BookingDetailsStep
+import com.example.feature.profile.SavedLocationsSection
+import com.example.feature.profile.SavedLocationActions
+import com.example.domain.model.SavedLocation
+import com.example.domain.booking.BookingDraft
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertNotEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +127,7 @@ class ButtonsTest {
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
 
     private var shownTheme: AppThemeMode? = null
+    private var lastDraft: BookingDraft? = null
 
     private fun press(text: String) {
         val node = compose.onAllNodes(button(text)).onFirst()
@@ -159,6 +190,108 @@ class ButtonsTest {
     }
 
     // --- tests ---
+
+    @Test
+    fun `swiping a card to payment asks first`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        fun card() = compose.onNodeWithTag("order_card_o2")
+        compose.onNodeWithTag("documents_list").performScrollToNode(hasTestTag("order_card_o2"))
+        card().performTouchInput { swipe(center, center + Offset(40.dp.toPx(), 0f), 300) }
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("admin_confirm_dialog_ok").assertCountEquals(0)
+
+        card().performTouchInput { swipe(center, center - Offset(170.dp.toPx(), 0f), 300) }
+        compose.waitForIdle()
+        assertTrue("payment waits for a second press", calls.isEmpty())
+        compose.onNodeWithTag("admin_confirm_dialog_ok").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("paid o2 true"), calls)
+    }
+
+    // Robolectric never gets idle while a dialog with a text field is open, so the WhatsApp dialog
+    // and the form of a saved location are pressed outside their dialogs.
+    @Test
+    fun `a swipe acts only past the mark, and only on a side that has an action`() {
+        var left by mutableStateOf<SwipeAction?>(null)
+        compose.setContent {
+            Themed {
+                SwipeActions(SwipeAction(Icons.Outlined.Chat, "WhatsApp") { calls += "whatsapp" }, left, Modifier.testTag("swipe")) {
+                    Text("Kad", Modifier.fillMaxWidth().height(80.dp))
+                }
+            }
+        }
+        fun swipeBy(distance: Dp) {
+            compose.onNodeWithTag("swipe").performTouchInput { swipe(center, center + Offset(distance.toPx(), 0f), 300) }
+            compose.waitForIdle()
+        }
+        swipeBy(60.dp)
+        swipeBy((-170).dp)
+        assertEquals(emptyList<String>(), calls)
+        swipeBy(170.dp)
+        left = SwipeAction(Icons.Outlined.Payments, "Dibayar") { calls += "paid" }
+        swipeBy((-170).dp)
+        assertEquals(listOf("whatsapp", "paid"), calls)
+    }
+
+    @Test
+    fun `the documents tab counts what waits, for the restaurant only`() {
+        openShell(isAdmin = true)
+        compose.onNodeWithTag("nav_waiting", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("nav_documents").assert(hasStateDescription("1 tempahan menunggu"))
+    }
+
+    @Test
+    fun `a customer repeats an old order from the first page`() {
+        openShell(isAdmin = false, orders = listOf(base, base.copy(id = "o9", eventDateRaw = "2020-01-06", status = OrderStatus.COMPLETED)))
+        compose.onAllNodesWithTag("nav_waiting", useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithTag("customer_home").performScrollToNode(hasTestTag("home_repeat_o9"))
+        compose.onNodeWithTag("home_repeat_o9").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("booking_step_1").assertExists()
+        assertEquals("Menara Contoh", lastDraft?.location)
+        assertEquals("", lastDraft?.date)
+    }
+
+    @Test
+    fun `a saved location fills the address`() {
+        val office = SavedLocation("loc_1", "Pejabat", "Menara Contoh", "Aras 3")
+        val actions = SavedLocationActions(listOf(office), {}, {})
+        var draft by mutableStateOf(BookingDraft(location = "Dewan Baru"))
+        compose.setContent {
+            Themed {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+                    BookingDetailsStep(
+                        draft, emptyMap(), emptyList(), false, { draft = it(draft) }, {}, {}, { _, _ -> },
+                        savedLocations = actions,
+                        onPickSaved = { draft = draft.copy(location = it.address, locationDetails = it.details) },
+                    )
+                    SavedLocationsSection(actions)
+                }
+            }
+        }
+        button("Simpan lokasi ini").let { compose.onNode(it).assertExists() }
+        button("Tambah lokasi").let { compose.onNode(it).assertExists() }
+        compose.onNodeWithTag("saved_location_loc_1").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("Menara Contoh", draft.location)
+        assertEquals("Aras 3", draft.locationDetails)
+        compose.onAllNodesWithTag("location_save_this").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the form of a saved location changes and removes it`() {
+        var location by mutableStateOf(SavedLocation(label = "", address = "Dewan Baru"))
+        compose.setContent { Themed { SavedLocationForm(location, { location = it }, { calls += "remove" }) } }
+        compose.onAllNodes(button("Buang lokasi ini")).assertCountEquals(0)
+        compose.onNodeWithTag("location_label").performTextInput("Dewan")
+        compose.waitForIdle()
+        assertEquals("Dewan", location.label)
+        location = location.copy(id = "loc_1")
+        compose.waitForIdle()
+        press("Buang lokasi ini")
+        assertEquals(listOf("remove"), calls)
+    }
 
     @Test
     fun `every page can switch between light and dark`() {
@@ -421,6 +554,7 @@ class ButtonsTest {
     private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>) {
         val booking = remember { BookingViewModel("u", container.bookingRepository, container.bookingDraftStore) }
         val bookingState by booking.state.collectAsState()
+        lastDraft = bookingState.draft
         WawasanAppShell(
             container = container,
             onBookFrom = booking::startFrom,

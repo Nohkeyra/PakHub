@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import com.example.domain.model.SavedLocation
 import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.UserProfileRecord
 import com.google.firebase.Firebase
@@ -110,6 +111,7 @@ class FirestoreClientDirectoryRepository(
                             department = (data["department"] as? String)?.trim().orEmpty(),
                             division = (data["division"] as? String)?.trim().orEmpty(),
                             billingAddress = (data["billingAddress"] as? String)?.trim().orEmpty(),
+                            savedLocations = SavedLocation.listFrom(data["savedLocations"]),
                         ),
                     ),
                 )

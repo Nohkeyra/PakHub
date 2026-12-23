@@ -1,5 +1,12 @@
 package com.example.navigation
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import com.example.feature.profile.SavedLocationActions
+import com.example.ui.LocationMessage
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -175,6 +182,22 @@ fun WawasanAppShell(
     val scope = rememberCoroutineScope()
     val english = language == AppLanguage.ENGLISH
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
+    val waiting = if (isAdmin) orders.count { it.isWaiting && !it.deletedByAdmin } else 0
+    val waitingText = if (waiting > 0) pluralStringResource(R.plurals.nav_waiting, waiting, waiting) else null
+    val account: AccountViewModel = viewModel(key = "account_${session.uid}") { AccountViewModel(container) }
+    val accountState by account.state.collectAsStateWithLifecycle()
+    val savedLocations = (profileState as? LiveDataState.Ready)?.let {
+        SavedLocationActions(it.data?.savedLocations.orEmpty(), account::saveLocation, account::removeLocation)
+    }
+    val locationText = accountState.locationMessage?.let {
+        stringResource(
+            when (it) {
+                LocationMessage.SAVED -> R.string.location_message_saved
+                LocationMessage.REMOVED -> R.string.location_message_removed
+                LocationMessage.FAILED -> R.string.location_message_failed
+            },
+        )
+    }
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
     var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
@@ -184,6 +207,12 @@ fun WawasanAppShell(
         orderActionError?.let {
             snackbarHostState.showSnackbar(it)
             orderActions.clearError()
+        }
+    }
+    LaunchedEffect(locationText) {
+        locationText?.let {
+            snackbarHostState.showSnackbar(it)
+            account.locationMessageShown()
         }
     }
     LaunchedEffect(ordersState) {
@@ -223,6 +252,10 @@ fun WawasanAppShell(
     val bookFrom: ((BookingDraft) -> BookingDraft) -> Unit = { change ->
         onBookFrom(change)
         navigateToTopLevel(WawasanDestination.Booking)
+    }
+    val reorder: (OrderRecord) -> Unit = { order ->
+        val menu = bookingState.menu
+        bookFrom { Reorder.draftFrom(order, menu) }
     }
     val openTracking: (OrderRecord) -> Unit = {
         navController.navigate("${WawasanDestination.ROUTE_TRACKING}/${it.id}") { launchSingleTop = true }
@@ -273,12 +306,11 @@ fun WawasanAppShell(
                                 NavigationBarItem(
                                     selected = selected,
                                     onClick = { navigateToTopLevel(item.destination) },
-                                    modifier = Modifier.testTag(item.testTag),
+                                    modifier = Modifier.testTag(item.testTag).semantics {
+                                        if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
+                                    },
                                     icon = {
-                                        Icon(
-                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                            contentDescription = stringResource(id = item.labelResId),
-                                        )
+                                        NavIcon(item, selected, waiting)
                                     },
                                     label = {
                                         Text(
@@ -325,12 +357,11 @@ fun WawasanAppShell(
                                 NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTopLevel(item.destination) },
-                                    modifier = Modifier.testTag(item.testTag),
+                                    modifier = Modifier.testTag(item.testTag).semantics {
+                                        if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
+                                    },
                                     icon = {
-                                        Icon(
-                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                            contentDescription = stringResource(id = item.labelResId),
-                                        )
+                                        NavIcon(item, selected, waiting)
                                     },
                                     label = {
                                         Text(
@@ -374,6 +405,7 @@ fun WawasanAppShell(
                                     menu = bookingState.menu,
                                     english = english,
                                     onPickDish = { dish -> bookFrom { it.with(dish) } },
+                                    onReorder = reorder,
                                 )
                                 return@composable
                             }
@@ -412,6 +444,7 @@ fun WawasanAppShell(
                                 actions = bookingActions,
                                 language = language,
                                 onViewOrders = { navigateToTopLevel(WawasanDestination.Documents) },
+                                savedLocations = savedLocations,
                             )
                         }
                         composable(WawasanDestination.Documents.route) {
@@ -434,10 +467,7 @@ fun WawasanAppShell(
                                             launchSingleTop = true
                                         }
                                     },
-                                    onReorder = { order ->
-                                        val menu = bookingState.menu
-                                        bookFrom { Reorder.draftFrom(order, menu) }
-                                    },
+                                    onReorder = reorder,
                                     onTrack = openTracking,
                                     onEditOwn = orderActions::updateOwn,
                                     onHideOwn = orderActions::hideOwn,
@@ -530,12 +560,11 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
                         composable(WawasanDestination.Profile.route) {
-                            val model: AccountViewModel = viewModel { AccountViewModel(container) }
-                            val state by model.state.collectAsStateWithLifecycle()
+                            val model = account
                             ProfileScreen(
                                 session = session,
                                 stored = (profileState as? LiveDataState.Ready)?.data,
-                                state = state,
+                                state = accountState,
                                 usesPassword = model.usesPassword,
                                 canDelete = session.adminState is AdminVerificationState.NotAdmin,
                                 onSave = { model.save((profileState as? LiveDataState.Ready)?.data, it) },
@@ -547,6 +576,7 @@ fun WawasanAppShell(
                                     }
                                 },
                                 onBack = goBack,
+                                savedLocations = savedLocations,
                             )
                         }
                         composable(WawasanDestination.Clients.route) {
@@ -610,6 +640,26 @@ fun WawasanAppShell(
             onSwitchLanguage = onSwitchPdfLanguage,
             onRetry = onRetryPdfDownload,
             onClose = onClosePdfViewer,
+        )
+    }
+}
+
+/** The number on "Documents" is what waits for the restaurant, as on the admin's first page. */
+@Composable
+private fun NavIcon(item: TopLevelNavItem, selected: Boolean, waiting: Int) {
+    val count = if (item.destination == WawasanDestination.Documents) waiting else 0
+    BadgedBox(
+        badge = {
+            if (count > 0) {
+                Badge(Modifier.testTag("nav_waiting")) {
+                    Text(if (count > 99) "99+" else count.toString())
+                }
+            }
+        },
+    ) {
+        Icon(
+            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+            contentDescription = stringResource(id = item.labelResId),
         )
     }
 }
