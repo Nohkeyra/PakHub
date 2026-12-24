@@ -1,5 +1,6 @@
 package com.example.buttons
 
+import android.os.Looper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.height
@@ -95,6 +96,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import androidx.core.content.pm.ShortcutManagerCompat
 import org.robolectric.Shadows.shadowOf
+import com.example.ui.MenuAdminViewModel
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
@@ -660,6 +662,39 @@ class ButtonsTest {
     }
 
     @Test
+    fun `the price page says so when the order was deleted meanwhile`() {
+        val container = TestContainer(compose.activity.applicationContext)
+        var orders by mutableStateOf(listOf(base, invoiced))
+        compose.setContent { Themed { Shell(container, isAdmin = true, orders) } }
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Tetapkan harga dan bil")
+        orders = listOf(invoiced)
+        compose.waitForIdle()
+        sees("Order ini dah tiada.")
+        save("3E-order-dah-tiada", "order_page_empty")
+        back()
+        compose.onNodeWithTag("documents_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the form of a dish closes only when the server has the dish`() {
+        startFirebase()
+        val model = MenuAdminViewModel(TestContainer(compose.activity.applicationContext))
+        val dish = MenuDish("", "Grilled Fish", "Ikan Bakar", price = 12.5, category = "lunch")
+        model.edit(dish)
+        model.save(dish)
+        compose.waitUntil(5000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            model.state.value.error != null
+        }
+        assertEquals(dish, model.state.value.editing)
+        assertEquals(null, model.state.value.busyDishId)
+        model.edit(null)
+        assertEquals(null, model.state.value.error)
+    }
+
+    @Test
     fun `an invoice e-mail that may be lost is told to the admin only`() {
         openShell(isAdmin = true, orders = listOf(base, invoiced.copy(invoiceDeliveryStatus = "uncertain")))
         tab("documents")
@@ -921,7 +956,7 @@ class ButtonsTest {
                 if (isAdmin) AdminVerificationState.AdminVerified(false) else AdminVerificationState.NotAdmin,
             ),
             backendHealth = BackendHealthState.Unknown,
-            ordersState = remember { LiveDataState.Ready(orders) },
+            ordersState = remember(orders) { LiveDataState.Ready(orders) },
             presetsState = LiveDataState.Ready(emptyList()),
             profileState = LiveDataState.Ready(null),
             bookingState = bookingState,

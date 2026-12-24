@@ -103,6 +103,7 @@ import com.example.feature.dashboard.DashboardScreen
 import com.example.feature.delivery.TrackingScreen
 import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.feature.documents.DocumentsScreen
+import com.example.feature.documents.OrderPage
 import com.example.feature.documents.OfficialPdfViewerOverlay
 import com.example.feature.documents.OrderExtraActions
 import com.example.feature.home.CustomerHomeScreen
@@ -541,54 +542,73 @@ fun WawasanAppShell(
                             )
                         }
                         composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
-                            val order = orders.firstOrNull { it.id == entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID) }
-                            if (order == null) return@composable
-                            val model: PricingViewModel = viewModel { PricingViewModel(container) }
-                            val state by model.state.collectAsStateWithLifecycle()
-                            val savedText = when (val number = state.savedInvoiceNo) {
-                                null, "" -> stringResource(R.string.pricing_saved)
-                                else -> stringResource(R.string.pricing_saved_invoice, number)
-                            }
-                            LaunchedEffect(state.savedInvoiceNo) {
-                                if (state.savedInvoiceNo != null) {
-                                    scope.launch { snackbarHostState.showSnackbar(savedText) }
-                                    delay(DONE_MILLIS)
-                                    goBack()
+                            OrderPage(
+                                id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
+                                orders = ordersState,
+                                title = stringResource(R.string.pricing_title),
+                                onRetry = onRetryFirestoreSync,
+                                onBack = goBack,
+                            ) { order ->
+                                val model: PricingViewModel = viewModel { PricingViewModel(container) }
+                                val state by model.state.collectAsStateWithLifecycle()
+                                val savedText = when (val number = state.savedInvoiceNo) {
+                                    null, "" -> stringResource(R.string.pricing_saved)
+                                    else -> stringResource(R.string.pricing_saved_invoice, number)
                                 }
+                                LaunchedEffect(state.savedInvoiceNo) {
+                                    if (state.savedInvoiceNo != null) {
+                                        scope.launch { snackbarHostState.showSnackbar(savedText) }
+                                        delay(DONE_MILLIS)
+                                        goBack()
+                                    }
+                                }
+                                PricingScreen(order, state, onSubmit = { model.submit(order, it) }, onBack = goBack)
                             }
-                            PricingScreen(order, state, onSubmit = { model.submit(order, it) }, onBack = goBack)
                         }
                         composable("${WawasanDestination.ROUTE_TRACKING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
-                            val order = orders.firstOrNull { it.id == entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID) }
-                            if (order == null) return@composable
-                            TrackingScreen(
-                                order = order,
-                                orders = orders,
-                                isAdmin = isAdmin,
-                                container = container,
-                                onDelivered = { onUpdateDeliveryStage(order, "delivered") },
+                            OrderPage(
+                                id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
+                                orders = ordersState,
+                                title = stringResource(R.string.tracking_title),
+                                onRetry = onRetryFirestoreSync,
                                 onBack = goBack,
-                            )
+                            ) { order ->
+                                TrackingScreen(
+                                    order = order,
+                                    orders = orders,
+                                    isAdmin = isAdmin,
+                                    container = container,
+                                    onDelivered = { onUpdateDeliveryStage(order, "delivered") },
+                                    onBack = goBack,
+                                )
+                            }
                         }
                         composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
-                            val order = orders.firstOrNull { it.id == entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID) }
-                            if (order == null || !isAdmin) return@composable
-                            val pdfFolder = File(LocalContext.current.cacheDir, "pdfs")
-                            val model: RevisionsViewModel = viewModel { RevisionsViewModel(order, container, pdfFolder) }
-                            val state by model.state.collectAsStateWithLifecycle()
-                            RevisionsScreen(
-                                invoiceNo = order.issuedInvoiceNumber,
-                                state = state,
-                                onOpen = model::open,
-                                onRetry = model::load,
+                            OrderPage(
+                                id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
+                                orders = ordersState,
+                                title = stringResource(R.string.revisions_title),
+                                onRetry = onRetryFirestoreSync,
                                 onBack = goBack,
-                            )
-                            OfficialPdfViewerOverlay(
-                                state = state.pdf,
-                                onSwitchLanguage = null,
-                                onRetry = model::retryPdf,
-                                onClose = model::closePdf,
-                            )
+                            ) { order ->
+                                if (!isAdmin) return@OrderPage
+                                val pdfFolder = File(LocalContext.current.cacheDir, "pdfs")
+                                val model: RevisionsViewModel = viewModel { RevisionsViewModel(order, container, pdfFolder) }
+                                val state by model.state.collectAsStateWithLifecycle()
+                                RevisionsScreen(
+                                    invoiceNo = order.issuedInvoiceNumber,
+                                    state = state,
+                                    onOpen = model::open,
+                                    onRetry = model::load,
+                                    onBack = goBack,
+                                )
+                                OfficialPdfViewerOverlay(
+                                    state = state.pdf,
+                                    onSwitchLanguage = null,
+                                    onRetry = model::retryPdf,
+                                    onClose = model::closePdf,
+                                )
+                            }
                         }
                         composable(WawasanDestination.Consolidated.route) {
                             val model: ConsolidatedViewModel = viewModel {
@@ -617,6 +637,7 @@ fun WawasanAppShell(
                                 state = state,
                                 english = english,
                                 onSetAvailable = model::setAvailable,
+                                onEdit = model::edit,
                                 onSave = model::save,
                                 onDelete = model::delete,
                                 onRepairPictures = model::repairPictures,
@@ -631,6 +652,7 @@ fun WawasanAppShell(
                             ProfileScreen(
                                 session = session,
                                 stored = (profileState as? LiveDataState.Ready)?.data,
+                                isLoaded = profileState is LiveDataState.Ready,
                                 state = accountState,
                                 usesPassword = model.usesPassword,
                                 canDelete = session.adminState is AdminVerificationState.NotAdmin,

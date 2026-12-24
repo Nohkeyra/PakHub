@@ -69,7 +69,8 @@
 | Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya, peta oren gelap dalam tema gelap; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
 | Tetapan dalam satu halaman, juga untuk tetamu (ikon gear di skrin selamat datang): tema, bahasa, saiz tulisan, notifikasi, kunci app, getaran, skrin kekal menyala, skrin penuh, uji notifikasi, kosongkan fail sementara. "Lagi" tinggal menu dan akaun (1.21.0) | Siap, belum diuji di telefon |
 | Ikon bahasa, tema dan Tetapan di skrin selamat datang, dan ikon bahasa dan tema di skrin log masuk (1.21.0) | Siap, belum diuji di telefon |
-| Bunyi "thock" bila menekan, warna aksen admin | Belum dibina; Noh belum putuskan |
+| Apa yang ditaip tidak hilang (1.21.1): borang hidangan kekal terbuka sehingga server menyimpannya, dan menu semasa disemak bila jawapan tidak pasti supaya hidangan tidak masuk dua kali; Profil kekal bila telefon dipusing; Profil tidak boleh disimpan sebelum ia dimuatkan; halaman harga, penghantaran dan versi invois memberitahu bila order sudah tiada | Siap, belum diuji di telefon |
+| Bunyi "thock" bila menekan, warna aksen admin | Tidak dibina: keputusan Noh, 24 Dis 2026 |
 | Segerak tempahan luar talian dalam Tetapan | Tidak dibina: PakHub tidak menyimpan tempahan yang belum dihantar; ia tinggal dalam draf sehingga server menjawab |
 | Mod pembangun | Tidak dibina: alat untuk membaiki halaman web. "Semakan server" kekal |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |

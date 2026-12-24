@@ -29,7 +29,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 ## Work list, in order
 
 1. One 3D kraft box in the booking preview: done, Noh approved it on his phone. The paper bowl for soupy dishes is built (1.14.0). The full table and the dining hall around it are built (1.20.0); he wants low blur, and camera, light and shadow that make sense.
-2. **Parity with Pu**: the agreed list is built (1.13.0) and so are the small settings (1.21.0). Noh still has to decide on touch sounds and the accent colour.
+2. **Parity with Pu**: the agreed list is built (1.13.0) and so are the small settings (1.21.0). Noh does not want touch sounds or an accent colour (24 Dec 2026).
 3. **In-app update.** The server's `/api/app-version` describes Pu's APK, and this repository is private, so customers cannot download from its Actions page. Decide with Noh where the APK is hosted.
 4. Noh uses it himself for a week or two.
 5. **Offline-first and layers** (Room, outbox, Hilt, use cases): https://claude.ai/artifact/67EoeQwe4c6F3KRgpWMMsT. Not confirmed by Noh yet; the customer screens stay, unlike what an earlier draft proposed.

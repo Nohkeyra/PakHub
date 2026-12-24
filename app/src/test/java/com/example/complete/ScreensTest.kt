@@ -1,5 +1,15 @@
 package com.example.complete
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.R
+import com.example.core.localization.localized
+import com.example.feature.menuadmin.DishForm
+import com.example.feature.menuadmin.DishFields
+import com.example.ui.MenuAdminViewModel
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
@@ -282,7 +292,7 @@ class ScreensTest {
             MenuDish("1", "Laksa Johor", "Laksa Johor", price = 11.0, category = "breakfast"),
             MenuDish("2", "Beef Rendang", "Rendang Daging", price = 14.5, category = "lunch", available = false),
         )
-        show { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false, repaired = 3), false, { _, _ -> }, {}, {}, { repairs++ }, {}, {}) }
+        show { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false, repaired = 3), false, { _, _ -> }, {}, {}, {}, { repairs++ }, {}, {}) }
         save("12-urus-menu")
         compose.onNodeWithText("3 gambar dibaiki.").assertExists()
         compose.onNodeWithText("Baiki gambar").performClick()
@@ -504,12 +514,75 @@ class ScreensTest {
         val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = false, photoUrl = null)
         var saved: UserProfileRecord? = null
         val stored = UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd")
-        show { ProfileScreen(session, stored, AccountUiState(), true, true, { saved = it }, {}, {}, {}) }
+        show { ProfileScreen(session, stored, true, AccountUiState(), true, true, { saved = it }, {}, {}, {}) }
         save("15-profil")
         compose.onNodeWithTag("profile_save").assertIsNotEnabled()
         compose.onNodeWithText("Contoh Sdn Bhd").performTextInput("X")
         compose.onNodeWithTag("profile_save").performClick()
         assertEquals("Ahmad", saved?.name)
+    }
+
+    @Test
+    fun `what is typed in the profile stays when the phone turns and when the server sends news`() {
+        val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)
+        var stored by mutableStateOf<UserProfileRecord?>(UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789"))
+        val turning = StateRestorationTester(compose)
+        turning.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme { ProfileScreen(session, stored, true, AccountUiState(), true, true, {}, {}, {}, {}) }
+            }
+        }
+        compose.onNodeWithText("Bahagian atau unit (pilihan)").performTextInput("Kewangan")
+        turning.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Kewangan").assertExists()
+        stored = stored?.copy(company = "Contoh Sdn Bhd")
+        compose.waitForIdle()
+        compose.onNodeWithText("Kewangan").assertExists()
+        compose.onNodeWithText("Contoh Sdn Bhd").assertExists()
+        stored = stored?.copy(department = "Kewangan")
+        compose.onNodeWithTag("profile_save").assertIsNotEnabled()
+        stored = stored?.copy(department = "Akaun")
+        compose.waitForIdle()
+        compose.onNodeWithText("Akaun").assertExists()
+    }
+
+    @Test
+    fun `a dish stays typed when it could not be saved and when the phone turns`() {
+        val dish = MenuDish("", category = "lunch")
+        var problem by mutableStateOf<String?>(null)
+        lateinit var form: DishForm
+        val turning = StateRestorationTester(compose)
+        turning.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        form = rememberSaveable(dish, saver = DishForm.saver(dish)) { DishForm(dish) }
+                        DishFields(form, problem, onDelete = null)
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Nama (BM)").performTextInput("Ikan Bakar")
+        compose.onNodeWithText("Nama (English)").performTextInput("Grilled Fish")
+        assertEquals(null, form.finished)
+        compose.onNodeWithText("Harga (RM)").performTextInput("12.50")
+        problem = compose.activity.localized(AppLanguage.BAHASA_MELAYU).getString(R.string.error_offline)
+        turning.emulateSavedInstanceStateRestore()
+        save("3D-hidangan-gagal-disimpan")
+        assertEquals(MenuDish("", "Grilled Fish", "Ikan Bakar", price = 12.5, category = "lunch"), form.finished)
+    }
+
+    @Test
+    fun `an unclear answer is settled by the live menu`() {
+        val old = MenuDish("1", "Laksa", "Laksa", price = 11.0, category = "breakfast")
+        val new = MenuDish("", "Grilled Fish ", "Ikan Bakar", price = 12.5, category = "lunch")
+        val added = new.copy(id = "9", nameEn = "Grilled Fish")
+        fun has(live: List<MenuDish>, sent: MenuDish, before: List<MenuDish>) = MenuAdminViewModel.hasDish(live, sent, before)
+        assertEquals(true, has(listOf(old, added), new, listOf(old)))
+        assertEquals(false, has(listOf(old), new, listOf(old)))
+        assertEquals("the same name was already there", false, has(listOf(old, added), new, listOf(old, added)))
+        assertEquals(true, has(listOf(old.copy(price = 12.0)), old.copy(price = 12.0), listOf(old)))
+        assertEquals(false, has(listOf(old), old.copy(price = 12.0), listOf(old)))
     }
 
     @Test
