@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -169,8 +170,8 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
     )
 }
 
-/** The six-petal flower on its stem. Its stem runs off the end of a header, or stands alone above an empty list. */
+/** The red flower of the restaurant's cloth. It stands in a header, or alone above an empty list. */
 @Composable
 fun BatikFlower(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.size(110.dp, 62.dp))
+    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.height(56.dp))
 }

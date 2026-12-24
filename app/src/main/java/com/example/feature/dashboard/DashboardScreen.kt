@@ -5,10 +5,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Schedule
@@ -239,7 +238,7 @@ private fun BigFigure(number: Int, unit: String) = Column {
     Text(unit, style = MaterialTheme.typography.titleSmall, color = HeritageInk)
 }
 
-private class Todo(val title: String, val detail: String?, val count: Int, val onClick: () -> Unit)
+private class Todo(val title: String, val detail: String?, val count: Int, val leads: Boolean = false, val onClick: () -> Unit)
 
 @Composable
 private fun Todos(
@@ -255,6 +254,7 @@ private fun Todos(
             stringResource(R.string.admin_home_waiting),
             if (day.cancelRequests > 0) stringResource(R.string.admin_home_cancel_requests, day.cancelRequests) else null,
             day.waiting.size,
+            leads = true,
         ) { onShowOrders(DocumentFilter.PENDING) },
         Todo(
             stringResource(R.string.admin_home_unpaid),
@@ -265,9 +265,9 @@ private fun Todos(
             stringResource(R.string.admin_home_advice),
             null,
             unreviewedAdviceCount,
-            onPaymentAdvice,
+            onClick = onPaymentAdvice,
         ),
-        Todo(stringResource(R.string.conflicts_title), null, conflictCount, onConflicts),
+        Todo(stringResource(R.string.conflicts_title), null, conflictCount, onClick = onConflicts),
     ).filter { it.count > 0 }
 
     if (todos.isEmpty()) {
@@ -280,30 +280,51 @@ private fun Todos(
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        todos.chunked(2).forEach { pair ->
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { TodoTile(it, Modifier.weight(1f).fillMaxHeight()) }
-            }
-        }
+        // New orders come first: a customer waits for the answer.
+        val (lead, others) = todos.partition { it.leads }
+        lead.forEach { LeadingTodo(it) }
+        if (others.isNotEmpty()) WawasanSurfaceCard(contentPadding = RowCardPadding) { others.forEach { TodoRow(it) } }
     }
 }
 
 @Composable
-private fun TodoTile(todo: Todo, modifier: Modifier) {
+private fun LeadingTodo(todo: Todo) {
     val press = remember { MutableInteractionSource() }
     Surface(
         onClick = todo.onClick,
         interactionSource = press,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        modifier = modifier.pressScale(press),
+        modifier = Modifier.fillMaxWidth().pressScale(press).testTag("todo_waiting"),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            RollingText(todo.count.toString(), figure(34.sp), MaterialTheme.colorScheme.primary)
-            Text(todo.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            if (todo.detail != null) {
-                Text(todo.detail, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            RollingText(todo.count.toString(), figure(56.sp), MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(todo.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                if (todo.detail != null) {
+                    Text(todo.detail, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
+                }
             }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = WawasanTheme.colors.textMuted)
+        }
+    }
+}
+
+@Composable
+private fun TodoRow(todo: Todo) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = todo.onClick).heightIn(min = 60.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.widthIn(min = 32.dp)) { RollingText(todo.count.toString(), figure(26.sp), MaterialTheme.colorScheme.primary) }
+        Text(todo.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (todo.detail != null) {
+            Text(todo.detail, style = MaterialTheme.typography.titleSmall, color = WawasanTheme.colors.textMuted)
         }
     }
 }

@@ -104,13 +104,15 @@ fun CustomerHomeScreen(
             item {
                 BookingHero(onBook) { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }
             }
-            item {
-                Text(
-                    stringResource(R.string.home_upcoming),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(top = 10.dp).semantics { heading() },
-                )
+            if (upcoming.isNotEmpty() || ordersState !is LiveDataState.Ready) {
+                item {
+                    Text(
+                        stringResource(R.string.home_upcoming),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+                    )
+                }
             }
             when {
                 ordersState is LiveDataState.Loading -> item { SkeletonCards(2) }
@@ -120,7 +122,6 @@ fun CustomerHomeScreen(
                         TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
                     }
                 }
-                upcoming.isEmpty() -> item { ToolMessage(stringResource(R.string.home_no_upcoming)) }
             }
             items(upcoming, key = { it.id }) { order ->
                 UpcomingCard(order, english, onOpen = { onOpenOrder(order) }, onTrack = { onTrack(order) }, Modifier.animateItem())

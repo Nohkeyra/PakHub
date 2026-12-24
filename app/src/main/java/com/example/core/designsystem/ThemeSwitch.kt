@@ -1,8 +1,9 @@
 package com.example.core.designsystem
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DarkMode
@@ -66,12 +67,11 @@ fun LanguageSwitch(onToggle: () -> Unit) = RoundIconButton(
     modifier = Modifier.testTag("language_switch"),
 )
 
-/** The flower of a header; its stem ends at the theme switch. */
+/** The flower of a header, beside the theme switch. */
 @Composable
 fun FlowerWithThemeSwitch(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.width(130.dp)) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         BatikFlower()
-        // Past the leaf, so the flower stays whole.
-        ThemeSwitch(Modifier.align(Alignment.CenterEnd))
+        ThemeSwitch()
     }
 }

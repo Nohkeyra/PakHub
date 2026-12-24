@@ -22,7 +22,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 
 - Simple screens. Show what is needed to choose or act; put the rest behind a tap or a long press.
 - No sentences that explain how to use the app. People know how to use an app.
-- The small batik flower in the headers stays. No large faint batik behind content.
+- The small batik flower in the headers stays: red, with three green leaves that grow from its heart, traced from the light cloth (24 Dec 2026). No large faint batik behind content.
 - The map differs from Pu on purpose (24 Dec 2026): 3D, charcoal in dark, cream in light, white roads; yellow or orange only for the rider.
 - The look of 1.23.0 (24 Dec 2026): cards without borders, one gold panel per page for what counts, dishes that stand out of their cards, extra bold figures (`figure()`), one gold main button per page. Build new screens from `core/designsystem` (`PageHeader`, `BottomBar`, `WawasanField`, `WawasanSearch`, `WawasanChip`, `WawasanSegments`, `StatusWord`), not from Material's own fields and chips.
 - The customer gets no button to call or message the rider.
