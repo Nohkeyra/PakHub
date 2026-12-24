@@ -46,6 +46,9 @@ val HeritageInk = Color(0xFF211A19)
 val HeritageCream = Color(0xFFFFF8EC)
 internal val GoldTop = Color(0xFFFFB843)
 internal val GoldBottom = Color(0xFFEE8E1C)
+
+/** The far corner of the golden panel at night, like embers. Not for buttons or states: there red means danger. */
+internal val GoldEmber = Color(0xFFE85A22)
 private val Engraving = Color(0xFF4A2200)
 
 /**
@@ -61,6 +64,7 @@ fun GoldPanel(
     scrolled: () -> Float = { 0f },
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     var hasGleamed by rememberSaveable { mutableStateOf(false) }
     val gleam = remember { Animatable(if (hasGleamed) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -73,7 +77,7 @@ fun GoldPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.linearGradient(listOf(GoldTop, GoldBottom)))
+            .background(Brush.linearGradient(if (isDark) listOf(GoldTop, GoldBottom, GoldEmber) else listOf(GoldTop, GoldBottom)))
             .drawWithContent {
                 drawContent()
                 if (gleam.value > 0f && gleam.value < 1f) {

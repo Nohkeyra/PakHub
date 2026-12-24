@@ -141,22 +141,23 @@ private class WidgetColors(
     @DrawableRes val glassShell: Int,
     @DrawableRes val glassPanel: Int,
     @DrawableRes val mark: Int,
+    @DrawableRes val header: Int,
 )
 
 private val Dark = WidgetColors(
     WawasanDarkText, WawasanDarkTextMuted, WawasanDarkAccent, WawasanDarkError, WawasanDarkBorder,
     mapOf(100 to R.drawable.widget_shell_dark, 85 to R.drawable.widget_shell_dark_85, 70 to R.drawable.widget_shell_dark_70),
     mapOf(100 to R.drawable.widget_panel_dark, 85 to R.drawable.widget_panel_dark_85, 70 to R.drawable.widget_panel_dark_70),
-    R.drawable.widget_glass_shell_dark, R.drawable.widget_glass_panel_dark, R.drawable.widget_rm_dark,
+    R.drawable.widget_glass_shell_dark, R.drawable.widget_glass_panel_dark, R.drawable.widget_rm_dark, R.drawable.widget_header_dark,
 )
 private val Light = WidgetColors(
     WawasanLightText, WawasanLightTextMuted, WawasanLightAccent, WawasanLightError, WawasanLightBorder,
     mapOf(100 to R.drawable.widget_shell_light, 85 to R.drawable.widget_shell_light_85, 70 to R.drawable.widget_shell_light_70),
     mapOf(100 to R.drawable.widget_panel_light, 85 to R.drawable.widget_panel_light_85, 70 to R.drawable.widget_panel_light_70),
-    R.drawable.widget_glass_shell_light, R.drawable.widget_glass_panel_light, R.drawable.widget_rm_light,
+    R.drawable.widget_glass_shell_light, R.drawable.widget_glass_panel_light, R.drawable.widget_rm_light, R.drawable.widget_header_light,
 )
 
-/** The gold header is the same in both themes, with ink on it. */
+/** The gold header ends in embers at night, as the panels of the app do. The ink on it is the same in both themes. */
 private val HeaderInk = WawasanDarkBackground
 
 /** Below this width there is room for one order only. */
@@ -242,6 +243,7 @@ internal fun WidgetScreen(
     ) {
         WidgetHeader(
             context = context,
+            colors = colors,
             widgetId = widgetId,
             kind = kind,
             count = list?.total?.takeIf { kind != WidgetKind.UPCOMING } ?: 0,
@@ -292,7 +294,7 @@ internal fun WidgetScreen(
 }
 
 @Composable
-private fun WidgetHeader(context: Context, widgetId: Int, kind: WidgetKind, count: Int, note: Int?) {
+private fun WidgetHeader(context: Context, colors: WidgetColors, widgetId: Int, kind: WidgetKind, count: Int, note: Int?) {
     val width = LocalSize.current.width
     val title = when (kind) {
         WidgetKind.UPCOMING -> if (width < SHORT_TITLE) R.string.widget_upcoming_short else R.string.widget_upcoming
@@ -300,7 +302,7 @@ private fun WidgetHeader(context: Context, widgetId: Int, kind: WidgetKind, coun
         WidgetKind.SET_PRICE -> R.string.widget_price
     }
     Box(
-        modifier = GlanceModifier.fillMaxWidth().height(48.dp).background(ImageProvider(R.drawable.widget_header)).cornerRadius(12.dp),
+        modifier = GlanceModifier.fillMaxWidth().height(48.dp).background(ImageProvider(colors.header)).cornerRadius(12.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {
         // The batik fades out towards the title by itself.

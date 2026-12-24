@@ -3,6 +3,7 @@ package com.example.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.example.core.designsystem.GoldBottom
+import com.example.core.designsystem.GoldEmber
 import com.example.core.designsystem.GoldTop
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
@@ -37,7 +38,7 @@ class ContrastTest {
     /** The golden panel is the same in both themes. */
     @Test
     fun `golden panel`() {
-        listOf(GoldTop, GoldBottom).forEach { readable(HeritageInk, it) }
+        listOf(GoldTop, GoldBottom, GoldEmber).forEach { readable(HeritageInk, it) }
         readable(HeritageCream, HeritageInk)
     }
 

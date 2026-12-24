@@ -6,7 +6,7 @@ Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/s
 ## 1. Identiti yang tidak berubah
 
 - Batik, Jawi, tulisan jenama Uncial Antiqua dan lukisan kisah di kaki halaman. Hiasan hanya di kepala halaman, panel emas dan hujung halaman, tidak pernah di belakang senarai atau angka.
-- Satu panel emas dan satu butang emas utama bagi setiap halaman.
+- Satu panel emas dan satu butang emas utama bagi setiap halaman. Dalam tema gelap, panel emas berakhir dengan merah bara di sudut kanan bawah (`GoldEmber`), dan tajuk widget ikut sama (`widget_header_dark`). Warna itu hanya untuk panel dan tajuk itu: pada butang dan status, merah bermaksud bahaya.
 - Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona.
 
 ## 2. Warna (`ui/theme/Color.kt`)
@@ -119,6 +119,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.23.3 | Semua gambar, dibuat selepas perubahan 1.23.2 dan 1.23.3 | Noh, 24 Dis 2026 |
 | 1.23.4 | `13A`, `13B` (nota belum disimpan, nota berubah), gelap dan cerah | Noh, 24 Dis 2026 |
 | 1.24.0 | `00A`, `00B`, `00C` (pembuka: berus, huruf, siap) | Noh, 24 Dis 2026 (contoh bergerak) |
+| 1.24.1 | Semua halaman dengan panel emas, tema gelap (panel bara). Tajuk widget diminta Noh, gambarnya menunggu | Noh, 24 Dis 2026 |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
