@@ -3,6 +3,7 @@ package com.example.core.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,15 +18,21 @@ private val Context.wawasanPreferencesDataStore: DataStore<Preferences> by prefe
     name = "wawasan_ui_preferences",
 )
 
+/** The four sizes of Pu (14, 16, 18 and 20 px), on top of the text size of the phone itself. */
+enum class TextSize(val scale: Float) { SMALL(0.875f), NORMAL(1f), LARGE(1.125f), LARGEST(1.25f) }
+
 data class UiPreferences(
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val language: AppLanguage = AppLanguage.ENGLISH,
+    val textSize: TextSize = TextSize.NORMAL,
+    val vibrates: Boolean = true,
+    val keepsScreenOn: Boolean = false,
+    val isFullScreen: Boolean = false,
 )
 
 interface AppPreferencesRepository {
     val preferences: Flow<UiPreferences>
-    suspend fun setThemeMode(mode: AppThemeMode)
-    suspend fun setLanguage(language: AppLanguage)
+    suspend fun update(change: (UiPreferences) -> UiPreferences)
 }
 
 class DataStoreAppPreferencesRepository(
@@ -35,6 +42,10 @@ class DataStoreAppPreferencesRepository(
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE_TAG = stringPreferencesKey("language_tag")
+        val TEXT_SIZE = stringPreferencesKey("text_size")
+        val VIBRATES = booleanPreferencesKey("vibrates")
+        val KEEPS_SCREEN_ON = booleanPreferencesKey("keeps_screen_on")
+        val FULL_SCREEN = booleanPreferencesKey("full_screen")
     }
 
     override val preferences: Flow<UiPreferences> =
@@ -46,24 +57,29 @@ class DataStoreAppPreferencesRepository(
                     throw error
                 }
             }
-            .map { prefs ->
-                val mode = when (prefs[Keys.THEME_MODE]) {
-                    AppThemeMode.LIGHT.name -> AppThemeMode.LIGHT
-                    else -> AppThemeMode.DARK
-                }
-                val language = AppLanguage.fromTag(prefs[Keys.LANGUAGE_TAG])
-                UiPreferences(themeMode = mode, language = language)
-            }
+            .map(::read)
 
-    override suspend fun setThemeMode(mode: AppThemeMode) {
-        context.wawasanPreferencesDataStore.edit { prefs ->
-            prefs[Keys.THEME_MODE] = mode.name
+    override suspend fun update(change: (UiPreferences) -> UiPreferences) {
+        context.wawasanPreferencesDataStore.edit { stored ->
+            val next = change(read(stored))
+            stored[Keys.THEME_MODE] = next.themeMode.name
+            stored[Keys.LANGUAGE_TAG] = next.language.tag
+            stored[Keys.TEXT_SIZE] = next.textSize.name
+            stored[Keys.VIBRATES] = next.vibrates
+            stored[Keys.KEEPS_SCREEN_ON] = next.keepsScreenOn
+            stored[Keys.FULL_SCREEN] = next.isFullScreen
         }
     }
 
-    override suspend fun setLanguage(language: AppLanguage) {
-        context.wawasanPreferencesDataStore.edit { prefs ->
-            prefs[Keys.LANGUAGE_TAG] = language.tag
-        }
+    private fun read(stored: Preferences): UiPreferences {
+        val usual = UiPreferences()
+        return UiPreferences(
+            themeMode = AppThemeMode.entries.find { it.name == stored[Keys.THEME_MODE] } ?: usual.themeMode,
+            language = AppLanguage.fromTag(stored[Keys.LANGUAGE_TAG]),
+            textSize = TextSize.entries.find { it.name == stored[Keys.TEXT_SIZE] } ?: usual.textSize,
+            vibrates = stored[Keys.VIBRATES] ?: usual.vibrates,
+            keepsScreenOn = stored[Keys.KEEPS_SCREEN_ON] ?: usual.keepsScreenOn,
+            isFullScreen = stored[Keys.FULL_SCREEN] ?: usual.isFullScreen,
+        )
     }
 }

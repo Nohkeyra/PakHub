@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.example.core.designsystem.VibrationSetting
 import androidx.compose.ui.graphics.Color
 
 enum class AppThemeMode {
@@ -138,6 +139,7 @@ val LocalThemeToggle = staticCompositionLocalOf<(() -> Unit)?> { null }
 fun RestoranWawasanTheme(
     themeMode: AppThemeMode = AppThemeMode.DARK,
     onToggleTheme: (() -> Unit)? = null,
+    vibrates: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val isDark = themeMode == AppThemeMode.DARK
@@ -149,7 +151,6 @@ fun RestoranWawasanTheme(
             colorScheme = colorScheme,
             typography = WawasanTypography,
             shapes = WawasanShapes,
-            content = content,
-        )
+        ) { VibrationSetting(vibrates, content) }
     }
 }

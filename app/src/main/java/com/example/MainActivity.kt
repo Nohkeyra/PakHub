@@ -9,6 +9,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -120,6 +124,17 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
+            LaunchedEffect(uiPrefs.keepsScreenOn) {
+                val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                if (uiPrefs.keepsScreenOn) window.addFlags(flag) else window.clearFlags(flag)
+            }
+            LaunchedEffect(uiPrefs.isFullScreen) {
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                val clock = WindowInsetsCompat.Type.statusBars()
+                if (uiPrefs.isFullScreen) bars.hide(clock) else bars.show(clock)
+            }
+
             // Also on sign-out, so the home screen does not keep the orders of the last account.
             val signedInUid = (authState as? AuthUiState.Authenticated)?.session?.uid
             LaunchedEffect(uiPrefs.themeMode, uiPrefs.language, signedInUid) { OrderWidgets.redraw(applicationContext) }
@@ -138,8 +153,8 @@ class MainActivity : ComponentActivity() {
                 if (signedInUid != null && adminState is AdminVerificationState.NotAdmin) PushManager.nameDevice(applicationContext)
             }
 
-            LocalizedContent(language = uiPrefs.language) {
-                RestoranWawasanTheme(themeMode = uiPrefs.themeMode, onToggleTheme = appViewModel::toggleThemeMode) {
+            LocalizedContent(uiPrefs.language, uiPrefs.textSize.scale) {
+                RestoranWawasanTheme(uiPrefs.themeMode, appViewModel::toggleThemeMode, uiPrefs.vibrates) {
                     if (!isUnlocked) {
                         Surface(color = MaterialTheme.colorScheme.background) {
                             LockScreen(onUnlock = { AppLock.ask(this@MainActivity, lockTitle) { isUnlocked = true } })
@@ -150,9 +165,8 @@ class MainActivity : ComponentActivity() {
                         is AuthUiState.Unauthenticated -> {
                             GuestArea(
                                 container = container,
-                                themeMode = uiPrefs.themeMode,
-                                language = uiPrefs.language,
-                                onToggleTheme = appViewModel::toggleThemeMode,
+                                preferences = uiPrefs,
+                                onChangePreferences = appViewModel::changePreferences,
                                 onToggleLanguage = appViewModel::toggleLanguage,
                                 onSignedIn = appViewModel::verifySessionWithBackend,
                                 isBookingRequested = requestedPlace == AppPlace.BOOKING,
@@ -262,11 +276,8 @@ class MainActivity : ComponentActivity() {
                                     actionFeedback = actionFeedback,
                                     isSigningOut = isSigningOut,
                                     signOutAllError = signOutAllError,
-                                    themeMode = uiPrefs.themeMode,
-                                    language = uiPrefs.language,
-                                    onSelectTheme = appViewModel::setThemeMode,
-                                    onSelectLanguage = appViewModel::setLanguage,
-                                    onToggleLanguage = appViewModel::toggleLanguage,
+                                    preferences = uiPrefs,
+                                    onChangePreferences = appViewModel::changePreferences,
                                     onRetryVerifyRole = appViewModel::verifySessionWithBackend,
                                     onCheckBackendHealth = appViewModel::checkBackendHealth,
                                     onRetryFirestoreSync = {

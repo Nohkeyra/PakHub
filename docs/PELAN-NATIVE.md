@@ -67,6 +67,11 @@
 | Hidangan yang dipilih terbang ke butang pratonton (1.20.0) | Siap, belum diuji di telefon |
 | Garis OTW bergerak pada bar kemajuan pelanggan, dengan ikon motor (1.20.0) | Siap, belum diuji di telefon |
 | Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya, peta oren gelap dalam tema gelap; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
+| Tetapan dalam satu halaman, juga untuk tetamu (ikon gear di skrin selamat datang): tema, bahasa, saiz tulisan, notifikasi, kunci app, getaran, skrin kekal menyala, skrin penuh, uji notifikasi, kosongkan fail sementara. "Lagi" tinggal menu dan akaun (1.21.0) | Siap, belum diuji di telefon |
+| Ikon bahasa, tema dan Tetapan di skrin selamat datang, dan ikon bahasa dan tema di skrin log masuk (1.21.0) | Siap, belum diuji di telefon |
+| Bunyi "thock" bila menekan, warna aksen admin | Belum dibina; Noh belum putuskan |
+| Segerak tempahan luar talian dalam Tetapan | Tidak dibina: PakHub tidak menyimpan tempahan yang belum dihantar; ia tinggal dalam draf sehingga server menjawab |
+| Mod pembangun | Tidak dibina: alat untuk membaiki halaman web. "Semakan server" kekal |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
 | Nama di bawah ikon "Wawasan✘Order" (`launcher_name`); dalam app kekal "Restoran Wawasan" | Siap, belum diuji di telefon |

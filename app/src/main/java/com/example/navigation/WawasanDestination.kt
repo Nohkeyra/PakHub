@@ -25,6 +25,7 @@ sealed class WawasanDestination(val route: String) {
     data object MenuAdmin : WawasanDestination(ROUTE_MENU_ADMIN)
     data object Diagnostics : WawasanDestination(ROUTE_DIAGNOSTICS)
     data object Clients : WawasanDestination(ROUTE_CLIENTS)
+    data object More : WawasanDestination(ROUTE_MORE)
     data object Settings : WawasanDestination(ROUTE_SETTINGS)
     data object Conflicts : WawasanDestination(ROUTE_CONFLICTS)
     data object Help : WawasanDestination(ROUTE_HELP)
@@ -44,6 +45,7 @@ sealed class WawasanDestination(val route: String) {
         const val ROUTE_TRACKING = "tracking"
         const val ROUTE_REVISIONS = "revisions"
         const val ROUTE_CLIENTS = "clients"
+        const val ROUTE_MORE = "more"
         const val ROUTE_SETTINGS = "settings"
         const val ROUTE_CONFLICTS = "conflicts"
         const val ROUTE_HELP = "help"
@@ -89,10 +91,10 @@ val topLevelNavItems: List<TopLevelNavItem> = listOf(
         testTag = "nav_calendar",
     ),
     TopLevelNavItem(
-        destination = WawasanDestination.Settings,
+        destination = WawasanDestination.More,
         labelResId = R.string.nav_more,
         selectedIcon = Icons.Filled.Menu,
         unselectedIcon = Icons.Outlined.Menu,
-        testTag = "nav_settings",
+        testTag = "nav_more",
     ),
 )

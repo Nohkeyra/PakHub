@@ -9,7 +9,6 @@ import androidx.compose.material3.Badge
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.documents.RevisionsScreen
 import com.example.feature.help.HelpScreen
-import com.example.feature.more.CustomerNotices
 import com.example.feature.profile.SavedLocationActions
 import com.example.ui.ConflictsViewModel
 import com.example.ui.LocationMessage
@@ -108,11 +107,13 @@ import com.example.feature.documents.OfficialPdfViewerOverlay
 import com.example.feature.documents.OrderExtraActions
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.menuadmin.MenuAdminScreen
-import com.example.feature.more.DeviceSwitches
 import com.example.feature.more.DiagnosticsScreen
 import com.example.feature.more.MoreMenu
 import com.example.feature.more.shareOrdersCsv
 import com.example.feature.profile.ProfileScreen
+import com.example.core.preferences.UiPreferences
+import com.example.feature.more.MoreScreen
+import com.example.feature.settings.AccountSettings
 import com.example.feature.settings.SettingsScreen
 import com.example.ui.AccountViewModel
 import com.example.ui.AdminFeedbackMessage
@@ -125,7 +126,6 @@ import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
 import com.example.ui.PricingViewModel
 import com.example.ui.RevisionsViewModel
-import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.WawasanTheme
 import com.example.widget.OrderWidgets
 import kotlinx.coroutines.launch
@@ -155,11 +155,8 @@ fun WawasanAppShell(
     actionFeedback: AdminFeedbackMessage?,
     isSigningOut: Boolean,
     signOutAllError: Boolean,
-    themeMode: AppThemeMode,
-    language: AppLanguage,
-    onSelectTheme: (AppThemeMode) -> Unit,
-    onSelectLanguage: (AppLanguage) -> Unit,
-    onToggleLanguage: () -> Unit,
+    preferences: UiPreferences,
+    onChangePreferences: ((UiPreferences) -> UiPreferences) -> Unit,
     onRetryVerifyRole: () -> Unit,
     onCheckBackendHealth: () -> Unit,
     onRetryFirestoreSync: () -> Unit,
@@ -193,6 +190,7 @@ fun WawasanAppShell(
     val context = LocalContext.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val scope = rememberCoroutineScope()
+    val language = preferences.language
     val english = language == AppLanguage.ENGLISH
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
     val waiting = if (isAdmin) orders.count { it.isWaiting && !it.deletedByAdmin } else 0
@@ -659,37 +657,40 @@ fun WawasanAppShell(
                             )
                         }
                         composable(WawasanDestination.Settings.route) {
+                            val profile = profileState as? LiveDataState.Ready
                             SettingsScreen(
+                                preferences = preferences,
+                                onChange = onChangePreferences,
+                                onBack = goBack,
+                                account = AccountSettings(
+                                    isAdmin = isAdmin,
+                                    muted = if (isAdmin || profile == null) null else profile.data?.muted.orEmpty(),
+                                    onNotice = account::setNotice,
+                                ),
+                            )
+                        }
+                        composable(WawasanDestination.More.route) {
+                            MoreScreen(
                                 session = session,
                                 isSigningOut = isSigningOut,
                                 signOutAllError = signOutAllError,
-                                themeMode = themeMode,
-                                language = language,
-                                onSelectTheme = onSelectTheme,
-                                onSelectLanguage = onSelectLanguage,
                                 onReverifyRole = onRetryVerifyRole,
                                 onSignOutCurrentDevice = onSignOutCurrentDevice,
                                 onSignOutAllDevices = onSignOutAllDevices,
                                 onDismissSignOutAllError = onDismissSignOutAllError,
-                                topContent = {
-                                    item {
-                                        MoreMenu(
-                                            isAdmin = isAdmin,
-                                            onProfile = { openTool(WawasanDestination.Profile) },
-                                            onConsolidated = { openTool(WawasanDestination.Consolidated) },
-                                            onPaymentAdvice = { openTool(WawasanDestination.PaymentAdvice) },
-                                            onClients = { openTool(WawasanDestination.Clients) },
-                                            onMenuAdmin = { openTool(WawasanDestination.MenuAdmin) },
-                                            onExport = { scope.launch { shareOrdersCsv(context, orders) } },
-                                            onDiagnostics = { openTool(WawasanDestination.Diagnostics) },
-                                            onHelp = { openTool(WawasanDestination.Help) },
-                                        )
-                                    }
-                                    item { DeviceSwitches(isAdmin) }
-                                    val profile = profileState as? LiveDataState.Ready
-                                    if (!isAdmin && profile != null) {
-                                        item { CustomerNotices(profile.data?.muted.orEmpty(), account::setNotice) }
-                                    }
+                                menu = {
+                                    MoreMenu(
+                                        isAdmin = isAdmin,
+                                        onProfile = { openTool(WawasanDestination.Profile) },
+                                        onConsolidated = { openTool(WawasanDestination.Consolidated) },
+                                        onPaymentAdvice = { openTool(WawasanDestination.PaymentAdvice) },
+                                        onClients = { openTool(WawasanDestination.Clients) },
+                                        onMenuAdmin = { openTool(WawasanDestination.MenuAdmin) },
+                                        onExport = { scope.launch { shareOrdersCsv(context, orders) } },
+                                        onDiagnostics = { openTool(WawasanDestination.Diagnostics) },
+                                        onSettings = { openTool(WawasanDestination.Settings) },
+                                        onHelp = { openTool(WawasanDestination.Help) },
+                                    )
                                 },
                             )
                         }

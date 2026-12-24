@@ -97,6 +97,9 @@
     <string name="push_body">Bila dihidupkan, notifikasi berpindah dari app lama ke app ini.</string>
     <string name="push_denied">Benarkan notifikasi untuk app ini dalam tetapan Android dahulu.</string>
     <string name="push_delivered">Dah sampai. Selamat menjamu selera!</string>
+    <string name="push_test">Uji notifikasi</string>
+    <string name="push_test_send">Hantar</string>
+    <string name="push_test_body">Notifikasi sampai ke telefon ini.</string>
     <string name="push_channel">Tempahan</string>
     <string name="lock_setting">Kunci app</string>
     <string name="lock_body">Minta cap jari, wajah atau kunci skrin</string>

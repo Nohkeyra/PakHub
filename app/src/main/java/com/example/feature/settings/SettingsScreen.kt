@@ -1,340 +1,196 @@
 package com.example.feature.settings
 
-import androidx.compose.foundation.BorderStroke
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
-import com.example.core.designsystem.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
-import com.example.core.designsystem.BatikClothHeader
+import com.example.core.designsystem.LinkRow
+import com.example.core.designsystem.RowCardPadding
+import com.example.core.designsystem.SwitchRow
 import com.example.core.designsystem.WawasanSectionHeader
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.flushEnd
 import com.example.core.localization.AppLanguage
-import com.example.domain.model.AdminVerificationState
-import com.example.domain.model.AuthenticatedSession
+import com.example.core.preferences.TextSize
+import com.example.core.preferences.UiPreferences
+import com.example.domain.model.CustomerNotice
+import com.example.feature.more.ToolScreen
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.WawasanTheme
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
+/** What only someone who signed in can set. [muted] is null for an admin, who has no such choice. */
+class AccountSettings(
+    val isAdmin: Boolean,
+    val muted: Set<CustomerNotice>?,
+    val onNotice: suspend (CustomerNotice, Boolean) -> Boolean,
+)
+
+/** Every setting of the app in one place, for a guest as well. [onHelp] is for a guest, who has no "More" page. */
 @Composable
 fun SettingsScreen(
-    session: AuthenticatedSession,
-    isSigningOut: Boolean,
-    signOutAllError: Boolean,
-    themeMode: AppThemeMode,
-    language: AppLanguage,
-    onSelectTheme: (AppThemeMode) -> Unit,
-    onSelectLanguage: (AppLanguage) -> Unit,
-    onReverifyRole: () -> Unit,
-    onSignOutCurrentDevice: () -> Unit,
-    onSignOutAllDevices: () -> Unit,
-    onDismissSignOutAllError: () -> Unit,
-    topContent: LazyListScope.() -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var showLogoutAllDialog by remember { mutableStateOf(false) }
-
-    if (showLogoutAllDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutAllDialog = false },
-            title = { Text(text = stringResource(id = R.string.auth_sign_out_all_title)) },
-            text = { Text(text = stringResource(id = R.string.auth_sign_out_all_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showLogoutAllDialog = false
-                        onSignOutAllDevices()
-                    },
-                    modifier = Modifier.testTag("confirm_logout_all_button"),
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.action_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLogoutAllDialog = false }) {
-                    Text(text = stringResource(id = R.string.action_cancel))
-                }
-            },
+    preferences: UiPreferences,
+    onChange: ((UiPreferences) -> UiPreferences) -> Unit,
+    onBack: () -> Unit,
+    account: AccountSettings? = null,
+    onHelp: (() -> Unit)? = null,
+) = ToolScreen(stringResource(R.string.settings_title), onBack, Modifier.testTag("settings_screen")) {
+    item { WawasanSectionHeader(stringResource(R.string.settings_section_appearance)) }
+    item {
+        WawasanSurfaceCard {
+            Choice(AppThemeMode.entries, preferences.themeMode, { if (it == AppThemeMode.DARK) R.string.theme_dark else R.string.theme_light }) {
+                onChange { old -> old.copy(themeMode = it) }
+            }
+            Choice(AppLanguage.entries, preferences.language, { if (it == AppLanguage.ENGLISH) R.string.language_en else R.string.language_ms }) {
+                onChange { old -> old.copy(language = it) }
+            }
+            TextSizeRow(preferences.textSize) { onChange { old -> old.copy(textSize = it) } }
+        }
+    }
+    if (account != null) {
+        item { WawasanSectionHeader(stringResource(R.string.push_title)) }
+        item { PhoneNotifications(account.isAdmin) }
+        if (account.muted != null) item { CustomerNotices(account.muted, account.onNotice) }
+    }
+    item { WawasanSectionHeader(stringResource(R.string.settings_section_phone)) }
+    item {
+        WawasanSurfaceCard(contentPadding = RowCardPadding) {
+            if (account != null) LockRow()
+            SwitchRow(stringResource(R.string.settings_vibration), null, preferences.vibrates) {
+                onChange { old -> old.copy(vibrates = it) }
+            }
+            HorizontalDivider(color = WawasanTheme.colors.border)
+            SwitchRow(stringResource(R.string.settings_screen_on), null, preferences.keepsScreenOn) {
+                onChange { old -> old.copy(keepsScreenOn = it) }
+            }
+            HorizontalDivider(color = WawasanTheme.colors.border)
+            SwitchRow(stringResource(R.string.settings_full_screen), null, preferences.isFullScreen) {
+                onChange { old -> old.copy(isFullScreen = it) }
+            }
+            HorizontalDivider(color = WawasanTheme.colors.border)
+            TemporaryFilesRow()
+        }
+    }
+    if (onHelp != null) {
+        item {
+            WawasanSurfaceCard(contentPadding = RowCardPadding) { LinkRow(stringResource(R.string.help_title), onHelp) }
+        }
+    }
+    item {
+        Text(
+            stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodySmall,
+            color = WawasanTheme.colors.textMuted,
         )
     }
+}
 
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter,
+@Composable
+private fun <T> Choice(choices: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        choices.forEachIndexed { index, choice ->
+            SegmentedButton(
+                selected = choice == chosen,
+                onClick = { onChoose(choice) },
+                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+            ) { Text(stringResource(label(choice)), maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+private fun TextSizeRow(chosen: TextSize, onChoose: (TextSize) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val title = stringResource(R.string.settings_text_size)
+    val name = stringResource(
+        when (chosen) {
+            TextSize.SMALL -> R.string.text_size_small
+            TextSize.NORMAL -> R.string.text_size_normal
+            TextSize.LARGE -> R.string.text_size_large
+            TextSize.LARGEST -> R.string.text_size_largest
+        },
+    )
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(name, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
+    }
+    Slider(
+        value = chosen.ordinal.toFloat(),
+        onValueChange = {
+            val next = TextSize.entries[it.roundToInt()]
+            if (next != chosen) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onChoose(next)
+            }
+        },
+        valueRange = 0f..TextSize.entries.lastIndex.toFloat(),
+        steps = TextSize.entries.size - 2,
+        modifier = Modifier.testTag("text_size").semantics {
+            contentDescription = title
+            stateDescription = name
+        },
+    )
+}
+
+/** A row of a card with one thing to do at its end. */
+@Composable
+internal fun ActionRow(title: String, action: String, detail: String? = null, enabled: Boolean = true, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
+        TextButton(onAction, Modifier.flushEnd(), enabled) { Text(action) }
+    }
+}
+
+@Composable
+private fun TemporaryFilesRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var size by remember { mutableStateOf<Long?>(null) }
+    var isBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { size = TemporaryFiles.size(context) }
+    ActionRow(
+        title = stringResource(R.string.settings_storage),
+        action = stringResource(R.string.settings_storage_clear),
+        detail = size?.let { Formatter.formatShortFileSize(context, it) },
+        enabled = !isBusy && (size ?: 0L) > 0L,
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .widthIn(max = 760.dp)
-                .testTag("settings_screen"),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                BatikClothHeader(stringResource(id = R.string.settings_title))
-            }
-
-            topContent()
-
-            // Account & Sign-Out Controls
-            item {
-                WawasanSectionHeader(
-                    title = stringResource(id = R.string.settings_section_account),
-                )
-            }
-
-            item {
-                WawasanSurfaceCard {
-                    Text(
-                        text = session.displayName.ifBlank { session.email },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = session.email,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WawasanTheme.colors.textMuted,
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val roleTextRes = when (session.adminState) {
-                            is AdminVerificationState.AdminVerified -> R.string.auth_role_admin
-                            is AdminVerificationState.NotAdmin -> R.string.auth_role_member
-                            is AdminVerificationState.BackendUnreachable -> R.string.auth_role_unreachable
-                            else -> R.string.auth_role_verifying
-                        }
-                        WawasanStatusBadge(
-                            text = stringResource(id = roleTextRes),
-                            highlighted = session.adminState is AdminVerificationState.AdminVerified,
-                        )
-                        if (!session.emailVerified) {
-                            WawasanStatusBadge(text = stringResource(R.string.auth_email_unverified))
-                        }
-                    }
-
-                    if (signOutAllError) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.auth_sign_out_all_failed),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TextButton(onClick = onDismissSignOutAllError) {
-                                    Text(text = stringResource(id = R.string.action_cancel))
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 10.dp),
-                        color = WawasanTheme.colors.border,
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Only useful when the check did not finish; customers never need it.
-                        if (session.adminState !is AdminVerificationState.NotAdmin &&
-                            session.adminState !is AdminVerificationState.AdminVerified
-                        ) {
-                            OutlinedButton(
-                                onClick = onReverifyRole,
-                                enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("settings_reverify_role_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Refresh,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.size(8.dp))
-                                Text(text = stringResource(id = R.string.settings_verify_role_button))
-                            }
-                        }
-
-                        Button(
-                            onClick = onSignOutCurrentDevice,
-                            enabled = !isSigningOut,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("settings_sign_out_button"),
-                        ) {
-                            if (isSigningOut) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                            Spacer(modifier = Modifier.size(8.dp))
-                            Text(text = stringResource(id = R.string.auth_sign_out))
-                        }
-
-                        if (session.adminState is AdminVerificationState.AdminVerified) {
-                            OutlinedButton(
-                                onClick = { showLogoutAllDialog = true },
-                                enabled = !isSigningOut,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error,
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("settings_sign_out_all_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Devices,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.size(8.dp))
-                                Text(text = stringResource(id = R.string.auth_sign_out_all))
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Theme and language
-            item {
-                WawasanSectionHeader(
-                    title = stringResource(id = R.string.settings_section_appearance),
-                )
-            }
-
-            item {
-                WawasanSurfaceCard {
-                    val modes = listOf(AppThemeMode.DARK, AppThemeMode.LIGHT)
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        modes.forEachIndexed { index, mode ->
-                            SegmentedButton(
-                                selected = themeMode == mode,
-                                onClick = { onSelectTheme(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = modes.size,
-                                ),
-                                modifier = Modifier.testTag(
-                                    if (mode == AppThemeMode.DARK) "theme_dark_button" else "theme_light_button",
-                                ),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        id = if (mode == AppThemeMode.DARK) R.string.theme_dark else R.string.theme_light,
-                                    ),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                    val languages = listOf(AppLanguage.ENGLISH, AppLanguage.BAHASA_MELAYU)
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        languages.forEachIndexed { index, lang ->
-                            SegmentedButton(
-                                selected = language == lang,
-                                onClick = { onSelectLanguage(lang) },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = index,
-                                    count = languages.size,
-                                ),
-                                modifier = Modifier.testTag(
-                                    if (lang == AppLanguage.ENGLISH) "language_en_button" else "language_ms_button",
-                                ),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        id = if (lang == AppLanguage.ENGLISH) R.string.language_en else R.string.language_ms,
-                                    ),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Text(
-                    text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WawasanTheme.colors.textMuted,
-                )
-            }
-
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+        isBusy = true
+        scope.launch {
+            TemporaryFiles.clear(context)
+            size = TemporaryFiles.size(context)
+            isBusy = false
         }
     }
 }

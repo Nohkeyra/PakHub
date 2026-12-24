@@ -67,6 +67,7 @@ import android.media.ImageReader
 import com.example.core.auth.findActivity
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
+import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
@@ -144,6 +145,7 @@ class ButtonsTest {
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
 
     private var shownTheme: AppThemeMode? = null
+    private var preferences by mutableStateOf(UiPreferences(language = AppLanguage.BAHASA_MELAYU))
     private var lastDraft: BookingDraft? = null
 
     private fun press(text: String) {
@@ -332,7 +334,7 @@ class ButtonsTest {
 
         // Coming back from another page keeps the place in the list.
         list.performScrollToNode(hasTestTag("order_card_o20"))
-        tab("settings")
+        tab("more")
         tab("documents")
         compose.onNodeWithTag("order_card_o20").assertIsDisplayed()
     }
@@ -458,11 +460,11 @@ class ButtonsTest {
             compose.waitForIdle()
             assertNotEquals(page, before, shownTheme)
         }
-        listOf("dashboard", "booking", "documents", "calendar", "settings").forEach { tab(it); switches(it) }
+        listOf("dashboard", "booking", "documents", "calendar", "more").forEach { tab(it); switches(it) }
         val tools = listOf("Profil", "Invois disatukan", "Payment advice", "Pelanggan", "Urus menu", "Semakan server")
         tools.forEach { tool ->
-            tab("settings")
-            compose.onNodeWithTag("settings_screen").performScrollToNode(button(tool))
+            tab("more")
+            compose.onNodeWithTag("more_screen").performScrollToNode(button(tool))
             press(tool)
             switches(tool)
             back()
@@ -495,9 +497,9 @@ class ButtonsTest {
         compose.onNodeWithTag("order_card_o1").performClick()
         save("25-tempahan-baru-$suffix", "order_price")
         phoneBack()
-        tab("settings")
-        pressInList("settings_screen", "Pelanggan")
-        save("28-pelanggan-$suffix", "nav_settings")
+        tab("more")
+        pressInList("more_screen", "Pelanggan")
+        save("28-pelanggan-$suffix", "nav_more")
     }
 
     @Test
@@ -522,20 +524,21 @@ class ButtonsTest {
         tab("booking"); sees("Untuk acara yang mana?")
         tab("documents"); sees("Contoh Sdn Bhd")
         tab("calendar"); sees("Tempah tarikh ini")
-        tab("settings")
+        tab("more")
         mapOf(
             "Profil" to "Nama penuh",
             "Invois disatukan" to "Syarikat, alamat, e-mel dan PIC yang sama",
             "Pelanggan" to "Pelanggan",
             "Urus menu" to "Tambah hidangan",
             "Semakan server" to "Semak semula",
+            "Tetapan" to "Saiz tulisan",
             "Bantuan" to "WhatsApp restoran",
         ).forEach { (row, expected) ->
-            pressInList("settings_screen", row)
+            pressInList("more_screen", row)
             sees(expected)
             compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.waitForIdle()
-            compose.onNodeWithTag("settings_screen").assertExists()
+            compose.onNodeWithTag("more_screen").assertExists()
         }
         tab("dashboard")
         compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
@@ -586,8 +589,8 @@ class ButtonsTest {
         val widgets = shadowOf(AppWidgetManager.getInstance(compose.activity))
         widgets.setRequestPinAppWidgetSupported(true)
         openShell(isAdmin = true)
-        tab("settings")
-        pressInList("settings_screen", "Pasang widget")
+        tab("more")
+        pressInList("more_screen", "Pasang widget")
         listOf("Order! Order!", "Respond", "Set Price").forEach { sees(it) }
         compose.onNodeWithTag("widget_add_respond").performClick()
         compose.waitForIdle()
@@ -599,8 +602,8 @@ class ButtonsTest {
     fun `a customer adds the only widget at once`() {
         shadowOf(AppWidgetManager.getInstance(compose.activity)).setRequestPinAppWidgetSupported(true)
         openShell(isAdmin = false)
-        tab("settings")
-        pressInList("settings_screen", "Pasang widget")
+        tab("more")
+        pressInList("more_screen", "Pasang widget")
         val upcoming = ComponentName(compose.activity, UpcomingOrdersWidgetReceiver::class.java)
         assertEquals(1, AppWidgetManager.getInstance(compose.activity).getAppWidgetIds(upcoming).size)
         compose.onNodeWithTag("widget_add_respond").assertDoesNotExist()
@@ -626,7 +629,7 @@ class ButtonsTest {
         compose.setContent {
             Themed {
                 GuestArea(
-                    container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, {}, {}, {},
+                    container, preferences, {}, {}, {},
                     isBookingRequested = isRequested, onRequestedBookingOpened = { isRequested = false },
                 )
             }
@@ -859,11 +862,24 @@ class ButtonsTest {
         startFirebase()
         val container = TestContainer(compose.activity.applicationContext)
         compose.setContent {
-            Themed { GuestArea(container, AppThemeMode.DARK, AppLanguage.BAHASA_MELAYU, { calls += "theme" }, { calls += "language" }, {}) }
+            Themed { GuestArea(container, preferences, { preferences = it(preferences) }, { calls += "language" }, {}) }
         }
-        press("English")
-        press("Cerah")
-        assertEquals(listOf("language", "theme"), calls)
+        compose.onNodeWithTag("language_switch").performClick()
+        assertEquals(listOf("language"), calls)
+        compose.onNodeWithTag("theme_switch").performClick()
+        compose.waitForIdle()
+        assertEquals(AppThemeMode.LIGHT, shownTheme)
+        compose.onNodeWithTag("welcome_settings").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasText("Notifikasi")).assertCountEquals(0)
+        press("Kekalkan skrin menyala")
+        assertTrue(preferences.keepsScreenOn)
+        pressInList("settings_screen", "Bantuan")
+        sees("WhatsApp restoran")
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings_screen").assertExists()
+        back()
         compose.onNodeWithTag("welcome_book").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("booking_step_1").assertExists()
@@ -919,9 +935,8 @@ class ButtonsTest {
             actionFeedback = feedback,
             isSigningOut = false,
             signOutAllError = false,
-            themeMode = AppThemeMode.DARK,
-            language = AppLanguage.BAHASA_MELAYU,
-            onSelectTheme = {}, onSelectLanguage = {}, onToggleLanguage = {},
+            preferences = preferences,
+            onChangePreferences = { preferences = it(preferences) },
             onRetryVerifyRole = {}, onCheckBackendHealth = {}, onRetryFirestoreSync = {}, onRefreshPaymentAdvice = {},
             onMarkPaymentAdviceReviewed = {},
             onOpenOfficialPdf = { order, _, _ -> calls += "pdf ${order.id}" },

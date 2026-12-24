@@ -24,7 +24,7 @@ import com.example.data.repository.AdminActionResult
 import com.example.domain.model.OrderRecord
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ConfirmDialog
-import com.example.feature.more.SwitchRow
+import com.example.core.designsystem.SwitchRow
 import com.example.feature.more.ToolMessage
 
 /** What the rider sees under the map. */
