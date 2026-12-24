@@ -161,12 +161,11 @@ def box_preview():
     check_crash()
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
 
 
 def venue_map():
-    """The map of the finished APK, where a guest can reach it."""
+    """The map of the finished APK, where a guest can reach it: the step after the menu."""
+    tap("Seterusnya: butiran|Next: details")
     for _ in range(6):
         if any((n.get("text") or "") in ("Pilih pada peta", "Choose on the map") for n in nodes()):
             break
@@ -177,8 +176,10 @@ def venue_map():
     time.sleep(SCENE_SECONDS)
     picture("14-venue-map")
     check_crash()
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
+    # Close the map, then go back to the menu.
+    for _ in range(2):
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1.5)
 
 
 def rider_map(app, test):
@@ -212,10 +213,12 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
-    venue_map()
     box_preview()
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
+    venue_map()
+    # From the menu to the first step, then out of the booking.
+    for _ in range(2):
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1.5)
 
     tap("Log masuk|Sign in")
     time.sleep(2)
