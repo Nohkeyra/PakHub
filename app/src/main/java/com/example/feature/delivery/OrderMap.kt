@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Icon
@@ -55,7 +57,6 @@ import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
@@ -101,12 +102,19 @@ private fun rememberMapView(): MapView {
         MapView(context).apply {
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            overlays.add(CopyrightOverlay(context))
+            // One dot of the map would be one dot of the screen, and street names too small to read.
+            tilesScaleFactor = (resources.displayMetrics.density * 0.65f).coerceAtLeast(1f)
             controller.setZoom(15.0)
             controller.setCenter(GeoPoint(RESTAURANT_LATITUDE, RESTAURANT_LONGITUDE))
         }
     }
-    LaunchedEffect(isDark) { map.setTileSource(if (isDark) DarkMapTiles else TileSourceFactory.MAPNIK) }
+    val empty = MaterialTheme.colorScheme.surfaceVariant.toArgb()
+    LaunchedEffect(isDark) {
+        map.setTileSource(if (isDark) DarkMapTiles else TileSourceFactory.MAPNIK)
+        // Until a part of the map has arrived: a calm ground instead of a pale grid.
+        map.overlayManager.tilesOverlay.loadingBackgroundColor = empty
+        map.overlayManager.tilesOverlay.loadingLineColor = empty
+    }
     DisposableEffect(map) {
         map.onResume()
         onDispose {
@@ -115,6 +123,23 @@ private fun rememberMapView(): MapView {
         }
     }
     return map
+}
+
+/** The map with the name of its makers, which OpenStreetMap asks for. */
+@Composable
+private fun MapSheet(map: MapView, modifier: Modifier) {
+    Box(modifier = modifier) {
+        AndroidView(factory = { map }, modifier = Modifier.fillMaxSize().clipToBounds())
+        Text(
+            stringResource(R.string.map_credit),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(topStart = 8.dp))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
 }
 
 /** The [road] is drawn under the pins. */
@@ -132,7 +157,7 @@ fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modi
             infoWindow = null
         }
     }
-    AndroidView(factory = { map }, modifier = modifier.clipToBounds())
+    MapSheet(map, modifier)
     // Zoom to fit when a pin appears or disappears, not on every movement: the user may be looking around.
     LaunchedEffect(pins.map { it.kind }) {
         if (pins.size == 1) {
@@ -239,7 +264,7 @@ fun MapPickerDialog(latitude: Double?, longitude: Double?, onPick: (Double, Doub
             }
             Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    AndroidView(factory = { map }, modifier = Modifier.fillMaxSize().clipToBounds())
+                    MapSheet(map, Modifier.fillMaxSize())
                     Icon(
                         Icons.Rounded.LocationOn,
                         contentDescription = null,

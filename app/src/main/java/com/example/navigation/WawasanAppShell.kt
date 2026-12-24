@@ -680,10 +680,13 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.Settings.route) {
                             val profile = profileState as? LiveDataState.Ready
+                            val update by container.appUpdates.state.collectAsStateWithLifecycle()
                             SettingsScreen(
                                 preferences = preferences,
                                 onChange = onChangePreferences,
                                 onBack = goBack,
+                                update = update,
+                                onCheckUpdate = container.appUpdates::check,
                                 account = AccountSettings(
                                     isAdmin = isAdmin,
                                     muted = if (isAdmin || profile == null) null else profile.data?.muted.orEmpty(),

@@ -307,4 +307,15 @@
     <string name="job_checked">I have checked. This may be sent twice.</string>
     <string name="job_queued">Queued to run again. Not confirmed yet.</string>
     <string name="job_failed">Not queued. Check the list before trying again.</string>
+    <string name="map_credit">© OpenStreetMap</string>
+    <string name="update_title">Version %1$s</string>
+    <string name="update_get">Update (%1$s)</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_failed">The update did not go through. Check your internet and try again.</string>
+    <string name="update_check">Check</string>
+    <string name="update_latest">This is the latest version</string>
+    <string name="update_check_failed">Could not check. Try again.</string>
+    <string name="update_available">Version %1$s is ready</string>
 </resources>

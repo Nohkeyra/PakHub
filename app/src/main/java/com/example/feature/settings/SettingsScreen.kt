@@ -43,6 +43,8 @@ import com.example.core.designsystem.flushEnd
 import com.example.core.localization.AppLanguage
 import com.example.core.preferences.TextSize
 import com.example.core.preferences.UiPreferences
+import com.example.data.repository.UpdateCheck
+import com.example.data.repository.UpdateState
 import com.example.domain.model.CustomerNotice
 import com.example.feature.more.ToolScreen
 import com.example.ui.theme.AppThemeMode
@@ -65,6 +67,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     account: AccountSettings? = null,
     onHelp: (() -> Unit)? = null,
+    update: UpdateState = UpdateState(),
+    onCheckUpdate: () -> Unit = {},
 ) = ToolScreen(stringResource(R.string.settings_title), onBack, Modifier.testTag("settings_screen")) {
     item { WawasanSectionHeader(stringResource(R.string.settings_section_appearance)) }
     item {
@@ -100,19 +104,14 @@ fun SettingsScreen(
             }
             HorizontalDivider(color = WawasanTheme.colors.border)
             TemporaryFilesRow()
+            HorizontalDivider(color = WawasanTheme.colors.border)
+            VersionRow(update, onCheckUpdate)
         }
     }
     if (onHelp != null) {
         item {
             WawasanSurfaceCard(contentPadding = RowCardPadding) { LinkRow(stringResource(R.string.help_title), onHelp) }
         }
-    }
-    item {
-        Text(
-            stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.bodySmall,
-            color = WawasanTheme.colors.textMuted,
-        )
     }
 }
 
@@ -172,6 +171,20 @@ internal fun ActionRow(title: String, action: String, detail: String? = null, en
         TextButton(onAction, Modifier.flushEnd(), enabled) { Text(action) }
     }
 }
+
+@Composable
+private fun VersionRow(update: UpdateState, onCheck: () -> Unit) = ActionRow(
+    title = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+    action = stringResource(R.string.update_check),
+    detail = when {
+        update.release != null -> stringResource(R.string.update_available, update.release.versionName)
+        update.check == UpdateCheck.LATEST -> stringResource(R.string.update_latest)
+        update.check == UpdateCheck.FAILED -> stringResource(R.string.update_check_failed)
+        else -> null
+    },
+    enabled = update.check != UpdateCheck.CHECKING && update.progress == null,
+    onAction = onCheck,
+)
 
 @Composable
 private fun TemporaryFilesRow() {

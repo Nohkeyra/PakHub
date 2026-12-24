@@ -1,5 +1,9 @@
 package com.example.complete
 
+import com.example.feature.update.UpdateOffer
+import com.example.data.repository.UpdateState
+import com.example.data.repository.ReleaseNotes
+import com.example.data.repository.AppRelease
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.R
 import com.example.core.localization.localized
@@ -595,6 +599,33 @@ class ScreensTest {
     fun welcomeLight() {
         show(AppThemeMode.LIGHT) { WelcomeScreen({}, {}, {}, {}) }
         save("1F-selamat-datang-cerah")
+    }
+
+    @Test
+    fun `update offer`() {
+        val notes = ReleaseNotes(ms = listOf("Kemas kini terus dalam app", "Nama jalan pada peta rider lebih besar"))
+        val release = AppRelease(99, "1.23.0", sha256 = "", size = 12_400_000, notes = notes)
+        var state by mutableStateOf(UpdateState(release))
+        var theme by mutableStateOf(AppThemeMode.DARK)
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(theme) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        UpdateOffer(state, AppLanguage.BAHASA_MELAYU, onUpdate = {}, onLater = {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Versi 1.23.0").assertExists()
+        plainWords()
+        save("40-kemas-kini-gelap")
+        state = state.copy(progress = 0.4f)
+        theme = AppThemeMode.LIGHT
+        compose.onNodeWithText("Batal").assertExists()
+        save("40-kemas-kini-cerah")
+        state = UpdateState(release, hasFailed = true)
+        compose.onNodeWithText("Kemas kini tak berjaya. Semak internet dan cuba lagi.").assertExists()
+        plainWords()
     }
 
     private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {

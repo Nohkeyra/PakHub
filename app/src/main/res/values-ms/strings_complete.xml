@@ -305,4 +305,15 @@
     <string name="job_checked">Saya sudah semak. Ia mungkin dihantar dua kali.</string>
     <string name="job_queued">Dijadualkan semula. Belum disahkan selesai.</string>
     <string name="job_failed">Tidak dijadualkan. Semak senarai sebelum cuba lagi.</string>
+    <string name="map_credit">© OpenStreetMap</string>
+    <string name="update_title">Versi %1$s</string>
+    <string name="update_get">Kemas kini (%1$s)</string>
+    <string name="update_install">Pasang</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_cancel">Batal</string>
+    <string name="update_failed">Kemas kini tak berjaya. Semak internet dan cuba lagi.</string>
+    <string name="update_check">Semak</string>
+    <string name="update_latest">Ini versi terbaru</string>
+    <string name="update_check_failed">Tak dapat semak. Cuba lagi.</string>
+    <string name="update_available">Versi %1$s dah ada</string>
 </resources>

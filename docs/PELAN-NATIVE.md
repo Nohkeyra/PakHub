@@ -43,7 +43,9 @@
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | APK lebih kecil: kod dan gambar yang tidak dipakai dibuang masa APK dibina (R8, 1.18.0). JSON dibaca oleh kod yang dijana sahaja; `ApiAdaptersTest` semak setiap jenis | Siap, belum diuji di telefon |
 | Audit setiap fail (1.18.0): admin kekal admin bila server lambat atau skrin berpusing; log keluar semua peranti kemas telefon hanya selepas server sahkan; padam akaun turut buang PDF, makluman dan kongsi lokasi; simpan profil tidak lagi tersangkut tanpa internet; pemapar PDF selamat bila halaman ditukar laju; Dokumen kekal di tempatnya bila kembali; notifikasi rider ikut bahasa app; masalah e-mel invois ditunjuk kepada admin seperti Pu | Siap, belum diuji di telefon |
-| App update | Belum dibina; tempat simpan APK belum diputuskan |
+| Kemas kini dalam app (1.22.0): tawaran versi baru bila app dibuka, sekali bagi setiap versi; "Semak" di Tetapan; muat turun disemak, kemudian pemasang Android dibuka; versi terlalu lama wajib dikemas kini. APK di repo awam `Nohkeyra/Wawasan-order` | Siap, belum diuji di telefon |
+| Halaman admin "Updates" Pu (terbit versi) | Tidak dibina: bina di `main` menerbitkan sendiri, nota versi dalam `release.json` |
+| Peta: nama jalan lebih besar, kredit OpenStreetMap dipaparkan (1.22.0) | Siap, belum diuji di telefon |
 | Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
 | Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |
 | Reset menu | Tidak dibina: Pu sendiri tiada fungsi ini |
@@ -111,9 +113,9 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 | Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
 | Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
+| Pasang app | Pasang versi baru PakHub | Android sendiri bertanya kali pertama | Versi lama terus dipakai |
 | Akses semua fail | Baca kertas dinding untuk widget Kaca kabur (Android 11+) | Hanya bila gaya itu dipilih | Widget guna gaya Kaca biasa |
 
 Firebase dan WorkManager menambah sendiri: terima mesej, jaga telefon berjaga sekejap, mula semula selepas but.
 Tidak perlu: kamera, galeri, kenalan, telefon, getar. Kongsi PDF dan CSV guna fail dalam app.
-Kemas kini dalam app nanti perlukan `REQUEST_INSTALL_PACKAGES`; belum ditambah.
-Google Play menyekat "Akses semua fail"; buang gaya Kaca kabur jika app masuk Play Store.
+Google Play menyekat "Akses semua fail" dan app yang memasang kemas kini sendiri; buang gaya Kaca kabur dan kemas kini dalam app jika app masuk Play Store.

@@ -170,3 +170,40 @@ jobs:
           name: emulator-pictures
           path: emulator-pictures
           retention-days: 7
+
+  # Puts a new version where the app looks for it: the public repository that holds only the APKs.
+  # A merge that leaves versionName as it is publishes nothing.
+  publish:
+    needs: build-apk
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: publish-apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download APK
+        uses: actions/download-artifact@v7
+        with:
+          name: pakhub-apk
+
+      # The token may write to that one repository and nothing else.
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ secrets.APK_REPO_TOKEN }}
+          GH_REPO: Nohkeyra/Wawasan-order
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret APK_REPO_TOKEN is not set, so phones do not get this version."
+            exit 1
+          fi
+          python3 tools/release_files.py app-daily.apk release
+          TAG="v$(jq -r .versionName release/version.json)"
+          # Asks for the list, so that a refused token is an error and not "no such version".
+          if gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags && grep -qxF "$TAG" tags; then
+            echo "::notice::$TAG is already out. Raise versionCode and versionName to publish."
+            exit 0
+          fi
+          gh release create "$TAG" release/PakHub.apk release/version.json --title "PakHub ${TAG#v}" --notes-file release/notes.md --latest

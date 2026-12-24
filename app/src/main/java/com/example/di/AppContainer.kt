@@ -15,6 +15,7 @@ import com.example.data.remote.ReadRetryInterceptor
 import com.example.data.remote.WawasanApiService
 import com.example.data.repository.AuthedCaller
 import com.example.data.repository.AdminActionRepository
+import com.example.data.repository.AppUpdates
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.BookingRepository
 import com.example.data.repository.ClientDirectoryRepository
@@ -31,7 +32,9 @@ import com.example.data.repository.RemotePdfDocumentRepository
 import com.example.feature.delivery.RiderService
 import com.example.push.PushManager
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionPool
@@ -60,6 +63,7 @@ interface AppContainer {
     val operationsApi: OperationsApi
     val authedCaller: AuthedCaller
     val idempotencyKeys: IdempotencyKeys
+    val appUpdates: AppUpdates
 
     /** The next person on this phone must not find this account's files, notifications or deliveries. */
     suspend fun leaveDevice()
@@ -116,6 +120,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val apiService: WawasanApiService by lazy {
         retrofit.create(WawasanApiService::class.java)
+    }
+
+    // Lives as long as the app, so that turning the phone does not stop a download.
+    override val appUpdates by lazy {
+        // Without the interceptors of our own server: the sign-in token must never reach GitHub.
+        val client = okHttpClient.newBuilder().apply { interceptors().clear() }.build()
+        AppUpdates(appContext, client, moshi, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     }
 
     override val routeRepository by lazy { RouteRepository(apiService, okHttpClient, moshi) }

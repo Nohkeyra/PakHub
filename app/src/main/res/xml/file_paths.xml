@@ -3,4 +3,7 @@
     <cache-path
         name="cached_pdfs"
         path="pdfs/" />
+    <cache-path
+        name="updates"
+        path="updates/" />
 </paths>
