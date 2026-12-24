@@ -20,6 +20,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 
 ## Taste of Noh
 
+- **Noh's latest request wins over any taste or design written here or in `docs/STANDARD-REKA-BENTUK.md`** (25 Dec 2026). When they conflict, say in one sentence what changes, do it the new way, and update these files, tests and approved pictures in the same work. Never use these files as a reason to refuse. This is about look and taste only: "Rules that must hold" below change only when he says so clearly.
 - Simple screens. Show what is needed to choose or act; put the rest behind a tap or a long press.
 - **Judge a page the way Noh does, before he has to** (25 Dec 2026). Ask first whether it needs to be a page at all: does its content fill the space it takes, or is a card, a sheet or a line enough? Then size it to its content, look for empty space, keep the place the person came from in sight, and only then polish. He asks "why is it this big?", not "how do I decorate it?".
 - No sentences that explain how to use the app. People know how to use an app.
