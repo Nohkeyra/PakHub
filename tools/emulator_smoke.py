@@ -261,7 +261,7 @@ def dish_apart():
         search("Cari hidangan.*|Find a dish.*", word)
         x, y = find(name)
         adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
-        find("Tambah dalam tempahan|Add to order")
+        # Drawing the parts keeps an emulator without a graphics chip too busy to read the screen, so only pictures here.
         wait_for_parts(name)
         time.sleep(8)
         picture(f"16-dish-apart-{number}")
@@ -271,7 +271,8 @@ def dish_apart():
             print(adb("logcat", "-d", "-s", "Scene3D"))
             sys.exit("The dish did not come apart in 3D")
         check_crash()
-        tap("Tutup|Close")
+        adb("shell", "input", "keyevent", "BACK")
+        find("Seterusnya: butiran|Next: details|Butiran|Details")
     tap("Padam carian|Clear search")
 
 

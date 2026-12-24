@@ -158,7 +158,8 @@ internal fun DishPopUp(
         }.takeIf { pieces != null && !isLow && !isPictureMissing && !apart.isUnavailable }
         val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         val around = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f)
-        val stage = MaterialTheme.colorScheme.background.copy(alpha = 0.97f)
+        // Nothing of the menu shines through behind the names of the parts.
+        val stage = MaterialTheme.colorScheme.background
         fun view() = DishView(frame!!, apart.open, apart.turn, lean.x, lean.y, instant)
 
         LaunchedEffect(apart.isReady, frame != null) {
