@@ -1,34 +1,27 @@
 package com.example.feature.booking
 
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.layout.PaddingValues
-import com.example.core.designsystem.bleed
-import com.example.domain.model.SavedLocation
-import com.example.feature.profile.SavedLocationDialog
-import com.example.feature.profile.SavedLocationActions
-import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -58,6 +51,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanChip
+import com.example.core.designsystem.bleed
+import com.example.core.designsystem.flushStart
 import com.example.data.remote.LocationSuggestionDto
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
@@ -66,8 +62,11 @@ import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.SAVED_COMPANIES
+import com.example.domain.model.SavedLocation
 import com.example.domain.model.formatMalaysiaDate
 import com.example.feature.delivery.MapPickerDialog
+import com.example.feature.profile.SavedLocationActions
+import com.example.feature.profile.SavedLocationDialog
 import com.example.ui.theme.WawasanTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -259,22 +258,11 @@ private fun SavedLocationChips(saved: List<SavedLocation>, draft: BookingDraft, 
         ) {
             items(saved, key = { it.id }) { location ->
                 val isSelected = draft.location == location.address && draft.locationDetails == location.details
-                FilterChip(
-                    selected = isSelected,
+                WawasanChip(
+                    text = location.label,
+                    isChosen = isSelected,
                     onClick = { onPick(location) },
-                    label = { Text(location.label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
-                    leadingIcon = {
-                        Icon(
-                            if (isSelected) Icons.Rounded.Check else Icons.Outlined.Place,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = WawasanTheme.colors.accentSoft,
-                        selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                        selectedLeadingIconColor = WawasanTheme.colors.accentSoftContent,
-                    ),
+                    icon = if (isSelected) Icons.Rounded.Check else Icons.Outlined.Place,
                     modifier = Modifier.testTag("saved_location_${location.id}"),
                 )
             }
@@ -409,13 +397,10 @@ private fun PickerField(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            if (isError) MaterialTheme.colorScheme.error else WawasanTheme.colors.border,
-        ),
+        border = if (isError) BorderStroke(2.dp, MaterialTheme.colorScheme.error) else null,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

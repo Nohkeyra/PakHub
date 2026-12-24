@@ -1,6 +1,5 @@
 package com.example.feature.auth
 
-import com.example.core.designsystem.flushStart
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,8 +14,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +40,9 @@ import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.EmailAuthInput
 import com.example.core.auth.EmailAuthMode
 import com.example.core.auth.EmailAuthResult
+import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.WawasanField
+import com.example.core.designsystem.flushStart
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
 
@@ -134,10 +134,9 @@ fun EmailAuthForm(
                 modifier = Modifier.testTag("email_auth_message"),
             )
         }
-        OutlinedButton(
+        SoftButton(
             onClick = ::submit,
             enabled = !isBusy,
-            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("email_auth_submit"),
         ) {
             if (isBusy) {
@@ -190,11 +189,10 @@ private fun AuthField(
     isPassword: Boolean = false,
 ) {
     var isVisible by remember { mutableStateOf(false) }
-    OutlinedTextField(
+    WawasanField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        singleLine = true,
+        label = stringResource(label),
         keyboardOptions = keyboardOptions,
         visualTransformation = if (isPassword && !isVisible) PasswordVisualTransformation() else VisualTransformation.None,
         trailingIcon = if (isPassword) {
@@ -209,7 +207,6 @@ private fun AuthField(
         } else {
             null
         },
-        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().testTag(tag).semantics { contentType = autofill },
     )
 }

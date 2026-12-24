@@ -57,6 +57,13 @@ import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
 import com.example.domain.model.AuthenticatedSession
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.onNodeWithContentDescription
+import com.example.data.repository.Road
+import com.example.feature.delivery.TrackingPage
+import com.example.feature.delivery.ridden
 import com.example.domain.model.BackendHealthState
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
@@ -336,13 +343,12 @@ class ScreensTest {
         assertEquals(3, day.waiting.size)
         show {
             DashboardScreen(
-                "Noh",
                 LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false,
                 {}, {}, {}, {}, {}, {}, today = "2026-12-23", conflictCount = 1,
             )
         }
         save("17-utama-admin")
-        compose.onNodeWithTag("dashboard_list").performScrollToIndex(8)
+        compose.onNodeWithTag("dashboard_list").performScrollToIndex(6)
         save("19-utama-admin-bawah")
     }
 
@@ -446,7 +452,7 @@ class ScreensTest {
                 RestoranWawasanTheme(AppThemeMode.LIGHT) {
                     Surface(color = MaterialTheme.colorScheme.background) {
                         DashboardScreen(
-                            "Noh", LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 0, true,
+                            LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 0, true,
                             {}, {}, {}, {}, {}, {}, today = "2026-12-23",
                         )
                     }
@@ -479,6 +485,62 @@ class ScreensTest {
         compose.onNodeWithTag("pricing_submit").assertIsNotEnabled()
         compose.onNodeWithText("Sudah dibil: RW270001").assertExists()
         compose.runOnUiThread { picture("10-harga-siap") }
+    }
+
+    @Test
+    fun calendarLight() {
+        val state = CalendarUiState(
+            month = CalendarMonth(2027, 1),
+            selectedDate = "2027-01-06",
+            sessions = mapOf(
+                "2027-01-06" to mapOf("lunch" to SessionCountDto(2, 160), "hi_tea" to SessionCountDto(1, 30)),
+                "2027-01-13" to mapOf("lunch" to SessionCountDto(4, 300)),
+            ),
+        )
+        show(AppThemeMode.LIGHT) {
+            CalendarScreen(state, listOf(order), false, {}, {}, {}, {}, {}, {}, {}, today = "2027-01-04")
+        }
+        save("13-kalendar-cerah")
+    }
+
+    @Test
+    fun pricingLight() {
+        val priced = order.copy(prices = mapOf("breakfast" to 8.5, "lunch" to 15.0), deliveryCharge = 50.0)
+        show(AppThemeMode.LIGHT) { PricingScreen(priced, PricingUiState(), onSubmit = {}, onBack = {}) }
+        save("10-harga-cerah")
+    }
+
+    @Test
+    fun tracking() = tracking(AppThemeMode.DARK, "1N-jejak")
+
+    @Test
+    fun trackingLight() = tracking(AppThemeMode.LIGHT, "1O-jejak-cerah")
+
+    private fun tracking(theme: AppThemeMode, picture: String) {
+        val moving = order.copy(
+            status = OrderStatus.BILLED, officialInvoiceNo = "RW270001", deliveryStage = "on_the_way", location = "Dewan Utama, Presint 5",
+        )
+        var isBack = false
+        show(theme) {
+            TrackingPage(moving, 12, 0.6f, "", null, { isBack = true }, map = { Box(it.background(Color.Gray)) }) {}
+        }
+        compose.onNodeWithText("12").assertExists()
+        compose.onNodeWithText("minit").assertExists()
+        save(picture)
+        compose.onNodeWithContentDescription("Kembali").performClick()
+        assertEquals(true, isBack)
+    }
+
+    /** The rider stands where the road says, and in the middle while nobody can tell. */
+    @Test
+    fun wayOfTheRider() {
+        assertEquals(0.75f, ridden(300.0, 1_200.0))
+        assertEquals(0f, ridden(1_500.0, 1_200.0))
+        assertEquals(0.5f, ridden(null, 1_200.0))
+        assertEquals(0.5f, ridden(300.0, null))
+        assertEquals(13, Road(emptyList(), 600.0).minutes)
+        assertEquals(1, Road(emptyList(), 0.0).minutes)
+        assertEquals(null, Road(emptyList(), null).minutes)
     }
 
     /** Words for developers must not reach the people who use the app. */

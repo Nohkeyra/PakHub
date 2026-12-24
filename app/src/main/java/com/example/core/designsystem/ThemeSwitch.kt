@@ -1,8 +1,6 @@
 package com.example.core.designsystem
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -21,28 +19,27 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.LocalThemeToggle
 import com.example.ui.theme.WawasanTheme
 
-/** A quiet round button for the corner of a page: 40dp to look at and 48dp to touch. */
+/** The round button of a header or a bar. */
 @Composable
-fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val haptics = LocalHapticFeedback.current
     Surface(
         onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
             onClick()
         },
+        enabled = enabled,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, WawasanTheme.colors.border),
-        modifier = modifier.size(40.dp),
+        color = WawasanTheme.colors.surfaceElevated,
+        modifier = modifier.size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, description, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(icon, description, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.4f))
         }
     }
 }
@@ -69,12 +66,12 @@ fun LanguageSwitch(onToggle: () -> Unit) = RoundIconButton(
     modifier = Modifier.testTag("language_switch"),
 )
 
-/** The flower of a header; its stem ends at the theme switch. [margin] is the space between the switch and the edge. */
+/** The flower of a header; its stem ends at the theme switch. */
 @Composable
-fun FlowerWithThemeSwitch(margin: Dp, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.width(110.dp + margin)) {
+fun FlowerWithThemeSwitch(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.width(130.dp)) {
         BatikFlower()
         // Past the leaf, so the flower stays whole.
-        ThemeSwitch(Modifier.align(Alignment.CenterEnd).padding(end = margin))
+        ThemeSwitch(Modifier.align(Alignment.CenterEnd))
     }
 }

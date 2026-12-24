@@ -6,10 +6,15 @@
     <string name="meal_dinner">Makan malam</string>
     <string name="meal_other">Hidangan</string>
     <string name="pricing_title">Tetapkan harga dan bil</string>
+    <string name="pricing_page_title">Tetapkan harga</string>
     <string name="pricing_change">Ubah harga</string>
     <string name="pricing_bill">Bilkan tempahan</string>
     <string name="pricing_save_prices">Simpan harga</string>
-    <string name="pricing_per_pax">RM setiap pax × %1$d</string>
+    <string name="pricing_per_pax">%1$d pax</string>
+    <string name="pricing_each">Harga seorang</string>
+    <string name="pricing_extra">Tambahan</string>
+    <string name="pricing_service_short">Servis</string>
+    <string name="pricing_delivery_short">Hantar</string>
     <string name="pricing_delivery">Caj penghantaran</string>
     <string name="pricing_service">Servis bufet</string>
     <string name="pricing_food">Makanan</string>
@@ -57,7 +62,9 @@
     <string name="calendar_previous">Bulan sebelum</string>
     <string name="calendar_next">Bulan seterusnya</string>
     <string name="calendar_no_booking">Tiada tempahan</string>
-    <string name="calendar_bookings">%1$d tempahan · %2$d pax</string>
+    <plurals name="calendar_bookings">
+        <item quantity="other">%1$d tempahan · %2$d pax</item>
+    </plurals>
     <string name="calendar_book">Tempah tarikh ini</string>
     <string name="calendar_notes">Nota</string>
     <string name="calendar_note_hint">Tulis nota untuk tarikh ini</string>
@@ -78,7 +85,6 @@
     <string name="profile_delete_body">Ini tidak boleh dibatalkan. Restoran tetap menyimpan invois yang sudah dikeluarkan.</string>
     <string name="profile_delete_confirm">Padam terus</string>
     <string name="home_book_title">Katering halal untuk majlis anda</string>
-    <string name="home_book_body">Pilih menu, tarikh dan tempat. Kami sahkan harganya.</string>
     <string name="home_book">Tempah sekarang</string>
     <string name="home_craving">Teringin yang mana?</string>
     <string name="home_upcoming">Tempahan akan datang</string>
@@ -116,6 +122,10 @@
     <string name="tracking_restaurant">Restoran Wawasan</string>
     <string name="tracking_venue">Lokasi majlis</string>
     <string name="tracking_rider">Rider</string>
+    <string name="tracking_about">Dijangka sampai dalam lebih kurang</string>
+    <plurals name="tracking_minutes">
+        <item quantity="other">minit</item>
+    </plurals>
     <string name="tracking_live">Rider sedang dalam perjalanan.</string>
     <string name="tracking_waiting">Rider tidak berkongsi lokasi buat masa ini.</string>
     <string name="tracking_delivered">Sudah dihantar.</string>
@@ -160,7 +170,7 @@
     <string name="greeting_afternoon">Selamat petang</string>
     <string name="greeting_evening">Selamat malam</string>
     <plurals name="admin_home_events_today">
-        <item quantity="other">acara hari ini\n%1$d pax</item>
+        <item quantity="other">acara hari ini</item>
     </plurals>
     <string name="location_saved_title">Lokasi tersimpan</string>
     <string name="location_saved_empty">Simpan pejabat atau dewan di sini, kemudian pilih dengan satu tekan semasa menempah.</string>
@@ -179,7 +189,6 @@
     <string name="period_later">Akan datang</string>
     <string name="period_past">Lepas</string>
     <string name="period_no_date">Tiada tarikh</string>
-    <string name="documents_swipe_hint">Leret kad ke kanan untuk WhatsApp, ke kiri untuk bayaran.</string>
     <plurals name="nav_waiting">
         <item quantity="other">%d tempahan menunggu</item>
     </plurals>

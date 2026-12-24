@@ -17,15 +17,10 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
-import com.example.core.designsystem.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,7 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.WawasanStatusBadge
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.WawasanChip
+import com.example.core.designsystem.WawasanField
+import com.example.core.designsystem.WawasanTag
 import com.example.core.designsystem.failureText
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.domain.model.OrderRecord
@@ -126,64 +125,28 @@ fun AdminEmailPreviewDialog(
 
                         Text(
                             text = order.documentReferenceLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
                             color = MaterialTheme.colorScheme.primary,
                         )
 
-                        OutlinedTextField(
+                        WawasanField(
                             value = recipientEmail,
                             onValueChange = { recipientEmail = it },
-                            label = { Text(stringResource(id = R.string.admin_email_recipient_label)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            label = stringResource(id = R.string.admin_email_recipient_label),
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("email_preview_recipient_input"),
                         )
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = selectedLang == "bm",
-                                onClick = { selectedLang = "bm" },
-                                label = { Text("BM") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                    selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                                ),
-                            )
-                            FilterChip(
-                                selected = selectedLang == "en",
-                                onClick = { selectedLang = "en" },
-                                label = { Text("EN") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                    selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                                ),
-                            )
+                            WawasanChip("BM", selectedLang == "bm", { selectedLang = "bm" }, isOnCard = true)
+                            WawasanChip("EN", selectedLang == "en", { selectedLang = "en" }, isOnCard = true)
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = submissionMode == "standard",
-                                onClick = { submissionMode = "standard" },
-                                label = { Text(stringResource(id = R.string.admin_email_mode_standard)) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                    selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                                ),
-                            )
-                            FilterChip(
-                                selected = submissionMode == "petronas_collector",
-                                onClick = { submissionMode = "petronas_collector" },
-                                label = { Text(stringResource(id = R.string.admin_email_mode_petronas)) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                    selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                                ),
-                            )
+                            WawasanChip(stringResource(id = R.string.admin_email_mode_standard), submissionMode == "standard", { submissionMode = "standard" }, isOnCard = true)
+                            WawasanChip(stringResource(id = R.string.admin_email_mode_petronas), submissionMode == "petronas_collector", { submissionMode = "petronas_collector" }, isOnCard = true)
                         }
                     }
 
@@ -216,10 +179,10 @@ fun AdminEmailPreviewDialog(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             preview.invoiceNumbers.forEach { no ->
-                                WawasanStatusBadge(text = no, highlighted = true)
+                                WawasanTag(text = no, isMarked = true)
                             }
                             if (!preview.companyCode.isNullOrBlank()) {
-                                WawasanStatusBadge(text = preview.companyCode)
+                                WawasanTag(text = preview.companyCode)
                             }
                         }
                         Text(
@@ -245,7 +208,7 @@ fun AdminEmailPreviewDialog(
                             color = WawasanTheme.colors.textMuted,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedButton(
+                        SoftButton(
                             onClick = { onInspectPdf(order, preview, selectedLang) },
                             enabled = state !is InvoiceEmailPreviewUiState.Sending,
                             modifier = Modifier
@@ -340,41 +303,21 @@ fun AdminWhatsappDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = order.issuedInvoiceNumber.ifBlank { order.documentReferenceLabel },
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
+                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
                     color = MaterialTheme.colorScheme.primary,
                 )
-                OutlinedTextField(
+                WawasanField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text(stringResource(id = R.string.admin_whatsapp_phone_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    label = stringResource(id = R.string.admin_whatsapp_phone_label),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("whatsapp_phone_input"),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = lang == "bm",
-                        onClick = { lang = "bm" },
-                        label = { Text("BM") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WawasanTheme.colors.accentSoft,
-                            selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                        ),
-                    )
-                    FilterChip(
-                        selected = lang == "en",
-                        onClick = { lang = "en" },
-                        label = { Text("EN") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WawasanTheme.colors.accentSoft,
-                            selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                        ),
-                    )
+                    WawasanChip("BM", lang == "bm", { lang = "bm" }, isOnCard = true)
+                    WawasanChip("EN", lang == "en", { lang = "en" }, isOnCard = true)
                 }
                 Text(
                     text = stringResource(id = R.string.admin_whatsapp_note),

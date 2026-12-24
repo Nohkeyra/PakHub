@@ -165,7 +165,7 @@ def box_preview():
 
 def venue_map():
     """The map of the finished APK, where a guest can reach it: the step after the menu."""
-    tap("Seterusnya: butiran|Next: details")
+    tap("Seterusnya: butiran|Next: details|Butiran|Details")
     for _ in range(6):
         if any((n.get("text") or "") in ("Pilih pada peta", "Choose on the map") for n in nodes()):
             break

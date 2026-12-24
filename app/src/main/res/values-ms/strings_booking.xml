@@ -30,7 +30,7 @@
     <string name="booking_pax_more">%1$s: tambah satu</string>
     <string name="booking_menu_included">Nasi putih, air minuman dan set hidangan disertakan.</string>
     <string name="booking_menu_search">Cari hidangan atau minuman</string>
-    <string name="booking_menu_clear_search">Padam carian</string>
+    <string name="search_clear">Padam carian</string>
     <string name="booking_menu_all">Semua</string>
     <string name="booking_menu_drinks">Minuman</string>
     <string name="booking_menu_fallback">Ini menu yang disimpan dalam app. Ketersediaan hari ini belum disahkan.</string>
@@ -67,6 +67,10 @@
     <string name="booking_notes">Nota (pilihan)</string>
     <string name="booking_notes_hint">Contoh: 5 kotak vegetarian</string>
     <string name="booking_next_menu">Seterusnya: menu</string>
+    <string name="booking_next_details_short">Butiran</string>
+    <plurals name="booking_dishes">
+        <item quantity="other">%d hidangan</item>
+    </plurals>
     <string name="booking_next_details">Seterusnya: butiran</string>
     <string name="booking_next_review">Seterusnya: semak</string>
     <string name="booking_back">Kembali</string>

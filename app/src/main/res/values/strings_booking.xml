@@ -30,7 +30,7 @@
     <string name="booking_pax_more">%1$s: one more</string>
     <string name="booking_menu_included">Steamed rice, drinking water and utensils are included.</string>
     <string name="booking_menu_search">Find a dish or drink</string>
-    <string name="booking_menu_clear_search">Clear search</string>
+    <string name="search_clear">Clear search</string>
     <string name="booking_menu_all">All</string>
     <string name="booking_menu_drinks">Drinks</string>
     <string name="booking_menu_fallback">Showing the menu saved in the app. Today\'s availability is not confirmed.</string>
@@ -67,6 +67,11 @@
     <string name="booking_notes">Notes (optional)</string>
     <string name="booking_notes_hint">e.g. 5 vegetarian boxes</string>
     <string name="booking_next_menu">Next: menu</string>
+    <string name="booking_next_details_short">Details</string>
+    <plurals name="booking_dishes">
+        <item quantity="one">%d dish</item>
+        <item quantity="other">%d dishes</item>
+    </plurals>
     <string name="booking_next_details">Next: details</string>
     <string name="booking_next_review">Next: check</string>
     <string name="booking_back">Back</string>

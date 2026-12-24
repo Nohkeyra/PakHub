@@ -1,16 +1,16 @@
 package com.example.core.designsystem
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -22,7 +22,6 @@ fun Button(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = MaterialTheme.shapes.medium,
     colors: ButtonColors = ButtonDefaults.buttonColors(
         containerColor = WawasanTheme.colors.accentFill,
         contentColor = WawasanTheme.colors.onAccentFill,
@@ -30,24 +29,28 @@ fun Button(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.Button(
-    onClick, modifier, enabled, shape, colors, contentPadding = contentPadding, content = content,
+    onClick, modifier, enabled, CircleShape, colors, contentPadding = contentPadding, content = content,
 )
 
-/** Material's outlined button in the app's one button shape. Import this one, not Material's. */
+/** The quieter button beside or under the main one: the same shape on a soft ground. */
 @Composable
-fun OutlinedButton(
+fun SoftButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = MaterialTheme.shapes.medium,
-    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
-    border: BorderStroke? = ButtonDefaults.outlinedButtonBorder(enabled),
+    colors: ButtonColors = softButtonColors(),
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
-) = androidx.compose.material3.OutlinedButton(
-    onClick, modifier, enabled, shape, colors,
-    border = border, contentPadding = contentPadding, interactionSource = interactionSource, content = content,
+) = androidx.compose.material3.Button(
+    onClick, modifier, enabled, CircleShape, colors,
+    contentPadding = contentPadding, interactionSource = interactionSource, content = content,
+)
+
+@Composable
+fun softButtonColors(content: Color = MaterialTheme.colorScheme.primary): ButtonColors = ButtonDefaults.buttonColors(
+    containerColor = WawasanTheme.colors.surfaceElevated,
+    contentColor = content,
 )
 
 private val TextButtonInset = 12.dp

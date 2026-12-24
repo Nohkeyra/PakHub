@@ -26,6 +26,7 @@ import coil.ImageLoader
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.data.remote.LocationSuggestionDto
+import androidx.compose.ui.test.onNodeWithContentDescription
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingField
@@ -224,6 +225,18 @@ class BookingScreenTest {
             view.draw(Canvas(picture))
             File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
         }
+    }
+
+    @Test
+    fun reviewInLight() {
+        val full = draft.copy(eventType = BookingEventType.OFFICE, company = "Contoh Sdn Bhd", department = "Bahagian Kewangan", email = "ahmad@example.com")
+        show("4-semak-cerah", BookingUiState(step = 4, draft = full), AppThemeMode.LIGHT)
+        Thread.sleep(700) // The plates are read from the APK on another thread.
+        compose.waitForIdle()
+        compose.onNodeWithText("Contoh Sdn Bhd").assertIsDisplayed()
+        picture("4-semak-cerah")
+        compose.onNodeWithContentDescription("Ubah: Menu").performScrollTo().performClick()
+        assertEquals(listOf("goTo 2"), actions.calls)
     }
 
     @Test

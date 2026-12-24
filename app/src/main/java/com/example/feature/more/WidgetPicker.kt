@@ -36,7 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.R
-import com.example.core.designsystem.OutlinedButton
+import com.example.core.designsystem.SoftButton
 import com.example.widget.OrderWidgetReceiver
 import com.example.widget.RespondWidgetReceiver
 import com.example.widget.SetPriceWidgetReceiver
@@ -105,9 +105,8 @@ internal fun WidgetPicker() {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     val action = stringResource(if (widget in installed) R.string.widget_add_again else R.string.widget_add)
-                    OutlinedButton(
+                    SoftButton(
                         onClick = { WidgetPinning.request(context, widget) },
-                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.testTag("widget_add_${widget.name.lowercase()}").semantics { contentDescription = "$action, $name" },
                     ) { Text(action) }
                 }

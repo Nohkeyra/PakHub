@@ -1,19 +1,11 @@
 package com.example.feature.booking
 
-import com.example.domain.booking.MenuDish
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.BoundsTransform
-import com.example.feature.profile.SavedLocationActions
-import com.example.core.designsystem.FlowerWithThemeSwitch
-import androidx.compose.foundation.layout.offset
-import com.example.core.designsystem.flushStart
-import com.example.core.designsystem.flushEnd
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -28,10 +20,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -40,16 +34,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
-import com.example.core.designsystem.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,41 +52,45 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
+import com.example.core.designsystem.BottomBar
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.PageHeader
+import com.example.core.designsystem.RollingText
+import com.example.core.designsystem.RoundIconButton
+import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.StepsBar
 import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.gleam
 import com.example.core.designsystem.openingRings
-import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
 import com.example.domain.booking.BookingDraft
-import com.example.domain.booking.BookingEventType
-import com.example.domain.booking.DeliveryMethod
-import com.example.domain.booking.ServingStyle
-import com.example.domain.model.formatMalaysiaDate
+import com.example.domain.booking.MenuDish
 import com.example.feature.boxpreview.BoxPreviewSheet
 import com.example.feature.boxpreview.hasPreview
+import com.example.feature.profile.SavedLocationActions
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
 import com.example.ui.BookingUiState
 import com.example.ui.QuotationEmailStatus
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.figure
 
 @Composable
 fun BookingScreen(
@@ -264,39 +259,14 @@ private fun StepHeader(step: Int) {
     }
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (index in BookingUiState.FIRST_STEP..BookingUiState.REVIEW_STEP) {
-                val filled by animateFloatAsState(if (index <= step) 1f else 0f, tween(WawasanMotion.STANDARD), label = "bar")
-                val gold = MaterialTheme.colorScheme.primary
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(WawasanTheme.colors.border)
-                        .drawBehind { drawRect(gold, size = Size(size.width * filled, size.height)) },
-                )
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.booking_step_count, step, BookingUiState.REVIEW_STEP),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WawasanTheme.colors.textMuted,
-                )
-                Text(
-                    text = stringResource(title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.semantics { heading() }.testTag("booking_step_$step"),
-                )
-            }
-            // The stem runs off the edge of the screen.
-            FlowerWithThemeSwitch(margin = 20.dp, modifier = Modifier.offset(x = 20.dp))
-        }
+        StepsBar(BookingUiState.REVIEW_STEP, step)
+        PageHeader(
+            title = stringResource(title),
+            subtitle = stringResource(R.string.booking_step_count, step, BookingUiState.REVIEW_STEP),
+            titleModifier = Modifier.testTag("booking_step_$step"),
+        )
     }
 }
 
@@ -309,89 +279,103 @@ private fun ActionBar(
     flights: DishFlights,
 ) {
     val isReview = state.step == BookingUiState.REVIEW_STEP
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column {
-            HorizontalDivider(color = WawasanTheme.colors.border)
-            Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // The field itself may be scrolled away, so the first problem also shows here.
-                val error = state.submitError ?: state.issues.values.firstOrNull()?.let { issueMessage(it) }
-                val summary = barSummary(state)
-                if (error != null) {
-                    Text(
-                        text = error.ifBlank { stringResource(R.string.booking_submit_failed) },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                } else if (summary.isNotBlank()) {
-                    Row(modifier = flights.summary(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = summary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WawasanTheme.colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (state.step == BookingUiState.MENU_STEP && onPreview != null) {
-                            TextButton(
-                                onClick = onPreview,
-                                modifier = Modifier.flushEnd().nodsOnLanding(flights).testTag("booking_preview"),
-                            ) {
-                                Text(stringResource(R.string.box_preview_open))
-                            }
-                        }
-                    }
-                }
-                if (state.needsVerifiedEmail) {
-                    if (state.verificationFailed) {
-                        Text(
-                            stringResource(R.string.booking_verification_failed),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    TextButton(modifier = Modifier.flushStart(), onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
-                        Text(
-                            stringResource(
-                                if (state.verificationSent) {
-                                    R.string.profile_verification_sent
-                                } else {
-                                    R.string.profile_send_verification
-                                },
-                            ),
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (state.step > BookingUiState.FIRST_STEP) {
-                        OutlinedIconButton(
-                            onClick = actions::back,
-                            enabled = !state.isSubmitting,
-                            modifier = Modifier.size(52.dp),
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.booking_back))
-                        }
-                    }
-                    PrimaryButton(
-                        text = stringResource(
-                            when (state.step) {
-                                BookingUiState.FIRST_STEP -> R.string.booking_next_menu
-                                BookingUiState.MENU_STEP -> R.string.booking_next_details
-                                BookingUiState.DETAILS_STEP -> R.string.booking_next_review
-                                else -> R.string.booking_submit
-                            },
-                        ),
-                        isBusy = state.isSubmitting,
-                        onClick = { if (isReview) actions.submit(if (english) "en" else "bm") else actions.next() },
+    val isMenu = state.step == BookingUiState.MENU_STEP
+    BottomBar {
+        // The field itself may be scrolled away, so the first problem also shows here.
+        val error = state.submitError ?: state.issues.values.firstOrNull()?.let { issueMessage(it) }
+        val summary = barSummary(state)
+        if (error != null) {
+            Text(
+                text = error.ifBlank { stringResource(R.string.booking_submit_failed) },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        } else if (summary.isNotBlank()) {
+            Text(text = summary, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+        }
+        if (state.needsVerifiedEmail) {
+            if (state.verificationFailed) {
+                Text(
+                    stringResource(R.string.booking_verification_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            TextButton(modifier = Modifier.flushStart(), onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
+                Text(
+                    stringResource(
+                        if (state.verificationSent) R.string.profile_verification_sent else R.string.profile_send_verification,
+                    ),
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (state.step > BookingUiState.FIRST_STEP) {
+                RoundIconButton(
+                    Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.booking_back), actions::back, enabled = !state.isSubmitting,
+                )
+            }
+            if (isMenu) {
+                ChosenPlates(state.draft.dishes, Modifier.weight(1f).then(flights.summary()))
+                if (onPreview != null) {
+                    RoundIconButton(
+                        Icons.Outlined.ViewInAr,
+                        stringResource(R.string.box_preview_open),
+                        onPreview,
+                        Modifier.nodsOnLanding(flights).testTag("booking_preview"),
                     )
                 }
+                val next = stringResource(R.string.booking_next_details)
+                Button(
+                    onClick = actions::next,
+                    contentPadding = PaddingValues(horizontal = 22.dp),
+                    modifier = Modifier.heightIn(min = 54.dp).semantics { contentDescription = next }.testTag("booking_primary"),
+                ) {
+                    Text(stringResource(R.string.booking_next_details_short))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, Modifier.padding(start = 8.dp).size(20.dp))
+                }
+            } else {
+                PrimaryButton(
+                    text = stringResource(
+                        when (state.step) {
+                            BookingUiState.FIRST_STEP -> R.string.booking_next_menu
+                            BookingUiState.DETAILS_STEP -> R.string.booking_next_review
+                            else -> R.string.booking_submit
+                        },
+                    ),
+                    isBusy = state.isSubmitting,
+                    onClick = { if (isReview) actions.submit(if (english) "en" else "bm") else actions.next() },
+                )
             }
         }
     }
 }
+
+/** The dishes chosen so far as a small stack, with their number. */
+@Composable
+private fun ChosenPlates(dishes: List<MenuDish>, modifier: Modifier) {
+    val label = if (dishes.isEmpty()) "" else pluralStringResource(R.plurals.booking_menu_selected, dishes.size, dishes.size)
+    BoxWithConstraints(modifier.height(48.dp), contentAlignment = Alignment.CenterStart) {
+        if (dishes.isEmpty()) return@BoxWithConstraints
+        val step = 22.dp
+        val fitting = (((maxWidth - PLATE - 36.dp) / step).toInt() + 1).coerceIn(1, 3)
+        Row(
+            modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box {
+                dishes.takeLast(fitting).forEachIndexed { index, dish ->
+                    DishPicture(dish.image, dish.category, Modifier.offset(x = step * index).size(PLATE))
+                }
+                Spacer(Modifier.size(PLATE + step * (minOf(fitting, dishes.size) - 1), PLATE))
+            }
+            RollingText("${dishes.size}", figure(22.sp), MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+private val PLATE = 42.dp
 
 @Composable
 private fun barSummary(state: BookingUiState): String {
@@ -402,11 +386,7 @@ private fun barSummary(state: BookingUiState): String {
         } else {
             listOf(mealsText(draft), "${draft.quantity} pax").joinToString(" · ")
         }
-        BookingUiState.MENU_STEP -> if (draft.dishes.isEmpty()) {
-            stringResource(R.string.booking_menu_none_selected)
-        } else {
-            pluralStringResource(R.plurals.booking_menu_selected, draft.dishes.size, draft.dishes.size)
-        }
+        BookingUiState.MENU_STEP -> if (draft.dishes.isEmpty()) stringResource(R.string.booking_menu_none_selected) else ""
         BookingUiState.REVIEW_STEP -> stringResource(R.string.booking_price_note)
         else -> ""
     }
@@ -417,8 +397,7 @@ private fun PrimaryButton(text: String, onClick: () -> Unit, isBusy: Boolean = f
     Button(
         onClick = onClick,
         enabled = !isBusy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("booking_primary"),
-        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("booking_primary"),
     ) {
         if (isBusy) {
             CircularProgressIndicator(
@@ -436,101 +415,6 @@ private fun PrimaryButton(text: String, onClick: () -> Unit, isBusy: Boolean = f
 @Composable
 private fun mealsText(draft: BookingDraft): String =
     draft.meals.map { stringResource(it.labelRes()) }.joinToString(", ")
-
-@Composable
-private fun BookingSummary(
-    draft: BookingDraft,
-    english: Boolean,
-    onEditStep: ((Int) -> Unit)?,
-    onPreview: (() -> Unit)? = null,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SummaryCard(
-            title = stringResource(R.string.booking_summary_event),
-            onEdit = onEditStep?.let { { it(BookingUiState.FIRST_STEP) } },
-            rows = listOf(
-                stringResource(R.string.booking_event_type) to stringResource(
-                    if (draft.eventType == BookingEventType.OFFICE) {
-                        R.string.booking_event_office
-                    } else {
-                        R.string.booking_event_private
-                    },
-                ),
-                stringResource(R.string.booking_meals) to draft.meals.map { meal ->
-                    val label = stringResource(meal.labelRes())
-                    if (draft.usesPaxByMeal) "$label (${draft.paxFor(meal)} pax)" else label
-                }.joinToString(", "),
-                stringResource(R.string.booking_pax) to "${draft.quantity} pax",
-                stringResource(R.string.booking_serving_style) to stringResource(
-                    if (draft.servingStyle == ServingStyle.BUFFET) {
-                        R.string.booking_style_buffet
-                    } else {
-                        R.string.booking_style_box
-                    },
-                ),
-            ),
-        )
-        SummaryCard(
-            title = stringResource(R.string.booking_summary_menu),
-            onEdit = onEditStep?.let { { it(BookingUiState.MENU_STEP) } },
-            rows = draft.dishes.groupBy { it.category }.map { (category, dishes) ->
-                categoryLabel(category) to dishes.joinToString(", ") { it.name(english) }
-            } + listOfNotNull(
-                draft.customMenu.takeIf { it.isNotBlank() }?.let { stringResource(R.string.booking_menu_custom) to it },
-            ),
-        )
-        if (onPreview != null) {
-            OutlinedButton(
-                onClick = onPreview,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("booking_preview"),
-                shape = MaterialTheme.shapes.medium,
-            ) { Text(stringResource(R.string.box_preview_open)) }
-        }
-        SummaryCard(
-            title = stringResource(R.string.booking_step_details),
-            onEdit = onEditStep?.let { { it(BookingUiState.DETAILS_STEP) } },
-            rows = listOf(
-                stringResource(R.string.booking_when) to
-                    "${formatMalaysiaDate(draft.date, null)}, ${formatTime(draft.time)}",
-                stringResource(
-                    if (draft.delivery == DeliveryMethod.DELIVERY) R.string.booking_delivery else R.string.booking_pickup,
-                ) to listOf(draft.location, draft.locationDetails).filter { it.isNotBlank() }.joinToString("\n"),
-                stringResource(R.string.booking_company) to
-                    if (draft.eventType == BookingEventType.OFFICE) draft.company else "",
-                stringResource(R.string.booking_department) to
-                    if (draft.eventType == BookingEventType.OFFICE) draft.department else "",
-                stringResource(R.string.booking_billing_address) to
-                    if (draft.eventType == BookingEventType.OFFICE) draft.billingAddress else "",
-                stringResource(R.string.booking_contact_section) to
-                    listOf(draft.name, draft.phone, draft.email).filter { it.isNotBlank() }.joinToString("\n"),
-                stringResource(R.string.booking_notes) to draft.notes,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun SummaryCard(title: String, rows: List<Pair<String, String>>, onEdit: (() -> Unit)?) {
-    // The button is taller than the title, so the card gives that height back.
-    val top = if (onEdit == null) 16.dp else 4.dp
-    WawasanSurfaceCard(contentPadding = PaddingValues(start = 16.dp, top = top, end = 16.dp, bottom = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            if (onEdit != null) TextButton(modifier = Modifier.flushEnd(), onClick = onEdit) { Text(stringResource(R.string.booking_edit)) }
-        }
-        rows.filter { it.second.isNotBlank() }.forEachIndexed { index, (label, value) ->
-            Column(modifier = Modifier.padding(top = if (index == 0 && onEdit != null) 0.dp else 8.dp)) {
-                Text(label, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-    }
-}
 
 /** The answer to a sent order never arrived. Only repeating the same request is safe. */
 @Composable
@@ -564,10 +448,9 @@ private fun UnconfirmedContent(
             isBusy = state.isSubmitting,
             onClick = { actions.submit(if (english) "en" else "bm") },
         )
-        OutlinedButton(
+        SoftButton(
             onClick = onViewOrders,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = MaterialTheme.shapes.medium,
         ) { Text(stringResource(R.string.booking_view_orders)) }
         BookingSummary(state.draft, english, onEditStep = null)
         TextButton(modifier = Modifier.flushStart(), onClick = { confirmDiscard = true }, enabled = !state.isSubmitting) {
@@ -659,10 +542,9 @@ private fun BookingConfirmationContent(
             textAlign = TextAlign.Center,
         )
         PrimaryButton(text = stringResource(R.string.booking_view_orders), onClick = onViewOrders)
-        OutlinedButton(
+        SoftButton(
             onClick = onStartNew,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            shape = MaterialTheme.shapes.medium,
         ) { Text(stringResource(R.string.booking_start_new)) }
     }
 }

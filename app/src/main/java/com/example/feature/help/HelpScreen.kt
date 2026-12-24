@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanChip
 import com.example.core.open
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
@@ -74,7 +74,7 @@ fun HelpScreen(onBack: () -> Unit) {
         item(key = "parts") {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HelpPart.entries.forEach {
-                    FilterChip(selected = part == it, onClick = { part = it }, label = { Text(stringResource(it.label)) })
+                    WawasanChip(stringResource(it.label), part == it, { part = it })
                 }
             }
         }

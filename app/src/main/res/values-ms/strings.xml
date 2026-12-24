@@ -51,7 +51,7 @@
 
     <!-- Documents Screen -->
     <string name="documents_title">Dokumen</string>
-    <string name="documents_search_placeholder">Cari pelanggan, no. RW, sebut harga atau ID…</string>
+    <string name="documents_search_placeholder">Cari pelanggan atau nombor</string>
     <string name="documents_filter_all">Semua</string>
     <string name="documents_filter_invoices">Invois</string>
     <string name="documents_filter_quotations">Sebut harga</string>
@@ -165,7 +165,6 @@
 
     <!-- Payment Advice Inbox -->
     <string name="advice_title">Payment advice</string>
-    <string name="advice_subtitle">E-mel bukti bayaran daripada pelanggan</string>
     <string name="advice_filter_all">Semua</string>
     <string name="advice_filter_needs_review">Perlu disemak</string>
     <string name="advice_filter_matched">Sepadan</string>

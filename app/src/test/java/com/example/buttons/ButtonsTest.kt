@@ -334,7 +334,7 @@ class ButtonsTest {
         compose.onNodeWithTag("documents_search_input").performTextInput("RW990025")
         compose.waitForIdle()
         compose.onNodeWithTag("order_card_o25").assertIsDisplayed()
-        compose.onNode(hasContentDescription("Tutup") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Padam carian") and hasClickAction()).performClick()
         compose.waitForIdle()
         list.performScrollToIndex(0)
         compose.waitForIdle()
@@ -850,7 +850,7 @@ class ButtonsTest {
         compose.onNodeWithTag("booking_event_private").performScrollTo().performClick()
         compose.onNodeWithTag("booking_primary").performClick()
         compose.waitForIdle()
-        sees("1 hidangan dipilih")
+        compose.onNode(hasContentDescription("1 hidangan dipilih")).assertIsDisplayed()
     }
 
     @Test
@@ -867,7 +867,7 @@ class ButtonsTest {
         compose.onNodeWithTag("booking_menu_grid").performScrollToNode(androidx.compose.ui.test.hasTestTag("dish_ayam"))
         compose.onNodeWithTag("dish_ayam").performClick()
         compose.waitForIdle()
-        sees("1 hidangan dipilih")
+        compose.onNode(hasContentDescription("1 hidangan dipilih")).assertIsDisplayed()
         compose.onNodeWithTag("booking_preview").performClick()
         compose.waitForIdle()
         sees("Pratonton tempahan")

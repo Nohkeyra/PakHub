@@ -6,10 +6,15 @@
     <string name="meal_dinner">Dinner</string>
     <string name="meal_other">Meal</string>
     <string name="pricing_title">Set price and bill</string>
+    <string name="pricing_page_title">Set the price</string>
     <string name="pricing_change">Change price</string>
     <string name="pricing_bill">Bill this order</string>
     <string name="pricing_save_prices">Save prices</string>
-    <string name="pricing_per_pax">RM per pax × %1$d</string>
+    <string name="pricing_per_pax">%1$d pax</string>
+    <string name="pricing_each">Per person</string>
+    <string name="pricing_extra">Extras</string>
+    <string name="pricing_service_short">Service</string>
+    <string name="pricing_delivery_short">Delivery</string>
     <string name="pricing_delivery">Delivery charge</string>
     <string name="pricing_service">Buffet service</string>
     <string name="pricing_food">Food</string>
@@ -57,7 +62,10 @@
     <string name="calendar_previous">Previous month</string>
     <string name="calendar_next">Next month</string>
     <string name="calendar_no_booking">No bookings</string>
-    <string name="calendar_bookings">%1$d bookings · %2$d pax</string>
+    <plurals name="calendar_bookings">
+        <item quantity="one">%1$d booking · %2$d pax</item>
+        <item quantity="other">%1$d bookings · %2$d pax</item>
+    </plurals>
     <string name="calendar_book">Book this date</string>
     <string name="calendar_notes">Notes</string>
     <string name="calendar_note_hint">Write a note for this date</string>
@@ -78,7 +86,6 @@
     <string name="profile_delete_body">This cannot be undone. The restaurant keeps issued invoices.</string>
     <string name="profile_delete_confirm">Delete for good</string>
     <string name="home_book_title">Halal catering for your event</string>
-    <string name="home_book_body">Choose the menu, date and place. We confirm the price.</string>
     <string name="home_book">Book now</string>
     <string name="home_craving">What are you craving?</string>
     <string name="home_upcoming">Upcoming orders</string>
@@ -116,6 +123,11 @@
     <string name="tracking_restaurant">Restoran Wawasan</string>
     <string name="tracking_venue">Venue</string>
     <string name="tracking_rider">Rider</string>
+    <string name="tracking_about">Arrives in about</string>
+    <plurals name="tracking_minutes">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
     <string name="tracking_live">The rider is on the way.</string>
     <string name="tracking_waiting">The rider is not sharing a location now.</string>
     <string name="tracking_delivered">Delivered.</string>
@@ -160,8 +172,8 @@
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
     <plurals name="admin_home_events_today">
-        <item quantity="one">event today\n%1$d pax</item>
-        <item quantity="other">events today\n%1$d pax</item>
+        <item quantity="one">event today</item>
+        <item quantity="other">events today</item>
     </plurals>
     <string name="location_saved_title">Saved locations</string>
     <string name="location_saved_empty">Save an office or hall here, then pick it with one press when you book.</string>
@@ -180,7 +192,6 @@
     <string name="period_later">Later</string>
     <string name="period_past">Past</string>
     <string name="period_no_date">No date</string>
-    <string name="documents_swipe_hint">Swipe a card right for WhatsApp, left for payment.</string>
     <plurals name="nav_waiting">
         <item quantity="one">%d order waiting</item>
         <item quantity="other">%d orders waiting</item>

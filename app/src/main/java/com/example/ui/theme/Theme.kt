@@ -26,7 +26,8 @@ data class WawasanExtendedColors(
     val onAccentFill: Color,
     val accentSoft: Color,
     val accentSoftContent: Color,
-    val statusPending: Color,
+    /** Something that still has to be done, such as a bill that is not paid. */
+    val statusWarning: Color,
     val statusSuccess: Color,
     val isDark: Boolean,
 )
@@ -39,7 +40,7 @@ private val DarkExtendedColors = WawasanExtendedColors(
     onAccentFill = WawasanDarkOnAccent,
     accentSoft = WawasanDarkAccentContainer,
     accentSoftContent = WawasanDarkOnAccentContainer,
-    statusPending = WawasanDarkAccent,
+    statusWarning = WawasanDarkWarning,
     statusSuccess = WawasanDarkSuccess,
     isDark = true,
 )
@@ -52,7 +53,7 @@ private val LightExtendedColors = WawasanExtendedColors(
     onAccentFill = WawasanLightOnAccentFill,
     accentSoft = WawasanLightAccentContainer,
     accentSoftContent = WawasanLightOnAccentContainer,
-    statusPending = WawasanLightAccent,
+    statusWarning = WawasanLightWarning,
     statusSuccess = WawasanLightSuccess,
     isDark = false,
 )

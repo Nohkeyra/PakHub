@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -110,5 +111,25 @@ fun Modifier.openingRings(): Modifier {
                 drawCircle(colour.copy(alpha = 0.6f * (1f - open)), size.minDimension / 2 + 36.dp.toPx() * open, style = Stroke(2.dp.toPx()))
             }
         }
+    }
+}
+
+/** The shadow of a plate that stands out of its card. */
+fun Modifier.plateShadow(strength: Float = 0.42f): Modifier = drawBehind {
+    val wide = size.width * 0.5f
+    // Drawn as a circle and pressed flat, so its edge fades evenly.
+    scale(scaleX = 1f, scaleY = 0.34f, pivot = Offset(size.width / 2, size.height * 0.84f)) {
+        val middle = Offset(size.width / 2, size.height * 0.84f)
+        drawCircle(
+            Brush.radialGradient(
+                0f to Color.Black.copy(alpha = strength),
+                0.55f to Color.Black.copy(alpha = strength * 0.6f),
+                1f to Color.Transparent,
+                center = middle,
+                radius = wide,
+            ),
+            wide,
+            middle,
+        )
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -203,7 +204,7 @@ private fun rememberMapSheet(start: MapPoint, tilt: Double): MapSheetState {
 
 /** The map with the names of its makers, which they ask for. */
 @Composable
-private fun MapSheet(state: MapSheetState, modifier: Modifier) {
+private fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp) {
     val ground = if (WawasanTheme.colors.isDark) MapColors.DARK.ground else MapColors.LIGHT.ground
     Box(modifier = modifier.background(ground)) {
         if (state.view != null) AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize().clipToBounds())
@@ -213,21 +214,25 @@ private fun MapSheet(state: MapSheetState, modifier: Modifier) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .padding(bottom = foot)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(topStart = 8.dp))
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
 }
 
-/** The [road] is drawn under the names of the streets, the houses and the pins. */
+/**
+ * The [road] is drawn under the names of the streets, the houses and the pins.
+ * [foot] is the part of the map that something else covers.
+ */
 @Composable
-fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modifier) {
+fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modifier, foot: Dp = 0.dp) {
     val context = LocalContext.current
     val colors = WawasanTheme.colors
     val sheet = rememberMapSheet(MapPoint(RESTAURANT_LATITUDE, RESTAURANT_LONGITUDE), TILT)
     val style = sheet.style
     val seen = pins.joinToString { it.title }
-    MapSheet(sheet, modifier.semantics { contentDescription = seen })
+    MapSheet(sheet, modifier.semantics { contentDescription = seen }, foot)
 
     // Everything that lies on the map, made again when its colours change.
     LaunchedEffect(style) {
@@ -295,7 +300,7 @@ fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modi
             turned.target(places[0]).zoom(START_ZOOM).build()
         } else {
             val density = context.resources.displayMetrics.density
-            val (side, top, bottom) = listOf(48, 72, 36).map { (it * density).toInt() }
+            val (side, top, bottom) = listOf(48, 110, 64).map { (it * density).toInt() }
             val fit = map.getCameraForLatLngBounds(LatLngBounds.fromLatLngs(places), intArrayOf(side, top, side, bottom), BEARING, TILT)
             turned.target(fit?.target ?: places[0]).zoom((fit?.zoom ?: START_ZOOM).coerceAtMost(MAX_FIT_ZOOM)).build()
         }

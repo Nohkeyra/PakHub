@@ -24,6 +24,8 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 - No sentences that explain how to use the app. People know how to use an app.
 - The small batik flower in the headers stays. No large faint batik behind content.
 - The map differs from Pu on purpose (24 Dec 2026): 3D, charcoal in dark, cream in light, white roads; yellow or orange only for the rider.
+- The look of 1.23.0 (24 Dec 2026): cards without borders, one gold panel per page for what counts, dishes that stand out of their cards, extra bold figures (`figure()`), one gold main button per page. Build new screens from `core/designsystem` (`PageHeader`, `BottomBar`, `WawasanField`, `WawasanSearch`, `WawasanChip`, `WawasanSegments`, `StatusWord`), not from Material's own fields and chips.
+- The customer gets no button to call or message the rider.
 - Widgets keep the names and layout of Pu: Order! Order!, Respond, Set Price.
 - Show him pictures of a visual change, in both themes.
 
@@ -56,6 +58,10 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 - Pull requests also run the APK on an emulator (`tools/emulator_smoke.py`) as a guest.
 - `ScreensTest` writes pictures to `app/build/screens`. Look at them after a visual change.
 - `ButtonsTest` presses the buttons of the whole app against an offline server. Add every new button.
+
+## Skills
+
+`.claude/skills` holds Android skills for this repository; its README says where each comes from. Use the one that fits the work.
 
 ## Never tested on a real phone
 

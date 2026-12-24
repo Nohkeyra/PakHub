@@ -1,10 +1,5 @@
 package com.example.feature.menuadmin
 
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.Icons
-import androidx.compose.ui.res.pluralStringResource
-import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,10 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
-import com.example.core.designsystem.failureText
-import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.RowCardPadding
+import com.example.core.designsystem.WawasanChip
+import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.failureText
+import com.example.core.designsystem.flushStart
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
 import com.example.domain.booking.MenuDish
@@ -97,10 +95,7 @@ fun MenuAdminScreen(
         },
     ) {
         item {
-            BookingTextField(
-                query, { query = it }, stringResource(R.string.booking_menu_search),
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            )
+            WawasanSearch(query, { query = it }, stringResource(R.string.booking_menu_search))
         }
         if (state.isOffline && !state.isLoading) {
             item {
@@ -239,15 +234,16 @@ internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)
             CATEGORIES.chunked(2).forEach { pair ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { category ->
-                        FilterChip(
-                            selected = form.draft.category == category,
+                        WawasanChip(
+                            text = categoryLabel(category),
+                            isChosen = form.draft.category == category,
                             onClick = {
                                 form.draft = form.draft.copy(
                                     category = category,
                                     suitability = if (category == MenuDish.DRINKS) "breakfast_hitea" else null,
                                 )
                             },
-                            label = { Text(categoryLabel(category)) },
+                            isOnCard = true,
                         )
                     }
                 }
@@ -255,10 +251,11 @@ internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)
             if (form.draft.category == MenuDish.DRINKS) {
                 listOf("breakfast_hitea" to R.string.menu_admin_drink_morning, "lunch" to R.string.menu_admin_drink_lunch)
                     .forEach { (value, label) ->
-                        FilterChip(
-                            selected = form.draft.suitability == value,
+                        WawasanChip(
+                            text = stringResource(label),
+                            isChosen = form.draft.suitability == value,
                             onClick = { form.draft = form.draft.copy(suitability = value) },
-                            label = { Text(stringResource(label)) },
+                            isOnCard = true,
                         )
                     }
             }

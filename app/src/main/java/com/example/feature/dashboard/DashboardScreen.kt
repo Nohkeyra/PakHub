@@ -1,79 +1,75 @@
 package com.example.feature.dashboard
 
-import androidx.compose.material.icons.outlined.SyncProblem
-import androidx.compose.ui.unit.Density
-import com.example.core.designsystem.BatikClothFoot
-import com.example.core.designsystem.bleed
-import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.MarkEmailRead
-import androidx.compose.material.icons.outlined.PendingActions
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import com.example.core.designsystem.RowCardPadding
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.core.time.formatDay
-import com.example.core.designsystem.HeritageHero
+import com.example.core.designsystem.BatikClothFoot
+import com.example.core.designsystem.BrandHeader
+import com.example.core.designsystem.GoldPanel
+import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
-import com.example.core.designsystem.HeritageWordmark
 import com.example.core.designsystem.RollingText
+import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.SkeletonCards
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.bleed
+import com.example.core.designsystem.flushStart
+import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.riseIn
+import com.example.core.time.formatDay
+import com.example.domain.billing.formatCents
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
 import com.example.domain.model.BackendHealthState
 import com.example.domain.model.DocumentFilter
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
-import com.example.domain.billing.formatCents
-import com.example.feature.documents.isPositiveHighlight
-import com.example.feature.documents.labelResId
-import com.example.feature.home.greeting
+import com.example.feature.documents.OrderStatusWord
 import com.example.feature.more.ToolMessage
-import com.example.ui.theme.PlusJakartaSansFontFamily
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.figure
 
 /** The admin's first screen. It answers one question: what do I have to do today? */
 @Composable
 fun DashboardScreen(
-    name: String,
     ordersState: LiveDataState<List<OrderRecord>>,
     backendHealth: BackendHealthState,
     unreviewedAdviceCount: Int,
@@ -100,32 +96,11 @@ fun DashboardScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp),
             verticalArrangement = LastAtTheFoot,
         ) {
-            item {
-                HeritageHero(scrolled = { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }) {
-                    HeritageWordmark()
-                    Text(
-                        formatDay(today, "EEEE, d MMMM yyyy", english),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = HeritageInk,
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Text(greeting(name), style = MaterialTheme.typography.titleMedium, color = HeritageInk)
-                    if (day != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            RollingText(
-                                day.today.size.toString(),
-                                MaterialTheme.typography.displayLarge.copy(fontFamily = PlusJakartaSansFontFamily),
-                                HeritageInk,
-                            )
-                            Text(
-                                pluralStringResource(R.plurals.admin_home_events_today, day.today.size, day.today.sumOf { it.quantity }),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = HeritageInk,
-                            )
-                        }
+            item { BrandHeader(formatDay(today, "EEEE, d MMMM", english)) }
+            if (day != null) {
+                item {
+                    TodayPanel(day, english, onOpenOrder) {
+                        if (list.firstVisibleItemIndex < 2) list.firstVisibleItemScrollOffset.toFloat() else 0f
                     }
                 }
             }
@@ -161,7 +136,7 @@ fun DashboardScreen(
             }
 
             item { SectionTitle(stringResource(R.string.admin_home_todo)) }
-            item(key = "todo") { Box(Modifier.riseIn(1)) { TodoCard(day, unreviewedAdviceCount, conflictCount, onShowOrders, onPaymentAdvice, onConflicts) } }
+            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, unreviewedAdviceCount, conflictCount, onShowOrders, onPaymentAdvice, onConflicts) } }
 
             item {
                 SectionTitle(stringResource(R.string.admin_home_today))
@@ -171,8 +146,7 @@ fun DashboardScreen(
                     if (day.today.isEmpty()) {
                         ToolMessage(stringResource(R.string.admin_home_today_empty))
                     } else {
-                        day.today.forEachIndexed { index, order ->
-                            if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
+                        day.today.forEach { order ->
                             AgendaRow(order, order.time.ifBlank { "—" }, null) { onOpenOrder(order) }
                         }
                     }
@@ -183,8 +157,7 @@ fun DashboardScreen(
             item {
                 WawasanSurfaceCard(Modifier.riseIn(3), contentPadding = rowPadding(day.next.isEmpty())) {
                     if (day.next.isEmpty()) ToolMessage(stringResource(R.string.home_no_upcoming))
-                    day.next.forEachIndexed { index, order ->
-                        if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
+                    day.next.forEach { order ->
                         AgendaRow(
                             order,
                             formatDay(order.eventDateKey, "d MMM", english),
@@ -225,16 +198,51 @@ private fun SectionTitle(title: String) {
 
 private fun rowPadding(isEmpty: Boolean) = if (isEmpty) PaddingValues(16.dp) else RowCardPadding
 
-private class Todo(
-    val icon: ImageVector,
-    val title: String,
-    val detail: String?,
-    val count: Int,
-    val onClick: () -> Unit,
-)
+/** The day in two figures, and the event that comes first. */
+@Composable
+private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecord) -> Unit, scrolled: () -> Float) {
+    GoldPanel(scrolled = scrolled) {
+        Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+            BigFigure(day.today.size, pluralStringResource(R.plurals.admin_home_events_today, day.today.size))
+            if (day.today.isNotEmpty()) BigFigure(day.today.sumOf { it.quantity }, "pax")
+        }
+        val isToday = day.today.isNotEmpty()
+        val order = day.today.firstOrNull { it.effectiveDeliveryStage != "delivered" } ?: day.next.firstOrNull() ?: return@GoldPanel
+        val lead = if (isToday && order in day.today) order.time.ifBlank { "—" } else formatDay(order.eventDateKey, "d MMM", english)
+        Surface(
+            onClick = { onOpenOrder(order) },
+            shape = CircleShape,
+            color = HeritageInk,
+            contentColor = HeritageCream,
+            modifier = Modifier.padding(top = 14.dp).fillMaxWidth().testTag("dashboard_first"),
+        ) {
+            Row(
+                Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Outlined.Schedule, contentDescription = null, Modifier.size(20.dp))
+                Text(
+                    listOf(lead, order.displayClientTitle, stringResource(R.string.documents_detail_pax_format, order.quantity)).joinToString(" · "),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
 
 @Composable
-private fun TodoCard(
+private fun BigFigure(number: Int, unit: String) = Column {
+    RollingText(number.toString(), figure(56.sp), HeritageInk)
+    Text(unit, style = MaterialTheme.typography.titleSmall, color = HeritageInk)
+}
+
+private class Todo(val title: String, val detail: String?, val count: Int, val onClick: () -> Unit)
+
+@Composable
+private fun Todos(
     day: AdminDay,
     unreviewedAdviceCount: Int,
     conflictCount: Int,
@@ -244,67 +252,57 @@ private fun TodoCard(
 ) {
     val todos = listOf(
         Todo(
-            Icons.Outlined.PendingActions,
             stringResource(R.string.admin_home_waiting),
             if (day.cancelRequests > 0) stringResource(R.string.admin_home_cancel_requests, day.cancelRequests) else null,
             day.waiting.size,
         ) { onShowOrders(DocumentFilter.PENDING) },
         Todo(
-            Icons.Outlined.ReceiptLong,
             stringResource(R.string.admin_home_unpaid),
             formatCents(day.unpaidCents),
             day.unpaid.size,
         ) { onShowOrders(DocumentFilter.UNPAID) },
         Todo(
-            Icons.Outlined.MarkEmailRead,
             stringResource(R.string.admin_home_advice),
             null,
             unreviewedAdviceCount,
             onPaymentAdvice,
         ),
-        Todo(Icons.Outlined.SyncProblem, stringResource(R.string.conflicts_title), null, conflictCount, onConflicts),
+        Todo(stringResource(R.string.conflicts_title), null, conflictCount, onConflicts),
     ).filter { it.count > 0 }
 
-    WawasanSurfaceCard(contentPadding = rowPadding(todos.isEmpty())) {
-        if (todos.isEmpty()) {
+    if (todos.isEmpty()) {
+        WawasanSurfaceCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = WawasanTheme.colors.statusSuccess)
                 ToolMessage(stringResource(R.string.admin_home_all_done))
             }
         }
-        todos.forEachIndexed { index, todo ->
-            if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable(onClick = todo.onClick).heightIn(min = 60.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(todo.icon, contentDescription = null, tint = WawasanTheme.colors.textMuted)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        todo.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (todo.detail != null) {
-                        Text(
-                            todo.detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WawasanTheme.colors.textMuted,
-                        )
-                    }
-                }
-                RollingText(
-                    text = todo.count.toString(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = WawasanTheme.colors.textMuted,
-                    modifier = Modifier.size(20.dp),
-                )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        todos.chunked(2).forEach { pair ->
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { TodoTile(it, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodoTile(todo: Todo, modifier: Modifier) {
+    val press = remember { MutableInteractionSource() }
+    Surface(
+        onClick = todo.onClick,
+        interactionSource = press,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier.pressScale(press),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            RollingText(todo.count.toString(), figure(34.sp), MaterialTheme.colorScheme.primary)
+            Text(todo.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (todo.detail != null) {
+                Text(todo.detail, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
             }
         }
     }
@@ -322,8 +320,8 @@ private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onC
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.width(60.dp)) {
-            Text(lead, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Column(modifier = Modifier.widthIn(min = 62.dp)) {
+            Text(lead, style = figure(if (leadDetail == null) 21.sp else 17.sp), color = MaterialTheme.colorScheme.primary)
             if (leadDetail != null) {
                 Text(leadDetail, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
             }
@@ -345,9 +343,6 @@ private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onC
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        WawasanStatusBadge(
-            text = stringResource(order.status.labelResId()),
-            highlighted = order.status.isPositiveHighlight(),
-        )
+        OrderStatusWord(order)
     }
 }

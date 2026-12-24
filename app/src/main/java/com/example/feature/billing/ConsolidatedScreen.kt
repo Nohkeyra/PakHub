@@ -11,9 +11,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,9 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.failureText
-import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.failureText
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
 import com.example.domain.model.OrderRecord
@@ -167,14 +165,8 @@ fun ConsolidatedScreen(
                             minLines = 2,
                         )
                     }
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf(false to "Bahasa Melayu", true to "English").forEachIndexed { index, (mode, label) ->
-                            SegmentedButton(
-                                selected = english == mode,
-                                onClick = { english = mode; onSelectionChanged() },
-                                shape = SegmentedButtonDefaults.itemShape(index, 2),
-                            ) { Text(label) }
-                        }
+                    WawasanSegments(listOf(false, true), english, { english = it; onSelectionChanged() }, isOnCard = false) {
+                        if (it) "English" else "Bahasa Melayu"
                     }
                     Row(
                         modifier = Modifier

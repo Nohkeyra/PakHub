@@ -1,8 +1,6 @@
 package com.example.feature.advice
 
-import com.example.core.designsystem.ThemeSwitch
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,20 +19,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
-import com.example.core.designsystem.Button
-import com.example.core.designsystem.bleed
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,19 +41,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.WawasanStatusBadge
+import com.example.core.designsystem.PageHeader
+import com.example.core.designsystem.RoundIconButton
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.StatusTone
+import com.example.core.designsystem.StatusWord
+import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanTag
+import com.example.core.designsystem.bleed
 import com.example.core.localization.AppLanguage
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.PaymentAdviceFilter
 import com.example.domain.model.PaymentAdviceItem
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.WawasanTheme
 
 @Composable
@@ -123,43 +120,13 @@ fun PaymentAdviceScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("advice_back_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(id = R.string.action_back),
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(id = R.string.advice_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = stringResource(id = R.string.advice_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WawasanTheme.colors.textMuted,
-                        )
-                    }
-                    IconButton(
-                        onClick = onRefresh,
-                        modifier = Modifier.testTag("advice_refresh_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = stringResource(id = R.string.advice_action_refresh),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    ThemeSwitch()
+                PageHeader(stringResource(R.string.advice_title), onBack = onBack) {
+                    RoundIconButton(
+                        Icons.Outlined.Refresh,
+                        stringResource(R.string.advice_action_refresh),
+                        onRefresh,
+                        Modifier.testTag("advice_refresh_button"),
+                    )
                 }
             }
 
@@ -178,30 +145,15 @@ fun PaymentAdviceScreen(
                     items(filterItems) { (filter, labelRes) ->
                         val count = counts[filter] ?: 0
                         val selected = selectedFilter == filter
-                        FilterChip(
-                            selected = selected,
+                        WawasanChip(
+                            text = if (adviceState is LiveDataState.Ready) {
+                                "${stringResource(id = labelRes)} $count"
+                            } else {
+                                stringResource(id = labelRes)
+                            },
+                            isChosen = selected,
                             onClick = { selectedFilter = filter },
                             modifier = Modifier.testTag("advice_filter_${filter.name.lowercase()}"),
-                            label = {
-                                Text(
-                                    text = if (adviceState is LiveDataState.Ready) {
-                                        "${stringResource(id = labelRes)} ($count)"
-                                    } else {
-                                        stringResource(id = labelRes)
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = WawasanTheme.colors.border,
-                                selectedBorderColor = MaterialTheme.colorScheme.primary,
-                            ),
                         )
                     }
                 }
@@ -348,13 +300,17 @@ private fun PaymentAdviceCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            WawasanStatusBadge(
+            StatusWord(
                 text = stringResource(id = statusLabelRes),
-                highlighted = item.isUnreviewed || item.isMatched,
+                tone = when {
+                    item.isMatched -> StatusTone.GOOD
+                    item.isUnreviewed -> StatusTone.WARNING
+                    else -> StatusTone.QUIET
+                },
             )
             Text(
                 text = item.displayReceivedAt,
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                style = MaterialTheme.typography.labelMedium,
                 color = WawasanTheme.colors.textMuted,
             )
         }
@@ -396,7 +352,6 @@ private fun PaymentAdviceCard(
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = WawasanTheme.colors.accentSoft,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
             ) {
                 Column(
                     modifier = Modifier
@@ -446,7 +401,6 @@ private fun PaymentAdviceCard(
                             onClick = { onOpenOrderPdf(matchingOrder) },
                             shape = MaterialTheme.shapes.small,
                             color = WawasanTheme.colors.accentSoft,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -461,19 +415,13 @@ private fun PaymentAdviceCard(
                                 )
                                 Text(
                                     text = invoiceNo,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = WawasanTheme.colors.accentSoftContent,
                                 )
                             }
                         }
                     } else {
-                        WawasanStatusBadge(
-                            text = invoiceNo,
-                            highlighted = item.matchedInvoices.contains(invoiceNo),
-                        )
+                        WawasanTag(text = invoiceNo, isMarked = item.matchedInvoices.contains(invoiceNo))
                     }
                 }
             }

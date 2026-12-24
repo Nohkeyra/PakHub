@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="wawasan_dark_bg">#FF211A19</color>
-    <color name="wawasan_dark_surface">#FF2E2726</color>
-    <color name="wawasan_dark_border">#FF4D4643</color>
+    <color name="wawasan_dark_bg">#FF1C1716</color>
+    <color name="wawasan_dark_surface">#FF2A2322</color>
+    <color name="wawasan_dark_border">#FF453C3A</color>
     <color name="wawasan_dark_text">#FFFFF8EC</color>
     <color name="wawasan_dark_accent">#FFFFB02E</color>
-    <color name="wawasan_light_bg">#FFFFF8EC</color>
+    <color name="wawasan_light_bg">#FFFBF1E1</color>
     <color name="wawasan_light_accent">#FFFF6B00</color>
 </resources>

@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.rounded.AccountCircle
-import com.example.core.designsystem.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,11 +48,12 @@ import com.example.R
 import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
+import com.example.core.designsystem.Button
 import com.example.core.designsystem.LanguageSwitch
 import com.example.core.designsystem.ThemeSwitch
 import com.example.core.designsystem.WawasanBrandEmblem
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanTag
 import com.example.ui.theme.UncialAntiquaFontFamily
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
@@ -127,10 +127,7 @@ fun AuthScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                 )
-                WawasanStatusBadge(
-                    text = stringResource(id = R.string.brand_tagline),
-                    highlighted = true,
-                )
+                WawasanTag(stringResource(id = R.string.brand_tagline), isMarked = true)
             }
 
             WawasanSurfaceCard {
@@ -211,7 +208,6 @@ fun AuthScreen(
                             }
                         },
                         enabled = !isLoading,
-                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)

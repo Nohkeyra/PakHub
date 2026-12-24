@@ -14,19 +14,16 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.outlined.BreakfastDining
 import androidx.compose.material.icons.outlined.BusinessCenter
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.EmojiFoodBeverage
 import androidx.compose.material.icons.outlined.LunchDining
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.outlined.RoomService
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.TakeoutDining
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,7 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.core.designsystem.RoundIconButton
+import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSwitch
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
@@ -48,7 +48,7 @@ import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.ServingStyle
-import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.figure
 
 @Composable
 fun BookingEventStep(
@@ -214,33 +214,19 @@ private fun PaxRow(label: String, pax: Int, onChange: (Int) -> Unit, tag: String
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
         )
-        OutlinedIconButton(onClick = { change(pax - 1) }, enabled = pax > 1, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Outlined.Remove, stringResource(R.string.booking_pax_less, label))
-        }
-        OutlinedTextField(
+        RoundIconButton(Icons.Rounded.Remove, stringResource(R.string.booking_pax_less, label), { change(pax - 1) }, enabled = pax > 1)
+        WawasanField(
             value = if (pax == 0) "" else pax.toString(),
             onValueChange = { text -> change(text.filter(Char::isDigit).take(4).toIntOrNull() ?: 0) },
             modifier = Modifier
                 .width(92.dp)
                 .testTag(tag)
                 .semantics { contentDescription = label },
-            textStyle = MaterialTheme.typography.titleLarge.copy(
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface,
-            ),
+            textStyle = figure(22.sp).copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = WawasanTheme.colors.border,
-            ),
         )
-        OutlinedIconButton(
-            onClick = { change(pax + 1) },
-            enabled = pax < BookingPolicy.MAX_PAX,
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(Icons.Outlined.Add, stringResource(R.string.booking_pax_more, label))
-        }
+        RoundIconButton(
+            Icons.Rounded.Add, stringResource(R.string.booking_pax_more, label), { change(pax + 1) }, enabled = pax < BookingPolicy.MAX_PAX,
+        )
     }
 }

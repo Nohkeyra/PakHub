@@ -1,6 +1,5 @@
 package com.example.feature.clients
 
-import com.example.core.designsystem.ThemeSwitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,23 +18,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,13 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.PageHeader
+import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.WawasanSectionHeader
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanTag
 import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
@@ -112,18 +105,7 @@ fun ClientsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.booking_back))
-                    }
-                    Text(
-                        text = stringResource(id = R.string.clients_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ThemeSwitch()
-                }
+                PageHeader(stringResource(id = R.string.clients_title), onBack = onBack)
             }
 
             val profile = (profileState as? LiveDataState.Ready)?.data
@@ -171,9 +153,9 @@ fun ClientsScreen(
                                 }
                             }
                             if (profile.companyCode.isNotBlank()) {
-                                WawasanStatusBadge(
+                                WawasanTag(
                                     text = profile.companyCode,
-                                    highlighted = true,
+                                    isMarked = true,
                                 )
                             }
                         }
@@ -182,44 +164,11 @@ fun ClientsScreen(
             }
 
             item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("clients_search_input"),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = null,
-                            tint = WawasanTheme.colors.textMuted,
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Close,
-                                    contentDescription = stringResource(id = R.string.documents_detail_close),
-                                )
-                            }
-                        }
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringResource(id = R.string.clients_search_placeholder),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = WawasanTheme.colors.border,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    ),
+                WawasanSearch(
+                    query = searchQuery,
+                    onQuery = { searchQuery = it },
+                    hint = stringResource(id = R.string.clients_search_placeholder),
+                    modifier = Modifier.testTag("clients_search_input"),
                 )
             }
 
@@ -380,13 +329,13 @@ fun ClientsScreen(
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             if (preset.hasFourDigitCode) {
-                                                WawasanStatusBadge(
+                                                WawasanTag(
                                                     text = preset.companyCode,
-                                                    highlighted = true,
+                                                    isMarked = true,
                                                 )
                                             }
                                             if (linkedOrders > 0) {
-                                                WawasanStatusBadge(
+                                                WawasanTag(
                                                     text = stringResource(
                                                         id = R.string.clients_orders_count_format,
                                                         linkedOrders,
@@ -499,10 +448,7 @@ private fun PresetDetailRow(
         Text(
             text = value,
             style = if (mono) {
-                MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFontFamily)
             } else {
                 MaterialTheme.typography.bodyMedium
             },

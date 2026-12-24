@@ -1,12 +1,10 @@
 package com.example.feature.profile
 
-import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,7 +22,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.flushStart
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.booking.BookingTextField
@@ -133,13 +133,12 @@ fun ProfileScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.profile_delete_body))
                     if (usesPassword) {
-                        OutlinedTextField(
+                        WawasanField(
                             value = password,
                             onValueChange = { password = it },
-                            label = { Text(stringResource(R.string.email_auth_password)) },
+                            label = stringResource(R.string.email_auth_password),
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            singleLine = true,
                         )
                     }
                 }

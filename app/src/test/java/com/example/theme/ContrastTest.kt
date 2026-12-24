@@ -2,6 +2,10 @@ package com.example.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.example.core.designsystem.GoldBottom
+import com.example.core.designsystem.GoldTop
+import com.example.core.designsystem.HeritageCream
+import com.example.core.designsystem.HeritageInk
 import com.example.ui.theme.*
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,7 +16,7 @@ class ContrastTest {
     @Test
     fun `light theme`() {
         val grounds = listOf(WawasanLightBackground, WawasanLightSurface, WawasanLightSurfaceElevated)
-        listOf(WawasanLightText, WawasanLightTextMuted, WawasanLightAccent, WawasanLightError).forEach { word ->
+        listOf(WawasanLightText, WawasanLightTextMuted, WawasanLightAccent, WawasanLightError, WawasanLightWarning, WawasanLightSuccess).forEach { word ->
             grounds.forEach { readable(word, it) }
         }
         readable(WawasanLightOnAccentFill, WawasanLightAccentFill)
@@ -23,11 +27,18 @@ class ContrastTest {
     @Test
     fun `dark theme`() {
         val grounds = listOf(WawasanDarkBackground, WawasanDarkSurface, WawasanDarkSurfaceElevated)
-        listOf(WawasanDarkText, WawasanDarkTextMuted, WawasanDarkAccent, WawasanDarkError).forEach { word ->
+        listOf(WawasanDarkText, WawasanDarkTextMuted, WawasanDarkAccent, WawasanDarkError, WawasanDarkWarning, WawasanDarkSuccess).forEach { word ->
             grounds.forEach { readable(word, it) }
         }
         readable(WawasanDarkOnAccent, WawasanDarkAccent)
         readable(WawasanDarkOnAccentContainer, WawasanDarkAccentContainer)
+    }
+
+    /** The golden panel is the same in both themes. */
+    @Test
+    fun `golden panel`() {
+        listOf(GoldTop, GoldBottom).forEach { readable(HeritageInk, it) }
+        readable(HeritageCream, HeritageInk)
     }
 
     private fun readable(word: Color, ground: Color) {

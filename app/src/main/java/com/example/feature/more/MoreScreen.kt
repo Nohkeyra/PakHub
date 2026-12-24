@@ -1,6 +1,5 @@
 package com.example.feature.more
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +19,10 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
-import com.example.core.designsystem.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,9 +38,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BatikClothHeader
+import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanSectionHeader
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanTag
+import com.example.core.designsystem.softButtonColors
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.ui.theme.WawasanTheme
@@ -139,12 +137,12 @@ fun MoreScreen(
                             is AdminVerificationState.BackendUnreachable -> R.string.auth_role_unreachable
                             else -> R.string.auth_role_verifying
                         }
-                        WawasanStatusBadge(
+                        WawasanTag(
                             text = stringResource(id = roleTextRes),
-                            highlighted = session.adminState is AdminVerificationState.AdminVerified,
+                            isMarked = session.adminState is AdminVerificationState.AdminVerified,
                         )
                         if (!session.emailVerified) {
-                            WawasanStatusBadge(text = stringResource(R.string.auth_email_unverified))
+                            WawasanTag(text = stringResource(R.string.auth_email_unverified))
                         }
                     }
 
@@ -153,7 +151,6 @@ fun MoreScreen(
                         Surface(
                             shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                         ) {
                             Row(
                                 modifier = Modifier
@@ -185,7 +182,7 @@ fun MoreScreen(
                         if (session.adminState !is AdminVerificationState.NotAdmin &&
                             session.adminState !is AdminVerificationState.AdminVerified
                         ) {
-                            OutlinedButton(
+                            SoftButton(
                                 onClick = onReverifyRole,
                                 enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
                                 modifier = Modifier
@@ -203,13 +200,10 @@ fun MoreScreen(
                             }
                         }
 
-                        Button(
+                        SoftButton(
                             onClick = onSignOutCurrentDevice,
                             enabled = !isSigningOut,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                            colors = softButtonColors(MaterialTheme.colorScheme.onSurface),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
@@ -232,13 +226,10 @@ fun MoreScreen(
                         }
 
                         if (session.adminState is AdminVerificationState.AdminVerified) {
-                            OutlinedButton(
+                            SoftButton(
                                 onClick = { showLogoutAllDialog = true },
                                 enabled = !isSigningOut,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error,
-                                ),
+                                colors = softButtonColors(MaterialTheme.colorScheme.error),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)

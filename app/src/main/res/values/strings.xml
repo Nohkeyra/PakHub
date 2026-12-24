@@ -53,7 +53,7 @@
 
     <!-- Documents Screen -->
     <string name="documents_title">Documents</string>
-    <string name="documents_search_placeholder">Search client, RW no., quote or ID…</string>
+    <string name="documents_search_placeholder">Search client or number</string>
     <string name="documents_filter_all">All</string>
     <string name="documents_filter_invoices">Invoices</string>
     <string name="documents_filter_quotations">Quotations</string>
@@ -167,7 +167,6 @@
 
     <!-- Payment Advice Inbox -->
     <string name="advice_title">Payment advice</string>
-    <string name="advice_subtitle">Payment emails from customers</string>
     <string name="advice_filter_all">All</string>
     <string name="advice_filter_needs_review">Needs review</string>
     <string name="advice_filter_matched">Matched</string>

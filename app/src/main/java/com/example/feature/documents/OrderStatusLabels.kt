@@ -2,10 +2,13 @@ package com.example.feature.documents
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.example.R
+import com.example.core.designsystem.StatusTone
+import com.example.core.designsystem.StatusWord
+import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
-import com.example.ui.theme.WawasanTheme
 
 @StringRes
 fun OrderStatus.labelResId(): Int = when (this) {
@@ -21,19 +24,13 @@ fun OrderStatus.labelResId(): Int = when (this) {
     OrderStatus.UNKNOWN -> R.string.status_order_unknown
 }
 
-@Composable
-fun OrderStatus.isPositiveHighlight(): Boolean = when (this) {
-    OrderStatus.BILLED,
-    OrderStatus.DELIVERED,
-    OrderStatus.COMPLETED,
-    OrderStatus.APPROVED,
-    OrderStatus.IN_TRANSIT -> true
-    else -> false
+fun OrderStatus.tone(): StatusTone = when (this) {
+    OrderStatus.APPROVED, OrderStatus.DELIVERED, OrderStatus.COMPLETED -> StatusTone.GOOD
+    OrderStatus.BILLED, OrderStatus.IN_TRANSIT -> StatusTone.ACTIVE
+    OrderStatus.PENDING, OrderStatus.CANCEL_REQUESTED -> StatusTone.WARNING
+    OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.UNKNOWN -> StatusTone.QUIET
 }
 
 @Composable
-fun OrderStatus.tintColor(): Color = when (this) {
-    OrderStatus.COMPLETED, OrderStatus.DELIVERED -> WawasanTheme.colors.statusSuccess
-    OrderStatus.BILLED, OrderStatus.APPROVED, OrderStatus.IN_TRANSIT -> WawasanTheme.colors.accentSoftContent
-    else -> WawasanTheme.colors.textMuted
-}
+fun OrderStatusWord(order: OrderRecord, modifier: Modifier = Modifier) =
+    StatusWord(stringResource(order.status.labelResId()), order.status.tone(), modifier)

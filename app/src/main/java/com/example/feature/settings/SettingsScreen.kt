@@ -1,6 +1,7 @@
 package com.example.feature.settings
 
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,9 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +36,7 @@ import com.example.core.designsystem.LinkRow
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.SwitchRow
 import com.example.core.designsystem.WawasanSectionHeader
+import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.flushEnd
 import com.example.core.localization.AppLanguage
@@ -73,13 +72,15 @@ fun SettingsScreen(
     item { WawasanSectionHeader(stringResource(R.string.settings_section_appearance)) }
     item {
         WawasanSurfaceCard {
-            Choice(AppThemeMode.entries, preferences.themeMode, { if (it == AppThemeMode.DARK) R.string.theme_dark else R.string.theme_light }) {
-                onChange { old -> old.copy(themeMode = it) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Choice(AppThemeMode.entries, preferences.themeMode, { if (it == AppThemeMode.DARK) R.string.theme_dark else R.string.theme_light }) {
+                    onChange { old -> old.copy(themeMode = it) }
+                }
+                Choice(AppLanguage.entries, preferences.language, { if (it == AppLanguage.ENGLISH) R.string.language_en else R.string.language_ms }) {
+                    onChange { old -> old.copy(language = it) }
+                }
+                TextSizeRow(preferences.textSize) { onChange { old -> old.copy(textSize = it) } }
             }
-            Choice(AppLanguage.entries, preferences.language, { if (it == AppLanguage.ENGLISH) R.string.language_en else R.string.language_ms }) {
-                onChange { old -> old.copy(language = it) }
-            }
-            TextSizeRow(preferences.textSize) { onChange { old -> old.copy(textSize = it) } }
         }
     }
     if (account != null) {
@@ -117,15 +118,7 @@ fun SettingsScreen(
 
 @Composable
 private fun <T> Choice(choices: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        choices.forEachIndexed { index, choice ->
-            SegmentedButton(
-                selected = choice == chosen,
-                onClick = { onChoose(choice) },
-                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-            ) { Text(stringResource(label(choice)), maxLines = 1) }
-        }
-    }
+    WawasanSegments(choices, chosen, onChoose) { stringResource(label(it)) }
 }
 
 @Composable

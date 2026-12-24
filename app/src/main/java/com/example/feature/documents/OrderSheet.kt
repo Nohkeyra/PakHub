@@ -84,12 +84,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.WawasanMotion
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.doneButtonColors
 import com.example.core.dial
 import com.example.core.time.formatDay
@@ -106,6 +106,7 @@ import com.example.feature.booking.formatTime
 import com.example.feature.more.ConfirmDialog
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.figure
 
 private enum class SheetPage { ORDER, MORE, STATUS }
 
@@ -459,17 +460,14 @@ private fun OrderSummary(
             )
             Reference(order)
         }
-        WawasanStatusBadge(
-            text = stringResource(order.status.labelResId()),
-            highlighted = order.status.isPositiveHighlight(),
-        )
+        OrderStatusWord(order, Modifier.padding(top = 5.dp))
     }
 
     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val hasPrice = (order.totalAmount ?: 0.0) > 0.0
         Text(
             if (hasPrice) order.displayTotalMyr else stringResource(R.string.sheet_no_price),
-            style = if (hasPrice) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
+            style = if (hasPrice) figure(30.sp) else MaterialTheme.typography.titleMedium,
             color = if (hasPrice) MaterialTheme.colorScheme.onSurface else muted,
             modifier = Modifier.alignByBaseline(),
         )

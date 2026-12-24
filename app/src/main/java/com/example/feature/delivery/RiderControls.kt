@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.OutlinedButton
+import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.failureText
 import com.example.core.permissions.PermissionNotice
 import com.example.data.repository.AdminActionResult
@@ -135,10 +134,9 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
 
 @Composable
 private fun OutlineAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, isEnabled: Boolean = true) {
-    OutlinedButton(
+    SoftButton(
         onClick = onClick,
         enabled = isEnabled,
-        shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) { Text(text) }
 }

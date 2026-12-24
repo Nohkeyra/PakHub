@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -329,7 +328,6 @@ fun WawasanAppShell(
                 },
                 bottomBar = {
                     if (!useNavigationRail) {
-                        HorizontalDivider(color = WawasanTheme.colors.border)
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -445,7 +443,6 @@ fun WawasanAppShell(
                             }
                             LaunchedEffect(Unit) { conflicts.load() }
                             DashboardScreen(
-                                name = session.displayName,
                                 ordersState = ordersState,
                                 backendHealth = backendHealth,
                                 unreviewedAdviceCount = unreviewedAdviceCount,

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.designsystem.Button
-import com.example.core.designsystem.OutlinedButton
+import com.example.core.designsystem.SoftButton
 import com.example.domain.booking.MenuDish
 import com.example.ui.theme.WawasanTheme
 
@@ -76,7 +75,7 @@ internal fun DishPage(
             val button = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(20.dp).heightIn(min = 52.dp).testTag("dish_choose")
             val press = { onToggle(); onClose() }
             if (isChosen) {
-                OutlinedButton(onClick = press, modifier = button) { Text(stringResource(R.string.dish_remove)) }
+                SoftButton(onClick = press, modifier = button) { Text(stringResource(R.string.dish_remove)) }
             } else {
                 Button(onClick = press, modifier = button) { Text(stringResource(R.string.dish_choose)) }
             }

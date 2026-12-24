@@ -15,8 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
@@ -83,10 +82,7 @@ fun ChoiceTile(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         color = if (selected) WawasanTheme.colors.accentSoft else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else WawasanTheme.colors.border,
-        ),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         Column(
             modifier = interaction
@@ -130,25 +126,16 @@ fun BookingTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
-    OutlinedTextField(
+    WawasanField(
         value = value,
         onValueChange = { onValueChange(it.take(maxLength)) },
         modifier = modifier.fillMaxWidth(),
-        label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it) } },
+        label = label,
+        placeholder = placeholder,
         leadingIcon = leadingIcon,
-        isError = issue != null,
-        supportingText = issue?.let { { Text(issueMessage(it)) } },
-        singleLine = minLines == 1,
+        problem = issue?.let { issueMessage(it) },
         minLines = minLines,
         keyboardOptions = keyboardOptions,
-        shape = MaterialTheme.shapes.medium,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            errorContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedBorderColor = WawasanTheme.colors.border,
-        ),
     )
 }
 
@@ -160,7 +147,6 @@ fun SuggestionList(items: List<Pair<String, String>>, onPick: (Int) -> Unit, mod
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = WawasanTheme.colors.surfaceElevated,
-        border = BorderStroke(1.dp, WawasanTheme.colors.border),
     ) {
         Column {
             items.forEachIndexed { index, (title, subtitle) ->

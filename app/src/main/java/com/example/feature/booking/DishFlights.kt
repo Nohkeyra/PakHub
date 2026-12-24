@@ -69,7 +69,7 @@ internal class DishFlights {
 internal fun DishesInTheAir(flights: DishFlights) {
     val density = LocalDensity.current
     val rise = with(density) { 56.dp.toPx() }
-    val buttonMiddle = with(density) { 48.dp.toPx() }
+    val stackMiddle = with(density) { 43.dp.toPx() }
     Box(Modifier.fillMaxSize()) {
         flights.inTheAir.forEach { flight ->
             key(flight) {
@@ -87,7 +87,7 @@ internal fun DishesInTheAir(flights: DishFlights) {
                         .graphicsLayer {
                             val part = progress.value
                             val start = flight.start.center
-                            val end = flights.goal()?.let { Offset(it.right - buttonMiddle, it.center.y) } ?: start
+                            val end = flights.goal()?.let { Offset(it.left + stackMiddle, it.center.y) } ?: start
                             // Up first, then down in a curve, as something that is thrown.
                             val top = Offset((start.x + end.x) / 2, minOf(start.y, end.y) - rise)
                             val back = 1 - part

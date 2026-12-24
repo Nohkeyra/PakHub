@@ -1,12 +1,11 @@
 package com.example.feature.boxpreview
 
-import android.view.View
-import android.graphics.BitmapFactory
-import android.graphics.Bitmap
 import android.content.Context
-import com.example.core.designsystem.lampLight
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.provider.Settings
+import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -30,11 +29,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -71,7 +67,10 @@ import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.example.R
+import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.lampLight
 import com.example.core.designsystem.pressScale
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BoxPacking
@@ -79,12 +78,12 @@ import com.example.domain.booking.MenuDish
 import com.example.domain.booking.ServingStyle
 import com.example.feature.booking.dishImageModel
 import com.example.ui.theme.WawasanTheme
+import kotlin.math.PI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
 
 /** The chosen dishes that are packed one by one, in a kraft box or a paper bowl: not a buffet, not a drink. */
 fun packedDishes(draft: BookingDraft): List<MenuDish> =
@@ -157,15 +156,7 @@ fun BoxPreviewSheet(draft: BookingDraft, english: Boolean, startWithLast: Boolea
 }
 
 @Composable
-private fun Choice(name: String, isChosen: Boolean, onChoose: () -> Unit) = FilterChip(
-    selected = isChosen,
-    onClick = onChoose,
-    label = { Text(name) },
-    colors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = WawasanTheme.colors.accentSoft,
-        selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-    ),
-)
+private fun Choice(name: String, isChosen: Boolean, onChoose: () -> Unit) = WawasanChip(name, isChosen, onChoose, isOnCard = true)
 
 @Composable
 private fun Note(text: Int, modifier: Modifier = Modifier) = Text(
@@ -227,11 +218,10 @@ private fun KraftBoxStage(
     if (!isShown) return@Column
     Note(if (picture == DishPicture.MISSING) R.string.box_preview_no_picture else R.string.box_preview_hint)
     val press = remember { MutableInteractionSource() }
-    OutlinedButton(
+    SoftButton(
         onClick = onToggle,
         interactionSource = press,
         modifier = Modifier.padding(top = 12.dp).pressScale(press).fillMaxWidth().heightIn(min = 48.dp).testTag("box_toggle"),
-        shape = MaterialTheme.shapes.medium,
     ) { Text(stringResource(
         when {
             isBowl && isClosed -> R.string.box_preview_open_bowl

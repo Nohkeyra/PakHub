@@ -73,6 +73,8 @@
 | Tetapan dalam satu halaman, juga untuk tetamu (ikon gear di skrin selamat datang): tema, bahasa, saiz tulisan, notifikasi, kunci app, getaran, skrin kekal menyala, skrin penuh, uji notifikasi, kosongkan fail sementara. "Lagi" tinggal menu dan akaun (1.21.0) | Siap, belum diuji di telefon |
 | Ikon bahasa, tema dan Tetapan di skrin selamat datang, dan ikon bahasa dan tema di skrin log masuk (1.21.0) | Siap, belum diuji di telefon |
 | Apa yang ditaip tidak hilang (1.21.1): borang hidangan kekal terbuka sehingga server menyimpannya, dan menu semasa disemak bila jawapan tidak pasti supaya hidangan tidak masuk dua kali; Profil kekal bila telefon dipusing; Profil tidak boleh disimpan sebelum ia dimuatkan; halaman harga, penghantaran dan versi invois memberitahu bila order sudah tiada | Siap, belum diuji di telefon |
+| Rupa baru (1.23.0): Utama pelanggan dan admin, Menu, Semak tempahan (satu tiket), Dokumen, Kalendar, Penghantaran dan Harga; satu gaya kotak, cip, suis dan bar bawah untuk semua skrin (`core/designsystem`); tebal fon sebenar | Siap, belum diuji di telefon |
+| Anggaran minit rider sampai (1.23.0): masa jalan OSRM ditambah 30% untuk trafik, hanya bila rider berkongsi lokasi. **Tiada di Pu.** Pelanggan tiada butang telefon atau mesej kepada rider (pilihan Noh) | Siap, belum diuji di telefon |
 | Bunyi "thock" bila menekan, warna aksen admin | Tidak dibina: keputusan Noh, 24 Dis 2026 |
 | Segerak tempahan luar talian dalam Tetapan | Tidak dibina: PakHub tidak menyimpan tempahan yang belum dihantar; ia tinggal dalam draf sehingga server menjawab |
 | Mod pembangun | Tidak dibina: alat untuk membaiki halaman web. "Semakan server" kekal |
