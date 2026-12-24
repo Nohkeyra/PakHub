@@ -61,14 +61,7 @@ class FirebaseWawasanAuthRepository(
             tokenProvider.updateToken(null)
             _authState.value = AuthUiState.Unauthenticated
         } else {
-            val existingAdminState = (_authState.value as? AuthUiState.Authenticated)
-                ?.takeIf { it.session.uid == user.uid }
-                ?.session
-                ?.adminState
-                ?: AdminVerificationState.Idle
-            _authState.value = AuthUiState.Authenticated(
-                user.toSession(adminState = existingAdminState),
-            )
+            _authState.value = AuthUiState.Authenticated(user.toSession(adminState = shownState(user)))
             scope.launch {
                 try {
                     val token = user.getIdToken(false).await().token
@@ -93,9 +86,7 @@ class FirebaseWawasanAuthRepository(
             return AdminVerificationState.Idle
         }
 
-        _authState.value = AuthUiState.Authenticated(
-            user.toSession(adminState = AdminVerificationState.Verifying),
-        )
+        show(user, AdminVerificationState.Verifying)
 
         return try {
             val freshToken = user.getIdToken(true).await().token
@@ -123,24 +114,25 @@ class FirebaseWawasanAuthRepository(
                 }
             }
 
-            // Guard against account switch or sign-out while request was in flight.
-            if (firebaseAuth.currentUser?.uid == user.uid) {
-                _authState.value = AuthUiState.Authenticated(
-                    user.toSession(adminState = resultState),
-                )
-            }
+            show(user, resultState)
             resultState
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Backend admin verification unreachable: ${e.message}")
-            if (firebaseAuth.currentUser?.uid == user.uid) {
-                _authState.value = AuthUiState.Authenticated(
-                    user.toSession(adminState = AdminVerificationState.BackendUnreachable),
-                )
-            }
+            show(user, AdminVerificationState.BackendUnreachable)
             AdminVerificationState.BackendUnreachable
         }
+    }
+
+    private fun shownState(user: FirebaseUser): AdminVerificationState =
+        (_authState.value as? AuthUiState.Authenticated)?.session?.takeIf { it.uid == user.uid }?.adminState
+            ?: AdminVerificationState.Idle
+
+    /** Nothing happens after a sign-out or a change of account while the server was asked. */
+    private fun show(user: FirebaseUser, state: AdminVerificationState) {
+        if (firebaseAuth.currentUser?.uid != user.uid) return
+        _authState.value = AuthUiState.Authenticated(user.toSession(adminState = shownState(user).followedBy(state)))
     }
 
     override suspend fun checkBackendHealth(): BackendHealthState {

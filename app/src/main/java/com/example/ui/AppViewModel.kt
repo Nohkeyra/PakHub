@@ -25,11 +25,12 @@ class AppViewModel(
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
-    val uiPreferences: StateFlow<UiPreferences> = preferencesRepository.preferences
+    /** Null until the stored choice is read, so the app never starts in the wrong theme or language. */
+    val uiPreferences: StateFlow<UiPreferences?> = preferencesRepository.preferences
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = UiPreferences(),
+            initialValue = null,
         )
 
     val authState: StateFlow<AuthUiState> = authRepository.authState
@@ -48,7 +49,7 @@ class AppViewModel(
     }
 
     fun toggleThemeMode() {
-        val next = if (uiPreferences.value.themeMode == AppThemeMode.DARK) {
+        val next = if ((uiPreferences.value ?: return).themeMode == AppThemeMode.DARK) {
             AppThemeMode.LIGHT
         } else {
             AppThemeMode.DARK
@@ -63,7 +64,7 @@ class AppViewModel(
     }
 
     fun toggleLanguage() {
-        val next = if (uiPreferences.value.language == AppLanguage.ENGLISH) {
+        val next = if ((uiPreferences.value ?: return).language == AppLanguage.ENGLISH) {
             AppLanguage.BAHASA_MELAYU
         } else {
             AppLanguage.ENGLISH
@@ -83,7 +84,7 @@ class AppViewModel(
         }
     }
 
-    fun signOutCurrentDevice(credentialManager: CredentialManager) {
+    fun signOutCurrentDevice(credentialManager: CredentialManager, leaveDevice: suspend () -> Unit) {
         if (_isSigningOut.value) return
         viewModelScope.launch {
             _isSigningOut.value = true
@@ -91,6 +92,7 @@ class AppViewModel(
             try {
                 val isAdmin = (authState.value as? AuthUiState.Authenticated)
                     ?.session?.adminState is AdminVerificationState.AdminVerified
+                leaveDevice()
                 if (isAdmin) {
                     authRepository.revokeCurrentDeviceOnBackend()
                 }
@@ -102,7 +104,8 @@ class AppViewModel(
         }
     }
 
-    fun signOutAllDevices(credentialManager: CredentialManager) {
+    /** [leaveDevice] runs only once the server has ended the sessions; until then the account stays here. */
+    fun signOutAllDevices(credentialManager: CredentialManager, leaveDevice: suspend () -> Unit) {
         if (_isSigningOut.value) return
         viewModelScope.launch {
             _isSigningOut.value = true
@@ -114,6 +117,7 @@ class AppViewModel(
                     _signOutAllError.value = true
                     return@launch
                 }
+                leaveDevice()
                 authRepository.clearCachedToken()
                 GoogleCredentialHelper.clearCredentialsAndSignOut(credentialManager)
             } finally {

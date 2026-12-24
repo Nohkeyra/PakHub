@@ -25,6 +25,8 @@ class KraftBoxTest {
             "front" to KraftBox.frontFlap(), "back" to KraftBox.backFlap(), "tab" to KraftBox.backTab(),
             "print" to KraftBox.frontPrint(), "sticker" to KraftBox.sticker(), "food" to KraftBox.food(food),
             "bowl" to PaperBowl.body(), "lid" to PaperBowl.lid(), "lid sticker" to PaperBowl.sticker(), "soup" to PaperBowl.food(),
+            "tray" to TableModel.tray(), "pot" to TableModel.pot(), "glasses" to TableModel.glasses(0xFFB05A20.toInt()),
+            "table cloth" to TableModel.cloth(3.5f, 2f), "runner" to TableModel.runner(3.5f, 1.6f),
         )
         for ((name, data) in parts) {
             assertEquals(name, 0, data.size % (3 * MeshBuilder.STRIDE))
@@ -96,7 +98,7 @@ class KraftBoxTest {
         assertTrue(view.tilt < PI / 2)
         assertEquals(4.2f, view.distance, 0f)
         assertEquals(0.25f, view.turned(0f, -50f, 0.001f).tilt, 0f)
-        assertEquals(8f, view.turned(0f, 0f, 0.001f).distance, 0f)
+        assertEquals(9.5f, view.turned(0f, 0f, 0.001f).distance, 0f)
     }
 
     @Test
@@ -129,5 +131,43 @@ class KraftBoxTest {
         assertEquals(emptyList<MenuDish>(), packedDishes(draft.copy(servingStyle = ServingStyle.BUFFET)))
         // A dish the owner added himself is recognised by its name.
         assertTrue(BoxPacking.usesBowl(MenuDish("x1", nameBm = "Kari Kambing", category = "lunch")))
+    }
+
+    @Test
+    fun `the table shows the whole order and no dish stands on another`() {
+        fun dish(id: String) = MenuDish(id, nameBm = id, category = "lunch")
+        val one = BookingDraft(dishes = listOf(dish("a")))
+        assertEquals(emptyList<MenuDish>(), tableDishes(one))
+        assertEquals(1, tableDishes(one.copy(servingStyle = ServingStyle.BUFFET)).size)
+        assertEquals(2, tableDishes(one.copy(dishes = listOf(dish("a"), dish("b")))).size)
+        assertTrue(hasPreview(one))
+        assertEquals(false, hasPreview(BookingDraft()))
+        for (count in 1..40) {
+            val layout = TableLayout(count)
+            assertEquals(count, layout.places.size)
+            layout.places.forEachIndexed { index, place ->
+                assertTrue("$count", abs(place.x) + TableLayout.PITCH_X / 2 <= layout.halfWidth && abs(place.z) + TableLayout.PITCH_Z / 2 <= layout.halfDepth)
+                for (other in layout.places.drop(index + 1)) {
+                    assertTrue("$count", abs(place.x - other.x) > 3f || abs(place.z - other.z) > 2.6f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the file of the hall is whole`() {
+        val file = java.nio.ByteBuffer.wrap(java.io.File("src/main/assets/hall/hall.bin").readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val corners = file.getInt(0)
+        val count = file.getInt(4)
+        val floor = file.getInt(8)
+        assertEquals(16 + corners * 12 + count * 2, file.capacity())
+        assertEquals(0, count % 3)
+        assertTrue(floor in 3 until count && floor % 3 == 0)
+        fun corner(index: Int) = (file.getShort(16 + corners * 12 + index * 2).toInt() and 0xFFFF).also { assertTrue(it < corners) }
+        for (index in 0 until count) {
+            val y = file.getShort(16 + corner(index) * 12 + 2)
+            // The floor is drawn first; everything after it stands up.
+            if (index < floor) assertTrue(y < 200)
+        }
     }
 }

@@ -13,6 +13,8 @@ import xml.etree.ElementTree as ElementTree
 PACKAGE = "com.wawasan.hub"
 PICTURES = "emulator-pictures"
 
+# Without a graphics chip the emulator needs this long to build the hall and draw it.
+SCENE_SECONDS = 25
 
 def adb(*args, binary=False):
     result = subprocess.run(["adb", *args], capture_output=True, timeout=120)
@@ -68,6 +70,28 @@ def check_crash():
         sys.exit("The app stopped responding")
 
 
+def google_button():
+    """Without an account nobody can sign in here, but Google's part of the app must at least start."""
+    tap("Log masuk|Sign in")
+    tap("Continue with Google|Teruskan dengan Google")
+    time.sleep(6)
+    picture("11-google")
+    if "no provider dependencies found" in adb("logcat", "-d"):
+        sys.exit("Google sign-in is missing from the APK")
+
+
+def check_nothing_left_out():
+    """R8 leaves unused code out of the APK. Code that it left out by mistake fails like this."""
+    log = adb("logcat", "-d", f"--uid={app_uid()}")
+    missing = re.findall(r".*(?:ClassNotFoundException|NoClassDefFoundError|NoSuchMethodE|NoSuchFieldE|AbstractMethodError).*", log)
+    if missing:
+        sys.exit("Left out of the APK by mistake:\n" + "\n".join(missing[:10]))
+
+
+def app_uid():
+    return re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE)).group(1)
+
+
 def box_preview():
     """The kraft box needs a real graphics system, so it can only be seen here."""
     for _ in range(4):
@@ -81,16 +105,23 @@ def box_preview():
     adb("shell", "input", "text", "merah")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1)
+    # The picture of the dish grows into its page.
+    x, y = find("Ayam Masak Merah")
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+    find("Tambah dalam tempahan|Add to order")
+    time.sleep(1)
+    picture("12-dish")
+    tap("Kembali|Back")
     tap("Ayam Masak Merah")
     tap("Lihat dalam 3D|See it in 3D")
     find("Tutup kotak|Close the box")
-    time.sleep(4)
+    time.sleep(SCENE_SECONDS)
     picture("5-box-open")
     adb("shell", "input", "swipe", "300", "1500", "700", "1500", "300")
-    time.sleep(2)
+    time.sleep(5)
     picture("6-box-turned")
     tap("Tutup kotak|Close the box")
-    time.sleep(4)
+    time.sleep(12)
     picture("7-box-closed")
     # Away and back again: the carton must return.
     adb("shell", "input", "keyevent", "HOME")
@@ -114,13 +145,19 @@ def box_preview():
     tap("Kari Kambing")
     tap("Lihat dalam 3D|See it in 3D")
     find("Tutup mangkuk|Close the bowl")
-    time.sleep(4)
+    time.sleep(SCENE_SECONDS)
     picture("9-bowl-open")
     tap("Tutup mangkuk|Close the bowl")
-    time.sleep(4)
+    time.sleep(12)
     picture("10-bowl-closed")
     if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
         sys.exit("The 3D bowl did not start")
+    # Two dishes: the whole order stands on one table in the hall.
+    tap("Semua|All")
+    time.sleep(SCENE_SECONDS)
+    picture("13-table")
+    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
+        sys.exit("The 3D table did not start")
     check_crash()
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
@@ -167,6 +204,9 @@ def main():
     adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity", "--es", "orderId", "nobody")
     time.sleep(2)
     find("Log masuk|Sign in")
+
+    google_button()
+    check_nothing_left_out()
 
     flags = adb("shell", "dumpsys", "package", PACKAGE)
     if "DEBUGGABLE" in flags.split("flags=[", 1)[-1].split("]", 1)[0]:

@@ -24,16 +24,22 @@ import com.example.data.repository.FirestoreOrderRepository
 import com.example.data.repository.IdempotencyKeys
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.PdfDocumentRepository
+import com.example.data.repository.RouteRepository
 import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
+import com.example.feature.delivery.RiderService
+import com.example.push.PushManager
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
@@ -44,6 +50,7 @@ interface AppContainer {
     val authTokenProvider: AuthTokenProvider
     val apiService: WawasanApiService
     val authRepository: AuthRepository
+    val routeRepository: RouteRepository
     val orderRepository: OrderRepository
     val clientDirectoryRepository: ClientDirectoryRepository
     val pdfDocumentRepository: PdfDocumentRepository
@@ -53,6 +60,9 @@ interface AppContainer {
     val operationsApi: OperationsApi
     val authedCaller: AuthedCaller
     val idempotencyKeys: IdempotencyKeys
+
+    /** The next person on this phone must not find this account's files, notifications or deliveries. */
+    suspend fun leaveDevice()
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -67,11 +77,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
         InMemoryAuthTokenProvider()
     }
 
-    private val moshi: Moshi by lazy {
-        Moshi.Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
-    }
+    // Every type sent or received has a generated adapter; ApiAdaptersTest checks them all.
+    private val moshi: Moshi by lazy { Moshi.Builder().build() }
 
     private val okHttpClient: OkHttpClient by lazy {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
@@ -110,6 +117,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val apiService: WawasanApiService by lazy {
         retrofit.create(WawasanApiService::class.java)
     }
+
+    override val routeRepository by lazy { RouteRepository(apiService, okHttpClient, moshi) }
 
     override val authRepository: AuthRepository by lazy {
         FirebaseWawasanAuthRepository(
@@ -162,4 +171,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val authedCaller: AuthedCaller by lazy { AuthedCaller(authTokenProvider, moshi) }
 
     override val idempotencyKeys: IdempotencyKeys by lazy { IdempotencyKeys() }
+
+    override suspend fun leaveDevice() {
+        withContext(Dispatchers.IO) { File(appContext.cacheDir, "pdfs").deleteRecursively() }
+        RiderService.stop(appContext)
+        withTimeoutOrNull(LEAVE_TIMEOUT_MS) { PushManager.turnOff(appContext) }
+    }
+
+    private companion object {
+        const val LEAVE_TIMEOUT_MS = 5_000L
+    }
 }

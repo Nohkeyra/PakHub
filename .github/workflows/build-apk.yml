@@ -56,6 +56,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Robolectric fetches its Android from Maven Central while the tests run. One refused download
+      # failed the whole build of 1.16.0, so it is kept between builds.
+      - name: Keep the Android of the tests
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+
       # The APK on people's phones is signed with this key. Outside pull requests a missing
       # secret fails the build: an APK with a random key cannot update the installed app and
       # Google sign-in rejects it. A pull request may still build with a throwaway key.

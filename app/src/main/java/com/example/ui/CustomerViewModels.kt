@@ -11,6 +11,7 @@ import com.example.data.remote.OwnOrderUpdateDto
 import com.example.data.remote.SessionCountDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.asChange
+import com.example.core.time.isoNow
 import com.example.di.AppContainer
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.OrderRecord
@@ -18,6 +19,7 @@ import com.example.domain.model.UserProfileRecord
 import com.google.firebase.Firebase
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -122,24 +124,17 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
         get() = Firebase.auth.currentUser?.providerData?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true
 
     fun save(stored: UserProfileRecord?, edited: UserProfileRecord) = launchBusy {
-        val user = Firebase.auth.currentUser ?: return@launchBusy
-        val document = Firebase.firestore.collection("users").document(user.uid)
-        val fields = mutableMapOf<String, Any>(
+        val fields = mapOf<String, Any>(
             "name" to edited.name.trim(),
             "contact" to edited.contact.trim(),
             "to" to edited.company.trim(),
             "department" to edited.department.trim(),
             "division" to edited.department.trim(),
             "billingAddress" to edited.billingAddress.trim(),
-            "updatedAt" to isoNow(),
         )
         // A PETRONAS code belongs to one exact company name.
-        if (stored != null && stored.company.trim() != edited.company.trim()) fields["companyCode"] = ""
-        if (stored == null) {
-            document.set(fields + mapOf("uid" to user.uid, "email" to user.email.orEmpty())).await()
-        } else {
-            document.update(fields).await()
-        }
+        val code = if (stored != null && stored.company.trim() != edited.company.trim()) mapOf("companyCode" to "") else emptyMap()
+        writeProfile { fields + code }
         _state.update { it.copy(message = AccountMessage.SAVED) }
     }
 
@@ -162,33 +157,32 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun setNotice(notice: CustomerNotice, isOn: Boolean): Boolean = changeProfile(notice.field) { isOn }
 
-    /** A transaction, so an address added on the web at the same time is not lost. */
     private suspend fun changeProfile(field: String, change: (stored: Any?) -> Any): Boolean = try {
+        writeProfile { mapOf(field to change(it.get(field))) }
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * A transaction, so an address added on the web at the same time is not lost. It also fails
+     * without a connection, where a plain write would wait for one with the button turning.
+     */
+    private suspend fun writeProfile(change: (stored: DocumentSnapshot) -> Map<String, Any>) {
         val user = checkNotNull(Firebase.auth.currentUser)
         val document = Firebase.firestore.collection("users").document(user.uid)
         Firebase.firestore.runTransaction { transaction ->
             val stored = transaction.get(document)
-            val value = change(stored.get(field))
+            val changed = change(stored) + mapOf("updatedAt" to isoNow())
             if (stored.exists()) {
-                transaction.update(document, field, value, "updatedAt", isoNow())
+                transaction.update(document, changed)
             } else {
-                transaction.set(
-                    document,
-                    mapOf(
-                        "uid" to user.uid,
-                        "name" to user.displayName.orEmpty(),
-                        "email" to user.email.orEmpty(),
-                        field to value,
-                        "updatedAt" to isoNow(),
-                    ),
-                )
+                val owner = mapOf("uid" to user.uid, "name" to user.displayName.orEmpty(), "email" to user.email.orEmpty())
+                transaction.set(document, owner + changed)
             }
         }.await()
-        true
-    } catch (e: kotlinx.coroutines.CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        false
     }
 
     fun sendVerification() = launchBusy {
@@ -216,6 +210,7 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
         when (val result = container.authedCaller.call(forceRefresh = true) { container.operationsApi.deleteAccount(it) }) {
             is AdminActionResult.Success -> {
                 container.bookingDraftStore.clear(user.uid)
+                container.leaveDevice()
                 Firebase.auth.signOut()
                 _state.update { it.copy(isDeleted = true) }
             }

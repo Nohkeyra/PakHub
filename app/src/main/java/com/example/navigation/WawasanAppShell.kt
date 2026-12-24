@@ -44,7 +44,9 @@ import androidx.compose.material3.Snackbar
 import com.example.core.designsystem.DONE_MILLIS
 import kotlinx.coroutines.delay
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -218,13 +220,13 @@ fun WawasanAppShell(
 
     LaunchedEffect(orderActionError) {
         orderActionError?.let {
-            snackbarHostState.showSnackbar(context.getString(failureTextRes(it)))
+            snackbarHostState.showSnackbar(ShownMessage(context.getString(failureTextRes(it)), isError = true))
             orderActions.clearError()
         }
     }
     LaunchedEffect(locationText) {
         locationText?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(ShownMessage(it, accountState.locationMessage == LocationMessage.FAILED))
             account.locationMessageShown()
         }
     }
@@ -239,7 +241,8 @@ fun WawasanAppShell(
 
     LaunchedEffect(actionFeedback?.id) {
         val feedback = actionFeedback ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(feedback.failure?.let { context.getString(failureTextRes(it)) } ?: feedback.text)
+        val text = feedback.failure?.let { context.getString(failureTextRes(it)) } ?: feedback.text
+        snackbarHostState.showSnackbar(ShownMessage(text, feedback.isError))
         onDismissFeedback()
     }
 
@@ -307,7 +310,7 @@ fun WawasanAppShell(
                 contentWindowInsets = WindowInsets.safeDrawing,
                 snackbarHost = {
                     SnackbarHost(hostState = snackbarHostState) { data ->
-                        val isError = actionFeedback?.isError == true
+                        val isError = (data.visuals as? ShownMessage)?.isError == true
                         Snackbar(
                             snackbarData = data,
                             containerColor = if (isError) {
@@ -751,3 +754,10 @@ private fun toolIn(direction: Int) = fadeIn(tween(220)) +
 
 private fun toolOut(direction: Int) = fadeOut(tween(WawasanMotion.QUICK)) +
     slideOutHorizontally(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)) { direction * it / 10 }
+
+/** A line at the bottom of the screen that carries its own colour. */
+private class ShownMessage(override val message: String, val isError: Boolean) : SnackbarVisuals {
+    override val actionLabel: String? = null
+    override val withDismissAction = false
+    override val duration = SnackbarDuration.Short
+}

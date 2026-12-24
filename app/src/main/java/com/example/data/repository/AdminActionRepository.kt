@@ -205,13 +205,7 @@ class RemoteAdminActionRepository(
             return@withContext PdfDownloadResult.Failure(PdfErrorReason.NETWORK_OR_SERVER, "Read error")
         } ?: return@withContext PdfDownloadResult.Failure(PdfErrorReason.INVALID_PDF, "Empty response")
 
-        if (bytes.size < 5 ||
-            bytes[0] != 0x25.toByte() ||
-            bytes[1] != 0x50.toByte() ||
-            bytes[2] != 0x44.toByte() ||
-            bytes[3] != 0x46.toByte() ||
-            bytes[4] != 0x2D.toByte()
-        ) {
+        if (!bytes.isPdf()) {
             return@withContext PdfDownloadResult.Failure(PdfErrorReason.INVALID_PDF, "Invalid PDF signature")
         }
 

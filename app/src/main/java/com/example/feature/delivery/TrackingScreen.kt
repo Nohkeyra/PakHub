@@ -2,7 +2,6 @@ package com.example.feature.delivery
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.location.Location
 import android.net.Uri
@@ -18,8 +17,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,12 +33,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
-import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.failureText
+import com.example.core.dial
+import com.example.core.open
 import com.example.core.permissions.PermissionSettings
 import com.example.data.remote.RiderLocationDto
 import com.example.data.remote.RiderLocationResponseDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.MapPoint
 import com.example.data.repository.asChange
 import com.example.di.AppContainer
 import com.example.domain.delivery.OtwGroup
@@ -50,6 +54,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val POLL_MS = 5_000L
+private const val ROAD_MS = 30_000L
+private val Restaurant = MapPoint(RESTAURANT_LATITUDE, RESTAURANT_LONGITUDE)
 
 @Composable
 fun TrackingScreen(
@@ -108,11 +114,31 @@ fun TrackingScreen(
     val restaurant = stringResource(R.string.tracking_restaurant)
     val venue = stringResource(R.string.tracking_venue)
     val riderTitle = stringResource(R.string.tracking_rider)
+    val riderPoint = rider?.let { MapPoint(it.lat, it.lng) }
+    val venuePoint by produceState(
+        if (order.latitude != null && order.longitude != null) MapPoint(order.latitude, order.longitude) else null, order.id,
+    ) { if (value == null) value = container.routeRepository.find(order.location) }
     val pins = listOfNotNull(
-        MapPin(RESTAURANT_LATITUDE, RESTAURANT_LONGITUDE, restaurant),
-        if (order.latitude != null && order.longitude != null) MapPin(order.latitude, order.longitude, venue) else null,
-        rider?.let { MapPin(it.lat, it.lng, riderTitle) },
+        MapPin(MapPinKind.RESTAURANT, Restaurant, restaurant),
+        venuePoint?.let { MapPin(MapPinKind.VENUE, it, venue) },
+        riderPoint?.let { MapPin(MapPinKind.RIDER, it, riderTitle) },
     )
+    var road by remember { mutableStateOf(emptyList<MapPoint>()) }
+    val isFinished = order.effectiveDeliveryStage == "delivered"
+    val latestRider by rememberUpdatedState(riderPoint)
+    LaunchedEffect(venuePoint, isFinished, riderPoint == null) {
+        val goal = venuePoint
+        if (goal == null || isFinished) {
+            road = emptyList()
+            return@LaunchedEffect
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                road = container.routeRepository.road(latestRider ?: Restaurant, goal).orEmpty()
+                delay(ROAD_MS)
+            }
+        }
+    }
 
     ToolScreen(
         title = stringResource(R.string.tracking_title),
@@ -120,7 +146,7 @@ fun TrackingScreen(
         onBack = onBack,
     ) {
         item {
-            OrderMap(pins, Modifier.fillMaxWidth().height(340.dp).clip(MaterialTheme.shapes.large))
+            OrderMap(pins, road, Modifier.fillMaxWidth().height(340.dp).clip(MaterialTheme.shapes.large))
         }
         item {
             ToolMessage(
@@ -191,8 +217,7 @@ fun TrackingScreen(
                             noApp = R.string.tracking_no_maps.takeUnless { context.open(Intent.ACTION_VIEW, uri) }
                         },
                         onCall = {
-                            val number = order.contact.filter { it.isDigit() || it == '+' }
-                            noApp = R.string.rider_no_app.takeUnless { context.open(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)) }
+                            noApp = R.string.rider_no_app.takeUnless { context.dial(order.contact) }
                         },
                         onNearby = {
                             val uri = Uri.parse("https://wa.me/${whatsappNumber(order.contact)}").buildUpon()
@@ -228,11 +253,4 @@ private fun isNearby(rider: RiderLocationDto, order: OrderRecord): Boolean {
 internal fun whatsappNumber(contact: String): String {
     val digits = contact.filter(Char::isDigit)
     return if (digits.startsWith("0")) "6$digits" else digits
-}
-
-private fun Context.open(action: String, uri: Uri): Boolean = try {
-    startActivity(Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    true
-} catch (_: ActivityNotFoundException) {
-    false
 }

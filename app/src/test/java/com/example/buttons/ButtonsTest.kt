@@ -153,6 +153,21 @@ class ButtonsTest {
         compose.waitForIdle()
     }
 
+    /** The back gesture of the phone, which goes to the window in front. */
+    private fun phoneBack() {
+        val window = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog
+        compose.runOnUiThread { window.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    /** Presses an action behind "More" on the open order. */
+    private fun more(tag: String) {
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_more").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(tag).performScrollTo().performClick()
+    }
+
     private fun tab(name: String) {
         compose.onNodeWithTag("nav_$name").performClick()
         compose.waitForIdle()
@@ -236,7 +251,10 @@ class ButtonsTest {
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         val otw = compose.onNodeWithTag("admin_stage_otw_button")
-        otw.performScrollTo().performClick()
+        otw.performClick()
+        compose.mainClock.advanceTimeBy(600)
+        assertTrue("another day asks first", calls.isEmpty())
+        compose.onNode(button("Dalam perjalanan") and !hasTestTag("admin_stage_otw_button")).performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(600)
         assertEquals(listOf("stage o2 on_the_way"), calls)
@@ -269,7 +287,7 @@ class ButtonsTest {
         compose.onAllNodesWithTag("admin_confirm_dialog_ok").assertCountEquals(0)
         compose.onNodeWithTag("order_card_o2").assertIsDisplayed().performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("admin_toggle_payment_button").performScrollTo().performClick()
+        more("admin_toggle_payment_button")
         compose.waitForIdle()
         compose.onNodeWithTag("admin_confirm_dialog_ok").assertIsEnabled()
     }
@@ -311,6 +329,12 @@ class ButtonsTest {
         list.performScrollToIndex(0)
         compose.waitForIdle()
         assertEquals(rest, top())
+
+        // Coming back from another page keeps the place in the list.
+        list.performScrollToNode(hasTestTag("order_card_o20"))
+        tab("settings")
+        tab("documents")
+        compose.onNodeWithTag("order_card_o20").assertIsDisplayed()
     }
 
     /** Blur exists only where the graphics chip draws, so this one does not use a plain canvas. */
@@ -457,12 +481,23 @@ class ButtonsTest {
         save("20-dokumen-$suffix", "documents_list")
         compose.onNodeWithTag("order_card_o2").performClick()
         save("21-tempahan-$suffix", "sheet_open_invoice_pdf_button")
-        compose.onNodeWithTag("order_delete").performScrollTo()
-        save("22-tempahan-bawah-$suffix", "order_delete")
-        press("Tutup")
+        compose.onNodeWithTag("order_details").performClick()
+        save("22-tempahan-butiran-$suffix", "order_details")
+        compose.onNodeWithTag("order_more").performScrollTo().performClick()
+        save("23-tempahan-lagi-$suffix", "order_delete")
+        compose.onNodeWithTag("order_status").performClick()
+        save("24-tempahan-status-$suffix", "admin_status_cancelled")
+        phoneBack()
+        compose.onNodeWithTag("order_delete").assertExists()
+        phoneBack()
+        compose.onNodeWithTag("order_more").assertExists()
+        phoneBack()
+        compose.onNodeWithTag("order_card_o1").performClick()
+        save("25-tempahan-baru-$suffix", "order_price")
+        phoneBack()
         tab("settings")
         pressInList("settings_screen", "Pelanggan")
-        save("23-pelanggan-$suffix", "nav_settings")
+        save("28-pelanggan-$suffix", "nav_settings")
     }
 
     @Test
@@ -622,11 +657,26 @@ class ButtonsTest {
     }
 
     @Test
+    fun `an invoice e-mail that may be lost is told to the admin only`() {
+        openShell(isAdmin = true, orders = listOf(base, invoiced.copy(invoiceDeliveryStatus = "uncertain")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        sees("E-mel invois tidak pasti sampai")
+        save("29-emel-tidak-pasti", "order_email_problem")
+        compose.onNodeWithTag("order_email_problem").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Tanya pelanggan dahulu", substring = true)).assertExists()
+        press("E-mel invois")
+        assertEquals(listOf("email o2"), calls)
+    }
+
+    @Test
     fun `admin opens the versions of an invoice`() {
         openShell(isAdmin = true)
         tab("documents")
         compose.onNodeWithTag("order_card_o2").performClick()
-        press("Versi invois")
+        more("order_revisions")
+        compose.waitForIdle()
         sees("RW990001")
         sees("Versi invois tidak dapat dimuatkan.")
         press("Cuba semula")
@@ -639,7 +689,9 @@ class ButtonsTest {
         openShell(isAdmin = true)
         tab("documents")
         compose.onNodeWithTag("order_card_o1").performClick()
-        compose.onNodeWithTag("admin_status_chip_rejected").performScrollTo().performClick()
+        more("order_status")
+        compose.waitForIdle()
+        compose.onNodeWithTag("admin_status_rejected").performClick()
         sees("Kenapa tolak tempahan ini?")
         press("Batal")
 
@@ -647,12 +699,77 @@ class ButtonsTest {
         compose.onNodeWithTag("sheet_open_invoice_pdf_button").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("order_card_o2").performClick()
-        compose.onNodeWithTag("admin_email_invoice_button").performScrollTo().performClick()
+        more("admin_email_invoice_button")
         compose.waitForIdle()
         compose.onNodeWithTag("order_card_o2").performClick()
-        compose.onNodeWithTag("admin_stage_otw_button").performScrollTo().performClick()
+        more("admin_stage_delivered_button")
         compose.waitForIdle()
-        assertEquals(listOf("pdf o2", "email o2", "stage o2 on_the_way"), calls)
+        assertEquals(listOf("pdf o2", "email o2", "stage o2 delivered"), calls)
+    }
+
+    @Test
+    fun `an order on its way and on its own day is delivered with one press`() {
+        openShell(isAdmin = true, orders = listOf(invoiced.copy(deliveryStage = "on_the_way")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_rider").assertExists()
+        compose.onNodeWithTag("order_call").performClick()
+        val call = org.robolectric.Shadows.shadowOf(compose.activity).nextStartedActivity
+        assertEquals("tel:0123456789", call.dataString)
+        compose.onNodeWithTag("admin_stage_delivered_button").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("stage o2 delivered"), calls)
+    }
+
+    @Test
+    fun `every action of the old order sheet is still there`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.waitForIdle()
+        listOf(
+            "admin_stage_otw_button", "sheet_open_invoice_pdf_button", "admin_whatsapp_invoice_button", "order_call", "order_rider",
+        ).forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        compose.onNodeWithTag("order_more").performClick()
+        compose.waitForIdle()
+        listOf(
+            "admin_stage_delivered_button", "admin_toggle_payment_button", "admin_email_invoice_button", "order_price",
+            "order_revisions", "sheet_open_quotation_pdf_button", "order_reorder", "order_status", "order_delete",
+        ).forEach { compose.onNodeWithTag(it).assertExists() }
+        compose.onNodeWithTag("order_page_back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_more").assertIsDisplayed()
+    }
+
+    @Test
+    fun `customer sheet of a billed order, dark`() = customerSheet(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `customer sheet of a billed order, light`() = customerSheet(AppThemeMode.LIGHT, "cerah")
+
+    private fun customerSheet(theme: AppThemeMode, suffix: String) {
+        openShell(isAdmin = false, theme = theme)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        compose.waitForIdle()
+        listOf("order_remind", "sheet_open_quotation_pdf_button", "order_edit", "order_reorder", "order_cancel")
+            .forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        save("30-pelanggan-menunggu-$suffix", "order_remind")
+        phoneBack()
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.waitForIdle()
+        listOf(
+            "sheet_open_invoice_pdf_button", "sheet_open_quotation_pdf_button", "order_track", "order_reorder", "order_cancel", "order_hide",
+        ).forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        compose.onAllNodesWithTag("order_more").assertCountEquals(0)
+        save("31-pelanggan-dibil-$suffix", "order_hide")
+        compose.onNodeWithTag("order_hide").performClick()
+        sees("Restoran tetap menyimpan rekodnya.")
+        press("Batal")
+        compose.onNodeWithTag("sheet_open_invoice_pdf_button").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("pdf o2"), calls)
     }
 
     @Test

@@ -41,6 +41,8 @@
 | Leret kad Dokumen: kanan WhatsApp, kiri bayaran, sentiasa minta sahkan (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
+| APK lebih kecil: kod dan gambar yang tidak dipakai dibuang masa APK dibina (R8, 1.18.0). JSON dibaca oleh kod yang dijana sahaja; `ApiAdaptersTest` semak setiap jenis | Siap, belum diuji di telefon |
+| Audit setiap fail (1.18.0): admin kekal admin bila server lambat atau skrin berpusing; log keluar semua peranti kemas telefon hanya selepas server sahkan; padam akaun turut buang PDF, makluman dan kongsi lokasi; simpan profil tidak lagi tersangkut tanpa internet; pemapar PDF selamat bila halaman ditukar laju; Dokumen kekal di tempatnya bila kembali; notifikasi rider ikut bahasa app; masalah e-mel invois ditunjuk kepada admin seperti Pu | Siap, belum diuji di telefon |
 | App update | Belum dibina; tempat simpan APK belum diputuskan |
 | Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
 | Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |
@@ -57,7 +59,14 @@
 | Butang admin bertukar jadi tanda siap selepas server sahkan; cahaya di tepi kad tempahan yang OTW; gelang dan kilau bila tempahan dihantar atau invois keluar (1.17.0) | Siap, belum diuji di telefon |
 | Dokumen: carian dan penapis melekat di atas bila skrol, kaca kabur pada Android 12+ (1.17.0) | Siap, belum diuji di telefon |
 | Kotak dan mangkuk 3D ikut condong telefon; berhenti bila animasi telefon ditutup (1.17.0) | Siap, belum diuji di telefon |
-| Meja penuh 3D | Belum dibina; tunggu keputusan Noh |
+| Lembaran tempahan: satu langkah seterusnya, ikon untuk yang selalu guna, selebihnya dalam "Lagi"; OTW pada hari lain minta sahkan dahulu (1.19.0). Semua fungsi lama kekal, disemak `ButtonsTest` | Siap, belum diuji di telefon |
+| Tekan lama hidangan: gambar membesar dari kad ke halamannya, dan boleh terus dipilih (1.19.0) | Siap, belum diuji di telefon |
+| Pustaka Android, Compose, Firebase, Glance dan log masuk Google dinaik taraf (1.19.0) | Siap, belum diuji di telefon |
+| Meja penuh 3D: dulang, periuk dan gelas untuk bufet, atau semua kotak dan mangkuk; pilihan "Semua" dalam pratonton (1.20.0) | Siap, belum diuji di telefon |
+| Dewan makan 3D di sekeliling meja dan kotak, kabur sedikit; dibina oleh `tools/hall` (1.20.0). Batik panjang merentang meja di bawah kotak juga (1.20.1) | Siap, belum diuji di telefon |
+| Hidangan yang dipilih terbang ke butang pratonton (1.20.0) | Siap, belum diuji di telefon |
+| Garis OTW bergerak pada bar kemajuan pelanggan, dengan ikon motor (1.20.0) | Siap, belum diuji di telefon |
+| Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya, peta oren gelap dalam tema gelap; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
 | Nama di bawah ikon "Wawasan✘Order" (`launcher_name`); dalam app kekal "Restoran Wawasan" | Siap, belum diuji di telefon |
@@ -91,7 +100,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 
 | Izin | Untuk apa | Bila ditanya | Kalau ditolak |
 |---|---|---|---|
-| Internet, status rangkaian | Pelayan, Firestore, peta | Tidak ditanya | – |
+| Internet, status rangkaian | Pelayan, Firestore, peta, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
 | Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |

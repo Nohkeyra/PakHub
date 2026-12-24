@@ -26,30 +26,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import com.example.core.designsystem.Button
-import com.example.feature.billing.mealLabel
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,7 +71,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import com.example.core.designsystem.flushEnd
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.localization.AppLanguage
@@ -210,7 +199,13 @@ fun DocumentsScreen(
     val listState = rememberLazyListState()
     val bar = remember(listState, density) { DocumentsBarState(listState, density) }
     val behindBar = rememberGraphicsLayer()
-    LaunchedEffect(selectedFilter, searchQuery) { bar.showFirstResult() }
+    // Only a new choice moves the list; coming back from an invoice keeps its place.
+    val choice = "$selectedFilter $searchQuery"
+    var shownChoice by rememberSaveable { mutableStateOf(choice) }
+    LaunchedEffect(choice) {
+        if (choice != shownChoice) bar.showFirstResult()
+        shownChoice = choice
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().seenThrough(behindBar), contentAlignment = Alignment.TopCenter) { LazyColumn(
@@ -404,7 +399,8 @@ fun DocumentsScreen(
         )
     }
 
-    val orderForSheet = selectedOrder
+    // The live order, so a change made elsewhere shows while the sheet is open.
+    val orderForSheet = selectedOrder?.let { opened -> (ordersState as? LiveDataState.Ready)?.data?.firstOrNull { it.id == opened.id } ?: opened }
     if (orderForSheet != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -415,10 +411,12 @@ fun DocumentsScreen(
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
-            OrderDetailSheetContent(
+            OrderSheet(
                 order = orderForSheet,
                 isAdmin = isAdmin,
                 extras = extras,
+                english = language == AppLanguage.ENGLISH,
+                today = today,
                 onDone = { selectedOrder = null },
                 isActionRunning = isActionRunning,
                 onRequestCancellation = {
@@ -458,10 +456,6 @@ fun DocumentsScreen(
                 onOpenWhatsappDialog = {
                     selectedOrder = null
                     whatsappOrder = orderForSheet
-                },
-                onDismiss = {
-                    sent = null
-                    selectedOrder = null
                 },
             )
         }
@@ -558,7 +552,7 @@ private fun OrderPeriod.labelResId(): Int = when (this) {
 private data class SentAction(val name: String, val after: Long?)
 
 /** What the pressed button shows. A value, so Compose sees that it has changed. */
-private data class ActionProgress(val button: String?, val step: ActionStep) {
+internal data class ActionProgress(val button: String?, val step: ActionStep) {
     fun of(name: String): ActionStep = if (name == button) step else ActionStep.READY
 }
 
@@ -694,315 +688,5 @@ fun OrderDocumentCard(
             }
         }
         footer?.invoke()
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun OrderDetailSheetContent(
-    order: OrderRecord,
-    isAdmin: Boolean,
-    extras: OrderExtraActions,
-    onDone: () -> Unit,
-    isActionRunning: Boolean,
-    onRequestCancellation: () -> Unit,
-    onRemindRestaurant: () -> Unit,
-    onOpenInvoicePdf: () -> Unit,
-    onOpenQuotationPdf: () -> Unit,
-    onRequestStatusChange: (OrderStatus) -> Unit,
-    onRequestPaymentToggle: (Boolean) -> Unit,
-    onUpdateDeliveryStage: (String) -> Unit,
-    progress: ActionProgress,
-    onOpenEmailComposer: () -> Unit,
-    onOpenWhatsappDialog: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = order.displayClientTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = order.documentReferenceLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            WawasanStatusBadge(
-                text = stringResource(id = order.status.labelResId()),
-                highlighted = order.status.isPositiveHighlight(),
-            )
-        }
-
-        HorizontalDivider(color = WawasanTheme.colors.border)
-
-        DetailLine(stringResource(id = R.string.documents_detail_total), order.displayTotalMyr, mono = true)
-        DetailLine(stringResource(id = R.string.documents_detail_event_date), order.displayEventDate)
-        // The number under the customer's name is not repeated here.
-        if (order.issuedInvoiceNumber.isNotBlank() && order.issuedInvoiceNumber != order.documentReferenceLabel) {
-            DetailLine(stringResource(id = R.string.documents_detail_invoice_no), order.issuedInvoiceNumber, mono = true)
-        }
-        if (order.quoteNo.isNotBlank() && order.quoteNo != order.documentReferenceLabel) {
-            DetailLine(stringResource(id = R.string.documents_detail_quote_no), order.quoteNo, mono = true)
-        }
-        if (order.invoiceDeliveryStatus.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.admin_invoice_delivery_label), order.invoiceDeliveryStatus, mono = true)
-        }
-        if (order.hasValidPetronasCodeFormat) {
-            DetailLine(stringResource(id = R.string.documents_detail_code), order.companyCode, mono = true)
-        }
-        if (order.name.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.documents_detail_contact), order.name)
-        }
-        if (order.email.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.documents_detail_email), order.email)
-        }
-        if (order.contact.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.documents_detail_phone), order.contact, mono = true)
-        }
-        if (order.location.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.documents_detail_location), order.location)
-        }
-        if (order.billingAddress.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.documents_detail_billing_address), order.billingAddress)
-        }
-        if (order.menu.isNotBlank() || order.meals.isNotEmpty()) {
-            val summary = listOfNotNull(
-                order.menu.takeIf { it.isNotBlank() },
-                order.meals.map { stringResource(mealLabel(it)) }.takeIf { it.isNotEmpty() }?.joinToString(", "),
-                order.quantity.takeIf { it > 0 }?.let { "$it pax" },
-            ).joinToString(" · ")
-            DetailLine(stringResource(id = R.string.documents_detail_menu), summary)
-        }
-        if (order.notes.isNotBlank()) {
-            DetailLine(stringResource(id = R.string.documents_detail_notes), order.notes)
-        }
-
-        HorizontalDivider(color = WawasanTheme.colors.border)
-
-        if (!order.hasIssuedInvoice && !isAdmin) {
-            Text(
-                text = stringResource(id = R.string.documents_invoice_not_issued_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = WawasanTheme.colors.textMuted,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (order.hasIssuedInvoice) {
-                Button(
-                    onClick = onOpenInvoicePdf,
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.weight(1f).testTag("sheet_open_invoice_pdf_button"),
-                ) {
-                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(text = stringResource(id = R.string.documents_pdf_invoice))
-                }
-            }
-            OutlinedButton(
-                onClick = onOpenQuotationPdf,
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.weight(1f).testTag("sheet_open_quotation_pdf_button"),
-            ) {
-                Icon(Icons.Outlined.RequestQuote, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(text = stringResource(id = R.string.documents_pdf_quotation))
-            }
-        }
-
-        OrderExtraButtons(order, isAdmin, extras, onDone)
-
-        if (!isAdmin && order.canRequestCancellation) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (order.status == OrderStatus.PENDING) {
-                    OutlinedButton(onClick = onRemindRestaurant, enabled = !isActionRunning) {
-                        Text(stringResource(R.string.customer_action_remind))
-                    }
-                }
-                TextButton(onClick = onRequestCancellation, enabled = !isActionRunning) {
-                    Text(
-                        text = stringResource(R.string.customer_action_cancel),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        }
-
-        if (isAdmin) {
-            HorizontalDivider(color = WawasanTheme.colors.border)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AdminPanelSettings,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(id = R.string.admin_section_actions),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-
-            // Payment Status & Official Delivery (Email / WhatsApp) for issued invoices
-            if (order.canTogglePayment || order.canEmailIssuedInvoice || order.canUpdateDeliveryStage) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (order.canTogglePayment) {
-                        val targetPaid = !order.isPaid
-                        OutlinedButton(
-                            onClick = { onRequestPaymentToggle(targetPaid) },
-                            enabled = !isActionRunning,
-                            modifier = Modifier.testTag("admin_toggle_payment_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Payments,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.size(6.dp))
-                            Text(
-                                text = stringResource(
-                                    id = if (targetPaid) R.string.admin_action_mark_paid else R.string.admin_action_mark_unpaid,
-                                ),
-                            )
-                        }
-                    }
-                    if (order.canEmailIssuedInvoice) {
-                        OutlinedButton(
-                            onClick = onOpenEmailComposer,
-                            enabled = !isActionRunning,
-                            modifier = Modifier.testTag("admin_email_invoice_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Email,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.size(6.dp))
-                            Text(text = stringResource(id = R.string.admin_action_email_invoice))
-                        }
-                        OutlinedButton(
-                            onClick = onOpenWhatsappDialog,
-                            enabled = !isActionRunning,
-                            modifier = Modifier.testTag("admin_whatsapp_invoice_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Chat,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.size(6.dp))
-                            Text(text = stringResource(id = R.string.admin_action_whatsapp))
-                        }
-                    }
-                    // Delivery stage is separate from billing status.
-                    if (order.canUpdateDeliveryStage) {
-                        if (order.effectiveDeliveryStage != "on_the_way") {
-                            OutlinedButton(
-                                onClick = { onUpdateDeliveryStage("on_the_way") },
-                                enabled = !isActionRunning && progress.of("on_the_way") == ActionStep.READY,
-                                colors = doneButtonColors(progress.of("on_the_way"), isOutlined = true),
-                                modifier = Modifier.testTag("admin_stage_otw_button"),
-                            ) {
-                                ActionLabel(
-                                    step = progress.of("on_the_way"),
-                                    text = stringResource(R.string.admin_action_on_the_way),
-                                    doneText = stringResource(R.string.status_order_in_transit),
-                                    icon = Icons.Outlined.LocalShipping,
-                                )
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = { onUpdateDeliveryStage("delivered") },
-                            enabled = !isActionRunning && progress.of("delivered") == ActionStep.READY,
-                            colors = doneButtonColors(progress.of("delivered"), isOutlined = true),
-                            modifier = Modifier.testTag("admin_stage_delivered_button"),
-                        ) {
-                            ActionLabel(
-                                step = progress.of("delivered"),
-                                text = stringResource(R.string.admin_action_delivered),
-                                doneText = stringResource(R.string.status_order_delivered),
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Server-valid order status transitions
-            val transitions = order.allowedQuickStatusTransitions
-            if (transitions.isNotEmpty()) {
-                Text(
-                    text = stringResource(id = R.string.admin_action_status_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = WawasanTheme.colors.textMuted,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    transitions.forEach { target ->
-                        FilterChip(
-                            selected = false,
-                            enabled = !isActionRunning,
-                            onClick = { onRequestStatusChange(target) },
-                            label = { Text(text = stringResource(id = target.labelResId())) },
-                            modifier = Modifier.testTag("admin_status_chip_${target.raw}"),
-                        )
-                    }
-                }
-            }
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (isAdmin) OrderDeleteButton(order, extras, onDone) else Spacer(Modifier)
-            TextButton(onClick = onDismiss, modifier = Modifier.flushEnd()) {
-                Text(text = stringResource(id = R.string.documents_detail_close))
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailLine(
-    label: String,
-    value: String,
-    mono: Boolean = false,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = WawasanTheme.colors.textMuted,
-            modifier = Modifier.weight(0.38f).alignByBaseline(),
-        )
-        Text(
-            text = value,
-            style = if (mono) {
-                MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFontFamily)
-            } else {
-                MaterialTheme.typography.bodyMedium
-            },
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.62f).alignByBaseline(),
-        )
     }
 }

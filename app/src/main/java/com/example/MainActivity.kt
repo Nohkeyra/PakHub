@@ -35,7 +35,6 @@ import com.example.core.localization.LocalizedContent
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthUiState
 import com.example.domain.model.LiveDataState
-import com.example.feature.delivery.RiderService
 import com.example.feature.lock.AppLock
 import com.example.feature.lock.LockScreen
 import com.example.feature.welcome.GuestArea
@@ -49,11 +48,7 @@ import com.example.ui.WorkspaceViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
 import com.example.widget.OrderWidgets
-import java.io.File
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     private var requestedOrderId by mutableStateOf<String?>(null)
@@ -106,7 +101,8 @@ class MainActivity : ComponentActivity() {
                 val wasAway = stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > AppLock.RELOCK_AFTER_MS
                 if (wasAway && AppLock.isEnabled(this@MainActivity)) isUnlocked = false
             }
-            val uiPrefs by appViewModel.uiPreferences.collectAsStateWithLifecycle()
+            val storedPrefs by appViewModel.uiPreferences.collectAsStateWithLifecycle()
+            val uiPrefs = storedPrefs ?: return@setContent
             val authState by appViewModel.authState.collectAsStateWithLifecycle()
             val backendHealth by appViewModel.backendHealth.collectAsStateWithLifecycle()
             val isSigningOut by appViewModel.isSigningOut.collectAsStateWithLifecycle()
@@ -315,16 +311,10 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onDismissFeedback = workspaceViewModel::dismissFeedback,
                                     onSignOutCurrentDevice = {
-                                        lifecycleScope.launch {
-                                            leaveDevice()
-                                            appViewModel.signOutCurrentDevice(credentialManager)
-                                        }
+                                        appViewModel.signOutCurrentDevice(credentialManager) { container.leaveDevice() }
                                     },
                                     onSignOutAllDevices = {
-                                        lifecycleScope.launch {
-                                            leaveDevice()
-                                            appViewModel.signOutAllDevices(credentialManager)
-                                        }
+                                        appViewModel.signOutAllDevices(credentialManager) { container.leaveDevice() }
                                     },
                                     onDismissSignOutAllError = appViewModel::dismissSignOutAllError,
                                 )
@@ -336,20 +326,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The next person on this phone must not receive this account's notifications or share its deliveries. */
-    private suspend fun leaveDevice() {
-        // Invoices and exports of this account must not wait here for the next one.
-        withContext(Dispatchers.IO) { File(cacheDir, "pdfs").deleteRecursively() }
-        RiderService.stop(this)
-        withTimeoutOrNull(SIGN_OUT_TIMEOUT_MS) { PushManager.turnOff(this@MainActivity) }
-    }
-
     companion object {
         /** Same key as the data of the server's push messages, which Android passes on when one is tapped. */
         const val EXTRA_ORDER_ID = "orderId"
         const val EXTRA_PLACE = "place"
         const val EXTRA_WIDGET_ID = "widget_id"
-        private const val SIGN_OUT_TIMEOUT_MS = 5_000L
 
         /** Any app can start this exported activity, so only an id shaped like a Firestore order id is used. */
         private val ORDER_ID = Regex("^[A-Za-z0-9_-]{1,100}$")

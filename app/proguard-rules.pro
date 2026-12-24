@@ -1,21 +1,17 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Rules for R8, which leaves out of the daily APK whatever the app never uses.
+# Libraries bring their own rules; only what they miss belongs here.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Names stay as written. Widgets already on a home screen and scheduled work are remembered by class
+# name, and a crash report stays readable.
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# What the server sends and receives. Retrofit and Moshi find these through the signature of a call,
+# so an answer that the app only awaits and never reads looks unused to R8.
+-keep @com.squareup.moshi.JsonClass class * { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Moshi reads the values of an enum by their names, also of an enum inside a kept class.
+-keepclassmembers enum com.example.** { <fields>; }
+
+# R8 may join two exceptions into one class; the log then names the wrong one.
+-keep,allowshrinking class * extends java.lang.Throwable

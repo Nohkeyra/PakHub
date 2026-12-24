@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.time.formatDay
 import com.example.core.designsystem.HeritageHero
 import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.HeritageWordmark
@@ -68,10 +69,6 @@ import com.example.feature.home.greeting
 import com.example.feature.more.ToolMessage
 import com.example.ui.theme.PlusJakartaSansFontFamily
 import com.example.ui.theme.WawasanTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 /** The admin's first screen. It answers one question: what do I have to do today? */
 @Composable
@@ -353,13 +350,4 @@ private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onC
             highlighted = order.status.isPositiveHighlight(),
         )
     }
-}
-
-private fun formatDay(dateKey: String, pattern: String, english: Boolean): String {
-    val utc = TimeZone.getTimeZone("UTC")
-    val date: Date = runCatching {
-        SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = utc }.parse(dateKey)
-    }.getOrNull() ?: return dateKey
-    val locale = Locale.forLanguageTag(if (english) "en" else "ms")
-    return SimpleDateFormat(pattern, locale).apply { timeZone = utc }.format(date)
 }

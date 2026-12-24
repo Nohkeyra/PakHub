@@ -6,6 +6,13 @@ sealed interface AdminVerificationState {
     data class AdminVerified(val claimsRefreshed: Boolean) : AdminVerificationState
     data object NotAdmin : AdminVerificationState
     data object BackendUnreachable : AdminVerificationState
+
+    /**
+     * What the screens show when a new check gives [next]. Someone the server has already confirmed
+     * stays an admin while it is asked again, and when it cannot be reached; only its answer changes that.
+     */
+    fun followedBy(next: AdminVerificationState): AdminVerificationState =
+        if (this is AdminVerified && (next is Verifying || next is BackendUnreachable)) this else next
 }
 
 sealed interface BackendHealthState {

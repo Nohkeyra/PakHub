@@ -50,6 +50,7 @@ data class BookingUiState(
     val needsSignIn: Boolean = false,
     val needsVerifiedEmail: Boolean = false,
     val verificationSent: Boolean = false,
+    val verificationFailed: Boolean = false,
     val confirmation: BookingConfirmation? = null,
 ) {
     companion object {
@@ -286,7 +287,7 @@ class BookingViewModel(
     override fun sendVerificationEmail() {
         viewModelScope.launch {
             val sent = repository.sendVerificationEmail()
-            _state.update { it.copy(verificationSent = sent) }
+            _state.update { it.copy(verificationSent = sent, verificationFailed = !sent) }
         }
     }
 
@@ -355,6 +356,7 @@ class BookingViewModel(
                 submitError = result.message,
                 needsVerifiedEmail = result.needsVerifiedEmail,
                 verificationSent = false,
+                verificationFailed = false,
             )
         }
         persist()

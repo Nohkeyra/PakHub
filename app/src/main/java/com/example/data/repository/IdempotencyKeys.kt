@@ -21,8 +21,4 @@ class IdempotencyKeys {
         if (!(result is AdminActionResult.Failure && result.kind == FailureKind.UNCERTAIN)) keys.remove(action)
         return result
     }
-
-    companion object {
-        const val HEADER = "Idempotency-Key"
-    }
 }

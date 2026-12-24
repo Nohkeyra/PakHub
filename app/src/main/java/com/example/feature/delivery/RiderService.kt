@@ -28,6 +28,7 @@ import com.example.data.remote.RiderFixDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
 import com.example.data.repository.asChange
+import com.example.core.localization.localized
 import com.example.di.AppContainer
 import com.example.domain.delivery.Arrival
 import com.example.domain.model.OrderRecord
@@ -43,9 +44,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.text.ParseException
@@ -72,6 +75,10 @@ class RiderService : Service(), LocationListener {
     /** Only the newest position matters; older ones waiting for the network are dropped. */
     private val fixes = Channel<Location>(Channel.CONFLATED)
     private lateinit var container: AppContainer
+
+    /** Texts in the language of the app, not of the phone. */
+    private val words: Context
+        get() = localized(runBlocking { container.preferencesRepository.preferences.first().language })
     private var orderId = ""
     private var sessionId = ""
     private var sequence = 0L
@@ -196,7 +203,7 @@ class RiderService : Service(), LocationListener {
         orderId.hashCode(),
         NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.tracking_delivered))
+            .setContentTitle(words.getString(R.string.tracking_delivered))
             .setContentText(clientTitle)
             .setAutoCancel(true)
             .setContentIntent(
@@ -271,21 +278,22 @@ class RiderService : Service(), LocationListener {
     }
 
     private fun notification() = run {
+        val words = words
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, getString(R.string.rider_channel), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, words.getString(R.string.rider_channel), NotificationManager.IMPORTANCE_LOW),
             )
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.rider_sharing))
-            .setContentText(state.value.endsAt?.let { getString(R.string.rider_until, clock(it)) } ?: getString(R.string.rider_sharing_body))
+            .setContentTitle(words.getString(R.string.rider_sharing))
+            .setContentText(state.value.endsAt?.let { words.getString(R.string.rider_until, clock(it)) } ?: words.getString(R.string.rider_sharing_body))
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), flags))
-            .addAction(0, getString(R.string.rider_stop), PendingIntent.getService(this, 2, stopIntent(this), flags))
-            .addAction(0, getString(R.string.rider_extend), PendingIntent.getService(this, 3, extendIntent(), flags))
+            .addAction(0, words.getString(R.string.rider_stop), PendingIntent.getService(this, 2, stopIntent(this), flags))
+            .addAction(0, words.getString(R.string.rider_extend), PendingIntent.getService(this, 3, extendIntent(), flags))
             .build()
     }
 
