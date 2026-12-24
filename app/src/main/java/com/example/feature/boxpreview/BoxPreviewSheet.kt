@@ -249,8 +249,7 @@ private fun TableStage(dishes: List<MenuDish>, isBuffet: Boolean, english: Boole
         val context = LocalContext.current
         val images = dishes.map { dishImageModel(it.image) }
         val instant = rememberInstant()
-        // Boxes stand open with their lids up, so they are seen from higher.
-        var view by remember { mutableStateOf(BoxView(yaw = 0.35f, tilt = if (isBuffet) 1.1f else 0.85f, instant = instant)) }
+        var view by remember { mutableStateOf(BoxView(yaw = 0.35f, tilt = 1.1f, instant = instant)) }
         var table by remember {
             mutableStateOf(
                 dishes.map { dish ->
