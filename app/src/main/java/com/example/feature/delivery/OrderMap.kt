@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Icon
@@ -55,8 +54,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.core.designsystem.WawasanMotion
 import com.example.data.repository.MapPoint
 import com.example.feature.more.BusyButton
+import com.example.ui.theme.WawasanMapRestaurant
+import com.example.ui.theme.WawasanMapVenue
 import com.example.ui.theme.WawasanTheme
 import java.io.File
 import kotlin.coroutines.resume
@@ -215,7 +217,7 @@ private fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp) 
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(bottom = foot)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(topStart = 8.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
@@ -248,8 +250,8 @@ fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modi
         MapPinKind.entries.forEach { kind ->
             val (fill, ink) = when (kind) {
                 MapPinKind.RIDER -> colors.accentFill to colors.onAccentFill
-                MapPinKind.VENUE -> VENUE to Color.White
-                MapPinKind.RESTAURANT -> RESTAURANT to Color.White
+                MapPinKind.VENUE -> WawasanMapVenue to Color.White
+                MapPinKind.RESTAURANT -> WawasanMapRestaurant to Color.White
             }
             style.addImage(kind.name, pinPicture(context, kind, fill.toArgb(), ink.toArgb()).bitmap)
             style.addSource(GeoJsonSource(kind.name))
@@ -284,7 +286,7 @@ fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modi
             }
             // The rider rides to the new place instead of jumping there.
             launch {
-                animate(0f, 1f, animationSpec = tween(1_200)) { part, _ ->
+                animate(0f, 1f, animationSpec = tween(WawasanMotion.LOOP)) { part, _ ->
                     place(kind, MapPoint(from.latitude + (to.latitude - from.latitude) * part, from.longitude + (to.longitude - from.longitude) * part))
                 }
             }
@@ -322,9 +324,6 @@ private const val START_ZOOM = 14.5
 private const val MAX_FIT_ZOOM = 16.0
 private const val TILT = 50.0
 private const val BEARING = -12.0
-
-private val VENUE = Color(0xFFC62828)
-private val RESTAURANT = Color(0xFF4A342A)
 
 private fun MapPoint.onMap() = LatLng(latitude, longitude)
 

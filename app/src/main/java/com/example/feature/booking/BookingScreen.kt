@@ -5,8 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,7 +35,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.BottomBar
 import com.example.core.designsystem.Button
@@ -179,7 +177,7 @@ private fun BookingWizard(
 
 private fun pictureKey(dish: MenuDish) = "picture-${dish.id}"
 
-private val GrowPicture = BoundsTransform { _, _ -> tween(380, easing = WawasanMotion.Emphasized) }
+private val GrowPicture = BoundsTransform { _, _ -> tween(WawasanMotion.LARGE, easing = WawasanMotion.Emphasized) }
 
 @Composable
 private fun WizardStep(
@@ -200,8 +198,8 @@ private fun WizardStep(
                 transitionSpec = {
                     val side = if (targetState > initialState) 1 else -1
                     val slide = tween<IntOffset>(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)
-                    (slideInHorizontally(slide) { side * it / 5 } + fadeIn(tween(220)))
-                        .togetherWith(slideOutHorizontally(slide) { -side * it / 8 } + fadeOut(tween(120)))
+                    (slideInHorizontally(slide) { side * it / 5 } + fadeIn(tween(WawasanMotion.QUICK)))
+                        .togetherWith(slideOutHorizontally(slide) { -side * it / 8 } + fadeOut(tween(WawasanMotion.INSTANT)))
                 },
                 label = "step",
             ) { step ->
@@ -394,11 +392,7 @@ private fun PrimaryButton(text: String, onClick: () -> Unit, isBusy: Boolean = f
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("booking_primary"),
     ) {
         if (isBusy) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            BusyMark()
             Text(stringResource(R.string.booking_submitting), modifier = Modifier.padding(start = 12.dp))
         } else {
             Text(text)
@@ -479,7 +473,7 @@ private fun BookingConfirmationContent(
         val stamp = remember { Animatable(0f) }
         LaunchedEffect(Unit) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            stamp.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+            stamp.animateTo(1f, WawasanMotion.celebrate())
         }
         Box(modifier = Modifier.openingRings(), contentAlignment = Alignment.Center) {
             Box(

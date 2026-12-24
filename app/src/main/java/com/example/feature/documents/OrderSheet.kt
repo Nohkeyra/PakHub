@@ -52,7 +52,6 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -85,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.Button
@@ -347,7 +347,7 @@ internal fun OrderSheet(
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            (fadeIn(tween(WawasanMotion.QUICK, delayMillis = WawasanMotion.QUICK / 2)) togetherWith fadeOut(tween(WawasanMotion.QUICK / 2)))
+            (fadeIn(tween(WawasanMotion.QUICK, delayMillis = WawasanMotion.INSTANT)) togetherWith fadeOut(tween(WawasanMotion.INSTANT)))
                 .using(SizeTransform { _, _ -> tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized) })
         },
         contentAlignment = Alignment.TopStart,
@@ -561,7 +561,7 @@ private fun OrderSummary(
     AnimatedVisibility(
         visible = isOpen,
         enter = fadeIn(tween(WawasanMotion.QUICK)) + expandVertically(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)),
-        exit = fadeOut(tween(WawasanMotion.QUICK / 2)) + shrinkVertically(tween(WawasanMotion.QUICK)),
+        exit = fadeOut(tween(WawasanMotion.INSTANT)) + shrinkVertically(tween(WawasanMotion.QUICK)),
     ) {
         Column(Modifier.padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The number under the customer's name is not repeated here.
@@ -727,7 +727,7 @@ private fun ActionRow(action: SheetAction, isEnabled: Boolean) {
         CompositionLocalProvider(LocalContentColor provides if (action.isDanger) color else WawasanTheme.colors.textMuted) {
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 when (action.step) {
-                    ActionStep.BUSY -> CircularProgressIndicator(Modifier.size(20.dp), LocalContentColor.current, strokeWidth = 2.dp)
+                    ActionStep.BUSY -> BusyMark()
                     ActionStep.DONE -> Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
                     ActionStep.READY -> Icon(action.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 }

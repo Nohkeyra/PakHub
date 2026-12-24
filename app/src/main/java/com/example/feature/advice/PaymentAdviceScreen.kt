@@ -23,7 +23,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.LastAtFoot
@@ -171,11 +171,7 @@ fun PaymentAdviceScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                                BusyMark()
                                 Text(
                                     text = stringResource(id = R.string.advice_loading),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -411,11 +407,7 @@ private fun PaymentAdviceCard(
                     .testTag("advice_mark_reviewed_${item.id}"),
             ) {
                 if (isReviewing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    BusyMark()
                 } else {
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,

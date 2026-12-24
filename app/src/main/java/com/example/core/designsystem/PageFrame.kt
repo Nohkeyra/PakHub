@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.WawasanSheetShape
 import com.example.ui.theme.WawasanTheme
 
 /** The top of every page: its name, an [action] if the page has one, and the theme switch. */
@@ -83,7 +83,7 @@ fun BrandHeader(line: String, modifier: Modifier = Modifier) {
 @Composable
 fun BottomBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = WawasanSheetShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 12.dp,
         modifier = modifier.fillMaxWidth(),

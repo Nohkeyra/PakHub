@@ -75,7 +75,7 @@ internal fun DishesInTheAir(flights: DishFlights) {
             key(flight) {
                 val progress = remember { Animatable(0f) }
                 LaunchedEffect(Unit) {
-                    progress.animateTo(1f, tween(FLIGHT_MS, easing = FastOutSlowInEasing))
+                    progress.animateTo(1f, tween(WawasanMotion.LARGE, easing = FastOutSlowInEasing))
                     flights.land(flight)
                 }
                 AsyncImage(
@@ -111,7 +111,7 @@ internal fun Modifier.nodsOnLanding(flights: DishFlights): Modifier {
     val landed = flights.landed.intValue
     LaunchedEffect(landed) {
         if (landed == 0) return@LaunchedEffect
-        scale.animateTo(1.12f, tween(WawasanMotion.QUICK / 2))
+        scale.animateTo(1.12f, tween(WawasanMotion.INSTANT))
         scale.animateTo(1f, tween(WawasanMotion.QUICK))
     }
     return graphicsLayer {
@@ -120,4 +120,3 @@ internal fun Modifier.nodsOnLanding(flights: DishFlights): Modifier {
     }
 }
 
-private const val FLIGHT_MS = 520

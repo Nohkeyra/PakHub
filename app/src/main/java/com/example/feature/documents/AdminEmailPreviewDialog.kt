@@ -16,7 +16,6 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.SoftButton
@@ -142,11 +142,7 @@ fun AdminEmailPreviewDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            BusyMark()
                             Text(
                                 text = stringResource(id = R.string.admin_email_preparing),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -241,11 +237,7 @@ fun AdminEmailPreviewDialog(
                 }
                 is InvoiceEmailPreviewUiState.Sending -> {
                     Button(onClick = {}, enabled = false) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        BusyMark()
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(text = stringResource(id = R.string.admin_email_sending))
                     }

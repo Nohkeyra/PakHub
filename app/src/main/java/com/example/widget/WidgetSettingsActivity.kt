@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +56,7 @@ import com.example.core.localization.LocalizedContent
 import com.example.core.permissions.PermissionNotice
 import com.example.core.permissions.PermissionSettings
 import com.example.ui.theme.RestoranWawasanTheme
+import com.example.ui.theme.WawasanSheetShape
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
 
@@ -196,7 +196,7 @@ internal fun WidgetSettings(
             onClick = {},
             interactionSource = null,
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = WawasanSheetShape,
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(

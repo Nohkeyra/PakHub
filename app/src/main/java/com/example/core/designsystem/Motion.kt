@@ -6,6 +6,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -49,9 +51,33 @@ import com.example.ui.theme.WawasanTheme
  */
 object WawasanMotion {
     val Emphasized = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+    /** Something leaves. */
+    const val INSTANT = 80
+
+    /** A colour, a tick, a small part. Also the pause between parts that follow each other. */
     const val QUICK = 160
+
+    /** A part of a page, a page, a sheet. */
     const val STANDARD = 300
+
+    /** Something that travels or grows across the page. */
+    const val LARGE = 480
+
+    /** The one moment of a page, once. */
     const val GRAND = 900
+
+    /** One round of something that keeps going while the app waits or a rider rides. */
+    const val LOOP = 1_400
+
+    /** One round of a light that must not ask for attention. */
+    const val AMBIENT = 4_000
+
+    /** Comes to rest with a small give: a press, a tick, a chosen dish. */
+    fun <T> settle(): SpringSpec<T> = spring(dampingRatio = 0.6f)
+
+    /** Only for a booking that is sent. */
+    fun <T> celebrate(): SpringSpec<T> = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
 }
 
 /** Sections settle into place one after another, only the first time a screen opens. */
@@ -61,7 +87,7 @@ fun Modifier.riseIn(order: Int): Modifier {
     val progress = remember { Animatable(if (hasRisen) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!hasRisen) {
-            progress.animateTo(1f, tween(420, delayMillis = order * 60, easing = WawasanMotion.Emphasized))
+            progress.animateTo(1f, tween(WawasanMotion.LARGE, delayMillis = order * WawasanMotion.INSTANT, easing = WawasanMotion.Emphasized))
             hasRisen = true
         }
     }
@@ -75,7 +101,7 @@ fun Modifier.riseIn(order: Int): Modifier {
 @Composable
 fun Modifier.pressScale(source: InteractionSource): Modifier {
     val isPressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed) 0.975f else 1f, spring(dampingRatio = 0.6f), label = "press")
+    val scale by animateFloatAsState(if (isPressed) 0.975f else 1f, WawasanMotion.settle(), label = "press")
     return graphicsLayer {
         scaleX = scale
         scaleY = scale
@@ -105,7 +131,7 @@ fun SkeletonCards(count: Int, modifier: Modifier = Modifier) {
     val shift by rememberInfiniteTransition(label = "skeleton").animateFloat(
         initialValue = -1f,
         targetValue = 2f,
-        animationSpec = infiniteRepeatable(tween(1_300, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(WawasanMotion.LOOP, easing = LinearEasing), RepeatMode.Restart),
         label = "shift",
     )
     val base = WawasanTheme.colors.surfaceElevated

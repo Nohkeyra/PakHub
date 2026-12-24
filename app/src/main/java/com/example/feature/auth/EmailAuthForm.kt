@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +38,7 @@ import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.EmailAuthInput
 import com.example.core.auth.EmailAuthMode
 import com.example.core.auth.EmailAuthResult
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanField
@@ -145,19 +144,14 @@ fun EmailAuthForm(
             enabled = !isBusy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("email_auth_submit"),
         ) {
-            if (isBusy) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text(
-                    stringResource(
-                        when (mode) {
-                            EmailAuthMode.SIGN_IN -> R.string.email_auth_sign_in
-                            EmailAuthMode.REGISTER -> R.string.email_auth_register
-                            EmailAuthMode.RESET -> R.string.email_auth_reset
-                        },
-                    ),
-                )
-            }
+            val action = stringResource(
+                when (mode) {
+                    EmailAuthMode.SIGN_IN -> R.string.email_auth_sign_in
+                    EmailAuthMode.REGISTER -> R.string.email_auth_register
+                    EmailAuthMode.RESET -> R.string.email_auth_reset
+                },
+            )
+            if (isBusy) BusyMark(action) else Text(action)
         }
         if (mode == EmailAuthMode.SIGN_IN) {
             TextButton(modifier = Modifier.flushStart(), onClick = { switchTo(EmailAuthMode.RESET) }, enabled = !isBusy) {

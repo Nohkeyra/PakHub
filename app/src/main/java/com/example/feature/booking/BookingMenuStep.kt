@@ -2,7 +2,6 @@ package com.example.feature.booking
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -270,7 +269,7 @@ private fun DishCard(
     )
     val edge by animateColorAsState(if (selected) WawasanTheme.colors.accentFill else fill, label = "dishEdge")
     // The plate lifts when it is chosen.
-    val lift = animateFloatAsState(if (selected) 1.06f else 1f, spring(dampingRatio = 0.5f), label = "dishLift")
+    val lift = animateFloatAsState(if (selected) 1.06f else 1f, WawasanMotion.settle(), label = "dishLift")
     val press = remember { MutableInteractionSource() }
     Box(modifier = Modifier.pressScale(press), contentAlignment = Alignment.TopCenter) {
         Box(
@@ -318,7 +317,7 @@ private fun DishCard(
         androidx.compose.animation.AnimatedVisibility(
             visible = selected,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = PLATE_RISE + 12.dp, end = 12.dp),
-            enter = scaleIn(spring(dampingRatio = 0.5f)) + fadeIn(),
+            enter = scaleIn(WawasanMotion.settle()) + fadeIn(),
             exit = scaleOut() + fadeOut(),
         ) {
             Box(

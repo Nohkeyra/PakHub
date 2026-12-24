@@ -14,25 +14,27 @@ import kotlin.math.abs
 /**
  * Keeps this picture in `build/screens` and compares it with the approved one in `src/test/screens`.
  * A screen that looks different fails the test and leaves "approved | now | what changed" in `build/screens-changed`.
- * After an intended change: `./gradlew :app:testDebugUnitTest -Pscreens=approve`, look, and commit the pictures.
+ * How a new look is approved, and by whom, is written in docs/STANDARD-REKA-BENTUK.md.
  */
 fun Bitmap.keep(name: String) {
     save(File("build/screens/$name.jpg"), 70)
     // Both pictures go through the same compression, so an unchanged screen is equal to the last pixel.
     val small = ByteArrayOutputStream()
     Bitmap.createScaledBitmap(this, width / 2, height / 2, true).compress(Bitmap.CompressFormat.JPEG, 80, small)
+    val now = BitmapFactory.decodeByteArray(small.toByteArray(), 0, small.size())
     val approved = File("src/test/screens/$name.jpg")
-    if (System.getProperty("screens") == "approve") {
+    val isApproving = System.getProperty("screens") == "approve"
+    if (!approved.exists()) {
+        if (!isApproving) throw AssertionError("No approved picture of $name yet. See docs/STANDARD-REKA-BENTUK.md.")
         approved.parentFile?.mkdirs()
         return approved.writeBytes(small.toByteArray())
     }
-    val now = BitmapFactory.decodeByteArray(small.toByteArray(), 0, small.size())
-    if (!approved.exists()) throw AssertionError("No approved picture of $name yet. Run with -Pscreens=approve and look at it.")
     val before = BitmapFactory.decodeFile(approved.path)
     val changed = changedBlocks(before, now)
     if (changed.isEmpty()) return
-    val marked = sideBySide(before, now, changed)
-    marked.save(File("build/screens-changed/$name.jpg"), 85)
+    // Also when approving: the owner decides on "before | now", not on the new picture alone.
+    sideBySide(before, now, changed).save(File("build/screens-changed/$name.jpg"), 85)
+    if (isApproving) return approved.writeBytes(small.toByteArray())
     throw AssertionError("$name looks different in ${changed.size} places: see build/screens-changed/$name.jpg")
 }
 

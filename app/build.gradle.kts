@@ -85,7 +85,12 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       // -Pscreens=approve keeps the pictures of the screens as they are now. See Looks.kt.
-      all { test -> providers.gradleProperty("screens").orNull?.let { test.systemProperty("screens", it) } }
+      all { test ->
+        providers.gradleProperty("screens").orNull?.let {
+          check(System.getenv("CI") == null) { "Pictures are approved by a person, never by the build." }
+          test.systemProperty("screens", it)
+        }
+      }
     }
   }
   dependenciesInfo {

@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.BatikClothHeader
 import com.example.core.designsystem.ConfirmDialog
 import com.example.core.designsystem.ErrorNotice
@@ -177,10 +177,7 @@ fun MoreScreen(
                                 .testTag("settings_sign_out_button"),
                         ) {
                             if (isSigningOut) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                )
+                                BusyMark()
                             } else {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Logout,

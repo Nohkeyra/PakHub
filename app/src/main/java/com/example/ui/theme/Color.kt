@@ -39,3 +39,7 @@ val WawasanLightSecondary = Color(0xFF8C5327)
 val WawasanLightError = Color(0xFFBA1A1A)
 val WawasanLightWarning = Color(0xFFA33A12)
 val WawasanLightSuccess = Color(0xFF256B2A)
+
+// The pins of the map, the same in both themes. The rider has the brand colour.
+val WawasanMapVenue = Color(0xFFC62828)
+val WawasanMapRestaurant = Color(0xFF4A342A)

@@ -65,7 +65,7 @@ fun GoldPanel(
     val gleam = remember { Animatable(if (hasGleamed) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!hasGleamed) {
-            gleam.animateTo(1f, tween(1_500, delayMillis = 350))
+            gleam.animateTo(1f, tween(WawasanMotion.LOOP, delayMillis = WawasanMotion.STANDARD))
             hasGleamed = true
         }
     }

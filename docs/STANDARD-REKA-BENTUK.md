@@ -1,0 +1,129 @@
+# Standard reka bentuk PakHub
+
+Setiap ciri baharu dibina dengan standard ini. Kod ialah sumber nilai; `StandardTest` gagal jika nilai dalam dokumen ini tidak lagi sama dengan kod.
+Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/standard-gelap.jpg` dan `standard-cerah.jpg`.
+
+## 1. Identiti yang tidak berubah
+
+- Batik, Jawi, tulisan jenama Uncial Antiqua dan lukisan kisah di kaki halaman. Hiasan hanya di kepala halaman, panel emas dan hujung halaman, tidak pernah di belakang senarai atau angka.
+- Satu panel emas dan satu butang emas utama bagi setiap halaman.
+- Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona.
+
+## 2. Warna (`ui/theme/Color.kt`)
+
+| Peranan | Gelap | Cerah |
+|---|---|---|
+| Latar | #1C1716 | #FBF1E1 |
+| Kad | #2A2322 | #FFFDF8 |
+| Kotak isi | #393130 | #F3E7D5 |
+| Garis | #453C3A | #E6D8C3 |
+| Tulisan | #FFF8EC | #211A19 |
+| Tulisan malap | #CBBFAF | #665850 |
+| Isi jenama | #FFB02E | #FF6B00 |
+| Tulisan jenama | #FFB02E | #A84300 |
+| Siap | #81C784 | #256B2A |
+| Belum siap | #FFB59A | #A33A12 |
+| Bahaya | #FF8A80 | #BA1A1A |
+
+- Skrin mengambil warna daripada `MaterialTheme.colorScheme` dan `WawasanTheme.colors`, tidak menulis kod warna sendiri.
+- Isi jenama hanya untuk mengisi butang dan pilihan. Untuk tulisan dan ikon, guna tulisan jenama.
+- Merah hanya untuk memadam, menamatkan, membatalkan dan ralat.
+
+## 3. Tulisan (`ui/theme/Type.kt`)
+
+| Gaya | Saiz / baris | Untuk |
+|---|---|---|
+| `headlineLarge` | 28 / 36 | Tajuk halaman utama |
+| `headlineMedium` | 24 / 32 | Tajuk halaman di bawah halaman lain |
+| `titleLarge` | 20 / 28 | Tajuk bahagian |
+| `titleMedium` | 16 / 24 | Tajuk baris |
+| `titleSmall` | 14 / 20 | Cip, segmen, baris padat |
+| `bodyLarge` | 16 / 24 | Teks dalam kotak isi |
+| `bodyMedium` | 14 / 20 | Teks badan |
+| `bodySmall` | 13 / 18 | Keterangan |
+| `labelLarge` | 15 / 20 | Butang |
+| `labelMedium` | 12 / 16 | Status dan tag |
+
+Angka yang penting guna `figure()`, empat saiz sahaja. Nombor RW dan QT guna `asCode()`.
+
+| Angka | Saiz |
+|---|---|
+| `SMALL` | 16 |
+| `MEDIUM` | 24 |
+| `LARGE` | 32 |
+| `HERO` | 52 |
+
+## 4. Jarak dan bucu
+
+- Semua jarak gandaan 4dp. Lazimnya: 4 dan 8 dalam satu kumpulan, 12 antara baris, 16 dalam kad, 20 di tepi halaman, 24 antara bahagian.
+- Bucu: 8, 12, 16, 24, 32 (`WawasanShapes`), dan 28 di atas bar bawah dan helaian (`WawasanSheetShape`). Butang dan cip bulat penuh.
+- Baris dengan tajuk dan nilai guna `EndsRow`, supaya nilai turun ke bawah bila tulisan besar.
+
+## 5. Komponen dan keadaannya (`core/designsystem`)
+
+| Komponen | Keadaan yang wajib |
+|---|---|
+| `Button`, `SoftButton` | Sedia, ditekan, mati, sibuk, siap (`ActionStep`) |
+| `WawasanField`, `WawasanSearch` | Kosong, berisi, sedang ditaip, salah dengan sebab |
+| `WawasanChip`, `WawasanSegments` | Dipilih, biasa |
+| `WawasanSwitch` | Hidup, tutup, mati |
+| `BusyMark` | Menunggu; dengan nama bila tiada teks di sebelahnya |
+| `StatusWord` | Lima nada; warna sentiasa bersama perkataan |
+| `ErrorNotice` | Dengan atau tanpa "Cuba lagi" |
+| `ConfirmDialog` | Biasa, bahaya |
+
+Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`), kosong, gagal, berisi.
+
+- Tindakan yang memadam atau menamatkan sesuatu bertanya dahulu.
+- "Siap" keluar hanya selepas server mengesahkan.
+- Apa yang ditaip tidak hilang bila sesuatu gagal.
+
+## 6. Gerakan (`WawasanMotion`)
+
+| Token | Masa | Untuk |
+|---|---|---|
+| `INSTANT` | 80 ms | Sesuatu keluar |
+| `QUICK` | 160 ms | Warna, tanda, bahagian kecil |
+| `STANDARD` | 300 ms | Bahagian, halaman, helaian |
+| `LARGE` | 480 ms | Sesuatu yang bergerak atau membesar merentas halaman |
+| `GRAND` | 900 ms | Satu detik istimewa, sekali |
+| `LOOP` | 1400 ms | Satu pusingan menunggu atau rider bergerak |
+| `AMBIENT` | 4000 ms | Cahaya perlahan yang tidak meminta perhatian |
+
+- `settle()` untuk tekan, tanda dan hidangan dipilih. `celebrate()` hanya untuk tempahan yang dihantar.
+- Gerakan menunjukkan dari mana sesuatu datang atau apa yang berubah. Kalau tidak, jangan gerakkan.
+- Setiap perubahan mesti jelas tanpa gerakan. Gerakan berhenti bila animasi telefon ditutup.
+- Tiada bunyi. Getar hanya bila sesuatu siap atau dipilih.
+
+## 7. Kebolehcapaian
+
+- Kontras tulisan sekurang-kurangnya 4.5:1 dalam dua tema (`ContrastTest`).
+- Semua yang boleh ditekan ada nama dan jenis kawalan. Kawasan sentuh 48dp; yang kelihatan tidak kurang daripada 32dp.
+- Pada telefon kecil (320dp), tablet, tulisan 150% dan 200%: tiada perkataan pecah, tiada butang atau tajuk terpotong, tiada apa di luar skrin.
+- Nama dalam baris boleh dipendekkan hanya jika halaman di belakangnya menunjukkan nama penuh.
+- Ralat dan hasil dibaca TalkBack bila ia muncul (`announced()`).
+- Semakan automatik tidak menggantikan TalkBack sebenar. Ciri baharu yang besar didengar sekali di telefon.
+
+## 8. Banding gambar
+
+1. Setiap skrin baharu ada gambar gelap dan cerah. Halaman utama juga masuk `EveryScreenSizeTest`.
+2. Bila rupa berubah tanpa disengajakan: baiki kod. Jangan luluskan gambar.
+3. Bila perubahan memang diminta: jalankan `./gradlew :app:testDebugUnitTest -Pscreens=approve`. Gambar "sebelum | sekarang" keluar dalam `app/build/screens-changed`.
+4. Tunjukkan gambar itu kepada Noh. **Gambar baharu menjadi rujukan hanya selepas Noh setuju**, dan dicatat dalam jadual di bawah.
+5. GitHub tidak boleh meluluskan gambar.
+6. Peta, adegan 3D dan widget sebenar dilihat di telefon; banding gambar tidak menjaganya.
+
+| Versi | Gambar | Diluluskan |
+|---|---|---|
+| 1.23.3 | Semua gambar, dibuat selepas perubahan 1.23.2 dan 1.23.3 | **Belum**, menunggu Noh |
+
+## 9. Sebelum ciri baharu dianggap siap
+
+- [ ] Guna komponen `core/designsystem`. Komponen baharu masuk ke situ dan ke dalam `StandardTest`, bukan dalam skrin.
+- [ ] Empat keadaan halaman ada, dan setiap kegagalan ada jalan keluar.
+- [ ] Butang baharu masuk `ButtonsTest`, teks dalam BM dan English.
+- [ ] Gambar dua tema dilihat dan diluluskan Noh.
+- [ ] GitHub hijau pada commit terakhir, termasuk telefon maya.
+- [ ] Perkara yang hanya boleh diuji di telefon ditulis dengan jelas, bukan dianggap siap.
+
+Peraturan ini berubah hanya bila Noh bersetuju. Ubah kod, dokumen ini dan gambar dalam commit yang sama.

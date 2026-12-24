@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +44,7 @@ import com.example.R
 import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.LanguageSwitch
@@ -183,11 +183,7 @@ fun AuthScreen(
                             .testTag("google_sign_in_button"),
                     ) {
                         if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                strokeWidth = 2.dp,
-                            )
+                            BusyMark()
                             Spacer(modifier = Modifier.size(12.dp))
                             Text(
                                 text = stringResource(id = R.string.auth_signing_in),

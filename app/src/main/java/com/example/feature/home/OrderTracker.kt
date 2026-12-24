@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanMotion
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.ui.theme.WawasanTheme
@@ -67,9 +68,9 @@ fun OrderTracker(reached: Int, modifier: Modifier = Modifier, ridden: Float = 0.
     val isRiding = reached == ON_THE_WAY
     val goal = if (isRiding) reached - 1 + ridden.coerceIn(0f, 1f) else reached.toFloat()
     val filled = remember { Animatable(0f) }
-    LaunchedEffect(goal) { filled.animateTo(goal, tween(700, easing = LinearOutSlowInEasing)) }
+    LaunchedEffect(goal) { filled.animateTo(goal, tween(WawasanMotion.GRAND, easing = LinearOutSlowInEasing)) }
     val run = if (isRiding) {
-        rememberInfiniteTransition(label = "tracker").animateFloat(0f, 1f, infiniteRepeatable(tween(1_400)), label = "run")
+        rememberInfiniteTransition(label = "tracker").animateFloat(0f, 1f, infiniteRepeatable(tween(WawasanMotion.LOOP)), label = "run")
     } else {
         null
     }

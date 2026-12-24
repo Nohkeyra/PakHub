@@ -784,12 +784,12 @@ private val tabRoutes = topLevelNavItems.map { it.destination.route }.toSet()
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabChange(): Boolean =
     initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
 
-private fun tabIn() = fadeIn(tween(220, delayMillis = 60)) +
-    scaleIn(tween(WawasanMotion.STANDARD, delayMillis = 60, easing = WawasanMotion.Emphasized), initialScale = 0.96f)
+private fun tabIn() = fadeIn(tween(WawasanMotion.QUICK, delayMillis = WawasanMotion.INSTANT)) +
+    scaleIn(tween(WawasanMotion.STANDARD, delayMillis = WawasanMotion.INSTANT, easing = WawasanMotion.Emphasized), initialScale = 0.96f)
 
-private fun tabOut() = fadeOut(tween(90))
+private fun tabOut() = fadeOut(tween(WawasanMotion.INSTANT))
 
-private fun toolIn(direction: Int) = fadeIn(tween(220)) +
+private fun toolIn(direction: Int) = fadeIn(tween(WawasanMotion.QUICK)) +
     slideInHorizontally(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)) { direction * it / 6 }
 
 private fun toolOut(direction: Int) = fadeOut(tween(WawasanMotion.QUICK)) +
