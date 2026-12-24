@@ -1,72 +1,58 @@
 package com.example.complete
 
-import com.example.feature.update.UpdateOffer
-import com.example.data.repository.UpdateState
-import com.example.data.repository.ReleaseNotes
-import com.example.data.repository.AppRelease
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.example.R
-import com.example.core.localization.localized
-import com.example.feature.menuadmin.DishForm
-import com.example.feature.menuadmin.DishFields
-import com.example.ui.MenuAdminViewModel
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.test.core.app.ApplicationProvider
 import android.content.Context
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.onAllNodesWithText
-import com.example.data.remote.FailedJobDto
-import com.example.data.remote.PriceConflictDto
-import com.example.domain.model.CustomerNotice
-import com.example.feature.conflicts.ConflictsScreen
-import com.example.feature.settings.CustomerNotices
-import com.example.feature.more.WidgetPicker
-import com.example.feature.help.HelpScreen
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import com.example.data.remote.InvoiceRevisionDto
-import com.example.feature.documents.RevisionsScreen
-import com.example.feature.more.FailedJobs
-import com.example.feature.more.RetryFields
-import com.example.feature.more.JobRetry
-import com.example.ui.ConflictsUiState
-import com.example.ui.RevisionsUiState
+import androidx.test.core.app.ApplicationProvider
+import com.example.R
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
+import com.example.core.localization.localized
+import com.example.core.preferences.TextSize
+import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
+import com.example.data.remote.FailedJobDto
+import com.example.data.remote.InvoiceRevisionDto
+import com.example.data.remote.PriceConflictDto
 import com.example.data.remote.SessionCountDto
+import com.example.data.repository.AppRelease
+import com.example.data.repository.ReleaseNotes
+import com.example.data.repository.Road
+import com.example.data.repository.UpdateState
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
 import com.example.domain.model.AuthenticatedSession
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.onNodeWithContentDescription
-import com.example.data.repository.Road
-import com.example.feature.delivery.TrackingPage
-import com.example.feature.delivery.ridden
 import com.example.domain.model.BackendHealthState
+import com.example.domain.model.CustomerNotice
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
@@ -75,33 +61,54 @@ import com.example.feature.billing.ConsolidatedScreen
 import com.example.feature.billing.PricingInput
 import com.example.feature.billing.PricingScreen
 import com.example.feature.calendar.CalendarScreen
+import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.dashboard.DashboardScreen
+import com.example.feature.delivery.TrackingPage
+import com.example.feature.delivery.ridden
+import com.example.feature.documents.RevisionsScreen
+import com.example.feature.help.HelpScreen
 import com.example.feature.home.CustomerHomeScreen
-import com.example.core.preferences.TextSize
-import com.example.core.preferences.UiPreferences
+import com.example.feature.lock.LockScreen
+import com.example.feature.menuadmin.DishFields
+import com.example.feature.menuadmin.DishForm
+import com.example.feature.menuadmin.MenuAdminScreen
+import com.example.feature.more.FailedJobs
+import com.example.feature.more.JobRetry
 import com.example.feature.more.MoreMenu
 import com.example.feature.more.MoreScreen
-import com.example.feature.settings.AccountSettings
-import com.example.feature.settings.SettingsScreen
-import com.example.feature.lock.LockScreen
-import com.example.feature.menuadmin.MenuAdminScreen
+import com.example.feature.more.RetryFields
+import com.example.feature.more.WidgetPicker
 import com.example.feature.profile.ProfileScreen
+import com.example.feature.settings.AccountSettings
+import com.example.feature.settings.CustomerNotices
+import com.example.feature.settings.SettingsScreen
+import com.example.feature.update.UpdateOffer
 import com.example.feature.welcome.WelcomeScreen
+import com.example.looks.assertReadable
+import com.example.looks.keep
+import com.example.looks.waitForFiles
 import com.example.ui.AccountUiState
 import com.example.ui.CalendarUiState
+import com.example.ui.ConflictsUiState
 import com.example.ui.ConsolidatedUiState
 import com.example.ui.MenuAdminUiState
+import com.example.ui.MenuAdminViewModel
 import com.example.ui.PricingUiState
+import com.example.ui.RevisionsUiState
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import java.io.File
 import org.junit.Assert.assertEquals
+import coil.Coil
+import coil.ImageLoader
+import kotlinx.coroutines.Dispatchers
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** Draws every new screen, saves a picture in `build/screens` and presses its main button. */
 @RunWith(RobolectricTestRunner::class)
@@ -111,6 +118,11 @@ class ScreensTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun drawImagesImmediately() {
+        Coil.setImageLoader(ImageLoader.Builder(compose.activity).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build())
+    }
 
     private val order = OrderRecord(
         id = "a", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com", billingAddress = "Putrajaya",
@@ -376,7 +388,8 @@ class ScreensTest {
 
     @Test
     fun settings() {
-        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}) }
+        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") }
+        compose.waitForFiles()
         save("3A-tetapan")
     }
 
@@ -385,7 +398,8 @@ class ScreensTest {
         ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("wawasan_device", Context.MODE_PRIVATE)
             .edit().putBoolean("push_enabled", true).commit()
         val account = AccountSettings(isAdmin = false, muted = emptySet(), onNotice = { _, _ -> true })
-        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, account) }
+        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, account, version = "1.0") }
+        compose.waitForFiles()
         save("3C-tetapan-pelanggan")
     }
 
@@ -395,10 +409,11 @@ class ScreensTest {
         compose.setContent {
             LocalizedContent(chosen.language, chosen.textSize.scale) {
                 RestoranWawasanTheme(chosen.themeMode, onToggleTheme = {}) {
-                    Surface(color = MaterialTheme.colorScheme.background) { SettingsScreen(chosen, {}, {}, onHelp = {}) }
+                    Surface(color = MaterialTheme.colorScheme.background) { SettingsScreen(chosen, {}, {}, onHelp = {}, version = "1.0") }
                 }
             }
         }
+        compose.waitForFiles()
         save("3B-tetapan-cerah-tulisan-besar")
     }
 
@@ -473,7 +488,7 @@ class ScreensTest {
                 com.example.core.designsystem.SkeletonCards(1)
                 CustomerHomeScreen(
                     "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.BILLED, deliveryStage = "on_the_way"))),
-                    {}, {}, {}, {}, {}, today = "2026-12-22",
+                    {}, {}, {}, {}, {}, today = "2026-12-22", hour = 15,
                 )
             }
         }
@@ -563,19 +578,17 @@ class ScreensTest {
         show {
             CustomerHomeScreen(
                 "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.APPROVED))),
-                {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22",
+                {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22", hour = 15,
             )
         }
-        Thread.sleep(700) // The plates are read from the APK on another thread.
         save("14-utama")
     }
 
     @Test
     fun homeLight() {
         show(AppThemeMode.LIGHT) {
-            CustomerHomeScreen("Ahmad", LiveDataState.Ready(emptyList()), {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22")
+            CustomerHomeScreen("Ahmad", LiveDataState.Ready(emptyList()), {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22", hour = 15)
         }
-        Thread.sleep(700) // The plates are read from the APK on another thread.
         save("1G-utama-pelanggan-cerah")
     }
 
@@ -703,14 +716,14 @@ class ScreensTest {
     private fun save(name: String) {
         compose.waitForIdle()
         compose.runOnUiThread { picture(name) }
+        compose.assertReadable(name)
     }
 
     private fun picture(name: String) {
         val view = compose.activity.window.decorView
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(picture))
-        File("build/screens").mkdirs()
-        File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        picture.keep(name)
     }
 
     private companion object {

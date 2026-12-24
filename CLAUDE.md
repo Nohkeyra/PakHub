@@ -59,6 +59,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 - GitHub Actions builds every pull request and `main`, about 9 minutes. The APK is the artifact `pakhub-apk`.
 - Pull requests also run the APK on an emulator (`tools/emulator_smoke.py`) as a guest.
 - `ScreensTest` writes pictures to `app/build/screens`. Look at them after a visual change.
+- Every screen is compared with its approved picture in `app/src/test/screens` and read as TalkBack reads it (`looks/`). A change shows in `app/build/screens-changed` (on GitHub: artifact `screens-changed`). When the change is intended: `./gradlew :app:testDebugUnitTest -Pscreens=approve`, look at the new pictures, commit them.
 - `ButtonsTest` presses the buttons of the whole app against an offline server. Add every new button.
 
 ## Skills

@@ -1,32 +1,32 @@
 package com.example.booking
 
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasText
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
 import coil.ImageLoader
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.data.remote.LocationSuggestionDto
-import androidx.compose.ui.test.onNodeWithContentDescription
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingField
@@ -34,6 +34,8 @@ import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.MenuDish
 import com.example.feature.booking.BookingScreen
+import com.example.looks.assertReadable
+import com.example.looks.keep
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
 import com.example.ui.BookingUiState
@@ -51,7 +53,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** Draws every booking step and saves a picture of it in `build/screens`. */
 @RunWith(RobolectricTestRunner::class)
@@ -107,7 +108,7 @@ class BookingScreenTest {
         compose.runOnUiThread {
             val picture = Bitmap.createBitmap(sheet.width, sheet.height, Bitmap.Config.ARGB_8888)
             sheet.draw(Canvas(picture))
-            File("build/screens/2-hidangan-keterangan.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+            picture.keep("2-hidangan-keterangan")
         }
         compose.onNode(hasContentDescription("Kembali")).performClick()
         compose.waitForIdle()
@@ -207,7 +208,7 @@ class BookingScreenTest {
 
     private fun previewBowl(name: String, theme: AppThemeMode) {
         val curry = MenuDish("kari_kambing", nameBm = "Kari Kambing", category = "lunch", image = "/assets/dishes/cutouts/kari_kambing.webp")
-        show(name, BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes.filter { it.id != curry.id })), theme)
+        show("$name-semak", BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes.filter { it.id != curry.id })), theme)
         compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
         compose.onAllNodesWithText("Kari Kambing").onLast().performClick()
         compose.onNodeWithText("Tutup mangkuk").performClick()
@@ -223,7 +224,7 @@ class BookingScreenTest {
             val view = sheet.view.rootView
             val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(picture))
-            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+            picture.keep(name)
         }
     }
 
@@ -231,10 +232,7 @@ class BookingScreenTest {
     fun reviewInLight() {
         val full = draft.copy(eventType = BookingEventType.OFFICE, company = "Contoh Sdn Bhd", department = "Bahagian Kewangan", email = "ahmad@example.com")
         show("4-semak-cerah", BookingUiState(step = 4, draft = full), AppThemeMode.LIGHT)
-        Thread.sleep(700) // The plates are read from the APK on another thread.
-        compose.waitForIdle()
         compose.onNodeWithText("Contoh Sdn Bhd").assertIsDisplayed()
-        picture("4-semak-cerah")
         compose.onNodeWithContentDescription("Ubah: Menu").performScrollTo().performClick()
         assertEquals(listOf("goTo 2"), actions.calls)
     }
@@ -277,15 +275,13 @@ class BookingScreenTest {
     }
 
     private fun picture(name: String) {
-        val folder = File("build/screens").apply { mkdirs() }
-        File(folder, "$name.jpg").outputStream().use { output ->
-            compose.runOnUiThread {
-                val view = compose.activity.window.decorView
-                val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-                view.draw(Canvas(picture))
-                picture.compress(Bitmap.CompressFormat.JPEG, 70, output)
-            }
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(picture))
+            picture.keep(name)
         }
+        compose.assertReadable(name)
     }
 
     private class RecordingActions : BookingActions {

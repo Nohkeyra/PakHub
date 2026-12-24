@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -75,8 +76,8 @@ import com.example.feature.documents.OrderDocumentCard
 import com.example.feature.more.ToolMessage
 import com.example.ui.CalendarUiState
 import com.example.ui.NoteChange
-import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.FigureSize
+import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.figure
 import java.text.DateFormatSymbols
 import java.util.Locale
@@ -386,7 +387,7 @@ private fun DayCell(
             .clip(shape)
             .background(if (isSelected) WawasanTheme.colors.accentFill else Color.Transparent)
             .then(if (isToday) Modifier.border(2.dp, WawasanTheme.colors.accentFill, shape) else Modifier)
-            .selectable(isSelected, onClick = onClick)
+            .selectable(isSelected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),

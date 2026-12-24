@@ -81,7 +81,13 @@ android {
   }
   // Packed into the APK: a third of the size to download.
   packaging { jniLibs { useLegacyPackaging = true } }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // -Pscreens=approve keeps the pictures of the screens as they are now. See Looks.kt.
+      all { test -> providers.gradleProperty("screens").orNull?.let { test.systemProperty("screens", it) } }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

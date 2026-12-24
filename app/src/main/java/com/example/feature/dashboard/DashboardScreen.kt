@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.BrandHeader
+import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageCream
@@ -63,8 +64,8 @@ import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.feature.documents.OrderStatusWord
 import com.example.feature.more.ToolMessage
-import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.FigureSize
+import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.figure
 
 /** The admin's first screen. It answers one question: what do I have to do today? */
@@ -203,7 +204,7 @@ private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecor
             modifier = Modifier.padding(top = 16.dp).fillMaxWidth().testTag("dashboard_first"),
         ) {
             Row(
-                Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -211,8 +212,6 @@ private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecor
                 Text(
                     listOf(lead, order.displayClientTitle, stringResource(R.string.documents_detail_pax_format, order.quantity)).joinToString(" · "),
                     style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -303,11 +302,7 @@ private fun LeadingTodo(todo: Todo) {
 
 @Composable
 private fun TodoRow(todo: Todo) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = todo.onClick).heightIn(min = 60.dp).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    EndsRow(Modifier.clickable(onClick = todo.onClick).heightIn(min = 60.dp).padding(vertical = 8.dp)) {
         Box(Modifier.widthIn(min = 32.dp)) { RollingText(todo.count.toString(), figure(FigureSize.MEDIUM), MaterialTheme.colorScheme.primary) }
         Text(todo.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         if (todo.detail != null) {

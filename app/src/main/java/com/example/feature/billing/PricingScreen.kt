@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageInk
@@ -56,8 +57,8 @@ import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.PricingUiState
-import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.FigureSize
+import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.figure
 
 data class PricingInput(val quote: OrderQuote, val consolidated: Boolean, val rememberForClient: Boolean)
@@ -205,11 +206,7 @@ private fun amountText(value: Double): String =
 
 @Composable
 private fun AmountRow(label: String, hint: String, value: String, onChange: (String) -> Unit, tag: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    EndsRow {
         Column(modifier = Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)

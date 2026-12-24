@@ -122,6 +122,16 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleDaily --no-daemon --continue
 
+      # A screen that looks different from its approved picture: approved | now | what changed.
+      - name: Upload pictures of changed screens
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screens-changed
+          path: app/build/screens-changed
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:

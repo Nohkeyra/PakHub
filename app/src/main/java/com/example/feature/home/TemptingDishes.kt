@@ -80,7 +80,7 @@ fun TemptingDishes(menu: List<MenuDish>, english: Boolean, onPick: (MenuDish) ->
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .padding(start = 12.dp, end = 12.dp, top = 100.dp, bottom = 16.dp)

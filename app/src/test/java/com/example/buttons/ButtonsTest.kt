@@ -94,6 +94,8 @@ import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
 import com.example.feature.profile.SavedLocationsSection
 import com.example.feature.welcome.GuestArea
+import com.example.looks.assertReadable
+import com.example.looks.keep
 import com.example.navigation.AppPlace
 import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
@@ -109,7 +111,6 @@ import com.example.widget.UpcomingOrdersWidgetReceiver
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.squareup.moshi.Moshi
-import java.io.File
 import java.lang.reflect.Proxy
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -221,9 +222,9 @@ class ButtonsTest {
             val view = root.view.rootView
             val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(picture))
-            File("build/screens").mkdirs()
-            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+                picture.keep(name)
         }
+        compose.assertReadable(name)
     }
 
     /** The profile and the guest pages ask Firebase who is signed in. */
@@ -375,8 +376,7 @@ class ButtonsTest {
                 renderer.destroy()
             }
         }
-        File("build/screens").mkdirs()
-        File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        picture.keep(name)
     }
 
     // Robolectric never gets idle while a dialog with a text field is open, so the WhatsApp dialog

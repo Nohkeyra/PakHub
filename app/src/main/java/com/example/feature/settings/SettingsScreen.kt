@@ -1,8 +1,8 @@
 package com.example.feature.settings
 
 import android.text.format.Formatter
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +31,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
+import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.LinkRow
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.SwitchRow
@@ -68,6 +68,7 @@ fun SettingsScreen(
     onHelp: (() -> Unit)? = null,
     update: UpdateState = UpdateState(),
     onCheckUpdate: () -> Unit = {},
+    version: String = BuildConfig.VERSION_NAME,
 ) = ToolScreen(stringResource(R.string.settings_title), onBack, Modifier.testTag("settings_screen")) {
     item { WawasanSectionHeader(stringResource(R.string.settings_section_appearance)) }
     item {
@@ -106,7 +107,7 @@ fun SettingsScreen(
             HorizontalDivider(color = WawasanTheme.colors.border)
             TemporaryFilesRow()
             HorizontalDivider(color = WawasanTheme.colors.border)
-            VersionRow(update, onCheckUpdate)
+            VersionRow(version, update, onCheckUpdate)
         }
     }
     if (onHelp != null) {
@@ -158,7 +159,7 @@ private fun TextSizeRow(chosen: TextSize, onChoose: (TextSize) -> Unit) {
 /** A row of a card with one thing to do at its end. */
 @Composable
 internal fun ActionRow(title: String, action: String, detail: String? = null, enabled: Boolean = true, onAction: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    EndsRow(Modifier.heightIn(min = 60.dp)) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
         TextButton(onAction, Modifier.flushEnd(), enabled) { Text(action) }
@@ -166,8 +167,8 @@ internal fun ActionRow(title: String, action: String, detail: String? = null, en
 }
 
 @Composable
-private fun VersionRow(update: UpdateState, onCheck: () -> Unit) = ActionRow(
-    title = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+private fun VersionRow(version: String, update: UpdateState, onCheck: () -> Unit) = ActionRow(
+    title = stringResource(R.string.settings_version, version),
     action = stringResource(R.string.update_check),
     detail = when {
         update.release != null -> stringResource(R.string.update_available, update.release.versionName)

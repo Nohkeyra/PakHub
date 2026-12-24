@@ -62,7 +62,7 @@ fun PageHeader(
 /** The top of a home screen: the restaurant's own lettering and one quiet line. */
 @Composable
 fun BrandHeader(line: String, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(modifier = Modifier.weight(1f)) {
             // The name is never cut: on a narrow phone it becomes smaller.
             val lettering = MaterialTheme.typography.displaySmall

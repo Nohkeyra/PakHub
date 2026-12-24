@@ -4,12 +4,14 @@
     "en": [
       "The app asks before it deletes anything",
       "Clear messages when something fails, and when it is done",
-      "A second calendar note no longer replaces the first without you seeing it"
+      "Your earlier calendar note is shown before you replace it",
+      "Easier to read on small phones and with large text"
     ],
     "ms": [
       "App bertanya dahulu sebelum memadam",
       "Mesej jelas bila sesuatu gagal, dan bila ia selesai",
-      "Nota kalendar lama tidak lagi hilang bila anda menulis nota baharu"
+      "Nota kalendar lama ditunjukkan sebelum anda menukarnya",
+      "Lebih mudah dibaca pada telefon kecil dan tulisan besar"
     ]
   }
 }

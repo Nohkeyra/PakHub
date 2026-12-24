@@ -519,7 +519,7 @@ fun OrderDocumentCard(
                     text = order.displayClientTitle,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val pax = if (order.quantity > 0) " · " + stringResource(id = R.string.documents_detail_pax_format, order.quantity) else ""

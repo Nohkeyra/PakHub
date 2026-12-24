@@ -29,7 +29,7 @@
     <string name="booking_pax_less">%1$s: kurang satu</string>
     <string name="booking_pax_more">%1$s: tambah satu</string>
     <string name="booking_menu_included">Nasi putih, air minuman dan set hidangan disertakan.</string>
-    <string name="booking_menu_search">Cari hidangan atau minuman</string>
+    <string name="booking_menu_search">Cari hidangan</string>
     <string name="search_clear">Padam carian</string>
     <string name="booking_menu_all">Semua</string>
     <string name="booking_menu_drinks">Minuman</string>

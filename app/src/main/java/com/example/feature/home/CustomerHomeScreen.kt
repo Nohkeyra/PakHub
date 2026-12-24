@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -86,6 +87,7 @@ fun CustomerHomeScreen(
     onPickDish: (MenuDish) -> Unit = {},
     onReorder: (OrderRecord) -> Unit = {},
     today: String = CalendarMonth.todayKey(),
+    hour: Int = remember { hourInMalaysia() },
 ) {
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
     val upcoming = remember(orders, today) {
@@ -101,7 +103,7 @@ fun CustomerHomeScreen(
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = LastAtFoot(16.dp),
         ) {
-            item { BrandHeader(greeting(name)) }
+            item { BrandHeader(greeting(name, hour)) }
             item {
                 BookingHero(onBook) { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }
             }
@@ -138,7 +140,9 @@ private fun BookingHero(onBook: () -> Unit, scrolled: () -> Float) {
     val turn = remember { Animatable(-28f) }
     LaunchedEffect(Unit) { turn.animateTo(0f, tween(WawasanMotion.GRAND, easing = WawasanMotion.Emphasized)) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val plate = (maxWidth * 0.6f).coerceAtMost(260.dp)
+        // The words come first: with large text or on a narrow phone the dish gives way.
+        val words = with(LocalDensity.current) { MaterialTheme.typography.headlineMedium.fontSize.toDp() } * 5.7f
+        val plate = (maxWidth - words - 8.dp).coerceIn(112.dp, maxOf(112.dp, minOf(maxWidth * 0.6f, 260.dp)))
         val textWidth = maxWidth - plate - 8.dp
         GoldPanel(modifier = Modifier.padding(top = 24.dp), scrolled = scrolled) {
             Text(
@@ -239,10 +243,11 @@ private fun RepeatOrders(orders: List<OrderRecord>, onReorder: (OrderRecord) -> 
     }
 }
 
+private fun hourInMalaysia() = GregorianCalendar(TimeZone.getTimeZone("Asia/Kuala_Lumpur")).get(Calendar.HOUR_OF_DAY)
+
 /** "Good morning, Noh" by the clock in Malaysia, with the first name only. */
 @Composable
-fun greeting(name: String): String {
-    val hour = remember { GregorianCalendar(TimeZone.getTimeZone("Asia/Kuala_Lumpur")).get(Calendar.HOUR_OF_DAY) }
+private fun greeting(name: String, hour: Int): String {
     val text = stringResource(
         when (hour) {
             in 0..11 -> R.string.greeting_morning
