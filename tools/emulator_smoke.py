@@ -228,12 +228,23 @@ def rider_map(app, test):
         sys.exit("The rider's map is not right")
 
 
+def opener():
+    """Opened by its icon, as people do. Android's picture and ours must lie on each other; the pictures show it."""
+    by_icon = ["-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", f"{PACKAGE}/com.example.MainActivity"]
+    adb("shell", "for i in 1 2 3 4 5 6 7 8; do screencap -p /sdcard/open$i.png; done & am start " + " ".join(by_icon) + "; wait")
+    os.makedirs(PICTURES, exist_ok=True)
+    for i in range(1, 9):
+        data = adb("exec-out", "cat", f"/sdcard/open{i}.png", binary=True)
+        with open(f"{PICTURES}/0-open-{i}.png", "wb") as file:
+            file.write(data)
+
+
 def main():
     print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
     # Other apps on a slow emulator may hang; their dialogs must not cover ours.
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     adb("logcat", "-c")
-    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+    opener()
     find("Lihat menu dan tempah|See the menu and book")
     time.sleep(3)
     picture("1-welcome")

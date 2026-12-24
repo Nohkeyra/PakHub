@@ -92,6 +92,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 
 - `settle()` untuk tekan, tanda dan hidangan dipilih. `celebrate()` hanya untuk tempahan yang dihantar.
 - Gerakan menunjukkan dari mana sesuatu datang atau apa yang berubah. Kalau tidak, jangan gerakkan.
+- Pembuka (`feature/opener`) ialah satu-satunya gerakan yang lebih panjang daripada `GRAND`: lebih kurang 2 saat, sekali sehari, dan satu sentuhan menghabiskannya. Halaman dimuatkan di bawahnya pada masa yang sama. Bentuk huruf dan warna datang daripada fail ikon; `raw/icon_strokes.txt` hanya menyimpan jalan pen.
 - Setiap perubahan mesti jelas tanpa gerakan. Gerakan berhenti bila animasi telefon ditutup.
 - Tiada bunyi. Getar hanya bila sesuatu siap atau dipilih.
 
@@ -117,6 +118,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 |---|---|---|
 | 1.23.3 | Semua gambar, dibuat selepas perubahan 1.23.2 dan 1.23.3 | Noh, 24 Dis 2026 |
 | 1.23.4 | `13A`, `13B` (nota belum disimpan, nota berubah), gelap dan cerah | Noh, 24 Dis 2026 |
+| 1.24.0 | `00A`, `00B`, `00C` (pembuka: berus, huruf, siap) | Noh, 24 Dis 2026 (contoh bergerak) |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

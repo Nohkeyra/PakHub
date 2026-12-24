@@ -7,4 +7,5 @@
     <color name="wawasan_dark_accent">#FFFFB02E</color>
     <color name="wawasan_light_bg">#FFFBF1E1</color>
     <color name="wawasan_light_accent">#FFFF6B00</color>
+    <color name="launcher_ground">#FFFFB02E</color>
 </resources>
