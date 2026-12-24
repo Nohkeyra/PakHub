@@ -116,7 +116,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | Versi | Gambar | Diluluskan |
 |---|---|---|
 | 1.23.3 | Semua gambar, dibuat selepas perubahan 1.23.2 dan 1.23.3 | Noh, 24 Dis 2026 |
-| 1.23.4 | `13A`, `13B` (nota belum disimpan, nota berubah), gelap dan cerah | **Belum**, menunggu Noh |
+| 1.23.4 | `13A`, `13B` (nota belum disimpan, nota berubah), gelap dan cerah | Noh, 24 Dis 2026 |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
