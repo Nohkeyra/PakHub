@@ -7,7 +7,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 
 - PakHub is the Android app for **admins and signed-in customers**, on par with Pu.
 - Pu (`Nohkeyra/Pu`) stays for the web and iPhone. **Do not change Pu.** Read it as the reference for rules and screens.
-- He likes PakHub because it is calm and well ordered. Ornament (Jawi, batik) belongs in headers and special moments, never behind lists or figures.
+- He likes PakHub because it is calm and well ordered. Ornament (Jawi, batik) belongs in headers, page corners and special moments, never behind lists or figures.
 - 3D is welcome where it does a job (the kraft box and the paper bowl in the booking preview), not in order lists, prices, invoices or the calendar.
 
 ## Same as Pu, in native form (Noh, 23 Dec 2026)
@@ -22,7 +22,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 
 - Simple screens. Show what is needed to choose or act; put the rest behind a tap or a long press.
 - No sentences that explain how to use the app. People know how to use an app.
-- The small batik flower in the headers stays: red, with three green leaves that grow from its heart, traced from the light cloth (24 Dec 2026). No large faint batik behind content.
+- The batik flower is small and faded, in the lower right corner of a page, after the content and never behind it (`cornerFlower`, 24 Dec 2026). Its stem stands on the navigation bar, or on the lower edge where there is none. Red with green leaves, traced from the light cloth. No large faint batik behind content.
 - The map differs from Pu on purpose (24 Dec 2026): 3D, charcoal in dark, cream in light, white roads; yellow or orange only for the rider.
 - The look of 1.23.0 (24 Dec 2026): cards without borders, one gold panel per page for what counts, dishes that stand out of their cards, extra bold figures (`figure()`), one gold main button per page. Build new screens from `core/designsystem` (`PageHeader`, `BottomBar`, `WawasanField`, `WawasanSearch`, `WawasanChip`, `WawasanSegments`, `StatusWord`), not from Material's own fields and chips.
 - The customer gets no button to call or message the rider.

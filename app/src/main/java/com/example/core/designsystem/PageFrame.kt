@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.WawasanTheme
 
-/** The top of every page: its name, the flower and the theme switch. An [action] of the page takes the place of the flower. */
+/** The top of every page: its name, an [action] if the page has one, and the theme switch. */
 @Composable
 fun PageHeader(
     title: String,
@@ -54,12 +54,8 @@ fun PageHeader(
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
             }
         }
-        if (action == null) {
-            FlowerWithThemeSwitch()
-        } else {
-            action()
-            ThemeSwitch()
-        }
+        action?.invoke()
+        ThemeSwitch()
     }
 }
 

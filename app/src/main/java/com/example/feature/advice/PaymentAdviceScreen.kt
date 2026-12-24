@@ -1,5 +1,7 @@
 package com.example.feature.advice
 
+import com.example.core.designsystem.cornerFlower
+import com.example.core.designsystem.FlowerAtFoot
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,7 +119,7 @@ fun PaymentAdviceScreen(
                 .widthIn(max = 760.dp)
                 .testTag("payment_advice_list"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = FlowerAtFoot(12.dp),
         ) {
             item {
                 PageHeader(stringResource(R.string.advice_title), onBack = onBack) {
@@ -272,8 +274,7 @@ fun PaymentAdviceScreen(
                     }
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+            cornerFlower(16.dp)
         }
     }
 }

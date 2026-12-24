@@ -1,9 +1,11 @@
 package com.example.core.designsystem
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,8 +172,8 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
     )
 }
 
-/** The red flower of the restaurant's cloth. It stands in a header, or alone above an empty list. */
+/** The red flower of the restaurant's cloth. It stands in the corner of a page, or above an empty list. */
 @Composable
-fun BatikFlower(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.height(56.dp))
+fun BatikFlower(modifier: Modifier = Modifier, height: Dp = 76.dp) {
+    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.height(height).aspectRatio(65f / 76f))
 }

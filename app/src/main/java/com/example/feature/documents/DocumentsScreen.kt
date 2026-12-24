@@ -1,5 +1,7 @@
 package com.example.feature.documents
 
+import com.example.core.designsystem.cornerFlower
+import com.example.core.designsystem.FlowerAtFoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -207,7 +209,7 @@ fun DocumentsScreen(
                 .widthIn(max = 760.dp)
                 .testTag("documents_list"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = FlowerAtFoot(12.dp),
         ) {
             item {
                 PageHeader(stringResource(R.string.documents_title))
@@ -339,6 +341,7 @@ fun DocumentsScreen(
                     }
                 }
             }
+            cornerFlower(16.dp)
         } }
         DocumentsBar(
             state = bar,

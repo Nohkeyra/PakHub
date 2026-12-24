@@ -32,7 +32,7 @@
 | Tetapan setiap widget (tekan lama, ikon pensel): gaya Pejal atau Kaca, kelegapan, baris kedua, waktu, samakan semua (1.8.0) | Siap, belum diuji di telefon |
 | Gaya widget Kaca kabur: kertas dinding dikaburkan di belakang tempahan (1.9.0). Tiada dalam Pu; Noh minta | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
-| Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin, alas kotak. Bunga batik vektor di kepala skrin kekal. Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
+| Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin, alas kotak. Bunga batik vektor kini di hujung halaman (1.23.1). Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
 | Kemasan reka bentuk 1.5.0: kontras tema cerah, satu gaya butang dan tajuk, jarak kad, pautan sebaris, satu format RM, satu perkataan setiap status | Siap, belum diuji di telefon |
 | Paparan diringkaskan 1.5.1: butiran tempahan satu baris satu maklumat, kad Dokumen, Urus menu, Lagi, kalendar dan langkah tempahan lebih rapat, sasaran jari kekal 48dp | Siap, belum diuji di telefon |
 | Suis cerah/gelap di kanan atas setiap halaman (1.5.2) | Siap, belum diuji di telefon |
@@ -74,7 +74,7 @@
 | Ikon bahasa, tema dan Tetapan di skrin selamat datang, dan ikon bahasa dan tema di skrin log masuk (1.21.0) | Siap, belum diuji di telefon |
 | Apa yang ditaip tidak hilang (1.21.1): borang hidangan kekal terbuka sehingga server menyimpannya, dan menu semasa disemak bila jawapan tidak pasti supaya hidangan tidak masuk dua kali; Profil kekal bila telefon dipusing; Profil tidak boleh disimpan sebelum ia dimuatkan; halaman harga, penghantaran dan versi invois memberitahu bila order sudah tiada | Siap, belum diuji di telefon |
 | Rupa baru (1.23.0): Utama pelanggan dan admin, Menu, Semak tempahan (satu tiket), Dokumen, Kalendar, Penghantaran dan Harga; satu gaya kotak, cip, suis dan bar bawah untuk semua skrin (`core/designsystem`); tebal fon sebenar | Siap, belum diuji di telefon |
-| Kemasan 1.23.1: bunga batik baru di kepala halaman, divektorkan dari kain batik tema cerah; "Tempahan menunggu" paling besar dalam "Perlu tindakan"; "Tempahan akan datang" di Utama pelanggan keluar hanya bila ada | Siap, belum diuji di telefon |
+| Kemasan 1.23.1: bunga batik baru, divektorkan dari kain batik tema cerah, kecil dan pudar di hujung kanan bawah halaman, dahannya berdiri atas bar navigasi, sentiasa selepas kandungan; "Tempahan menunggu" paling besar dalam "Perlu tindakan"; "Tempahan akan datang" di Utama pelanggan keluar hanya bila ada | Siap, belum diuji di telefon |
 | Anggaran minit rider sampai (1.23.0): masa jalan OSRM ditambah 30% untuk trafik, hanya bila rider berkongsi lokasi. **Tiada di Pu.** Pelanggan tiada butang telefon atau mesej kepada rider (pilihan Noh) | Siap, belum diuji di telefon |
 | Bunyi "thock" bila menekan, warna aksen admin | Tidak dibina: keputusan Noh, 24 Dis 2026 |
 | Segerak tempahan luar talian dalam Tetapan | Tidak dibina: PakHub tidak menyimpan tempahan yang belum dihantar; ia tinggal dalam draf sehingga server menjawab |
