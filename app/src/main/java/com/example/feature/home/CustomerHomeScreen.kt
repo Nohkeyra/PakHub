@@ -1,7 +1,5 @@
 package com.example.feature.home
 
-import com.example.core.designsystem.storyFoot
-import com.example.core.designsystem.LastAtFoot
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -49,15 +47,18 @@ import com.example.R
 import com.example.core.designsystem.BrandHeader
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.DateBlock
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
+import com.example.core.designsystem.LastAtFoot
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.SkeletonCards
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.plateShadow
+import com.example.core.designsystem.storyFoot
 import com.example.core.time.formatDay
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
@@ -67,7 +68,6 @@ import com.example.domain.model.ordersToRepeat
 import com.example.feature.booking.dishImageModel
 import com.example.feature.booking.formatTime
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ToolMessage
 import com.example.ui.theme.WawasanTheme
 import java.util.Calendar
 import java.util.GregorianCalendar
@@ -118,12 +118,7 @@ fun CustomerHomeScreen(
             }
             when {
                 ordersState is LiveDataState.Loading -> item { SkeletonCards(2) }
-                ordersState is LiveDataState.Error -> item {
-                    Column {
-                        ToolMessage(stringResource(R.string.home_orders_failed), isError = true)
-                        TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-                    }
-                }
+                ordersState is LiveDataState.Error -> item { ErrorNotice(stringResource(R.string.home_orders_failed), onRetry = onRetry) }
             }
             items(upcoming, key = { it.id }) { order ->
                 UpcomingCard(order, english, onOpen = { onOpenOrder(order) }, onTrack = { onTrack(order) }, Modifier.animateItem())

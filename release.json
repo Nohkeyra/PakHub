@@ -2,14 +2,14 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "A new look on every page",
-      "Bigger dishes, and your whole booking on one ticket",
-      "See in how many minutes your food arrives"
+      "The app asks before it deletes anything",
+      "Clear messages when something fails, and when it is done",
+      "A second calendar note no longer replaces the first without you seeing it"
     ],
     "ms": [
-      "Rupa baru di setiap halaman",
-      "Hidangan lebih besar, dan tempahan anda dalam satu tiket",
-      "Nampak berapa minit lagi makanan sampai"
+      "App bertanya dahulu sebelum memadam",
+      "Mesej jelas bila sesuatu gagal, dan bila ia selesai",
+      "Nota kalendar lama tidak lagi hilang bila anda menulis nota baharu"
     ]
   }
 }

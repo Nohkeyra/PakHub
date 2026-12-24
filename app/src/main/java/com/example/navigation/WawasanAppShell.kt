@@ -216,12 +216,14 @@ fun WawasanAppShell(
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
     var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
-    val orderActionError by orderActions.error.collectAsStateWithLifecycle()
+    val orderOutcome by orderActions.outcome.collectAsStateWithLifecycle()
+    val isOrderActionRunning by orderActions.isRunning.collectAsStateWithLifecycle()
 
-    LaunchedEffect(orderActionError) {
-        orderActionError?.let {
-            snackbarHostState.showSnackbar(ShownMessage(context.getString(failureTextRes(it)), isError = true))
-            orderActions.clearError()
+    LaunchedEffect(orderOutcome) {
+        orderOutcome?.let {
+            val text = context.getString(it.failure?.let(::failureTextRes) ?: it.done)
+            snackbarHostState.showSnackbar(ShownMessage(text, isError = it.failure != null))
+            orderActions.outcomeShown()
         }
     }
     LaunchedEffect(locationText) {
@@ -487,7 +489,7 @@ fun WawasanAppShell(
                         composable(WawasanDestination.Documents.route) {
                             DocumentsScreen(
                                 isAdmin = isAdmin,
-                                isActionRunning = isActionRunning,
+                                isActionRunning = isActionRunning || isOrderActionRunning,
                                 actionFeedback = actionFeedback,
                                 ordersState = ordersState,
                                 language = language,
@@ -542,6 +544,7 @@ fun WawasanAppShell(
                             CalendarScreen(
                                 state = state,
                                 orders = orders,
+                                ownNoteId = "${if (isAdmin) "admin" else session.uid}_${state.selectedDate}",
                                 english = english,
                                 onChangeMonth = model::changeMonth,
                                 onSelect = model::select,

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +52,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.core.designsystem.ActionLabel
+import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.ThemeSwitch
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -59,6 +64,7 @@ import com.example.core.designsystem.failureText
 import com.example.core.designsystem.flushEnd
 import com.example.core.designsystem.flushStart
 import com.example.core.time.formatDay
+import com.example.data.remote.CalendarNoteDto
 import com.example.data.remote.SessionCountDto
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.calendar.CalendarMonth
@@ -69,6 +75,7 @@ import com.example.feature.booking.BookingTextField
 import com.example.feature.documents.OrderDocumentCard
 import com.example.feature.more.ToolMessage
 import com.example.ui.CalendarUiState
+import com.example.ui.NoteChange
 import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.figure
 import java.text.DateFormatSymbols
@@ -78,6 +85,8 @@ import java.util.Locale
 fun CalendarScreen(
     state: CalendarUiState,
     orders: List<OrderRecord>,
+    /** The server keeps one note per person and day under this name. */
+    ownNoteId: String,
     english: Boolean,
     onChangeMonth: (Int) -> Unit,
     onSelect: (String) -> Unit,
@@ -126,10 +135,7 @@ fun CalendarScreen(
             }
             state.error?.let { error ->
                 item {
-                    Column {
-                        ToolMessage(failureText(error), isError = true)
-                        TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-                    }
+                    ErrorNotice(failureText(error), onRetry = onRetry)
                 }
             }
             item {
@@ -177,36 +183,7 @@ fun CalendarScreen(
                 OrderDocumentCard(order = order, onClick = { onOpenOrder(order) })
             }
             item(key = "note_$date") {
-                val notes = state.notes.filter { it.date == date }
-                var text by rememberSaveable(date, notes.size) { mutableStateOf("") }
-                WawasanSurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            stringResource(R.string.calendar_notes),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        notes.forEach { note ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(note.note, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(
-                                        note.userName,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = WawasanTheme.colors.textMuted,
-                                    )
-                                }
-                                TextButton(modifier = Modifier.flushEnd(), onClick = { onDeleteNote(note.id) }) {
-                                    Text(stringResource(R.string.calendar_note_delete))
-                                }
-                            }
-                        }
-                        BookingTextField(text, { text = it }, stringResource(R.string.calendar_note_hint), maxLength = 500, minLines = 2)
-                        TextButton(modifier = Modifier.flushStart(), onClick = { onSaveNote(text) }, enabled = text.isNotBlank()) {
-                            Text(stringResource(R.string.calendar_note_save))
-                        }
-                    }
-                }
+                DayNotes(state, ownNoteId, onSaveNote, onDeleteNote, onRetry)
             }
         }
         if (date >= today) {
@@ -234,6 +211,74 @@ private val DAY_PARTS = listOf(
     DayPart("lunch", R.string.booking_meal_lunch, "12:00"),
     DayPart("hi_tea", R.string.booking_meal_hi_tea, "15:00"),
 )
+
+/** The own note stands in the field, because saving replaces it. The admin also sees the notes of customers. */
+@Composable
+private fun DayNotes(
+    state: CalendarUiState,
+    ownNoteId: String,
+    onSave: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val notes = state.notes?.filter { it.date == state.selectedDate }
+    val own = notes?.firstOrNull { it.id == ownNoteId }
+    var text by rememberSaveable(ownNoteId, own?.note) { mutableStateOf(own?.note.orEmpty()) }
+    var deleting by remember { mutableStateOf<CalendarNoteDto?>(null) }
+    WawasanSurfaceCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.calendar_notes),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            notes.orEmpty().filter { it.id != ownNoteId }.forEach { note ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(note.note, color = MaterialTheme.colorScheme.onSurface)
+                        Text(note.userName, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+                    }
+                    TextButton(modifier = Modifier.flushEnd(), onClick = { deleting = note }, enabled = !state.isNoteBusy) {
+                        Text(stringResource(R.string.calendar_note_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+            BookingTextField(text, { text = it }, stringResource(R.string.calendar_note_hint), maxLength = 500, minLines = 2)
+            state.noteError?.let { ErrorNotice(failureText(it), onRetry = if (notes == null) onRetry else null) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val step = if (state.noteDone != null) ActionStep.DONE else if (state.isNoteBusy) ActionStep.BUSY else ActionStep.READY
+                TextButton(
+                    modifier = Modifier.flushStart().testTag("note_save"),
+                    onClick = { onSave(text) },
+                    enabled = notes != null && step == ActionStep.READY && text.isNotBlank() && text.trim() != own?.note?.trim(),
+                    colors = if (step == ActionStep.DONE) {
+                        ButtonDefaults.textButtonColors(disabledContentColor = MaterialTheme.colorScheme.primary)
+                    } else {
+                        ButtonDefaults.textButtonColors()
+                    },
+                ) {
+                    val done = if (state.noteDone == NoteChange.DELETED) R.string.calendar_note_deleted else R.string.calendar_note_saved
+                    ActionLabel(step, stringResource(R.string.calendar_note_save), stringResource(done))
+                }
+                if (own != null && step == ActionStep.READY) {
+                    TextButton(onClick = { deleting = own }) {
+                        Text(stringResource(R.string.calendar_note_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+    deleting?.let { note ->
+        ConfirmDialog(
+            title = stringResource(R.string.calendar_note_delete_title),
+            body = note.note,
+            confirm = stringResource(R.string.calendar_note_delete),
+            onConfirm = { onDelete(note.id) },
+            onDismiss = { deleting = null },
+            isDanger = true,
+        )
+    }
+}
 
 @Composable
 private fun MealLine(time: String, meal: String, bookings: SessionCountDto?) {

@@ -40,8 +40,10 @@ import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.EmailAuthInput
 import com.example.core.auth.EmailAuthMode
 import com.example.core.auth.EmailAuthResult
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanField
+import com.example.core.designsystem.announced
 import com.example.core.designsystem.flushStart
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
@@ -127,12 +129,16 @@ fun EmailAuthForm(
             )
         }
         message?.let {
-            Text(
-                text = stringResource(it),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isError) MaterialTheme.colorScheme.error else WawasanTheme.colors.statusSuccess,
-                modifier = Modifier.testTag("email_auth_message"),
-            )
+            if (isError) {
+                ErrorNotice(stringResource(it), Modifier.testTag("email_auth_message"))
+            } else {
+                Text(
+                    stringResource(it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WawasanTheme.colors.statusSuccess,
+                    modifier = Modifier.testTag("email_auth_message").announced(),
+                )
+            }
         }
         SoftButton(
             onClick = ::submit,

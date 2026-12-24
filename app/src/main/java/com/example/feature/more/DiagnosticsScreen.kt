@@ -16,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.announced
 import com.example.data.remote.FailedJobDto
 import com.example.data.remote.JobRetryDto
 import com.example.data.repository.AdminActionResult
@@ -105,7 +107,13 @@ fun DiagnosticsScreen(container: AppContainer, onBack: () -> Unit) {
             }
         }
         retried?.let { isQueued ->
-            item { ToolMessage(stringResource(if (isQueued) R.string.job_queued else R.string.job_failed), isError = !isQueued) }
+            item {
+                if (isQueued) {
+                    ToolMessage(stringResource(R.string.job_queued), Modifier.announced())
+                } else {
+                    ErrorNotice(stringResource(R.string.job_failed))
+                }
+            }
         }
         if (jobs.isNotEmpty()) item { FailedJobs(jobs, isRetrying, retry) }
     }

@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.bleed
 import com.example.core.designsystem.flushStart
@@ -80,6 +81,7 @@ fun BookingDetailsStep(
     draft: BookingDraft,
     issues: Map<BookingField, BookingIssue>,
     locationSuggestions: List<LocationSuggestionDto>,
+    isAddressMissing: Boolean,
     english: Boolean,
     onEdit: ((BookingDraft) -> BookingDraft) -> Unit,
     onSearchLocation: (String) -> Unit,
@@ -146,6 +148,7 @@ fun BookingDetailsStep(
             TextButton(modifier = Modifier.flushStart(), onClick = { showMap = true }) {
                 Text(stringResource(if (draft.latitude == null) R.string.map_pick else R.string.map_pick_again))
             }
+            if (isAddressMissing) ErrorNotice(stringResource(R.string.map_address_missing))
             if (showMap) {
                 MapPickerDialog(
                     latitude = draft.latitude,

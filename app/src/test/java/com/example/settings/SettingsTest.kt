@@ -163,7 +163,7 @@ class SettingsTest {
         list.performScrollToNode(hasText("Ini versi terbaru", substring = true))
         update = UpdateState(check = UpdateCheck.FAILED)
         compose.waitForIdle()
-        list.performScrollToNode(hasText("Tak dapat semak", substring = true))
+        list.performScrollToNode(hasText("Tidak dapat semak", substring = true))
     }
 
     @Test

@@ -110,7 +110,7 @@
     <string name="push_channel">Orders</string>
     <string name="lock_setting">App lock</string>
     <string name="lock_body">Ask for fingerprint, face or screen lock</string>
-    <string name="lock_title">Unlock Restoran Wawasan</string>
+    <string name="lock_title">Unlock</string>
     <string name="lock_open">Unlock</string>
     <string name="rider_start">Start sharing my location</string>
     <string name="rider_stop">Stop sharing</string>
@@ -139,7 +139,7 @@
     <string name="map_pick_confirm">Use this place</string>
     <string name="order_reorder">Order again</string>
     <string name="order_edit">Change time or notes</string>
-    <string name="order_hide">Remove from my list</string>
+    <string name="order_hide">Hide from my list</string>
     <string name="order_hide_body">The restaurant keeps its own record.</string>
     <string name="order_delete">Delete order</string>
     <string name="order_delete_body">%1$s disappears from the admin list. Billed orders stay in the records.</string>
@@ -183,9 +183,9 @@
     <string name="location_label_hint">Office, Surau hall</string>
     <string name="location_save">Save</string>
     <string name="location_save_this">Save this location</string>
-    <string name="location_remove">Remove this location</string>
+    <string name="location_remove">Delete this location</string>
     <string name="location_message_saved">Location saved</string>
-    <string name="location_message_removed">Location removed</string>
+    <string name="location_message_removed">Location deleted</string>
     <string name="location_message_failed">The locations could not be changed. Check your internet and try again.</string>
     <string name="period_today">Today</string>
     <string name="period_this_week">This week</string>
@@ -307,7 +307,7 @@
     <string name="conflicts_subtitle">These prices were not saved</string>
     <string name="conflicts_empty">No price conflicts.</string>
     <string name="conflicts_review">Open order</string>
-    <string name="conflicts_dismiss">Dismiss</string>
+    <string name="conflicts_dismiss">Remove</string>
     <string name="menu_admin_repair">Repair pictures</string>
     <string name="menu_admin_repaired_none">No picture needed repair.</string>
     <plurals name="menu_admin_repaired"><item quantity="one">%1$d picture repaired.</item><item quantity="other">%1$d pictures repaired.</item></plurals>
@@ -338,4 +338,16 @@
     <string name="weather_rain">Rain</string>
     <string name="weather_heavy_rain">Heavy rain</string>
     <string name="weather_thunder">Thunderstorm</string>
+    <string name="calendar_note_deleted">Note deleted</string>
+    <string name="calendar_note_saved">Note saved</string>
+    <string name="calendar_note_delete_title">Delete this note?</string>
+    <string name="conflicts_dismiss_title">Remove this record?</string>
+    <string name="conflicts_dismiss_body">The prices that were not saved will be gone.</string>
+    <string name="location_remove_title">Delete %1$s?</string>
+    <string name="location_remove_body">Past orders keep their address.</string>
+    <string name="order_done_updated">Order updated</string>
+    <string name="order_done_hidden">Hidden from your list</string>
+    <string name="order_done_rejected">Order rejected</string>
+    <string name="order_done_deleted">Order deleted</string>
+    <string name="map_address_missing">No address found for this place. Type it above.</string>
 </resources>

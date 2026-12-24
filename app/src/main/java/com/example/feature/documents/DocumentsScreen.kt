@@ -1,7 +1,5 @@
 package com.example.feature.documents
 
-import com.example.core.designsystem.storyFoot
-import com.example.core.designsystem.LastAtFoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +20,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -56,8 +52,11 @@ import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.ConfirmDialog
 import com.example.core.designsystem.DONE_MILLIS
 import com.example.core.designsystem.DateBlock
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.LastAtFoot
 import com.example.core.designsystem.PageHeader
 import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.SkeletonCards
@@ -68,6 +67,7 @@ import com.example.core.designsystem.SwipeActions
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.doneButtonColors
 import com.example.core.designsystem.seenThrough
+import com.example.core.designsystem.storyFoot
 import com.example.core.localization.AppLanguage
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.DocumentFilter
@@ -221,46 +221,9 @@ fun DocumentsScreen(
             when (ordersState) {
                 LiveDataState.Loading -> item { SkeletonCards(4) }
 
-                is LiveDataState.Error -> {
-                    item {
-                        WawasanSurfaceCard {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            id = if (ordersState.permissionDenied) {
-                                                R.string.documents_error_permission
-                                            } else {
-                                                R.string.documents_error_generic
-                                            },
-                                        ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                                TextButton(
-                                    onClick = onRetrySync,
-                                    modifier = Modifier.testTag("documents_retry_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(modifier = Modifier.size(6.dp))
-                                    Text(text = stringResource(id = R.string.action_retry))
-                                }
-                            }
-                        }
-                    }
+                is LiveDataState.Error -> item {
+                    val text = if (ordersState.permissionDenied) R.string.documents_error_permission else R.string.documents_error_generic
+                    ErrorNotice(stringResource(text), onRetry = onRetrySync)
                 }
 
                 is LiveDataState.Ready -> {
@@ -359,18 +322,14 @@ fun DocumentsScreen(
     }
 
     cancelOrder?.let { order ->
-        AlertDialog(
-            onDismissRequest = { cancelOrder = null },
-            title = { Text(stringResource(R.string.customer_cancel_title)) },
-            text = { Text(stringResource(R.string.customer_cancel_body, order.documentReferenceLabel)) },
-            confirmButton = {
-                TextButton(onClick = { cancelOrder = null; onRequestCancellation(order) }) {
-                    Text(stringResource(R.string.customer_action_cancel))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { cancelOrder = null }) { Text(stringResource(R.string.customer_cancel_keep)) }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.customer_cancel_title),
+            body = stringResource(R.string.customer_cancel_body, order.documentReferenceLabel),
+            confirm = stringResource(R.string.customer_action_cancel),
+            onConfirm = { onRequestCancellation(order) },
+            onDismiss = { cancelOrder = null },
+            isDanger = true,
+            dismiss = stringResource(R.string.customer_cancel_keep),
         )
     }
 

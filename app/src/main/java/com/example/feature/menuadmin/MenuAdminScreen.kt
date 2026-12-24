@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanSearch
@@ -43,7 +45,6 @@ import com.example.domain.booking.MenuDish
 import com.example.feature.booking.BookingTextField
 import com.example.feature.booking.categoryLabel
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ConfirmDialog
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.MenuAdminUiState
@@ -79,7 +80,7 @@ fun MenuAdminScreen(
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.error?.takeIf { state.editing == null }?.let { ToolMessage(failureText(it), isError = true) }
+                state.error?.takeIf { state.editing == null }?.let { ErrorNotice(failureText(it)) }
                 state.repaired?.let {
                     ToolMessage(
                         if (it == 0) stringResource(R.string.menu_admin_repaired_none)
@@ -98,12 +99,7 @@ fun MenuAdminScreen(
             WawasanSearch(query, { query = it }, stringResource(R.string.booking_menu_search))
         }
         if (state.isOffline && !state.isLoading) {
-            item {
-                Column {
-                    ToolMessage(stringResource(R.string.menu_admin_offline), isError = true)
-                    TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-                }
-            }
+            item { ErrorNotice(stringResource(R.string.menu_admin_offline), onRetry = onRetry) }
         }
         items(shown, key = { it.id }) { dish ->
             WawasanSurfaceCard(onClick = if (canEdit) ({ onEdit(dish) }) else null, contentPadding = RowCardPadding) {
@@ -154,6 +150,7 @@ fun MenuAdminScreen(
             confirm = stringResource(R.string.menu_admin_delete),
             onConfirm = { onDelete(dish) },
             onDismiss = { deleting = null },
+            isDanger = true,
         )
     }
 }
@@ -217,7 +214,7 @@ internal class DishForm(dish: MenuDish) {
 internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Outside the scrolling part, so that it is seen wherever the form was left.
-        if (problem != null) ToolMessage(problem, isError = true)
+        if (problem != null) ErrorNotice(problem)
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),

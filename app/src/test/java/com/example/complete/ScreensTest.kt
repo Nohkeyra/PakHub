@@ -36,6 +36,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -256,7 +258,9 @@ class ScreensTest {
         compose.onAllNodesWithText("18.50", substring = true).assertCountEquals(2)
         // An order that is no longer in the list cannot be opened, only dismissed.
         compose.onNodeWithText("Buka tempahan").performClick()
-        compose.onAllNodesWithText("Tutup")[1].performClick()
+        compose.onAllNodesWithText("Buang")[1].performClick()
+        assertEquals(listOf("open ${order.id}"), calls)
+        compose.onNodeWithTag("confirm").performClick()
         assertEquals(listOf("open ${order.id}", "dismiss c2"), calls)
     }
 
@@ -317,10 +321,10 @@ class ScreensTest {
             month = CalendarMonth(2027, 1),
             selectedDate = "2027-01-06",
             sessions = mapOf("2027-01-06" to mapOf("lunch" to SessionCountDto(2, 160))),
-            notes = listOf(CalendarNoteDto("n", "2027-01-06", "Admin", "Bawa meja tambahan")),
+            notes = listOf(CalendarNoteDto("admin_2027-01-06", "2027-01-06", "Admin", "Bawa meja tambahan")),
         )
         show {
-            CalendarScreen(state, listOf(order), false, {}, {}, {}, {}, { booked = it }, {}, {}, today = "2027-01-04")
+            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, {}, {}, { booked = it }, {}, {}, today = "2027-01-04")
         }
         save("13-kalendar")
         compose.onNodeWithText("Tempah tarikh ini").performClick()
@@ -434,7 +438,7 @@ class ScreensTest {
         var asked = 0
         show { LockScreen(onUnlock = { asked++ }) }
         save("1D-kunci")
-        compose.onNodeWithText("Buka kunci").performClick()
+        compose.onNode(hasText("Buka kunci") and hasClickAction()).performClick()
         assertEquals(2, asked)
     }
 
@@ -498,7 +502,7 @@ class ScreensTest {
             ),
         )
         show(AppThemeMode.LIGHT) {
-            CalendarScreen(state, listOf(order), false, {}, {}, {}, {}, {}, {}, {}, today = "2027-01-04")
+            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, {}, {}, {}, {}, {}, today = "2027-01-04")
         }
         save("13-kalendar-cerah")
     }

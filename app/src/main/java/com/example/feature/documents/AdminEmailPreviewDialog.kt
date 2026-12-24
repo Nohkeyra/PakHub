@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.AlertDialog
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanField
@@ -105,22 +105,7 @@ fun AdminEmailPreviewDialog(
                     is InvoiceEmailPreviewUiState.Form,
                     is InvoiceEmailPreviewUiState.Error -> {
                         if (state is InvoiceEmailPreviewUiState.Error) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = failureText(state.failure),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
+                            ErrorNotice(failureText(state.failure))
                         }
 
                         Text(

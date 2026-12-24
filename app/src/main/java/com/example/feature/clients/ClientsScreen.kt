@@ -1,7 +1,5 @@
 package com.example.feature.clients
 
-import com.example.core.designsystem.storyFoot
-import com.example.core.designsystem.LastAtFoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -47,11 +43,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.LastAtFoot
 import com.example.core.designsystem.PageHeader
 import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.WawasanSectionHeader
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanTag
+import com.example.core.designsystem.storyFoot
 import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
@@ -204,43 +203,9 @@ fun ClientsScreen(
                     }
                 }
 
-                is LiveDataState.Error -> {
-                    item {
-                        WawasanSurfaceCard {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            id = if (presetsState.permissionDenied) {
-                                                R.string.clients_error_permission
-                                            } else {
-                                                R.string.clients_error_generic
-                                            },
-                                        ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                                TextButton(onClick = onRetrySync) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(modifier = Modifier.size(6.dp))
-                                    Text(text = stringResource(id = R.string.action_retry))
-                                }
-                            }
-                        }
-                    }
+                is LiveDataState.Error -> item {
+                    val text = if (presetsState.permissionDenied) R.string.clients_error_permission else R.string.clients_error_generic
+                    ErrorNotice(stringResource(text), onRetry = onRetrySync)
                 }
 
                 is LiveDataState.Ready -> {

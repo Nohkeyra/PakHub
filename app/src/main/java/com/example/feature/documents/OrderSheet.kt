@@ -89,6 +89,8 @@ import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.doneButtonColors
 import com.example.core.dial
@@ -103,7 +105,6 @@ import com.example.domain.model.OrderStep
 import com.example.domain.model.nextStep
 import com.example.feature.billing.mealLabel
 import com.example.feature.booking.formatTime
-import com.example.feature.more.ConfirmDialog
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.figure
@@ -365,12 +366,7 @@ internal fun OrderSheet(
                     if (primary != null) PrimaryAction(primary, isEnabled = !(isActionRunning && primary.changesOrder))
                     QuickActions(quick, isActionRunning)
                     if (isPhoneMissing) {
-                        Text(
-                            stringResource(R.string.rider_no_app),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = 12.dp),
-                        )
+                        ErrorNotice(stringResource(R.string.rider_no_app), Modifier.padding(top = 12.dp))
                     }
                 }
                 SheetPage.MORE -> {
@@ -415,6 +411,7 @@ internal fun OrderSheet(
             confirm = stringResource(R.string.order_delete),
             onConfirm = { run { extras.onDeleteAsAdmin(order) } },
             onDismiss = close,
+            isDanger = true,
         )
         SheetDialog.EMAIL -> invoiceEmailProblem(order.invoiceDeliveryStatus)?.let { problem ->
             ConfirmDialog(

@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
 import com.example.core.designsystem.BottomBar
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.ThemeSwitch
@@ -290,7 +291,7 @@ internal fun TrackingPage(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     if (minutes != null) Arrival(minutes) else TrackingState(message)
-                    failure?.let { ToolMessage(failureText(it), isError = true) }
+                    failure?.let { ErrorNotice(failureText(it)) }
                     orderProgress(order)?.let { OrderTracker(it, ridden = ridden) }
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Icon(Icons.Outlined.Place, contentDescription = null, tint = WawasanTheme.colors.textMuted)

@@ -24,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanSwitch
@@ -33,7 +35,6 @@ import com.example.domain.billing.formatCents
 import com.example.domain.model.OrderRecord
 import com.example.feature.booking.BookingTextField
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ConfirmDialog
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.ConsolidatedUiState
@@ -72,7 +73,7 @@ fun ConsolidatedScreen(
         } else {
             {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.error?.let { ToolMessage(failureText(it), isError = true) }
+                    state.error?.let { ErrorNotice(failureText(it)) }
                     if (state.previewed == null) {
                         BusyButton(
                             text = stringResource(R.string.consolidated_preview, formatCents(totalCents)),

@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.BrandHeader
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
@@ -105,28 +106,14 @@ fun DashboardScreen(
             }
             if (backendHealth is BackendHealthState.Unavailable) {
                 item {
-                    WawasanSurfaceCard {
-                        ToolMessage(stringResource(R.string.admin_home_server_down), isError = true)
-                        TextButton(modifier = Modifier.flushStart(), onClick = onCheckBackendHealth) { Text(stringResource(R.string.action_retry)) }
-                    }
+                    ErrorNotice(stringResource(R.string.admin_home_server_down), onRetry = onCheckBackendHealth)
                 }
             }
             if (day == null) {
                 item {
                     if (ordersState is LiveDataState.Error) {
-                        WawasanSurfaceCard {
-                            ToolMessage(
-                                stringResource(
-                                    if (ordersState.permissionDenied) {
-                                        R.string.documents_error_permission
-                                    } else {
-                                        R.string.documents_error_generic
-                                    },
-                                ),
-                                isError = true,
-                            )
-                            TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-                        }
+                        val text = if (ordersState.permissionDenied) R.string.documents_error_permission else R.string.documents_error_generic
+                        ErrorNotice(stringResource(text), onRetry = onRetry)
                     } else {
                         SkeletonCards(3)
                     }

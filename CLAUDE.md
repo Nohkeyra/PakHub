@@ -25,6 +25,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 - No batik flower as a corner or header ornament: he had it removed (24 Dec 2026), too sweet for this app. The batik cloth stays where it is. At the foot of a page, on the navigation bar, runs his own story from edge to edge: tablet, packing, rider, venue (`storyFoot`, drawings he gave), one colour, faded, after the content and never behind it. No large faint batik behind content.
 - The map differs from Pu on purpose (24 Dec 2026): 3D, charcoal in dark, cream in light, white roads; yellow or orange only for the rider.
 - The look of 1.23.0 (24 Dec 2026): cards without borders, one gold panel per page for what counts, dishes that stand out of their cards, extra bold figures (`figure()`), one gold main button per page. Build new screens from `core/designsystem` (`PageHeader`, `BottomBar`, `WawasanField`, `WawasanSearch`, `WawasanChip`, `WawasanSegments`, `StatusWord`), not from Material's own fields and chips.
+- Whatever deletes or ends something asks first (`ConfirmDialog`, `isDanger`). Every failure says so with `ErrorNotice`, every finished change says it is done. Nothing fails in silence (24 Dec 2026).
 - The customer gets no button to call or message the rider.
 - Widgets keep the names and layout of Pu: Order! Order!, Respond, Set Price.
 - Show him pictures of a visual change, in both themes.

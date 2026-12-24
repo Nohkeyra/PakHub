@@ -10,7 +10,7 @@
     <!-- Common -->
     <string name="action_back">Kembali</string>
     <string name="action_toggle_language">Tukar bahasa</string>
-    <string name="action_retry">Cuba semula</string>
+    <string name="action_retry">Cuba lagi</string>
     <string name="action_cancel">Batal</string>
     <string name="action_confirm">Sahkan</string>
 
@@ -27,7 +27,7 @@
     <string name="auth_screen_subtitle">Log masuk untuk buat tempahan dan lihat dokumen anda.</string>
     <string name="auth_google_button">Teruskan dengan Google</string>
     <string name="auth_signing_in">Sedang log masuk…</string>
-    <string name="auth_error_generic">Gagal log masuk dengan Google. Sila cuba semula.</string>
+    <string name="auth_error_generic">Tidak dapat log masuk dengan Google. Cuba lagi.</string>
     <string name="auth_role_verifying">Mengesahkan peranan…</string>
     <string name="auth_role_admin">Admin disahkan</string>
     <string name="auth_role_member">Akaun ahli</string>
@@ -37,7 +37,7 @@
     <string name="auth_sign_out_all">Log keluar semua peranti</string>
     <string name="auth_sign_out_all_title">Log keluar pada semua peranti?</string>
     <string name="auth_sign_out_all_body">Semua telefon dan pelayar yang log masuk akaun ini akan dilog keluar.</string>
-    <string name="auth_sign_out_all_failed">Tak dapat log keluar semua peranti. Semak sambungan dan cuba lagi.</string>
+    <string name="auth_sign_out_all_failed">Tidak dapat log keluar semua peranti. Semak sambungan dan cuba lagi.</string>
 
     <!-- Backend Health -->
 
@@ -59,7 +59,7 @@
     <string name="documents_empty_title">Tiada dokumen sepadan</string>
     <string name="documents_empty_body">Cuba kosongkan carian atau pilih penapis lain.</string>
     <string name="documents_error_permission">Akaun ini tiada kebenaran untuk melihat tempahan. Log masuk semula dan cuba lagi.</string>
-    <string name="documents_error_generic">Tidak dapat menyegerakkan tempahan sekarang. Semak sambungan dan cuba semula.</string>
+    <string name="documents_error_generic">Tidak dapat menyegerakkan tempahan sekarang. Semak sambungan dan cuba lagi.</string>
     <string name="documents_badge_paid">Dibayar</string>
     <string name="documents_badge_unpaid">Belum bayar</string>
     <string name="documents_badge_batch">Gabungan</string>
@@ -97,7 +97,7 @@
     <string name="pdf_viewer_prev_page">Halaman sebelum</string>
     <string name="pdf_viewer_next_page">Halaman seterusnya</string>
     <string name="pdf_viewer_zoom_hint">Cubit atau ketik dua kali untuk zum</string>
-    <string name="pdf_viewer_error_title">Gagal membuka PDF</string>
+    <string name="pdf_viewer_error_title">PDF tidak dapat dibuka</string>
     <string name="pdf_viewer_error_unauthorized">Anda tiada akses kepada dokumen ini. Log masuk semula, kemudian cuba lagi.</string>
     <string name="pdf_viewer_error_not_found">PDF untuk tempahan ini tidak dijumpai.</string>
     <string name="pdf_viewer_error_not_issued">Invois rasmi akhir belum dikeluarkan untuk tempahan ini.</string>
@@ -164,7 +164,7 @@
     <string name="booking_verification_failed">E-mel tidak dapat dihantar. Cuba lagi.</string>
 
     <!-- Payment Advice Inbox -->
-    <string name="advice_title">Payment advice</string>
+    <string name="advice_title">Makluman bayaran</string>
     <string name="advice_filter_all">Semua</string>
     <string name="advice_filter_needs_review">Perlu disemak</string>
     <string name="advice_filter_matched">Sepadan</string>
@@ -173,16 +173,16 @@
     <string name="advice_status_needs_review">Perlu disemak</string>
     <string name="advice_status_matched">Sepadan</string>
     <string name="advice_status_reviewed">Disemak</string>
-    <string name="advice_loading">Memuatkan e-mel payment advice…</string>
-    <string name="advice_empty_title">Tiada e-mel Payment Advice</string>
-    <string name="advice_empty_body">Tiada mesej payment advice sepadan dengan penapis ini buat masa ini.</string>
-    <string name="advice_error_load">Payment advice tidak dapat dimuatkan. Cuba lagi.</string>
-    <string name="advice_error_permission">Hanya admin boleh buka payment advice.</string>
+    <string name="advice_loading">Memuatkan makluman bayaran…</string>
+    <string name="advice_empty_title">Tiada makluman bayaran</string>
+    <string name="advice_empty_body">Tiada makluman bayaran yang sepadan dengan penapis ini.</string>
+    <string name="advice_error_load">Makluman bayaran tidak dapat dimuatkan. Cuba lagi.</string>
+    <string name="advice_error_permission">Hanya admin boleh buka makluman bayaran.</string>
     <string name="advice_invoices_mentioned">No. invois RW disebut</string>
     <string name="advice_invoices_matched">Invois sepadan</string>
     <string name="advice_reason_label">Nota semakan</string>
     <string name="advice_action_mark_reviewed">Tanda disemak</string>
-    <string name="advice_feedback_reviewed">Payment advice ditanda sebagai disemak.</string>
+    <string name="advice_feedback_reviewed">Makluman bayaran ditanda sebagai disemak.</string>
     <string name="advice_action_refresh">Segar semula peti masuk</string>
     <string name="advice_no_subject">(Tiada subjek)</string>
 
@@ -212,7 +212,7 @@
     <string name="sheet_track">Jejak</string>
     <string name="sheet_quotation">Sebut harga</string>
     <string name="sheet_edit">Ubah</string>
-    <string name="sheet_hide">Buang</string>
+    <string name="sheet_hide">Sorok</string>
     <string name="sheet_status">Tukar status</string>
     <string name="sheet_email_failed">E-mel invois tidak terhantar</string>
     <string name="sheet_email_uncertain">E-mel invois tidak pasti sampai</string>

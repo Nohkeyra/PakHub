@@ -91,7 +91,7 @@ fun WawasanSurfaceCard(
 }
 
 /** What a status asks of the reader. The word beside the dot says the same, so colour is never alone. */
-enum class StatusTone { QUIET, GOOD, ACTIVE, WARNING }
+enum class StatusTone { QUIET, GOOD, ACTIVE, WARNING, URGENT }
 
 /** The state of an order or a bill: a dot and a word, without a frame. */
 @Composable
@@ -101,6 +101,7 @@ fun StatusWord(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
         StatusTone.GOOD -> WawasanTheme.colors.statusSuccess
         StatusTone.ACTIVE -> MaterialTheme.colorScheme.primary
         StatusTone.WARNING -> WawasanTheme.colors.statusWarning
+        StatusTone.URGENT -> MaterialTheme.colorScheme.error
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(8.dp).background(color, CircleShape))

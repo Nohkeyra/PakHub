@@ -37,7 +37,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +68,8 @@ import com.example.R
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.BottomBar
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.PageHeader
 import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.RoundIconButton
@@ -231,6 +232,7 @@ private fun WizardStep(
                                 draft = state.draft,
                                 issues = state.issues,
                                 locationSuggestions = state.locationSuggestions,
+                        isAddressMissing = state.isAddressMissing,
                                 english = english,
                                 onEdit = actions::edit,
                                 onSearchLocation = actions::searchLocation,
@@ -285,21 +287,13 @@ private fun ActionBar(
         val error = state.submitError ?: state.issues.values.firstOrNull()?.let { issueMessage(it) }
         val summary = barSummary(state)
         if (error != null) {
-            Text(
-                text = error.ifBlank { stringResource(R.string.booking_submit_failed) },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
+            ErrorNotice(error.ifBlank { stringResource(R.string.booking_submit_failed) })
         } else if (summary.isNotBlank()) {
             Text(text = summary, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
         }
         if (state.needsVerifiedEmail) {
             if (state.verificationFailed) {
-                Text(
-                    stringResource(R.string.booking_verification_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
+                ErrorNotice(stringResource(R.string.booking_verification_failed))
             }
             TextButton(modifier = Modifier.flushStart(), onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
                 Text(
@@ -441,7 +435,7 @@ private fun UnconfirmedContent(
             color = WawasanTheme.colors.textMuted,
         )
         state.submitError?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            ErrorNotice(it)
         }
         PrimaryButton(
             text = stringResource(R.string.booking_unconfirmed_retry),
@@ -458,18 +452,13 @@ private fun UnconfirmedContent(
         }
     }
     if (confirmDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            title = { Text(stringResource(R.string.booking_discard_title)) },
-            text = { Text(stringResource(R.string.booking_discard_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmDiscard = false; actions.discardUnconfirmed() }) {
-                    Text(stringResource(R.string.booking_unconfirmed_edit))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.booking_picker_cancel)) }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.booking_discard_title),
+            body = stringResource(R.string.booking_discard_body),
+            confirm = stringResource(R.string.booking_unconfirmed_edit),
+            onConfirm = actions::discardUnconfirmed,
+            onDismiss = { confirmDiscard = false },
+            isDanger = true,
         )
     }
 }

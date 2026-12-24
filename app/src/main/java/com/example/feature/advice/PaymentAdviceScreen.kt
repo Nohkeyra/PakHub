@@ -1,7 +1,5 @@
 package com.example.feature.advice
 
-import com.example.core.designsystem.storyFoot
-import com.example.core.designsystem.LastAtFoot
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
@@ -32,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,15 +42,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.LastAtFoot
 import com.example.core.designsystem.PageHeader
 import com.example.core.designsystem.RoundIconButton
-import com.example.core.designsystem.Button
 import com.example.core.designsystem.StatusTone
 import com.example.core.designsystem.StatusWord
 import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanTag
 import com.example.core.designsystem.bleed
+import com.example.core.designsystem.storyFoot
 import com.example.core.localization.AppLanguage
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
@@ -187,37 +186,9 @@ fun PaymentAdviceScreen(
                     }
                 }
 
-                is LiveDataState.Error -> {
-                    item {
-                        WawasanSurfaceCard {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            id = if (adviceState.permissionDenied) {
-                                                R.string.advice_error_permission
-                                            } else {
-                                                R.string.advice_error_load
-                                            },
-                                        ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                                TextButton(onClick = onRefresh) {
-                                    Text(text = stringResource(id = R.string.action_retry))
-                                }
-                            }
-                        }
-                    }
+                is LiveDataState.Error -> item {
+                    val text = if (adviceState.permissionDenied) R.string.advice_error_permission else R.string.advice_error_load
+                    ErrorNotice(stringResource(text), onRetry = onRefresh)
                 }
 
                 is LiveDataState.Ready -> {

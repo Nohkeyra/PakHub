@@ -87,7 +87,7 @@ fun <T> WawasanSegments(
         choices.forEach { choice ->
             val isChosen = choice == chosen
             val ground by animateColorAsState(
-                WawasanTheme.colors.accentSoft.copy(alpha = if (isChosen) 1f else 0f),
+                WawasanTheme.colors.accentFill.copy(alpha = if (isChosen) 1f else 0f),
                 tween(WawasanMotion.QUICK),
                 label = "segment",
             )
@@ -105,7 +105,7 @@ fun <T> WawasanSegments(
                 Text(
                     label(choice),
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (isChosen) WawasanTheme.colors.accentSoftContent else MaterialTheme.colorScheme.onSurface,
+                    color = if (isChosen) WawasanTheme.colors.onAccentFill else MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
             }

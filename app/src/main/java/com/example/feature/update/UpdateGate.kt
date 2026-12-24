@@ -39,11 +39,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.localization.AppLanguage
 import com.example.data.repository.AppUpdates
 import com.example.data.repository.UpdateState
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ToolMessage
 import java.io.File
 
 /** Offers a new version above [content]. A version that must be installed takes the place of it. */
@@ -106,7 +106,7 @@ internal fun UpdateOffer(state: UpdateState, language: AppLanguage, onUpdate: ()
                 }
             }
         }
-        if (state.hasFailed) ToolMessage(stringResource(R.string.update_failed), isError = true)
+        if (state.hasFailed) ErrorNotice(stringResource(R.string.update_failed))
         val progress = state.progress
         if (progress != null) {
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().testTag("update_progress"))

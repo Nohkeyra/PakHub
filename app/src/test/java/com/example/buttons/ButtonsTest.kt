@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -40,6 +41,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -64,6 +66,7 @@ import com.example.core.designsystem.SwipeActions
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
+import com.example.data.remote.CalendarNoteDto
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
@@ -76,6 +79,7 @@ import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.MenuDish
+import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
@@ -85,6 +89,7 @@ import com.example.domain.model.OrderStatus
 import com.example.domain.model.PdfViewerUiState
 import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
+import com.example.feature.calendar.CalendarScreen
 import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
 import com.example.feature.profile.SavedLocationsSection
@@ -94,6 +99,7 @@ import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingViewModel
+import com.example.ui.CalendarUiState
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.theme.AppThemeMode
@@ -426,7 +432,7 @@ class ButtonsTest {
             Themed {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                     BookingDetailsStep(
-                        draft, emptyMap(), emptyList(), false, { draft = it(draft) }, {}, {}, { _, _ -> },
+                        draft, emptyMap(), emptyList(), false, false, { draft = it(draft) }, {}, {}, { _, _ -> },
                         savedLocations = actions,
                         onPickSaved = { draft = draft.copy(location = it.address, locationDetails = it.details) },
                     )
@@ -447,13 +453,18 @@ class ButtonsTest {
     fun `the form of a saved location changes and removes it`() {
         var location by mutableStateOf(SavedLocation(label = "", address = "Dewan Baru"))
         compose.setContent { Themed { SavedLocationForm(location, { location = it }, { calls += "remove" }) } }
-        compose.onAllNodes(button("Buang lokasi ini")).assertCountEquals(0)
+        compose.onAllNodes(button("Padam lokasi ini")).assertCountEquals(0)
         compose.onNodeWithTag("location_label").performTextInput("Dewan")
         compose.waitForIdle()
         assertEquals("Dewan", location.label)
         location = location.copy(id = "loc_1")
         compose.waitForIdle()
-        press("Buang lokasi ini")
+        press("Padam lokasi ini")
+        sees("Padam Dewan?")
+        press("Batal")
+        assertEquals(emptyList<String>(), calls)
+        press("Padam lokasi ini")
+        compose.onNodeWithTag("confirm").performClick()
         assertEquals(listOf("remove"), calls)
     }
 
@@ -469,7 +480,7 @@ class ButtonsTest {
             assertNotEquals(page, before, shownTheme)
         }
         listOf("dashboard", "booking", "documents", "calendar", "more").forEach { tab(it); switches(it) }
-        val tools = listOf("Profil", "Invois disatukan", "Payment advice", "Pelanggan", "Urus menu", "Semakan server")
+        val tools = listOf("Profil", "Invois disatukan", "Makluman bayaran", "Pelanggan", "Urus menu", "Semakan server")
         tools.forEach { tool ->
             tab("more")
             compose.onNodeWithTag("more_screen").performScrollToNode(button(tool))
@@ -724,7 +735,7 @@ class ButtonsTest {
         compose.waitForIdle()
         sees("RW990001")
         sees("Versi invois tidak dapat dimuatkan.")
-        press("Cuba semula")
+        press("Cuba lagi")
         back()
         compose.onNodeWithTag("documents_list").assertIsDisplayed()
     }
@@ -897,6 +908,56 @@ class ButtonsTest {
         compose.waitForIdle()
         press("Tempah tarikh ini")
         compose.onNodeWithTag("booking_step_1").assertExists()
+    }
+
+    @Test
+    fun `a calendar note is never lost in silence`() {
+        val mine = CalendarNoteDto("u_2099-01-06", "2099-01-06", "Admin", "Bawa meja")
+        val other = CalendarNoteDto("v_2099-01-06", "2099-01-06", "Pelanggan", "Pintu belakang")
+        var state by mutableStateOf(CalendarUiState(month = CalendarMonth(2099, 1), selectedDate = "2099-01-06"))
+        compose.setContent {
+            Themed {
+                CalendarScreen(
+                    state, emptyList(), "u_2099-01-06", false, {}, {}, { calls += "save $it" }, { calls += "delete $it" }, {}, {}, { calls += "retry" },
+                )
+            }
+        }
+        fun list() = compose.onNodeWithTag("calendar_screen")
+        // As long as the notes of the day are unknown, saving could replace one.
+        list().performScrollToNode(hasTestTag("note_save"))
+        compose.onNodeWithTag("note_save").assertIsNotEnabled()
+        state = state.copy(noteError = AdminActionResult.Failure("offline", null))
+        compose.waitForIdle()
+        list().performScrollToNode(hasTestTag("retry"))
+        compose.onNodeWithTag("retry").performClick()
+        assertEquals(listOf("retry"), calls)
+        // The own note stands in the field, where a change replaces it knowingly.
+        state = state.copy(notes = listOf(mine, other), noteError = null)
+        compose.waitForIdle()
+        list().performScrollToNode(hasTestTag("note_save"))
+        compose.onNodeWithTag("note_save").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("2 ")
+        compose.waitForIdle()
+        compose.onNodeWithTag("note_save").performScrollTo().performClick()
+        assertTrue(calls.last().startsWith("save ") && "Bawa meja" in calls.last())
+        press("Padam")
+        assertTrue(calls.none { it.startsWith("delete") })
+        compose.onNodeWithTag("confirm").performClick()
+        assertEquals("delete v_2099-01-06", calls.last())
+    }
+
+    @Test
+    fun `an order action that fails says so, and TalkBack reads it`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        more("order_delete")
+        compose.waitForIdle()
+        compose.onNodeWithTag("confirm").performClick()
+        // The sheet is closed by now, so the only text that speaks up is the message itself.
+        val spoken = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        compose.waitUntil(5_000) { compose.onAllNodes(spoken).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasText("Tempahan dipadam")).assertCountEquals(0)
     }
 
     @Test

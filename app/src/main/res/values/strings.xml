@@ -214,7 +214,7 @@
     <string name="sheet_track">Track</string>
     <string name="sheet_quotation">Quotation</string>
     <string name="sheet_edit">Change</string>
-    <string name="sheet_hide">Remove</string>
+    <string name="sheet_hide">Hide</string>
     <string name="sheet_status">Change status</string>
     <string name="sheet_email_failed">Invoice email was not sent</string>
     <string name="sheet_email_uncertain">Invoice email may not have arrived</string>

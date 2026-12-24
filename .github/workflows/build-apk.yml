@@ -183,7 +183,10 @@ jobs:
           profile: pixel_7
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tools/emulator_smoke.py app-daily.apk map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
+          # The crash reporter of the emulator can keep it from closing, until the job runs out of time.
+          script: |
+            python3 tools/emulator_smoke.py app-daily.apk map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
+            killall -INT crashpad_handler || true
 
       - name: Upload emulator pictures
         if: always()

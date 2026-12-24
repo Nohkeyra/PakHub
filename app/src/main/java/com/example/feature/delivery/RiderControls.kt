@@ -16,14 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.SwitchRow
 import com.example.core.designsystem.failureText
 import com.example.core.permissions.PermissionNotice
 import com.example.data.repository.AdminActionResult
 import com.example.domain.model.OrderRecord
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ConfirmDialog
-import com.example.core.designsystem.SwitchRow
 import com.example.feature.more.ToolMessage
 
 /** What the rider sees under the map. */
@@ -82,10 +83,8 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
         }
         if (state.endsAt != null && state.endsAt > now) {
             val isEnding = state.endsAt - now <= ENDING_MS
-            ToolMessage(
-                stringResource(if (isEnding) R.string.rider_ending else R.string.rider_until, RiderService.clock(state.endsAt)),
-                isError = isEnding,
-            )
+            val until = RiderService.clock(state.endsAt)
+            if (isEnding) ErrorNotice(stringResource(R.string.rider_ending, until)) else ToolMessage(stringResource(R.string.rider_until, until))
             OutlineAction(stringResource(R.string.rider_extend), actions.onExtend, isEnabled = !state.isBusy)
         }
         val hasPin = order.latitude != null && order.longitude != null
@@ -97,8 +96,8 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
             onChange = actions.onAutomatic,
         )
         if (state.needsLocation) PermissionNotice(stringResource(R.string.rider_permission), actions.onAllowLocation)
-        state.problem?.let { ToolMessage(stringResource(it), isError = true) }
-        state.failure?.let { ToolMessage(riderMessage(it), isError = true) }
+        state.problem?.let { ErrorNotice(stringResource(it)) }
+        state.failure?.let { ErrorNotice(riderMessage(it)) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineAction(stringResource(R.string.tracking_navigate), actions.onNavigate, Modifier.weight(1f))
             if (order.contact.isNotBlank()) {

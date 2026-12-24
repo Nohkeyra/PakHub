@@ -23,11 +23,11 @@
     <string name="pricing_mode_consolidated">Disatukan</string>
     <string name="pricing_mode_single_hint">Invois RW dikeluarkan sekarang.</string>
     <string name="pricing_mode_consolidated_hint">Harga sahaja disimpan. Nombor RW keluar bersama invois disatukan.</string>
-    <string name="pricing_remember_client">Guna cara ini untuk semua tempahan klien ini</string>
+    <string name="pricing_remember_client">Guna cara ini untuk semua tempahan pelanggan ini</string>
     <string name="pricing_confirm">Sahkan</string>
     <string name="pricing_confirm_bill">Invois RW dikeluarkan dan dihantar ke %1$s.</string>
     <string name="pricing_confirm_no_email">Invois RW dikeluarkan. Tempahan ini tiada e-mel, jadi tiada apa dihantar.</string>
-    <string name="pricing_confirm_reprice">Harga pada invois %1$s akan berubah. Hantar PDF baharu kepada klien sendiri.</string>
+    <string name="pricing_confirm_reprice">Harga pada invois %1$s akan berubah. Hantar PDF baharu kepada pelanggan sendiri.</string>
     <string name="pricing_confirm_consolidated">Harga disimpan. Invois belum dikeluarkan.</string>
     <string name="pricing_saved">Harga disimpan</string>
     <string name="pricing_saved_invoice">Sudah dibil: %1$s</string>
@@ -109,7 +109,7 @@
     <string name="push_channel">Tempahan</string>
     <string name="lock_setting">Kunci app</string>
     <string name="lock_body">Minta cap jari, wajah atau kunci skrin</string>
-    <string name="lock_title">Buka kunci Restoran Wawasan</string>
+    <string name="lock_title">Buka kunci</string>
     <string name="lock_open">Buka kunci</string>
     <string name="rider_start">Mula kongsi lokasi saya</string>
     <string name="rider_stop">Berhenti kongsi</string>
@@ -137,7 +137,7 @@
     <string name="map_pick_confirm">Guna tempat ini</string>
     <string name="order_reorder">Tempah semula</string>
     <string name="order_edit">Ubah masa atau nota</string>
-    <string name="order_hide">Buang dari senarai saya</string>
+    <string name="order_hide">Sorok dari senarai saya</string>
     <string name="order_hide_body">Restoran tetap menyimpan rekodnya.</string>
     <string name="order_delete">Padam tempahan</string>
     <string name="order_delete_body">%1$s akan hilang dari senarai admin. Tempahan yang sudah dibil kekal dalam rekod.</string>
@@ -147,7 +147,7 @@
     <string name="reject_pax">Tidak dapat sediakan untuk bilangan pax itu</string>
     <string name="reject_area">Di luar kawasan penghantaran</string>
     <string name="reject_confirm">Tolak dan maklumkan pelanggan</string>
-    <string name="more_payment_advice">Payment advice</string>
+    <string name="more_payment_advice">Makluman bayaran</string>
     <string name="more_export">Eksport tempahan (CSV)</string>
     <string name="diagnostics_title">Semakan server</string>
     <string name="diagnostics_run">Semak semula</string>
@@ -157,7 +157,7 @@
     <string name="admin_home_waiting">Tempahan menunggu</string>
     <string name="admin_home_cancel_requests">%1$d minta batal</string>
     <string name="admin_home_unpaid">Invois belum dibayar</string>
-    <string name="admin_home_advice">Payment advice untuk disemak</string>
+    <string name="admin_home_advice">Makluman bayaran untuk disemak</string>
     <string name="admin_home_all_done">Semua selesai. Tiada yang menunggu.</string>
     <string name="admin_home_today">Hari ini</string>
     <string name="admin_home_today_empty">Tiada acara hari ini.</string>
@@ -180,9 +180,9 @@
     <string name="location_label_hint">Pejabat, Dewan surau</string>
     <string name="location_save">Simpan</string>
     <string name="location_save_this">Simpan lokasi ini</string>
-    <string name="location_remove">Buang lokasi ini</string>
+    <string name="location_remove">Padam lokasi ini</string>
     <string name="location_message_saved">Lokasi disimpan</string>
-    <string name="location_message_removed">Lokasi dibuang</string>
+    <string name="location_message_removed">Lokasi dipadam</string>
     <string name="location_message_failed">Lokasi tidak dapat diubah. Semak internet dan cuba lagi.</string>
     <string name="period_today">Hari ini</string>
     <string name="period_this_week">Minggu ini</string>
@@ -201,7 +201,7 @@
     <string name="widget_upcoming_short">Order!</string>
     <string name="widget_upcoming_description">Tempahan seterusnya: tarikh, masa, sajian dan tempat.</string>
     <string name="widget_respond">Respond</string>
-    <string name="widget_respond_description">Tempahan yang menunggu jawapan awak.</string>
+    <string name="widget_respond_description">Tempahan yang menunggu jawapan anda.</string>
     <string name="widget_price">Set Price</string>
     <string name="widget_price_description">Tempahan yang belum ada harga.</string>
     <string name="widget_signed_out">Log masuk untuk lihat tempahan.</string>
@@ -303,7 +303,7 @@
     <string name="conflicts_subtitle">Harga ini tidak disimpan</string>
     <string name="conflicts_empty">Tiada konflik harga.</string>
     <string name="conflicts_review">Buka tempahan</string>
-    <string name="conflicts_dismiss">Tutup</string>
+    <string name="conflicts_dismiss">Buang</string>
     <string name="menu_admin_repair">Baiki gambar</string>
     <string name="menu_admin_repaired_none">Tiada gambar perlu dibaiki.</string>
     <plurals name="menu_admin_repaired"><item quantity="other">%1$d gambar dibaiki.</item></plurals>
@@ -323,7 +323,7 @@
     <string name="update_failed">Kemas kini tak berjaya. Semak internet dan cuba lagi.</string>
     <string name="update_check">Semak</string>
     <string name="update_latest">Ini versi terbaru</string>
-    <string name="update_check_failed">Tak dapat semak. Cuba lagi.</string>
+    <string name="update_check_failed">Tidak dapat semak. Cuba lagi.</string>
     <string name="update_available">Versi %1$s dah ada</string>
 
     <!-- The weather when the food arrives -->
@@ -334,4 +334,16 @@
     <string name="weather_rain">Hujan</string>
     <string name="weather_heavy_rain">Hujan lebat</string>
     <string name="weather_thunder">Ribut petir</string>
+    <string name="calendar_note_deleted">Nota dipadam</string>
+    <string name="calendar_note_saved">Nota disimpan</string>
+    <string name="calendar_note_delete_title">Padam nota ini?</string>
+    <string name="conflicts_dismiss_title">Buang rekod ini?</string>
+    <string name="conflicts_dismiss_body">Harga yang tidak disimpan ini akan hilang.</string>
+    <string name="location_remove_title">Padam %1$s?</string>
+    <string name="location_remove_body">Alamat dalam tempahan lama tidak berubah.</string>
+    <string name="order_done_updated">Tempahan dikemas kini</string>
+    <string name="order_done_hidden">Disorok dari senarai anda</string>
+    <string name="order_done_rejected">Tempahan ditolak</string>
+    <string name="order_done_deleted">Tempahan dipadam</string>
+    <string name="map_address_missing">Alamat tempat ini tidak ditemui. Taip di atas.</string>
 </resources>

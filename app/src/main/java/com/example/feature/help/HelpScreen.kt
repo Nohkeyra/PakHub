@@ -38,10 +38,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanChip
 import com.example.core.open
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.theme.WawasanTheme
 
@@ -66,7 +66,7 @@ fun HelpScreen(onBack: () -> Unit) {
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (hasNoApp) ToolMessage(stringResource(R.string.rider_no_app), isError = true)
+                if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
                 BusyButton(stringResource(R.string.help_whatsapp), onClick = { hasNoApp = !context.openWhatsapp() })
             }
         },

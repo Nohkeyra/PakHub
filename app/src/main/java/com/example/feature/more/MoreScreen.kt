@@ -1,7 +1,5 @@
 package com.example.feature.more
 
-import com.example.core.designsystem.LastAtFoot
-import com.example.core.designsystem.storyFoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,14 +18,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +35,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BatikClothHeader
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.LastAtFoot
 import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanSectionHeader
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanTag
 import com.example.core.designsystem.softButtonColors
+import com.example.core.designsystem.storyFoot
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.ui.theme.WawasanTheme
@@ -64,29 +63,13 @@ fun MoreScreen(
     var showLogoutAllDialog by remember { mutableStateOf(false) }
 
     if (showLogoutAllDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutAllDialog = false },
-            title = { Text(text = stringResource(id = R.string.auth_sign_out_all_title)) },
-            text = { Text(text = stringResource(id = R.string.auth_sign_out_all_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showLogoutAllDialog = false
-                        onSignOutAllDevices()
-                    },
-                    modifier = Modifier.testTag("confirm_logout_all_button"),
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.action_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLogoutAllDialog = false }) {
-                    Text(text = stringResource(id = R.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.auth_sign_out_all_title),
+            body = stringResource(R.string.auth_sign_out_all_body),
+            confirm = stringResource(R.string.auth_sign_out),
+            onConfirm = onSignOutAllDevices,
+            onDismiss = { showLogoutAllDialog = false },
+            isDanger = true,
         )
     }
 
@@ -150,28 +133,10 @@ fun MoreScreen(
 
                     if (signOutAllError) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.auth_sign_out_all_failed),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TextButton(onClick = onDismissSignOutAllError) {
-                                    Text(text = stringResource(id = R.string.action_cancel))
-                                }
-                            }
-                        }
+                        ErrorNotice(
+                            stringResource(R.string.auth_sign_out_all_failed),
+                            onRetry = { onDismissSignOutAllError(); onSignOutAllDevices() },
+                        )
                     }
 
                     HorizontalDivider(

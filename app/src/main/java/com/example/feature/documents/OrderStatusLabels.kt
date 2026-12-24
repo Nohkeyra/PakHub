@@ -27,7 +27,8 @@ fun OrderStatus.labelResId(): Int = when (this) {
 fun OrderStatus.tone(): StatusTone = when (this) {
     OrderStatus.APPROVED, OrderStatus.DELIVERED, OrderStatus.COMPLETED -> StatusTone.GOOD
     OrderStatus.BILLED, OrderStatus.IN_TRANSIT -> StatusTone.ACTIVE
-    OrderStatus.PENDING, OrderStatus.CANCEL_REQUESTED -> StatusTone.WARNING
+    OrderStatus.PENDING -> StatusTone.WARNING
+    OrderStatus.CANCEL_REQUESTED -> StatusTone.URGENT
     OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.UNKNOWN -> StatusTone.QUIET
 }
 

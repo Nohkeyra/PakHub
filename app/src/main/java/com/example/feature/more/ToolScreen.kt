@@ -13,16 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.BottomBar
@@ -60,11 +56,11 @@ fun ToolScreen(
 }
 
 @Composable
-fun ToolMessage(text: String, isError: Boolean = false, modifier: Modifier = Modifier) {
+fun ToolMessage(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = if (isError) MaterialTheme.colorScheme.error else WawasanTheme.colors.textMuted,
+        color = WawasanTheme.colors.textMuted,
         modifier = modifier.fillMaxWidth(),
     )
 }
@@ -88,19 +84,4 @@ fun BusyButton(
     ) {
         ActionLabel(step, text, doneText.orEmpty())
     }
-}
-
-@Composable
-fun ConfirmDialog(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = {
-            TextButton(onClick = { onDismiss(); onConfirm() }) { Text(confirm) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.booking_picker_cancel)) }
-        },
-    )
 }

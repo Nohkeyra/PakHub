@@ -1,9 +1,11 @@
 package com.example.ui
 
-import com.example.domain.model.CustomerNotice
-import com.example.domain.model.SavedLocation
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
+import com.example.core.designsystem.DONE_MILLIS
+import com.example.core.time.isoNow
 import com.example.data.remote.CalendarNoteDto
 import com.example.data.remote.CalendarNoteInputDto
 import com.example.data.remote.CustomerOrderActionRequestDto
@@ -11,10 +13,11 @@ import com.example.data.remote.OwnOrderUpdateDto
 import com.example.data.remote.SessionCountDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.asChange
-import com.example.core.time.isoNow
 import com.example.di.AppContainer
 import com.example.domain.calendar.CalendarMonth
+import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
+import com.example.domain.model.SavedLocation
 import com.example.domain.model.UserProfileRecord
 import com.google.firebase.Firebase
 import com.google.firebase.auth.EmailAuthProvider
@@ -23,6 +26,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,10 +38,17 @@ data class CalendarUiState(
     val month: CalendarMonth = CalendarMonth.of(CalendarMonth.todayKey()),
     val selectedDate: String = CalendarMonth.todayKey(),
     val sessions: Map<String, Map<String, SessionCountDto>> = emptyMap(),
-    val notes: List<CalendarNoteDto> = emptyList(),
+    /** Null until the server has answered. Saving over an unknown note would lose it. */
+    val notes: List<CalendarNoteDto>? = null,
     val isLoading: Boolean = false,
     val error: AdminActionResult.Failure? = null,
+    val isNoteBusy: Boolean = false,
+    /** Set for a moment after the server has confirmed the change. */
+    val noteDone: NoteChange? = null,
+    val noteError: AdminActionResult.Failure? = null,
 )
+
+enum class NoteChange { SAVED, DELETED }
 
 class CalendarViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -57,47 +68,69 @@ class CalendarViewModel(private val container: AppContainer) : ViewModel() {
                 month = month,
                 selectedDate = if (CalendarMonth.of(today) == month) today else month.dateKey(1),
                 sessions = emptyMap(),
-                notes = emptyList(),
+                notes = null,
+                noteError = null,
             )
         }
         load()
     }
 
-    fun select(date: String) = _state.update { it.copy(selectedDate = date) }
+    fun select(date: String) = _state.update { it.copy(selectedDate = date, noteError = null) }
 
     fun saveNote(text: String) {
         val date = _state.value.selectedDate
-        change { container.operationsApi.saveCalendarNote(CalendarNoteInputDto(date, text.trim()), it) }
+        change(NoteChange.SAVED) { container.operationsApi.saveCalendarNote(CalendarNoteInputDto(date, text.trim()), it) }
     }
 
-    fun deleteNote(id: String) = change { container.operationsApi.deleteCalendarNote(id, it) }
+    fun deleteNote(id: String) = change(NoteChange.DELETED) { container.operationsApi.deleteCalendarNote(id, it) }
 
     fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val month = _state.value.month
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = true, error = null, noteError = null) }
             val sessions = container.authedCaller.callPublic {
                 container.operationsApi.calendarSessions(month.dateKey(1), month.dateKey(month.dayCount))
             }
-            val notes = container.authedCaller.call { container.operationsApi.calendarNotes(month.key, it) }
+            val notes = loadNotes(month)
             _state.update {
                 it.copy(
                     isLoading = false,
                     sessions = (sessions as? AdminActionResult.Success)?.value?.sessions ?: it.sessions,
                     notes = (notes as? AdminActionResult.Success)?.value?.notes ?: it.notes,
                     error = sessions as? AdminActionResult.Failure,
+                    noteError = notes as? AdminActionResult.Failure,
                 )
             }
         }
     }
 
-    private fun change(request: suspend (String) -> retrofit2.Response<com.example.data.remote.SuccessDto>) {
+    private suspend fun loadNotes(month: CalendarMonth) =
+        container.authedCaller.call { container.operationsApi.calendarNotes(month.key, it) }
+
+    private fun change(change: NoteChange, request: suspend (String) -> retrofit2.Response<com.example.data.remote.SuccessDto>) {
+        if (_state.value.isNoteBusy) return
+        _state.update { it.copy(isNoteBusy = true, noteDone = null, noteError = null) }
         viewModelScope.launch {
-            when (val result = container.authedCaller.call(request = request)) {
-                is AdminActionResult.Success -> load()
-                is AdminActionResult.Failure -> _state.update { it.copy(error = result.asChange()) }
+            val month = _state.value.month
+            val result = container.authedCaller.call(request = request)
+            if (result is AdminActionResult.Failure) {
+                _state.update { it.copy(isNoteBusy = false, noteError = result.asChange()) }
+                return@launch
             }
+            val notes = loadNotes(month)
+            _state.update {
+                val isSameMonth = it.month == month
+                it.copy(
+                    isNoteBusy = false,
+                    noteDone = change,
+                    // Without the new list the old one is no longer true.
+                    notes = if (isSameMonth) (notes as? AdminActionResult.Success)?.value?.notes else it.notes,
+                    noteError = if (isSameMonth) notes as? AdminActionResult.Failure else it.noteError,
+                )
+            }
+            delay(DONE_MILLIS)
+            _state.update { it.copy(noteDone = null) }
         }
     }
 }
@@ -246,23 +279,28 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
     }
 }
 
-/** Changes to one order that do not touch its price. The live order list shows the outcome. */
+/** How a change to an order ended: the words for what is done, or what went wrong. */
+class OrderOutcome(@StringRes val done: Int, val failure: AdminActionResult.Failure? = null)
+
+/** Changes to one order that do not touch its price. */
 class OrderActionViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val _error = MutableStateFlow<AdminActionResult.Failure?>(null)
-    val error: StateFlow<AdminActionResult.Failure?> = _error.asStateFlow()
+    private val _outcome = MutableStateFlow<OrderOutcome?>(null)
+    val outcome: StateFlow<OrderOutcome?> = _outcome.asStateFlow()
+    private val _isRunning = MutableStateFlow(false)
+    val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
-    fun updateOwn(order: OrderRecord, time: String, notes: String) = run {
+    fun updateOwn(order: OrderRecord, time: String, notes: String) = run(R.string.order_done_updated) {
         // An unchanged time is left out, or the booking deadline would apply again.
         val newTime = time.takeIf { it != order.time }
         container.operationsApi.updateOwnOrder(OwnOrderUpdateDto(order.id, notes, newTime), it)
     }
 
-    fun hideOwn(order: OrderRecord) = run {
+    fun hideOwn(order: OrderRecord) = run(R.string.order_done_hidden) {
         container.operationsApi.hideOwnOrder(CustomerOrderActionRequestDto(order.id), it)
     }
 
-    fun reject(order: OrderRecord, reasonCode: String) = run("reject|${order.id}|$reasonCode") { bearer, key ->
+    fun reject(order: OrderRecord, reasonCode: String) = run(R.string.order_done_rejected, "reject|${order.id}|$reasonCode") { bearer, key ->
         container.operationsApi.updateOrder(
             com.example.data.remote.AdminOrderRequestDto(
                 "update",
@@ -274,27 +312,31 @@ class OrderActionViewModel(private val container: AppContainer) : ViewModel() {
         )
     }
 
-    fun deleteAsAdmin(order: OrderRecord) = run("delete|${order.id}") { bearer, key ->
+    fun deleteAsAdmin(order: OrderRecord) = run(R.string.order_done_deleted, "delete|${order.id}") { bearer, key ->
         container.operationsApi.updateOrder(com.example.data.remote.AdminOrderRequestDto("delete", order.id), bearer, key)
     }
 
-    fun clearError() {
-        _error.value = null
+    fun outcomeShown() {
+        _outcome.value = null
     }
 
-    private fun <T : Any> run(request: suspend (String) -> retrofit2.Response<T>) {
-        viewModelScope.launch {
-            _error.value = container.authedCaller.call(request = request).asChange() as? AdminActionResult.Failure
-        }
-    }
+    private fun <T : Any> run(@StringRes done: Int, request: suspend (String) -> retrofit2.Response<T>) =
+        launchBusy(done) { container.authedCaller.call(request = request).asChange() }
 
     /** An admin change, sent with the same idempotency key until the server clearly answers. */
-    private fun <T : Any> run(action: String, request: suspend (bearer: String, key: String) -> retrofit2.Response<T>) {
+    private fun <T : Any> run(@StringRes done: Int, action: String, request: suspend (bearer: String, key: String) -> retrofit2.Response<T>) =
+        launchBusy(done) {
+            container.idempotencyKeys.run(action) { key -> container.authedCaller.call { bearer -> request(bearer, key) } }
+        }
+
+    private fun launchBusy(@StringRes done: Int, work: suspend () -> AdminActionResult<*>) {
+        _isRunning.value = true
         viewModelScope.launch {
-            val result = container.idempotencyKeys.run(action) { key ->
-                container.authedCaller.call { bearer -> request(bearer, key) }
+            try {
+                _outcome.value = OrderOutcome(done, work() as? AdminActionResult.Failure)
+            } finally {
+                _isRunning.value = false
             }
-            _error.value = result as? AdminActionResult.Failure
         }
     }
 }

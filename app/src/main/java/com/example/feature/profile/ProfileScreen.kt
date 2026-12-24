@@ -22,8 +22,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.announced
 import com.example.core.designsystem.flushStart
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.UserProfileRecord
@@ -64,19 +66,20 @@ fun ProfileScreen(
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.message?.let { message ->
-                    val isError = message != AccountMessage.SAVED && message != AccountMessage.VERIFICATION_SENT
-                    ToolMessage(
-                        stringResource(
-                            when (message) {
-                                AccountMessage.SAVED -> R.string.profile_saved
-                                AccountMessage.VERIFICATION_SENT -> R.string.profile_verification_sent
-                                AccountMessage.PASSWORD_WRONG -> R.string.profile_wrong_password
-                                AccountMessage.ADMIN_PROTECTED -> R.string.profile_admin_protected
-                                AccountMessage.FAILED -> R.string.profile_failed
-                            },
-                        ),
-                        isError = isError,
+                    val text = stringResource(
+                        when (message) {
+                            AccountMessage.SAVED -> R.string.profile_saved
+                            AccountMessage.VERIFICATION_SENT -> R.string.profile_verification_sent
+                            AccountMessage.PASSWORD_WRONG -> R.string.profile_wrong_password
+                            AccountMessage.ADMIN_PROTECTED -> R.string.profile_admin_protected
+                            AccountMessage.FAILED -> R.string.profile_failed
+                        },
                     )
+                    if (message == AccountMessage.SAVED || message == AccountMessage.VERIFICATION_SENT) {
+                        ToolMessage(text, Modifier.announced())
+                    } else {
+                        ErrorNotice(text)
+                    }
                 }
                 BusyButton(
                     text = stringResource(R.string.profile_save),
