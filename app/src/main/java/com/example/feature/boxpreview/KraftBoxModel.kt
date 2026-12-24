@@ -15,8 +15,6 @@ import kotlin.math.sqrt
  */
 internal object KraftBox {
     /** The full width and depth of the cloth under the carton. */
-    const val CLOTH_X = 4.05f
-    const val CLOTH_Z = 2.7f
 
     private const val MM = 1.3f / 97.5f
     const val HEIGHT = 62.5f * MM

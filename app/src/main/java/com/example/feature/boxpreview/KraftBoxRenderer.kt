@@ -55,7 +55,7 @@ internal class KraftBoxRenderer(
         ground = program(MAIN_VERTEX, GROUND_FRAGMENT)
         fabric = program(MAIN_VERTEX, FABRIC_FRAGMENT)
         hall.create()
-        linen = mesh(TableModel.cloth(2.7f, 1.9f))
+        linen = mesh(TableModel.cloth(TABLE_X, 1.9f))
         linenTexture = texture(BoxPictures.linen(), repeat = true, isOwned = true)
         carton.create()
         frontPrint = mesh(KraftBox.frontPrint())
@@ -64,11 +64,11 @@ internal class KraftBoxRenderer(
         lid = mesh(PaperBowl.lid())
         lidSticker = mesh(PaperBowl.sticker())
         floor = mesh(flat(3.2f, 3.2f, -0.012f))
-        cloth = mesh(flat(KraftBox.CLOTH_X / 2, KraftBox.CLOTH_Z / 2, -0.01f))
+        cloth = mesh(TableModel.runner(TABLE_X, 0.6f))
         kraftTexture = texture(BoxPictures.kraft(), repeat = true, isOwned = true)
         printTexture = texture(BoxPictures.frontPrint(), isOwned = true)
         stickerTexture = texture(BoxPictures.sticker(), isOwned = true)
-        clothTexture = texture(BoxPictures.cloth(batik()), isOwned = true)
+        clothTexture = texture(BoxPictures.runner(batik()), repeat = true, isOwned = true)
         clearTexture = texture(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), isOwned = true)
         createShadowMap(1024)
 
@@ -187,12 +187,12 @@ internal class KraftBoxRenderer(
         use(ground, eye, isRound = isBowl)
         place(ground)
         draw(ground, floor)
-        use(fabric, eye, isRound = isBowl)
-        place(fabric)
-        bindTexture(0, clothTexture)
-        draw(fabric, cloth)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_CULL_FACE)
+        use(fabric, eye, isRound = isBowl)
+        place(fabric, y = -0.058f, scale = Vec3(LINEN, LINEN, LINEN))
+        bindTexture(0, clothTexture)
+        draw(fabric, cloth)
 
         val lift = sin(PI.toFloat() * 3 * bounceAge) * (1 - bounceAge) * (1 - bounceAge) * 0.058f
         use(main, eye, isRound = isBowl)
@@ -257,6 +257,7 @@ internal class KraftBoxRenderer(
 
         /** The carton is drawn at 7.5 cm for one step, four times as large as the buffet. */
         const val LINEN = 4f
+        const val TABLE_X = 2.7f
         const val PER_METRE = TableModel.PER_METRE * LINEN
         const val RISE = 0.34f
         val TARGET = Vec3(-0.14f, 0.5f, -0.12f)

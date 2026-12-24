@@ -117,9 +117,8 @@ internal object TableModel {
         skirt(halfWidth, halfDepth, round)
     }.build()
 
-    /** The batik along the middle of the table. Its two ends hang down. */
-    fun runner(halfWidth: Float, halfDepth: Float) = MeshBuilder().apply {
-        val half = halfDepth - 0.42f
+    /** The batik along the middle of the table, [half] deep to each side. Its two ends hang down. */
+    fun runner(halfWidth: Float, half: Float) = MeshBuilder().apply {
         val end = halfWidth + 0.075f
         // The batik keeps its shape: one picture is as wide as one and a half times the depth.
         val perUnit = 1 / (half * 2 * 1.5f)

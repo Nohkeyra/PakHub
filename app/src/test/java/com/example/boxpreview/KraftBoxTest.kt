@@ -26,7 +26,7 @@ class KraftBoxTest {
             "print" to KraftBox.frontPrint(), "sticker" to KraftBox.sticker(), "food" to KraftBox.food(food),
             "bowl" to PaperBowl.body(), "lid" to PaperBowl.lid(), "lid sticker" to PaperBowl.sticker(), "soup" to PaperBowl.food(),
             "tray" to TableModel.tray(), "pot" to TableModel.pot(), "glasses" to TableModel.glasses(0xFFB05A20.toInt()),
-            "table cloth" to TableModel.cloth(3.5f, 2f), "runner" to TableModel.runner(3.5f, 2f),
+            "table cloth" to TableModel.cloth(3.5f, 2f), "runner" to TableModel.runner(3.5f, 1.6f),
         )
         for ((name, data) in parts) {
             assertEquals(name, 0, data.size % (3 * MeshBuilder.STRIDE))

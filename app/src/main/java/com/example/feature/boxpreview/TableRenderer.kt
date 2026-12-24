@@ -140,7 +140,7 @@ internal class TableRenderer(private val batik: () -> Bitmap, hall: () -> HallFi
         layout = TableLayout(dishes.size)
         places = dishes.mapIndexed { index, dish -> Place(dish, layout.places[index]) }
         cloth = mesh(TableModel.cloth(layout.halfWidth, layout.halfDepth))
-        runner = mesh(TableModel.runner(layout.halfWidth, layout.halfDepth))
+        runner = mesh(TableModel.runner(layout.halfWidth, layout.halfDepth - 0.42f))
         aimSun()
         isShadowOld = true
     }
