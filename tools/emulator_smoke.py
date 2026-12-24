@@ -109,8 +109,11 @@ def scene_shows():
     return sum(seen) / len(seen) > 0.05
 
 
-def wait_for_scene(name, wait=60):
-    """That nothing crashed is not enough: the table was drawn once and stayed nearly clear."""
+def wait_for_scene(name, wait=150):
+    """That nothing crashed is not enough: the table was drawn once and stayed nearly clear.
+
+    The emulator draws 3D without a graphics chip: one scene took 45 to 75 seconds there.
+    """
     start = time.time()
     while time.time() < start + wait:
         if scene_shows():

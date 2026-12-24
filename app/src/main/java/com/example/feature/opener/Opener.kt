@@ -90,8 +90,9 @@ private fun Drawing(onReady: () -> Unit, onReveal: () -> Unit, onEnd: () -> Unit
             onEnd()
             return@LaunchedEffect
         }
-        onReady()
+        // Ready only in the first frame, back on the screen's own thread: the page and the pens then begin together.
         var last = withFrameNanos { it }
+        onReady()
         suspend fun step() = withFrameNanos { now -> min((now - last) / 1_000_000f, LONGEST_STEP_MS).also { last = now } }
         while (time < REVEAL_MS && !isSkipped) time += step()
         onReveal()
