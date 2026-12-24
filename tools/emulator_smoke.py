@@ -125,7 +125,7 @@ def wait_for_scene(name, wait=150):
 
 
 def wait_for_parts(name, wait=90):
-    """Food floats high above the card, where the darkened menu has no strong colours."""
+    """Food floats high above the card, and nothing of the menu is left: its yellow line at the top is gone."""
     start = time.time()
     while time.time() < start + wait:
         data = adb("exec-out", "screencap", binary=True)
@@ -137,11 +137,13 @@ def wait_for_parts(name, wait=90):
             for at in range(begin + (y * width + int(width * 0.3)) * 4, begin + (y * width + int(width * 0.7)) * 4, 12 * 4)
         ]
         strong = sum(max(dot) > 110 and max(dot) - min(dot) > 70 for dot in dots) / len(dots)
-        if strong > 0.04:
+        line = [begin + (y * width + int(width * 0.12)) * 4 for y in range(int(height * 0.07), int(height * 0.09), 2)]
+        if strong > 0.04 and all(max(data[at:at + 3]) < 60 for at in line):
             print("PARTS", name, round(time.time() - start), "s", round(strong, 2), flush=True)
             return
         time.sleep(1)
     picture("dish-not-apart")
+    print(adb("logcat", "-d", "-s", "Scene3D"))
     sys.exit(f"The dish did not come apart: {name}")
 
 
@@ -253,9 +255,12 @@ def box_preview():
 
 def dish_apart():
     """A dish that comes apart in 3D by itself, a while after its card opens."""
+    # Again and again: the second of two once stayed whole.
     for number, (word, name) in enumerate([  # The menu that is open is lunch.
         ("asam", "Asam Pedas"),
         ("kambing", "Kari Kambing"),
+        ("campur", "Nasi Campur"),
+        ("asam", "Asam Pedas"),
     ]):
         tap("Padam carian|Clear search")
         search("Cari hidangan.*|Find a dish.*", word)
@@ -274,6 +279,7 @@ def dish_apart():
         adb("shell", "input", "keyevent", "BACK")
         find("Seterusnya: butiran|Next: details|Butiran|Details")
     tap("Padam carian|Clear search")
+    print(adb("logcat", "-d", "-s", "Scene3D"))
 
 
 def venue_map():

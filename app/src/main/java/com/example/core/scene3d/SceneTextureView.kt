@@ -10,6 +10,7 @@ import android.opengl.EGLDisplay
 import android.opengl.EGLSurface
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
 import android.view.TextureView
@@ -40,6 +41,9 @@ internal class SceneTextureView<View : Any>(
         show()
     }
     private var loop: Loop? = null
+
+    /** The screen has shown a frame. Until then a still scene is drawn again, because one lost frame would hide it for good. */
+    @Volatile
     private var isSeen = false
 
     init {
@@ -79,6 +83,7 @@ internal class SceneTextureView<View : Any>(
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
         if (isSeen) return
         isSeen = true
+        Log.i("Scene3D", "On the screen")
         post(onReady)
     }
 
@@ -103,6 +108,8 @@ internal class SceneTextureView<View : Any>(
         private var hasRetried = false
         private var isWaiting = false
         private var lastFrame = 0L
+        private var unseenFrames = 0
+        private val started = SystemClock.uptimeMillis()
 
         init {
             handler.post(::open)
@@ -157,7 +164,9 @@ internal class SceneTextureView<View : Any>(
                 screen.swap()
                 hasRetried = false
                 lastFrame = if (isMoving) now else 0L
-                if (isMoving) request()
+                if (unseenFrames == 0) Log.i("Scene3D", "First frame after ${SystemClock.uptimeMillis() - started} ms")
+                if (isMoving || (!isSeen && unseenFrames < MOST_UNSEEN)) request()
+                unseenFrames++
             } catch (error: RuntimeException) {
                 fail(error)
             }
@@ -181,6 +190,11 @@ internal class SceneTextureView<View : Any>(
             screen?.close()
             screen = null
         }
+    }
+
+    private companion object {
+        /** About two seconds: an app that went to the background is not drawn for ever. */
+        const val MOST_UNSEEN = 120
     }
 
     /** The link between OpenGL and one surface. */
