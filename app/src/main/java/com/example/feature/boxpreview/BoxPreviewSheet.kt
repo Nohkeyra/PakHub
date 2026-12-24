@@ -6,8 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.provider.Settings
 import android.view.View
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -44,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
@@ -317,8 +318,6 @@ private fun Stage(
     }
     // A phone on its side still needs room for the button below.
     val stageHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).coerceIn(160f, 320f).dp
-    // Not fully clear at first: Android may skip a clear view, and then the scene would never start.
-    val appear = animateFloatAsState(if (isReady) 1f else 0.02f, tween(WawasanMotion.STANDARD), label = "boxAppear")
     val glow = if (WawasanTheme.colors.isDark) 0.8f else 1.05f
     val turn by rememberUpdatedState(onTurn)
     val tap by rememberUpdatedState(onTap)
@@ -340,8 +339,12 @@ private fun Stage(
                 host
             },
             update = { it.showScene(view.copy(glow = glow)) },
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = appear.value },
+            modifier = Modifier.fillMaxSize(),
         )
+        // A cover fades, not the scene: a scene at rest sends no new frame, and its last one sometimes stayed nearly clear.
+        AnimatedVisibility(!isReady, enter = EnterTransition.None, exit = fadeOut(tween(WawasanMotion.STANDARD))) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).background(lampLight()))
+        }
         if (!isReady || isLoading) CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
     }
     return true

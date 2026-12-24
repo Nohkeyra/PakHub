@@ -96,6 +96,31 @@ def picture(name):
     print("PICTURE", name, len(data), flush=True)
 
 
+def scene_shows():
+    """The place of the 3D scene has bright things in it: a cloth, a carton, the hall. While it waits it is dark brown."""
+    data = adb("exec-out", "screencap", binary=True)
+    width, height = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:8], "little")
+    start = len(data) - width * height * 4
+    seen = [
+        sum(data[at:at + 3]) > 420
+        for y in range(int(height * 0.6), int(height * 0.85), 24)
+        for at in range(start + (y * width + int(width * 0.08)) * 4, start + (y * width + int(width * 0.92)) * 4, 24 * 4)
+    ]
+    return sum(seen) / len(seen) > 0.05
+
+
+def wait_for_scene(name, wait=60):
+    """That nothing crashed is not enough: the table was drawn once and stayed nearly clear."""
+    start = time.time()
+    while time.time() < start + wait:
+        if scene_shows():
+            print("SCENE", name, round(time.time() - start), "s", flush=True)
+            return
+        time.sleep(1)
+    picture(f"{name}-not-shown")
+    sys.exit(f"The 3D scene is not visible: {name}")
+
+
 def check_crash():
     log = adb("logcat", "-d", "-b", "crash")
     if PACKAGE in log:
@@ -149,6 +174,7 @@ def box_preview():
     find("Tutup kotak|Close the box")
     time.sleep(SCENE_SECONDS)
     picture("5-box-open")
+    wait_for_scene("5-box-open")
     adb("shell", "input", "swipe", "300", "1500", "700", "1500", "300")
     time.sleep(5)
     picture("6-box-turned")
@@ -175,15 +201,23 @@ def box_preview():
     find("Tutup mangkuk|Close the bowl")
     time.sleep(SCENE_SECONDS)
     picture("9-bowl-open")
+    wait_for_scene("9-bowl-open")
     tap("Tutup mangkuk|Close the bowl")
     time.sleep(12)
     picture("10-bowl-closed")
     if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
         sys.exit("The 3D bowl did not start")
     # Two dishes: the whole order stands on one table in the hall.
-    tap("Semua|All")
-    time.sleep(SCENE_SECONDS)
+    # Opened again and again, because the scene once failed to appear in two of four runs.
+    for turn in range(4):
+        tap("Semua|All")
+        wait_for_scene(f"table {turn + 1}")
+        if turn < 3:
+            tap("Kari Kambing")
+            wait_for_scene(f"bowl {turn + 1}")
+    time.sleep(8)
     picture("13-table")
+    wait_for_scene("13-table")
     if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
         sys.exit("The 3D table did not start")
     check_crash()

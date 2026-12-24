@@ -65,7 +65,7 @@
 | Lembaran tempahan: satu langkah seterusnya, ikon untuk yang selalu guna, selebihnya dalam "Lagi"; OTW pada hari lain minta sahkan dahulu (1.19.0). Semua fungsi lama kekal, disemak `ButtonsTest` | Siap, belum diuji di telefon |
 | Tekan lama hidangan: gambar membesar dari kad ke halamannya, dan boleh terus dipilih (1.19.0) | Siap, belum diuji di telefon |
 | Pustaka Android, Compose, Firebase, Glance dan log masuk Google dinaik taraf (1.19.0) | Siap, belum diuji di telefon |
-| Meja penuh 3D: dulang, periuk dan gelas untuk bufet, atau semua kotak dan mangkuk; pilihan "Semua" dalam pratonton (1.20.0) | Siap, belum diuji di telefon |
+| Meja penuh 3D: dulang, periuk dan gelas untuk bufet, atau semua kotak dan mangkuk; pilihan "Semua" dalam pratonton (1.20.0). Sejak 1.25.1 ia tidak lagi kadang-kadang kekal gelap; emulator membukanya empat kali setiap kali | Siap, belum diuji di telefon |
 | Dewan makan 3D di sekeliling meja dan kotak, kabur sedikit; dibina oleh `tools/hall` (1.20.0). Batik panjang merentang meja di bawah kotak juga (1.20.1) | Siap, belum diuji di telefon |
 | Hidangan yang dipilih terbang ke butang pratonton (1.20.0) | Siap, belum diuji di telefon |
 | Garis OTW bergerak pada bar kemajuan pelanggan, dengan ikon motor (1.20.0) | Siap, belum diuji di telefon |

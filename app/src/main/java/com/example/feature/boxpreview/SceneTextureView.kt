@@ -31,6 +31,7 @@ internal class SceneTextureView(
     private var wanted = BoxView()
     private val lean = PhoneLeanSensor(this) { yaw, tilt -> show(wanted.copy(leanYaw = yaw, leanTilt = tilt)) }
     private var loop: Loop? = null
+    private var isSeen = false
 
     init {
         isOpaque = false
@@ -63,7 +64,12 @@ internal class SceneTextureView(
         if (visibility == VISIBLE && loop != null) lean.start() else lean.stop()
     }
 
-    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = onReady()
+    /** Android calls this in the middle of drawing the screen, so the news waits until that is done. */
+    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
+        if (isSeen) return
+        isSeen = true
+        post(onReady)
+    }
 
     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
         lean.stop()
