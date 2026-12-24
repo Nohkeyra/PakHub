@@ -253,8 +253,8 @@ def box_preview():
 
 def dish_apart():
     """A dish that comes apart in 3D by itself, a while after its card opens."""
-    for number, (word, name) in enumerate([
-        ("lemak", "Nasi Lemak Ayam Goreng"),
+    for number, (word, name) in enumerate([  # The menu that is open is lunch.
+        ("asam", "Asam Pedas"),
         ("kambing", "Kari Kambing"),
     ]):
         tap("Padam carian|Clear search")
