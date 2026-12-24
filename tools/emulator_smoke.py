@@ -147,6 +147,37 @@ def wait_for_parts(name, wait=90):
     sys.exit(f"The dish did not come apart: {name}")
 
 
+def dropped_keys():
+    """What Android itself says it threw away: it drops input that waited over ten seconds for a busy phone."""
+    return [line for line in adb("logcat", "-d", "-s", "InputDispatcher").splitlines() if "Dropp" in line or "dropp" in line]
+
+
+def close_dish(name, wait=25):
+    """Back closes the card: the yellow line of the menu shows again.
+
+    Once the card stayed. Back is pressed again only when Android says that it dropped the first; otherwise the app is at fault.
+    """
+    for _ in range(3):
+        before = len(dropped_keys())
+        adb("shell", "input", "keyevent", "BACK")
+        start = time.time()
+        while time.time() < start + wait:
+            data = adb("exec-out", "screencap", binary=True)
+            width, height = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:8], "little")
+            begin = len(data) - width * height * 4
+            if any(max(data[at:at + 3]) > 150 for at in
+                   (begin + (y * width + int(width * 0.12)) * 4 for y in range(int(height * 0.07), int(height * 0.09), 2))):
+                return
+            time.sleep(1)
+        dropped = dropped_keys()[before:]
+        print("BACK DID NOT CLOSE", name, dropped, flush=True)
+        if not dropped:
+            break
+    picture("dish-not-closed")
+    print(adb("logcat", "-d", "-t", "300"))
+    sys.exit(f"Back did not close the card: {name}")
+
+
 def check_crash():
     log = adb("logcat", "-d", "-b", "crash")
     if PACKAGE in log:
@@ -276,7 +307,7 @@ def dish_apart():
             print(adb("logcat", "-d", "-s", "Scene3D"))
             sys.exit("The dish did not come apart in 3D")
         check_crash()
-        adb("shell", "input", "keyevent", "BACK")
+        close_dish(name)
         find("Seterusnya: butiran|Next: details|Butiran|Details")
     tap("Padam carian|Clear search")
     print(adb("logcat", "-d", "-s", "Scene3D"))
