@@ -32,14 +32,29 @@ def nodes():
     return []
 
 
+def middle(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+    return (left + right) // 2, (top + bottom) // 2
+
+
+def close_other_app(screen):
+    """The emulator's own apps sometimes hang and their message covers ours. If ours hangs, that is a failure."""
+    message = next((label for label in screen if label.endswith("isn't responding")), None)
+    if message and "Close app" in screen:
+        check_crash()
+        print("CLOSED", message, flush=True)
+        x, y = middle(screen["Close app"])
+        adb("shell", "input", "tap", str(x), str(y))
+
+
 def find(pattern, wait=90):
     end = time.time() + wait
     while time.time() < end:
-        for node in nodes():
-            label = node.get("text") or node.get("content-desc") or ""
+        screen = [(node.get("text") or node.get("content-desc") or "", node) for node in nodes()]
+        for label, node in screen:
             if re.fullmatch(pattern, label):
-                left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
-                return (left + right) // 2, (top + bottom) // 2
+                return middle(node)
+        close_other_app(dict(screen))
         time.sleep(1)
     picture("not-found")
     print("SEEN", [n.get("text") or n.get("content-desc") for n in nodes() if n.get("text") or n.get("content-desc")])
