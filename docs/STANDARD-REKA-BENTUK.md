@@ -138,6 +138,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.25.0 | Utama admin: tempahan terdekat, status penghantaran hari ini, jumlah belum dibayar | Noh, 25 Dis 2026 |
 | 1.25.1 | Kad hidangan `2-hidangan-*`, `saiz/*-hidangan` | Noh, 25 Dis 2026 (gambar contoh) |
 | 1.26.0 | Kad terurai `2-hidangan-terurai*` (kad dan nama sahaja; bahan 3D dilihat dalam gambar emulator `16-dish-*`) | Noh, 24 Dis 2026 (contoh bergerak Nasi Lemak Ayam Goreng) |
+| 1.26.1 | Menu dan kad `2-menu*`, `2-hidangan-*`: hanya gambar Soto Ayam berubah (kini ada kacang) | Noh, 24 Dis 2026 (gambar daripada Noh sendiri) |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

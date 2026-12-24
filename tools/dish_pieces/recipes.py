@@ -90,6 +90,8 @@ def soto():
                        (1010, 520), (940, 470), (870, 405), (835, 380)])
     sprouts = down(140, [(240, 410), (290, 300), (370, 250), (480, 195), (640, 170), (700, 195), (770, 290), (785, 350), (770, 385), (640, 400),
                          (540, 450), (470, 520), (330, 545), (290, 500)])
+    # What the new photo has lying over the edge of the patty and the sprouts.
+    over = [{"oval": (795, 540, 54, 34)}, {"poly": [(905, 625), (965, 618), (1035, 628), (1035, 680), (905, 680)]}]
     cubes = [(310, 830), (430, 965), (525, 1115), (700, 1030), (820, 1180), (1050, 1090)]
     rice_face = down(140, [(515, 872), (655, 945), (585, 1090), (400, 1000)])
     covers = [down(140, p) for p in (
@@ -102,22 +104,28 @@ def soto():
     box = dict(kind="box", size=[56, 40, 56], lift=2)
     herbs = [(240, 954, 40, 30), (1262, 842, 56, 48), (400, 720, 36, 26), (1160, 948, 34, 32), (438, 1188, 28, 24)]
     rings = [(890, 1045, 48, 42), (330, 1094, 31, 29), (1125, 795, 40, 31), (500, 620, 42, 32), (245, 648, 34, 30), (915, 1235, 32, 29), (1025, 966, 34, 28)]
+    nuts = [(1081, 921, 44, 26, 10), (475, 740, 31, 22, 5), (991, 856, 32, 44, -30), (591, 947, 44, 29, -5), (533, 861, 41, 17, 8), (700, 678, 35, 37, 30)]
+    half = [down(0, [(887, 990), (893, 962), (948, 938), (953, 968), (930, 1008), (905, 1014)]), down(0, [(486, 772), (500, 755), (530, 755), (562, 790), (550, 810), (515, 806)])]
     return {
         "vessel": {"kind": "bowl", "rim": (760, 754, 685, 557), "gravy": (752, 790, 600, 495), "patch": 40,
                    "not_gravy": [{"oval": (720, 420, 380, 130)}, {"poly": down(140, [(430, 480), (1000, 480), (1000, 900), (430, 900)])}]},
-        "labels": {"patty": [1, 470], "shredded_chicken": [-1, 372], "bean_sprouts": [1, 312], "fried_shallots": [-1, 250], "rice_cubes": [-1, 92], "soup": [1, 40]},
+        "labels": {"patty": [1, 470], "shredded_chicken": [-1, 372], "bean_sprouts": [1, 312], "peanuts": [1, 196], "fried_shallots": [-1, 250], "rice_cubes": [-1, 92], "soup": [1, 40]},
         "pieces": [
             dict(box, faces=[rice_face] * 3, at=cubes[2], covers={"poly": covers[2]}, turn=turns[2], to=cube_places[2]),
             *[dict(box, same="p0", at=cubes[i], covers={"poly": covers[i]}, turn=turns[i], to=cube_places[i], **({"name": "rice_cubes"} if i == 0 else {}))
               for i in (0, 1, 3, 4, 5)],
-            {"kind": "puff", "thick": 60, "lift": 6, "relief": 18, "poly": sprouts, "edge": 14, "behind": [{"poly": chicken}], "name": "bean_sprouts",
+            {"kind": "puff", "thick": 60, "lift": 6, "relief": 18, "poly": sprouts, "edge": 14, "behind": [{"poly": chicken}, over[0], {"poly": [(600, 505), (790, 480), (800, 560), (560, 600)]}], "name": "bean_sprouts",
              "to": [0.95, 62, 268, 1.3, -0.35, -0.4, -0.2, 0.14]},
-            {"kind": "puff", "thick": 104, "lift": 22, "relief": 10, "poly": patty, "edge": 12, "behind": [{"poly": chicken}], "fill": True, "name": "patty",
+            {"kind": "puff", "thick": 104, "lift": 22, "relief": 10, "poly": patty, "edge": 12, "behind": [{"poly": chicken}, *over], "fill": True, "name": "patty",
              "to": [0.1, 8, 440, 1.5, -0.2, 0.35, -0.1, 0.22]},
             {"kind": "puff", "thick": 84, "lift": 28, "relief": 24, "poly": chicken, "edge": 16, "name": "shredded_chicken",
              "to": [-0.5, 46, 326, 1.15, -0.3, 0.3, 0.15, 0.18]},
             {"kind": "puff", "thick": 14, "lift": 14, "detail": 0.8, "oval": rings[0], "name": "fried_shallots", "to": [-1.1, 100, 234, 1.6, 0.3, 0.3, 0.2, 0.1]},
             *small(rings[1:], scatter(6, 2.6, 2.1, 66, 116, 176, 390, 1.6, 0.06), kind="puff", thick=14, lift=8, detail=0.8, tumbles=1),
+            {"kind": "puff", "thick": 22, "lift": 14, "detail": 0.8, "oval": nuts[0], "name": "peanuts", "to": [1.1, 104, 206, 1.7, 0.3, 0.4, 0.3, 0.12]},
+            *small(nuts[1:], scatter(5, 2.0, 2.3, 74, 118, 170, 400, 1.55, 0.07), kind="puff", thick=22, lift=12, detail=0.8, tumbles=1),
+            *[{"kind": "puff", "thick": 11, "lift": 12, "poly": p, "round": 3, "detail": 0.8, "tumbles": 1, "to": to}
+              for p, to in zip(half, scatter(2, 0.5, 3.3, 96, 120, 250, 340, 1.5, 0.09))],
             *small(herbs, scatter(5, 1.4, 2.5, 80, 118, 200, 380, 1.35, 0.08), kind="disc", thick=5, lift=8, detail=0.8, tumbles=1, edge=8),
         ],
     }
