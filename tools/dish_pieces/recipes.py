@@ -86,8 +86,7 @@ def nasi_lemak():
 def soto():
     chicken = down(140, [(430, 575), (530, 480), (600, 410), (700, 395), (860, 405), (960, 490), (1130, 605), (1100, 690), (1190, 775), (1050, 800),
                          (940, 880), (870, 830), (760, 800), (740, 700), (650, 700), (590, 790), (560, 680), (530, 610)])
-    patty = down(140, [(805, 300), (850, 230), (930, 185), (1020, 178), (1120, 215), (1190, 285), (1238, 380), (1225, 450), (1180, 510), (1090, 548),
-                       (1010, 520), (940, 470), (870, 405), (835, 380)])
+    patty = (1014, 505, 207, 174, 8)
     sprouts = down(140, [(240, 410), (290, 300), (370, 250), (480, 195), (640, 170), (700, 195), (770, 290), (785, 350), (770, 385), (640, 400),
                          (540, 450), (470, 520), (330, 545), (290, 500)])
     # What the new photo has lying over the edge of the patty and the sprouts.
@@ -116,17 +115,17 @@ def soto():
               for i in (0, 1, 3, 4, 5)],
             {"kind": "puff", "thick": 60, "lift": 6, "relief": 18, "poly": sprouts, "edge": 14, "behind": [{"poly": chicken}, over[0], {"poly": [(600, 505), (790, 480), (800, 560), (560, 600)]}], "name": "bean_sprouts",
              "to": [0.95, 62, 268, 1.3, -0.35, -0.4, -0.2, 0.14]},
-            {"kind": "puff", "thick": 104, "lift": 22, "relief": 10, "poly": patty, "edge": 12, "behind": [{"poly": chicken}, *over], "fill": True, "name": "patty",
+            {"kind": "puff", "thick": 104, "lift": 22, "relief": 10, "oval": patty, "mirror": [{"poly": chicken}, *over], "name": "patty",
              "to": [0.1, 8, 440, 1.5, -0.2, 0.35, -0.1, 0.22]},
             {"kind": "puff", "thick": 84, "lift": 28, "relief": 24, "poly": chicken, "edge": 16, "name": "shredded_chicken",
              "to": [-0.5, 46, 326, 1.15, -0.3, 0.3, 0.15, 0.18]},
             {"kind": "puff", "thick": 14, "lift": 14, "detail": 0.8, "oval": rings[0], "name": "fried_shallots", "to": [-1.1, 100, 234, 1.6, 0.3, 0.3, 0.2, 0.1]},
             *small(rings[1:], scatter(6, 2.6, 2.1, 66, 116, 176, 390, 1.6, 0.06), kind="puff", thick=14, lift=8, detail=0.8, tumbles=1),
             {"kind": "puff", "thick": 22, "lift": 14, "detail": 0.8, "oval": nuts[0], "name": "peanuts", "to": [1.1, 104, 206, 1.7, 0.3, 0.4, 0.3, 0.12]},
-            *small(nuts[1:], scatter(5, 2.0, 2.3, 74, 118, 170, 400, 1.55, 0.07), kind="puff", thick=22, lift=12, detail=0.8, tumbles=1),
+            *small(nuts[1:], scatter(5, 2.0, 2.3, 84, 118, 170, 330, 1.55, 0.07), kind="puff", thick=22, lift=12, detail=0.8, tumbles=1),
             *[{"kind": "puff", "thick": 11, "lift": 12, "poly": p, "round": 3, "detail": 0.8, "tumbles": 1, "to": to}
               for p, to in zip(half, scatter(2, 0.5, 3.3, 96, 120, 250, 340, 1.5, 0.09))],
-            *small(herbs, scatter(5, 1.4, 2.5, 80, 118, 200, 380, 1.35, 0.08), kind="disc", thick=5, lift=8, detail=0.8, tumbles=1, edge=8),
+            *small(herbs, scatter(5, 1.4, 2.5, 90, 118, 200, 370, 1.35, 0.08), kind="disc", thick=5, lift=8, detail=0.8, tumbles=1, edge=8),
         ],
     }
 
