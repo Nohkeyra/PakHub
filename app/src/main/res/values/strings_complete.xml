@@ -338,6 +338,15 @@
     <string name="weather_rain">Rain</string>
     <string name="weather_heavy_rain">Heavy rain</string>
     <string name="weather_thunder">Thunderstorm</string>
+    <string name="calendar_note_unsaved">Not saved yet</string>
+    <string name="calendar_note_discard">Discard changes</string>
+    <string name="calendar_note_discard_title">Discard what you typed?</string>
+    <string name="calendar_note_conflict_title">This note has changed</string>
+    <string name="calendar_note_conflict_both">Latest note:\n%1$s\n\nYour note:\n%2$s</string>
+    <string name="calendar_note_conflict_mine">Replace with mine</string>
+    <string name="calendar_note_conflict_theirs">Use the latest</string>
+    <string name="calendar_note_uncertain">Not sure whether the note was saved. Your text is still here. Save it again in a moment.</string>
+    <string name="calendar_note_changed">This note was just changed. Read it before you delete it.</string>
     <string name="calendar_note_deleted">Note deleted</string>
     <string name="calendar_note_saved">Note saved</string>
     <string name="calendar_note_delete_title">Delete this note?</string>

@@ -334,6 +334,15 @@
     <string name="weather_rain">Hujan</string>
     <string name="weather_heavy_rain">Hujan lebat</string>
     <string name="weather_thunder">Ribut petir</string>
+    <string name="calendar_note_unsaved">Belum disimpan</string>
+    <string name="calendar_note_discard">Buang perubahan</string>
+    <string name="calendar_note_discard_title">Buang apa yang ditaip?</string>
+    <string name="calendar_note_conflict_title">Nota ini dah berubah</string>
+    <string name="calendar_note_conflict_both">Nota terkini:\n%1$s\n\nNota anda:\n%2$s</string>
+    <string name="calendar_note_conflict_mine">Ganti dengan nota saya</string>
+    <string name="calendar_note_conflict_theirs">Guna nota terkini</string>
+    <string name="calendar_note_uncertain">Belum pasti nota tersimpan. Teks anda masih ada di sini. Simpan semula sebentar lagi.</string>
+    <string name="calendar_note_changed">Nota ini baru ditukar. Baca dulu sebelum padam.</string>
     <string name="calendar_note_deleted">Nota dipadam</string>
     <string name="calendar_note_saved">Nota disimpan</string>
     <string name="calendar_note_delete_title">Padam nota ini?</string>

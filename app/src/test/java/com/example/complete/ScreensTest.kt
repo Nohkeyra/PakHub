@@ -1,5 +1,12 @@
 package com.example.complete
 
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import com.example.data.repository.AdminActionResult
+import com.example.data.repository.FailureKind
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -39,6 +46,9 @@ import com.example.core.localization.localized
 import com.example.core.preferences.TextSize
 import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
+import com.example.data.local.NoteDraft
+import com.example.feature.calendar.NoteActions
+import com.example.ui.NoteConflict
 import com.example.data.remote.FailedJobDto
 import com.example.data.remote.InvoiceRevisionDto
 import com.example.data.remote.PriceConflictDto
@@ -336,11 +346,36 @@ class ScreensTest {
             notes = listOf(CalendarNoteDto("admin_2027-01-06", "2027-01-06", "Admin", "Bawa meja tambahan")),
         )
         show {
-            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, {}, {}, { booked = it }, {}, {}, today = "2027-01-04")
+            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), { booked = it }, {}, {}, today = "2027-01-04")
         }
         save("13-kalendar")
         compose.onNodeWithText("Tempah tarikh ini").performClick()
         assertEquals("2027-01-06", booked)
+    }
+
+    @Test
+    fun calendarNotes() = calendarNotes(AppThemeMode.DARK, "")
+
+    @Test
+    fun calendarNotesLight() = calendarNotes(AppThemeMode.LIGHT, "-cerah")
+
+    private fun calendarNotes(theme: AppThemeMode, end: String) {
+        val changed = CalendarUiState(
+            month = CalendarMonth(2027, 1),
+            selectedDate = "2027-01-07",
+            notes = listOf(CalendarNoteDto("admin_2027-01-07", "2027-01-07", "Admin", "Bawa meja")),
+            drafts = mapOf("2027-01-07" to NoteDraft("Bawa meja dan 2 pemanas", "Bawa meja")),
+            failures = mapOf("2027-01-07" to AdminActionResult.Failure("x", kind = FailureKind.UNCERTAIN)),
+        )
+        var state by mutableStateOf(changed)
+        show(theme) { CalendarScreen(state, emptyList(), "admin_2027-01-07", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04") }
+        compose.onNodeWithTag("calendar_screen").performScrollToNode(hasTestTag("note_save"))
+        save("13A-nota-belum-simpan$end")
+        state = changed.copy(failures = emptyMap(), conflict = NoteConflict("2027-01-07", "Bawa meja bulat, 8 unit", "Bawa meja dan 2 pemanas"))
+        compose.waitForIdle()
+        // A question stands in a window of its own.
+        compose.onNode(isDialog()).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false).keep("13B-nota-berubah$end")
+        compose.assertReadable("13B-nota-berubah$end")
     }
 
     @Test
@@ -517,7 +552,7 @@ class ScreensTest {
             ),
         )
         show(AppThemeMode.LIGHT) {
-            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, {}, {}, {}, {}, {}, today = "2027-01-04")
+            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04")
         }
         save("13-kalendar-cerah")
     }

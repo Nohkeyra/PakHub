@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
@@ -56,16 +58,18 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     isDanger: Boolean = false,
     dismiss: String = stringResource(R.string.action_cancel),
+    /** The second answer, where that is more than leaving things as they are. */
+    onDecline: () -> Unit = {},
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(body) },
+        text = { Text(body, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = {
             TextButton(onClick = { onDismiss(); onConfirm() }, modifier = Modifier.testTag("confirm")) {
                 Text(confirm, color = if (isDanger) MaterialTheme.colorScheme.error else Color.Unspecified)
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(dismiss) } },
+        dismissButton = { TextButton({ onDismiss(); onDecline() }) { Text(dismiss) } },
     )
 }

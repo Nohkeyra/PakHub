@@ -1,5 +1,6 @@
 package com.example.buttons
 
+import androidx.compose.ui.test.onNodeWithText
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -67,6 +68,9 @@ import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
+import com.example.data.local.NoteDraft
+import com.example.feature.calendar.NoteActions
+import com.example.ui.NoteConflict
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
@@ -911,39 +915,61 @@ class ButtonsTest {
     }
 
     @Test
-    fun `a calendar note is never lost in silence`() {
-        val mine = CalendarNoteDto("u_2099-01-06", "2099-01-06", "Admin", "Bawa meja")
-        val other = CalendarNoteDto("v_2099-01-06", "2099-01-06", "Pelanggan", "Pintu belakang")
-        var state by mutableStateOf(CalendarUiState(month = CalendarMonth(2099, 1), selectedDate = "2099-01-06"))
+    fun `the buttons of a calendar note`() {
+        val date = "2099-01-06"
+        val mine = CalendarNoteDto("u_$date", date, "Admin", "Bawa meja")
+        val other = CalendarNoteDto("v_$date", date, "Pelanggan", "Pintu belakang")
+        var state by mutableStateOf(CalendarUiState(month = CalendarMonth(2099, 1), selectedDate = date))
+        val actions = NoteActions(
+            edit = { calls += "edit $it" },
+            save = { calls += "save" },
+            discard = { calls += "discard" },
+            delete = { calls += "delete ${it.id}" },
+            replaceTheirs = { calls += "mine ${it.mine}" },
+            keepTheirs = { calls += "theirs ${it.theirs}" },
+            closeConflict = { calls += "close" },
+        )
         compose.setContent {
-            Themed {
-                CalendarScreen(
-                    state, emptyList(), "u_2099-01-06", false, {}, {}, { calls += "save $it" }, { calls += "delete $it" }, {}, {}, { calls += "retry" },
-                )
-            }
+            Themed { CalendarScreen(state, emptyList(), "u_$date", false, {}, {}, actions, {}, {}, { calls += "retry" }) }
         }
-        fun list() = compose.onNodeWithTag("calendar_screen")
-        // As long as the notes of the day are unknown, saving could replace one.
-        list().performScrollToNode(hasTestTag("note_save"))
+        fun see(tag: String) = compose.onNodeWithTag("calendar_screen").performScrollToNode(hasTestTag(tag))
+        see("note_save")
         compose.onNodeWithTag("note_save").assertIsNotEnabled()
-        state = state.copy(noteError = AdminActionResult.Failure("offline", null))
+        state = state.copy(notesError = AdminActionResult.Failure("offline", null))
         compose.waitForIdle()
-        list().performScrollToNode(hasTestTag("retry"))
+        see("retry")
         compose.onNodeWithTag("retry").performClick()
-        assertEquals(listOf("retry"), calls)
+        assertEquals("retry", calls.last())
         // The own note stands in the field, where a change replaces it knowingly.
-        state = state.copy(notes = listOf(mine, other), noteError = null)
+        state = state.copy(notes = listOf(mine, other), notesError = null)
         compose.waitForIdle()
-        list().performScrollToNode(hasTestTag("note_save"))
+        see("note_save")
         compose.onNodeWithTag("note_save").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("2 ")
-        compose.waitForIdle()
-        compose.onNodeWithTag("note_save").performScrollTo().performClick()
-        assertTrue(calls.last().startsWith("save ") && "Bawa meja" in calls.last())
+        assertTrue(calls.last().startsWith("edit ") && "Bawa meja" in calls.last())
         press("Padam")
         assertTrue(calls.none { it.startsWith("delete") })
         compose.onNodeWithTag("confirm").performClick()
-        assertEquals("delete v_2099-01-06", calls.last())
+        assertEquals("delete v_$date", calls.last())
+        // With a draft there is something to save or to take back, and that asks first.
+        state = state.copy(drafts = mapOf(date to NoteDraft("2 meja", "Bawa meja")))
+        compose.waitForIdle()
+        see("note_save")
+        compose.onNodeWithText("Belum disimpan").assertExists()
+        compose.onNodeWithTag("note_save").performScrollTo().performClick()
+        assertEquals("save", calls.last())
+        press("Buang perubahan")
+        assertEquals("save", calls.last())
+        compose.onNodeWithTag("confirm").performClick()
+        assertEquals("discard", calls.last())
+        // Someone else changed the note: both texts are there, and either can stay.
+        state = state.copy(conflict = NoteConflict(date, "3 kerusi", "2 meja"))
+        compose.waitForIdle()
+        compose.onNodeWithText("3 kerusi", substring = true).assertExists()
+        compose.onNodeWithTag("confirm").performClick()
+        assertEquals("mine 2 meja", calls.last())
+        press("Guna nota terkini")
+        assertEquals("theirs 3 kerusi", calls.last())
     }
 
     @Test

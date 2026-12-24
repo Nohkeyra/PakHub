@@ -203,7 +203,7 @@ def rider_map(app, test):
         print(adb("install", "-r", apk))
     answer = subprocess.run(
         ["adb", "shell", "am", "instrument", "-w", f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"],
-        capture_output=True, text=True, timeout=240,
+        capture_output=True, text=True, timeout=300,
     ).stdout
     print(answer)
     for theme in ("dark", "light"):

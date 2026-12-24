@@ -192,7 +192,8 @@ jobs:
           target: google_apis
           profile: pixel_7
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # The other software renderer (swiftshader_indirect) draws the names on the map purple and leaves the pins out.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           # The crash reporter of the emulator can keep it from closing, until the job runs out of time.
           script: |
             python3 tools/emulator_smoke.py app-daily.apk map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk

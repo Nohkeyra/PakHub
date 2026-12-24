@@ -43,6 +43,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 
 ## Rules that must hold
 
+- **A bug is not finished because the usual case passes** (Noh, 24 Dec 2026). Also test what happens when the network drops, the app is closed, two devices act at once and the server answers late. Say plainly which of these is not covered. `CalendarNotesTest` shows how.
 - The app talks to the **production server and real orders**. Never bill, e-mail, order or change data as a test.
 - All writes go through the server API. The only exception is the user's own `users/{uid}` profile document.
 - RW and QT numbers, totals on invoices and official PDFs come from the server only.

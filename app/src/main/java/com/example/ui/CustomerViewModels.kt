@@ -4,17 +4,13 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
-import com.example.core.designsystem.DONE_MILLIS
 import com.example.core.time.isoNow
-import com.example.data.remote.CalendarNoteDto
-import com.example.data.remote.CalendarNoteInputDto
+import com.example.data.local.SavedNotes
 import com.example.data.remote.CustomerOrderActionRequestDto
 import com.example.data.remote.OwnOrderUpdateDto
-import com.example.data.remote.SessionCountDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.asChange
 import com.example.di.AppContainer
-import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.SavedLocation
@@ -25,115 +21,12 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-
-data class CalendarUiState(
-    val month: CalendarMonth = CalendarMonth.of(CalendarMonth.todayKey()),
-    val selectedDate: String = CalendarMonth.todayKey(),
-    val sessions: Map<String, Map<String, SessionCountDto>> = emptyMap(),
-    /** Null until the server has answered. Saving over an unknown note would lose it. */
-    val notes: List<CalendarNoteDto>? = null,
-    val isLoading: Boolean = false,
-    val error: AdminActionResult.Failure? = null,
-    val isNoteBusy: Boolean = false,
-    /** Set for a moment after the server has confirmed the change. */
-    val noteDone: NoteChange? = null,
-    val noteError: AdminActionResult.Failure? = null,
-)
-
-enum class NoteChange { SAVED, DELETED }
-
-class CalendarViewModel(private val container: AppContainer) : ViewModel() {
-
-    private val _state = MutableStateFlow(CalendarUiState())
-    val state: StateFlow<CalendarUiState> = _state.asStateFlow()
-    private var loadJob: Job? = null
-
-    init {
-        load()
-    }
-
-    fun changeMonth(offset: Int) {
-        val month = _state.value.month.plus(offset)
-        val today = CalendarMonth.todayKey()
-        _state.update {
-            it.copy(
-                month = month,
-                selectedDate = if (CalendarMonth.of(today) == month) today else month.dateKey(1),
-                sessions = emptyMap(),
-                notes = null,
-                noteError = null,
-            )
-        }
-        load()
-    }
-
-    fun select(date: String) = _state.update { it.copy(selectedDate = date, noteError = null) }
-
-    fun saveNote(text: String) {
-        val date = _state.value.selectedDate
-        change(NoteChange.SAVED) { container.operationsApi.saveCalendarNote(CalendarNoteInputDto(date, text.trim()), it) }
-    }
-
-    fun deleteNote(id: String) = change(NoteChange.DELETED) { container.operationsApi.deleteCalendarNote(id, it) }
-
-    fun load() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            val month = _state.value.month
-            _state.update { it.copy(isLoading = true, error = null, noteError = null) }
-            val sessions = container.authedCaller.callPublic {
-                container.operationsApi.calendarSessions(month.dateKey(1), month.dateKey(month.dayCount))
-            }
-            val notes = loadNotes(month)
-            _state.update {
-                it.copy(
-                    isLoading = false,
-                    sessions = (sessions as? AdminActionResult.Success)?.value?.sessions ?: it.sessions,
-                    notes = (notes as? AdminActionResult.Success)?.value?.notes ?: it.notes,
-                    error = sessions as? AdminActionResult.Failure,
-                    noteError = notes as? AdminActionResult.Failure,
-                )
-            }
-        }
-    }
-
-    private suspend fun loadNotes(month: CalendarMonth) =
-        container.authedCaller.call { container.operationsApi.calendarNotes(month.key, it) }
-
-    private fun change(change: NoteChange, request: suspend (String) -> retrofit2.Response<com.example.data.remote.SuccessDto>) {
-        if (_state.value.isNoteBusy) return
-        _state.update { it.copy(isNoteBusy = true, noteDone = null, noteError = null) }
-        viewModelScope.launch {
-            val month = _state.value.month
-            val result = container.authedCaller.call(request = request)
-            if (result is AdminActionResult.Failure) {
-                _state.update { it.copy(isNoteBusy = false, noteError = result.asChange()) }
-                return@launch
-            }
-            val notes = loadNotes(month)
-            _state.update {
-                val isSameMonth = it.month == month
-                it.copy(
-                    isNoteBusy = false,
-                    noteDone = change,
-                    // Without the new list the old one is no longer true.
-                    notes = if (isSameMonth) (notes as? AdminActionResult.Success)?.value?.notes else it.notes,
-                    noteError = if (isSameMonth) notes as? AdminActionResult.Failure else it.noteError,
-                )
-            }
-            delay(DONE_MILLIS)
-            _state.update { it.copy(noteDone = null) }
-        }
-    }
-}
 
 enum class AccountMessage { SAVED, VERIFICATION_SENT, PASSWORD_WRONG, ADMIN_PROTECTED, FAILED }
 
@@ -243,6 +136,7 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
         when (val result = container.authedCaller.call(forceRefresh = true) { container.operationsApi.deleteAccount(it) }) {
             is AdminActionResult.Success -> {
                 container.bookingDraftStore.clear(user.uid)
+                container.noteDraftStore.save(user.uid, SavedNotes(emptyMap()))
                 container.leaveDevice()
                 Firebase.auth.signOut()
                 _state.update { it.copy(isDeleted = true) }

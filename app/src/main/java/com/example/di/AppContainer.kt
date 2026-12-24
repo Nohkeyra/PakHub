@@ -6,7 +6,9 @@ import com.example.core.config.BackendConfig
 import com.example.core.preferences.AppPreferencesRepository
 import com.example.core.preferences.DataStoreAppPreferencesRepository
 import com.example.data.local.BookingDraftStore
+import com.example.data.local.NoteDraftStore
 import com.example.data.local.PreferencesBookingDraftStore
+import com.example.data.local.PreferencesNoteDraftStore
 import com.example.data.remote.AuthTokenProvider
 import com.example.data.remote.FirebaseIdTokenInterceptor
 import com.example.data.remote.InMemoryAuthTokenProvider
@@ -62,6 +64,7 @@ interface AppContainer {
     val adminActionRepository: AdminActionRepository
     val bookingRepository: BookingRepository
     val bookingDraftStore: BookingDraftStore
+    val noteDraftStore: NoteDraftStore
     val operationsApi: OperationsApi
     val authedCaller: AuthedCaller
     val idempotencyKeys: IdempotencyKeys
@@ -184,6 +187,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val bookingDraftStore: BookingDraftStore by lazy {
         PreferencesBookingDraftStore(appContext, moshi)
     }
+
+    override val noteDraftStore: NoteDraftStore by lazy { PreferencesNoteDraftStore(appContext, moshi) }
 
     override val operationsApi: OperationsApi by lazy { retrofit.create(OperationsApi::class.java) }
 

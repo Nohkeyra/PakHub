@@ -19,6 +19,7 @@ import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
+import com.example.feature.calendar.NoteActions
 import com.example.data.remote.SessionCountDto
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
@@ -134,7 +135,7 @@ class EveryScreenSizeTest {
                     CalendarMonth(2027, 1), "2027-01-06", mapOf("2027-01-06" to mapOf("lunch" to SessionCountDto(2, 160))),
                     listOf(CalendarNoteDto("admin_2027-01-06", "2027-01-06", "Admin", "Bawa meja tambahan")),
                 ),
-                listOf(order), "admin_2027-01-06", false, {}, {}, {}, {}, {}, {}, {}, today = "2027-01-04",
+                listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04",
             )
         },
         "harga" to { PricingScreen(order.copy(prices = mapOf("breakfast" to 8.5, "lunch" to 15.0), deliveryCharge = 50.0), PricingUiState(), onSubmit = {}, onBack = {}) },

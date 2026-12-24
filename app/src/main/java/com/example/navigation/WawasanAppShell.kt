@@ -122,6 +122,9 @@ import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingActions
 import com.example.ui.BookingUiState
 import com.example.ui.CalendarViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.data.repository.RemoteCalendarServer
+import com.example.feature.calendar.NoteActions
 import com.example.ui.ConsolidatedViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
@@ -539,17 +542,32 @@ fun WawasanAppShell(
                             )
                         }
                         composable(WawasanDestination.Calendar.route) {
-                            val model: CalendarViewModel = viewModel { CalendarViewModel(container) }
+                            val model: CalendarViewModel = viewModel(key = "calendar_${session.uid}_$isAdmin") {
+                                CalendarViewModel(
+                                    session.uid, isAdmin, RemoteCalendarServer(container.operationsApi, container.authedCaller), container.noteDraftStore,
+                                )
+                            }
                             val state by model.state.collectAsStateWithLifecycle()
+                            LifecycleResumeEffect(model) {
+                                model.refresh()
+                                onPauseOrDispose { }
+                            }
                             CalendarScreen(
                                 state = state,
                                 orders = orders,
-                                ownNoteId = "${if (isAdmin) "admin" else session.uid}_${state.selectedDate}",
+                                ownNoteId = model.ownNoteId(state.selectedDate),
                                 english = english,
                                 onChangeMonth = model::changeMonth,
                                 onSelect = model::select,
-                                onSaveNote = model::saveNote,
-                                onDeleteNote = model::deleteNote,
+                                noteActions = NoteActions(
+                                    edit = model::edit,
+                                    save = model::save,
+                                    discard = model::discard,
+                                    delete = model::delete,
+                                    replaceTheirs = model::replaceTheirs,
+                                    keepTheirs = model::keepTheirs,
+                                    closeConflict = model::closeConflict,
+                                ),
                                 onBook = { date -> bookFrom { it.copy(date = date) } },
                                 onOpenOrder = openOrder,
                                 onRetry = model::load,

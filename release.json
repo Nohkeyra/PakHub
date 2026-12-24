@@ -2,15 +2,19 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
+      "New app icon",
+      "Calendar notes stay on the phone until they are saved, even if the app closes",
+      "You are asked first when someone else changed the same note",
       "The app asks before it deletes anything",
       "Clear messages when something fails, and when it is done",
-      "Your earlier calendar note is shown before you replace it",
       "Easier to read on small phones and with large text"
     ],
     "ms": [
+      "Ikon app baharu",
+      "Nota kalendar kekal di telefon sehingga disimpan, walaupun app ditutup",
+      "App bertanya dahulu bila orang lain telah menukar nota yang sama",
       "App bertanya dahulu sebelum memadam",
       "Mesej jelas bila sesuatu gagal, dan bila ia selesai",
-      "Nota kalendar lama ditunjukkan sebelum anda menukarnya",
       "Lebih mudah dibaca pada telefon kecil dan tulisan besar"
     ]
   }

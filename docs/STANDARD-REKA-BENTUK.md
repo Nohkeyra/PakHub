@@ -115,12 +115,14 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 
 | Versi | Gambar | Diluluskan |
 |---|---|---|
-| 1.23.3 | Semua gambar, dibuat selepas perubahan 1.23.2 dan 1.23.3 | **Belum**, menunggu Noh |
+| 1.23.3 | Semua gambar, dibuat selepas perubahan 1.23.2 dan 1.23.3 | Noh, 24 Dis 2026 |
+| 1.23.4 | `13A`, `13B` (nota belum disimpan, nota berubah), gelap dan cerah | **Belum**, menunggu Noh |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
 - [ ] Guna komponen `core/designsystem`. Komponen baharu masuk ke situ dan ke dalam `StandardTest`, bukan dalam skrin.
 - [ ] Empat keadaan halaman ada, dan setiap kegagalan ada jalan keluar.
+- [ ] Senario buruk diuji, bukan senario biasa sahaja: rangkaian terputus, app ditutup, dua peranti serentak, server lambat atau tidak menjawab. Contoh: `CalendarNotesTest`.
 - [ ] Butang baharu masuk `ButtonsTest`, teks dalam BM dan English.
 - [ ] Gambar dua tema dilihat dan diluluskan Noh.
 - [ ] GitHub hijau pada commit terakhir, termasuk telefon maya.

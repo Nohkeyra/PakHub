@@ -27,8 +27,10 @@ import com.example.feature.delivery.RESTAURANT_LATITUDE
 import com.example.feature.delivery.RESTAURANT_LONGITUDE
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import com.example.ui.theme.WawasanMapVenue
+import androidx.compose.ui.graphics.toArgb
 import java.io.File
-import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** The rider's map is only for someone who signed in, so `emulator_smoke.py` cannot reach it. Everything here is made up. */
@@ -57,27 +59,46 @@ class OrderMapTest {
                 }
             }
         } }
-        // Without a graphics chip the houses take a while.
-        Thread.sleep(25_000)
-        screen.onActivity { rider = road.first() }
-        Thread.sleep(6_000)
-        check("dark", 0xFFFFB02E.toInt())
-        screen.onActivity { theme = AppThemeMode.LIGHT }
-        Thread.sleep(20_000)
-        check("light", 0xFFFF6A00.toInt())
+        check("dark", 0xFFFFB02E.toInt()) { screen.onActivity { rider = road.first() } }
+        check("light", 0xFFFF6A00.toInt()) { screen.onActivity { theme = AppThemeMode.LIGHT } }
     }
 
-    /** The colour of the rider is there: his pin and the road in front of him. */
-    private fun check(name: String, color: Int) {
+    /**
+     * The road in the colour of the rider and the pin of the venue are there, and no name is purple. Purple is what a
+     * renderer shows that reads the colours of the names wrongly; no colour of the app is near it.
+     * Without a graphics chip the map takes its time, so this looks again until it is right.
+     */
+    private fun check(name: String, rider: Int, change: () -> Unit) {
+        change()
+        var last = ""
+        repeat(WAIT_SECONDS / LOOK_SECONDS) {
+            Thread.sleep(LOOK_SECONDS * 1000L)
+            val screen = picture(name)
+            val (road, venue, purple) = listOf(rider, WawasanMapVenue.toArgb(), Color.MAGENTA).map { screen.count(it) }
+            last = "$name: road $road, venue $venue, purple $purple"
+            if (road > 300 && venue > 20 && purple == 0) return
+        }
+        fail(last)
+    }
+
+    private fun picture(name: String): Bitmap {
         val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
         File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "map-$name.png").outputStream().use { screen.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return screen
+    }
+
+    private fun Bitmap.count(color: Int): Int {
         var seen = 0
-        for (y in 0 until screen.height step 3) for (x in 0 until screen.width step 3) {
-            val pixel = screen.getPixel(x, y)
+        for (y in 0 until height step 3) for (x in 0 until width step 3) {
+            val pixel = getPixel(x, y)
             val difference = listOf<(Int) -> Int>(Color::red, Color::green, Color::blue).sumOf { kotlin.math.abs(it(pixel) - it(color)) }
             if (difference < 30) seen++
         }
-        // The road alone gives about 480, and the emulator draws no pins. Without the road it is 0.
-        assertTrue("$name: $seen", seen > 300)
+        return seen
+    }
+
+    private companion object {
+        const val WAIT_SECONDS = 100
+        const val LOOK_SECONDS = 5
     }
 }
