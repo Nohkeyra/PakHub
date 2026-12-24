@@ -158,6 +158,12 @@
     <string name="admin_home_todo">Needs action</string>
     <string name="admin_home_waiting">Orders waiting</string>
     <string name="admin_home_cancel_requests">%1$d asking to cancel</string>
+    <string name="admin_home_nearest">Nearest: %1$s</string>
+    <string name="admin_home_late">Past date: %1$s</string>
+    <string name="admin_home_day_today">today</string>
+    <string name="admin_home_day_tomorrow">tomorrow</string>
+    <string name="admin_home_on_the_way">On the way</string>
+    <string name="admin_home_not_sent">Not yet</string>
     <string name="admin_home_unpaid">Unpaid invoices</string>
     <string name="admin_home_advice">Payment advice to review</string>
     <string name="admin_home_all_done">All done. Nothing is waiting.</string>

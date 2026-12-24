@@ -60,8 +60,8 @@ import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.plateShadow
 import com.example.core.designsystem.storyFoot
 import com.example.core.time.formatDay
+import com.example.core.time.rememberToday
 import com.example.domain.booking.MenuDish
-import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.ordersToRepeat
@@ -86,7 +86,7 @@ fun CustomerHomeScreen(
     english: Boolean = false,
     onPickDish: (MenuDish) -> Unit = {},
     onReorder: (OrderRecord) -> Unit = {},
-    today: String = CalendarMonth.todayKey(),
+    today: String = rememberToday(),
     hour: Int = remember { hourInMalaysia() },
 ) {
     val orders = (ordersState as? LiveDataState.Ready)?.data.orEmpty()

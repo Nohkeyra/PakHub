@@ -156,6 +156,12 @@
     <string name="admin_home_todo">Perlu tindakan</string>
     <string name="admin_home_waiting">Tempahan menunggu</string>
     <string name="admin_home_cancel_requests">%1$d minta batal</string>
+    <string name="admin_home_nearest">Terdekat: %1$s</string>
+    <string name="admin_home_late">Lepas tarikh: %1$s</string>
+    <string name="admin_home_day_today">hari ini</string>
+    <string name="admin_home_day_tomorrow">esok</string>
+    <string name="admin_home_on_the_way">OTW</string>
+    <string name="admin_home_not_sent">Belum</string>
     <string name="admin_home_unpaid">Invois belum dibayar</string>
     <string name="admin_home_advice">Makluman bayaran untuk disemak</string>
     <string name="admin_home_all_done">Semua selesai. Tiada yang menunggu.</string>

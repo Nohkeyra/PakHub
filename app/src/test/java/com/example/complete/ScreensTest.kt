@@ -391,6 +391,7 @@ class ScreensTest {
         assertEquals(listOf("1", "2"), day.today.map { it.id })
         assertEquals(listOf("3", "4"), day.next.map { it.id })
         assertEquals(240_000L, day.unpaidCents)
+        assertEquals("1", day.nearestWaiting?.id)
         assertEquals(3, day.waiting.size)
         show {
             DashboardScreen(
@@ -490,6 +491,26 @@ class ScreensTest {
         save("1D-kunci")
         compose.onNode(hasText("Buka kunci") and hasClickAction()).performClick()
         assertEquals(2, asked)
+    }
+
+    @Test fun adminDay() = adminDay(AppThemeMode.DARK, "")
+
+    @Test fun adminDayInLight() = adminDay(AppThemeMode.LIGHT, "-cerah")
+
+    /** One delivered, one on the road, one still to go, one that has no price yet; and an order for tomorrow that waits. */
+    private fun adminDay(theme: AppThemeMode, end: String) {
+        val today = order.copy(eventDateRaw = "2026-12-23", status = OrderStatus.BILLED, isDelivery = true)
+        val orders = listOf(
+            today.copy(id = "1", time = "08:30", quantity = 40, to = "Syarikat Satu Sdn Bhd", location = "Presint 2, Putrajaya", officialInvoiceNo = "RW260001", totalAmount = 2400.0, deliveryStage = "delivered"),
+            today.copy(id = "2", time = "12:30", quantity = 120, location = "Dewan Utama", deliveryStage = "on_the_way"),
+            today.copy(id = "3", time = "15:30", quantity = 45, to = "Syarikat Dua Sdn Bhd", location = "Bilik Mesyuarat 2"),
+            order.copy(id = "4", eventDateRaw = "2026-12-24", quantity = 60, status = OrderStatus.PENDING),
+            order.copy(id = "5", eventDateRaw = "2027-01-20", quantity = 30, status = OrderStatus.CANCEL_REQUESTED),
+        )
+        show(theme) {
+            DashboardScreen(LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false, {}, {}, {}, {}, {}, {}, today = "2026-12-23")
+        }
+        save("17A-utama-admin-hari-ini$end")
     }
 
     @Test

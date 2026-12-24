@@ -119,7 +119,8 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.23.3 | Semua gambar, dibuat selepas perubahan 1.23.2 dan 1.23.3 | Noh, 24 Dis 2026 |
 | 1.23.4 | `13A`, `13B` (nota belum disimpan, nota berubah), gelap dan cerah | Noh, 24 Dis 2026 |
 | 1.24.0 | `00A`, `00B`, `00C` (pembuka: berus, huruf, siap) | Noh, 24 Dis 2026 (contoh bergerak) |
-| 1.24.1 | Semua halaman dengan panel emas, tema gelap (panel bara). Tajuk widget diminta Noh, gambarnya menunggu | Noh, 24 Dis 2026 |
+| 1.24.1 | Semua halaman dengan panel emas, tema gelap (panel bara). Tajuk widget juga, 25 Dis 2026 | Noh, 24 Dis 2026 |
+| 1.25.0 | Utama admin: tempahan terdekat, status penghantaran hari ini, jumlah belum dibayar | Noh, 25 Dis 2026 |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

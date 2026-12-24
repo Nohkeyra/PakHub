@@ -66,12 +66,12 @@ import com.example.core.time.formatDay
 import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.StatusTone
 import com.example.core.designsystem.StatusWord
+import com.example.core.time.rememberToday
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
 import com.example.data.remote.CalendarNoteDto
 import com.example.data.remote.SessionCountDto
 import com.example.domain.booking.BookingPolicy
-import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.formatMalaysiaDate
@@ -110,7 +110,7 @@ fun CalendarScreen(
     onBook: (String) -> Unit,
     onOpenOrder: (OrderRecord) -> Unit,
     onRetry: () -> Unit,
-    today: String = CalendarMonth.todayKey(),
+    today: String = rememberToday(),
 ) {
     val active = remember(orders) {
         orders.filter { it.status != OrderStatus.CANCELLED && it.status != OrderStatus.REJECTED }.groupBy { it.eventDateKey }

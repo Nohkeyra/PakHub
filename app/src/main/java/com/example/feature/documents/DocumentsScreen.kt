@@ -68,7 +68,7 @@ import com.example.core.designsystem.doneButtonColors
 import com.example.core.designsystem.seenThrough
 import com.example.core.designsystem.storyFoot
 import com.example.core.localization.AppLanguage
-import com.example.domain.calendar.CalendarMonth
+import com.example.core.time.rememberToday
 import com.example.domain.model.DocumentFilter
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
@@ -105,7 +105,7 @@ fun DocumentsScreen(
     onFilterOpened: () -> Unit,
     onRetrySync: () -> Unit,
     modifier: Modifier = Modifier,
-    today: String = CalendarMonth.todayKey(),
+    today: String = rememberToday(),
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(DocumentFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }

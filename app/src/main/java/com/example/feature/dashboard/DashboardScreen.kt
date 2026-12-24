@@ -49,12 +49,15 @@ import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.SkeletonCards
+import com.example.core.designsystem.StatusTone
+import com.example.core.designsystem.StatusWord
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.bleed
 import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.riseIn
 import com.example.core.time.formatDay
+import com.example.core.time.rememberToday
 import com.example.domain.billing.formatCents
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
@@ -82,7 +85,7 @@ fun DashboardScreen(
     onCheckBackendHealth: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    today: String = CalendarMonth.todayKey(),
+    today: String = rememberToday(),
     conflictCount: Int = 0,
     onConflicts: () -> Unit = {},
 ) {
@@ -123,7 +126,7 @@ fun DashboardScreen(
             }
 
             item { SectionTitle(stringResource(R.string.admin_home_todo)) }
-            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, unreviewedAdviceCount, conflictCount, onShowOrders, onPaymentAdvice, onConflicts) } }
+            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, today, english, unreviewedAdviceCount, conflictCount, onShowOrders, onPaymentAdvice, onConflicts) } }
 
             item {
                 SectionTitle(stringResource(R.string.admin_home_today))
@@ -134,7 +137,7 @@ fun DashboardScreen(
                         ToolMessage(stringResource(R.string.admin_home_today_empty))
                     } else {
                         day.today.forEach { order ->
-                            AgendaRow(order, order.time.ifBlank { "—" }, null) { onOpenOrder(order) }
+                            AgendaRow(order, order.time.ifBlank { "—" }, null, isToday = true) { onOpenOrder(order) }
                         }
                     }
                 }
@@ -224,11 +227,36 @@ private fun BigFigure(number: Int, unit: String) = Column {
     Text(unit, style = MaterialTheme.typography.titleSmall, color = HeritageInk)
 }
 
-private class Todo(val title: String, val detail: String?, val count: Int, val leads: Boolean = false, val onClick: () -> Unit)
+private class Todo(
+    val title: String,
+    val detail: String?,
+    val count: Int,
+    val leads: Boolean = false,
+    val nearest: Nearest? = null,
+    val onClick: () -> Unit,
+)
+
+/** The day of the waiting order that comes first. It is urgent from the day before. */
+private class Nearest(val text: String, val isUrgent: Boolean)
+
+@Composable
+private fun nearest(order: OrderRecord, today: String, english: Boolean): Nearest {
+    val date = order.eventDateKey
+    val day = when (date) {
+        today -> stringResource(R.string.admin_home_day_today)
+        CalendarMonth.dayAfter(today) -> stringResource(R.string.admin_home_day_tomorrow)
+        else -> formatDay(date, "d MMM", english)
+    }
+    val pax = stringResource(R.string.documents_detail_pax_format, order.quantity)
+    val text = if (date < today) R.string.admin_home_late else R.string.admin_home_nearest
+    return Nearest(stringResource(text, "$day · $pax"), date <= CalendarMonth.dayAfter(today))
+}
 
 @Composable
 private fun Todos(
     day: AdminDay,
+    today: String,
+    english: Boolean,
     unreviewedAdviceCount: Int,
     conflictCount: Int,
     onShowOrders: (DocumentFilter) -> Unit,
@@ -241,6 +269,7 @@ private fun Todos(
             if (day.cancelRequests > 0) stringResource(R.string.admin_home_cancel_requests, day.cancelRequests) else null,
             day.waiting.size,
             leads = true,
+            nearest = day.nearestWaiting?.let { nearest(it, today, english) },
         ) { onShowOrders(DocumentFilter.PENDING) },
         Todo(
             stringResource(R.string.admin_home_unpaid),
@@ -291,6 +320,13 @@ private fun LeadingTodo(todo: Todo) {
             RollingText(todo.count.toString(), figure(FigureSize.HERO), MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
                 Text(todo.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                if (todo.nearest != null) {
+                    Text(
+                        todo.nearest.text,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (todo.nearest.isUrgent) MaterialTheme.colorScheme.error else WawasanTheme.colors.textMuted,
+                    )
+                }
                 if (todo.detail != null) {
                     Text(todo.detail, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
                 }
@@ -306,13 +342,14 @@ private fun TodoRow(todo: Todo) {
         Box(Modifier.widthIn(min = 32.dp)) { RollingText(todo.count.toString(), figure(FigureSize.MEDIUM), MaterialTheme.colorScheme.primary) }
         Text(todo.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         if (todo.detail != null) {
-            Text(todo.detail, style = MaterialTheme.typography.titleSmall, color = WawasanTheme.colors.textMuted)
+            Text(todo.detail, style = figure(FigureSize.SMALL), color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
 
 @Composable
-private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onClick: () -> Unit) {
+private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, isToday: Boolean = false, onClick: () -> Unit) {
+    val isDone = isToday && !order.isWaiting && order.effectiveDeliveryStage == "delivered"
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -324,7 +361,7 @@ private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onC
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.widthIn(min = 64.dp)) {
-            Text(lead, style = figure(if (leadDetail == null) FigureSize.MEDIUM else FigureSize.SMALL), color = MaterialTheme.colorScheme.primary)
+            Text(lead, style = figure(if (leadDetail == null) FigureSize.MEDIUM else FigureSize.SMALL), color = if (isDone) WawasanTheme.colors.textMuted else MaterialTheme.colorScheme.primary)
             if (leadDetail != null) {
                 Text(leadDetail, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
             }
@@ -333,7 +370,7 @@ private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onC
             Text(
                 order.displayClientTitle,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (isDone) WawasanTheme.colors.textMuted else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -346,6 +383,16 @@ private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onC
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        OrderStatusWord(order)
+        if (isToday) TodayStatusWord(order) else OrderStatusWord(order)
     }
+}
+
+/** On the day itself the delivery counts, not the bill. An order that still waits for an answer or a price keeps saying so. */
+@Composable
+private fun TodayStatusWord(order: OrderRecord) = when {
+    order.isWaiting -> OrderStatusWord(order)
+    order.effectiveDeliveryStage == "delivered" -> StatusWord(stringResource(R.string.status_order_delivered), StatusTone.GOOD)
+    order.isOnTheWay -> StatusWord(stringResource(R.string.admin_home_on_the_way), StatusTone.ACTIVE)
+    order.isDelivery -> StatusWord(stringResource(R.string.admin_home_not_sent), StatusTone.QUIET)
+    else -> OrderStatusWord(order)
 }

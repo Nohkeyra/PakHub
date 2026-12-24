@@ -2,6 +2,7 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
+      "Admin home shows the nearest waiting order, and what has been delivered today",
       "New app icon",
       "The icon is drawn by hand the first time you open the app each day; tap to skip",
       "Warmer gold panels and widgets in the dark theme",
@@ -12,6 +13,7 @@
       "Easier to read on small phones and with large text"
     ],
     "ms": [
+      "Utama admin tunjuk tempahan menunggu yang terdekat, dan apa yang sudah dihantar hari ini",
       "Ikon app baharu",
       "Ikon dilukis semasa app mula dibuka setiap hari; sentuh untuk langkau",
       "Panel emas dan widget lebih hangat dalam tema gelap",
