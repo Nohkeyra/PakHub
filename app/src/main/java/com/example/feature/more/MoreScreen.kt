@@ -1,5 +1,7 @@
 package com.example.feature.more
 
+import com.example.core.designsystem.LastAtFoot
+import com.example.core.designsystem.storyFoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,7 +100,7 @@ fun MoreScreen(
                 .widthIn(max = 760.dp)
                 .testTag("more_screen"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = LastAtFoot(14.dp),
         ) {
             item {
                 BatikClothHeader(stringResource(id = R.string.nav_more))
@@ -248,7 +250,7 @@ fun MoreScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+            storyFoot(16.dp)
         }
     }
 }

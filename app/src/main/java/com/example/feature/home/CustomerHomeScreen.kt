@@ -1,7 +1,7 @@
 package com.example.feature.home
 
-import com.example.core.designsystem.cornerFlower
-import com.example.core.designsystem.FlowerAtFoot
+import com.example.core.designsystem.storyFoot
+import com.example.core.designsystem.LastAtFoot
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -100,7 +100,7 @@ fun CustomerHomeScreen(
             state = list,
             modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("customer_home"),
             contentPadding = PaddingValues(20.dp),
-            verticalArrangement = FlowerAtFoot(14.dp),
+            verticalArrangement = LastAtFoot(14.dp),
         ) {
             item { BrandHeader(greeting(name)) }
             item {
@@ -133,7 +133,7 @@ fun CustomerHomeScreen(
             if (orders.size > upcoming.size) {
                 item { TextButton(modifier = Modifier.flushStart(), onClick = onViewOrders) { Text(stringResource(R.string.home_all_orders)) } }
             }
-            cornerFlower(20.dp)
+            storyFoot(20.dp)
         }
     }
 }

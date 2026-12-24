@@ -1,7 +1,7 @@
 package com.example.feature.clients
 
-import com.example.core.designsystem.cornerFlower
-import com.example.core.designsystem.FlowerAtFoot
+import com.example.core.designsystem.storyFoot
+import com.example.core.designsystem.LastAtFoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,7 +104,7 @@ fun ClientsScreen(
                 .widthIn(max = 760.dp)
                 .testTag("clients_list"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = FlowerAtFoot(12.dp),
+            verticalArrangement = LastAtFoot(12.dp),
         ) {
             item {
                 PageHeader(stringResource(id = R.string.clients_title), onBack = onBack)
@@ -352,7 +352,7 @@ fun ClientsScreen(
                     }
                 }
             }
-            cornerFlower(16.dp)
+            storyFoot(16.dp)
         }
     }
 

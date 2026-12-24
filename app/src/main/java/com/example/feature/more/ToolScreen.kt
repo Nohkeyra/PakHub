@@ -1,7 +1,7 @@
 package com.example.feature.more
 
-import com.example.core.designsystem.cornerFlower
-import com.example.core.designsystem.FlowerAtFoot
+import com.example.core.designsystem.storyFoot
+import com.example.core.designsystem.LastAtFoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,10 +47,10 @@ fun ToolScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = if (bottomBar == null) FlowerAtFoot(12.dp) else Arrangement.spacedBy(12.dp),
+                verticalArrangement = if (bottomBar == null) LastAtFoot(12.dp) else Arrangement.spacedBy(12.dp),
             ) {
                 content()
-                if (bottomBar == null) cornerFlower(12.dp)
+                if (bottomBar == null) storyFoot(12.dp)
             }
             if (bottomBar != null) {
                 BottomBar { bottomBar() }
