@@ -2,7 +2,7 @@
 
     python3 tools/dish_pieces/cut.py [dish ...]
 
-Reads assets/dishes/cutouts/<dish>.webp and the outlines in recipes.py, writes assets/dishes/pieces/<dish>.webp
+Reads assets/dishes/cutouts/<dish>.webp (or its sharper copy in pictures/) and the outlines in recipes.py, writes assets/dishes/pieces/<dish>.webp
 (all pieces on one sheet) and <dish>.json (where they lie, how thick they are and where they float).
 Outlines are measured on the picture enlarged three times (1536 dots wide). Needs numpy, opencv and pillow.
 """
@@ -47,10 +47,13 @@ def largest(mask):
 class Dish:
     def __init__(self, name, recipe):
         self.name, self.recipe = name, recipe
-        picture = np.array(Image.open(ASSETS / f"cutouts/{name}.webp").convert("RGBA"))
-        picture = cv2.resize(picture, (N, N), interpolation=cv2.INTER_LANCZOS4)
+        # A sharper copy of the same picture, where there is one, makes sharper pieces.
+        sharp = Path(__file__).resolve().parent / f"pictures/{name}.webp"
+        picture = np.array(Image.open(sharp if sharp.exists() else ASSETS / f"cutouts/{name}.webp").convert("RGBA"))
+        if not sharp.exists():
+            picture = cv2.resize(picture, (N, N), interpolation=cv2.INTER_LANCZOS4)
         soft = cv2.GaussianBlur(picture[..., :3], (0, 0), 2.2).astype(float)
-        self.rgb = np.clip(picture[..., :3] + 0.6 * (picture[..., :3] - soft), 0, 255).astype(np.uint8)
+        self.rgb = np.clip(picture[..., :3] + (0.2 if sharp.exists() else 0.6) * (picture[..., :3] - soft), 0, 255).astype(np.uint8)
         self.alpha = picture[..., 3]
         self.taken = np.zeros((N, N), np.uint8)
 
@@ -155,7 +158,7 @@ class Dish:
             ground[self.outline(hole) > 0] = 0
         good = (ground > 0) & (grow(self.taken, 19) == 0)
         # Calm and a little brighter than between the pieces, where it lies in their shadow.
-        return cv2.GaussianBlur(self.weave(good, 512, self.recipe["vessel"].get("patch", 48), contrast=0.9, level=68), (0, 0), 2.6)
+        return cv2.GaussianBlur(self.weave(good, 512, self.recipe["vessel"].get("patch", 48), contrast=0.9, level=self.recipe["vessel"].get("level", 68)), (0, 0), 2.6)
 
     def box_faces(self, faces, size=128):
         """The top and the two sides of a cake or a cube, each made square. Side by side on one strip."""
