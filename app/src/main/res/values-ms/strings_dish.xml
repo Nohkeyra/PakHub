@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dish that comes apart in 3D: feature/dish3d. A part is named here by its name in assets/dishes/pieces. -->
+<resources>
+    <string name="dish_apart">Pisahkan hidangan</string>
+    <string name="dish_together">Satukan hidangan</string>
+    <string name="dish_parts">%1$s dalam 3D: %2$s</string>
+    <string name="part_anchovies">Ikan bilis</string>
+    <string name="part_banana_leaf">Daun pisang</string>
+    <string name="part_bean_sprouts">Taugeh</string>
+    <string name="part_chicken">Ayam goreng</string>
+    <string name="part_coconut_rice">Nasi lemak</string>
+    <string name="part_cucumber">Timun</string>
+    <string name="part_curry_gravy">Kuah kari</string>
+    <string name="part_curry_puff">Karipap</string>
+    <string name="part_egg">Telur rebus</string>
+    <string name="part_fish">Ikan</string>
+    <string name="part_fried_shallots">Bawang goreng</string>
+    <string name="part_kuih_lapis">Kuih lapis</string>
+    <string name="part_laksa_leaf">Daun kesum</string>
+    <string name="part_main_dish">Lauk</string>
+    <string name="part_mutton">Daging kambing</string>
+    <string name="part_mutton_bone">Kambing bertulang</string>
+    <string name="part_okra">Bendi</string>
+    <string name="part_ondeh_ondeh">Onde-onde</string>
+    <string name="part_patty">Bergedil</string>
+    <string name="part_peanuts">Kacang tanah</string>
+    <string name="part_potato">Kentang</string>
+    <string name="part_rice_cubes">Nasi impit</string>
+    <string name="part_sambal">Sambal</string>
+    <string name="part_seri_muka">Seri muka</string>
+    <string name="part_shredded_chicken">Ayam carik</string>
+    <string name="part_soup">Kuah soto</string>
+    <string name="part_sour_gravy">Kuah asam pedas</string>
+    <string name="part_tomato">Tomato</string>
+    <string name="part_torch_ginger">Bunga kantan</string>
+    <string name="part_vegetables">Sayur</string>
+    <string name="part_white_rice">Nasi putih</string>
+</resources>

@@ -1,4 +1,4 @@
-package com.example.feature.boxpreview
+package com.example.core.scene3d
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -19,17 +19,26 @@ import android.view.TextureView
  * a still scene costs no battery.
  */
 @SuppressLint("ViewConstructor")
-internal class SceneTextureView(
+internal class SceneTextureView<View : Any>(
     context: Context,
     private val onReady: () -> Unit,
     private val onUnavailable: () -> Unit,
     /** Called on the drawing thread, again when Android took the graphics chip away. */
-    private val newScene: () -> GlScene,
+    private val newScene: () -> GlScene<View>,
+    /** The same view, seen from a phone that leans. Without it the scene does not follow the phone. */
+    private val leaning: ((View, yaw: Float, tilt: Float) -> View)? = null,
 ) : TextureView(context), TextureView.SurfaceTextureListener {
     /** Outlives the surface, so the scene comes back as it was after the app was in the background. */
     @Volatile
-    private var wanted = BoxView()
-    private val lean = PhoneLeanSensor(this) { yaw, tilt -> show(wanted.copy(leanYaw = yaw, leanTilt = tilt)) }
+    private var wanted: View? = null
+    private var leanYaw = 0f
+    private var leanTilt = 0f
+    private var asked: View? = null
+    private val lean = PhoneLeanSensor(this) { yaw, tilt ->
+        leanYaw = yaw
+        leanTilt = tilt
+        show()
+    }
     private var loop: Loop? = null
     private var isSeen = false
 
@@ -39,12 +48,14 @@ internal class SceneTextureView(
     }
 
     /** The scene as the screen wants it. How the phone leans is known here only. */
-    fun showScene(view: BoxView) {
-        lean.isWanted = !view.instant
-        show(view.copy(leanYaw = wanted.leanYaw, leanTilt = wanted.leanTilt))
+    fun showScene(view: View, isStill: Boolean) {
+        lean.isWanted = leaning != null && !isStill
+        asked = view
+        show()
     }
 
-    private fun show(view: BoxView) {
+    private fun show() {
+        val view = asked?.let { leaning?.invoke(it, leanYaw, leanTilt) ?: it }
         if (view == wanted) return
         wanted = view
         loop?.wake()
@@ -81,7 +92,7 @@ internal class SceneTextureView(
 
     /** One surface with its own thread. Everything below [handler] runs on that thread. */
     private inner class Loop(private val surface: SurfaceTexture, width: Int, height: Int) : Choreographer.FrameCallback {
-        private val thread = HandlerThread("kraft-box").apply { start() }
+        private val thread = HandlerThread("scene-3d").apply { start() }
         private val handler = Handler(thread.looper)
         private var screen: Screen? = null
 
@@ -138,10 +149,11 @@ internal class SceneTextureView(
         override fun doFrame(now: Long) {
             isWaiting = false
             val screen = screen ?: return
+            val view = wanted ?: return
             // After a rest the clock starts again, so nothing jumps.
             val seconds = if (lastFrame == 0L) 1 / 60f else ((now - lastFrame) / 1e9f).coerceIn(0f, 0.05f)
             try {
-                val isMoving = scene.draw(wanted, seconds)
+                val isMoving = scene.draw(view, seconds)
                 screen.swap()
                 hasRetried = false
                 lastFrame = if (isMoving) now else 0L
@@ -156,12 +168,12 @@ internal class SceneTextureView(
             close()
             if (!hasRetried) {
                 hasRetried = true
-                Log.i("KraftBox", "Starting again", error)
+                Log.i("Scene3D", "Starting again", error)
                 scene = newScene()
                 open()
                 return
             }
-            Log.w("KraftBox", "3D is not available", error)
+            Log.w("Scene3D", "3D is not available", error)
             post(onUnavailable)
         }
 

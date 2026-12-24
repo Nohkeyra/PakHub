@@ -2,6 +2,7 @@ package com.example.feature.boxpreview
 
 import android.graphics.Bitmap
 import android.opengl.GLES20
+import com.example.core.scene3d.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -11,7 +12,7 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /** Draws every chosen dish on one table. The dishes are set down one after another. */
-internal class TableRenderer(private val batik: () -> Bitmap, hall: () -> HallFiles) : GlScene() {
+internal class TableRenderer(private val batik: () -> Bitmap, hall: () -> HallFiles) : LitScene() {
     private val hall = Hall(this, hall)
     private var floorShadow = 0
     /** What stands on one place. */

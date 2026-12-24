@@ -1,7 +1,9 @@
 package com.example.feature.boxpreview
 
+import com.example.core.scene3d.GlScene
+
 /** The kraft box as parts that fold. */
-internal class Carton(private val scene: GlScene) {
+internal class Carton(private val scene: LitScene) {
     private lateinit var body: GlScene.Mesh
     private lateinit var left: GlScene.Mesh
     private lateinit var right: GlScene.Mesh

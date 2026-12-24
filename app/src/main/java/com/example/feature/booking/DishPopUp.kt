@@ -1,7 +1,9 @@
 package com.example.feature.booking
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,29 +25,61 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.plateShadow
+import com.example.core.designsystem.rememberInstant
+import com.example.core.scene3d.rememberLean
 import com.example.domain.booking.MenuDish
+import com.example.feature.dish3d.DishApart
+import com.example.feature.dish3d.DishFrame
+import com.example.feature.dish3d.DishMotion
+import com.example.feature.dish3d.DishMotion.Companion.mix
+import com.example.feature.dish3d.DishMotion.Companion.smooth
+import com.example.feature.dish3d.DishNames
+import com.example.feature.dish3d.DishPieces
+import com.example.feature.dish3d.DishScene
+import com.example.feature.dish3d.DishView
+import com.example.feature.dish3d.moveDish
+import com.example.feature.dish3d.partName
+import com.example.feature.dish3d.rememberDishApart
 import com.example.ui.theme.WawasanTheme
+import kotlinx.coroutines.delay
 
-/** What the menu leaves out of a dish, in a card as large as its words; a long press on the dish opens it. */
+/**
+ * What the menu leaves out of a dish, in a card as large as its words; a long press on the dish opens it.
+ * A dish that was cut into its parts comes apart above the card; the others only lean with the phone.
+ */
 @Composable
 internal fun DishPopUp(
     dish: MenuDish,
@@ -54,8 +88,14 @@ internal fun DishPopUp(
     onToggle: () -> Unit,
     onClose: () -> Unit,
     pictureModifier: Modifier,
+    apart: DishApart = rememberDishApart(dish.id),
 ) {
     BackHandler(onBack = onClose)
+    val assets = LocalContext.current.assets
+    val pieces = remember(dish.image) { DishPieces.find(assets, dish.image)?.let { DishPieces.read(assets, it) } }
+    val instant = rememberInstant()
+    val lean by rememberLean(isStill = instant)
+    var cardHeight by remember(dish.id) { mutableIntStateOf(0) }
     val name = dish.name(english)
     var isPictureMissing by remember(dish.id) { mutableStateOf(false) }
     val words: @Composable (Modifier) -> Unit = { modifier ->
@@ -89,7 +129,13 @@ internal fun DishPopUp(
         DishPicture(
             dish.image,
             dish.category,
-            modifier.then(pictureModifier).keepTaps(),
+            modifier
+                .graphicsLayer {
+                    alpha = 1 - smooth((apart.open - 0.004f) / 0.07f)
+                    translationX = 12.dp.toPx() * lean.x
+                    translationY = 12.dp.toPx() * lean.y
+                }
+                .then(pictureModifier),
             sign = 48.dp,
             shadow = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.42f else 0.26f,
             onMissing = { isPictureMissing = true },
@@ -97,45 +143,132 @@ internal fun DishPopUp(
     }
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f))
-            .pointerInput(onClose) { detectTapGestures { onClose() } }
-            .testTag("dish_details")
-            .semantics { paneTitle = name },
+        modifier = Modifier.fillMaxSize().testTag("dish_details").semantics { paneTitle = name },
         contentAlignment = Alignment.Center,
     ) {
         // On a phone held sideways the plate stands beside the words, so the button stays in sight.
         val isLow = maxHeight < 480.dp && maxWidth > maxHeight
         // Room beside the plate for the button that closes the card, on a narrow phone too.
         val plate = minOf(maxHeight * 0.4f, (maxWidth - 152.dp) / 1.17f).coerceIn(120.dp, 240.dp)
+        // The dish stands out of its card, as on the menu. The sign for a missing picture stays inside.
+        val rise = if (isLow || isPictureMissing) 0.dp else plate * 0.48f
+        val density = LocalDensity.current
+        val frame = remember(constraints, cardHeight, plate, rise) {
+            with(density) { apartFrame(maxWidth.toPx(), maxHeight.toPx(), cardHeight.toFloat(), plate.toPx(), rise.toPx()) }
+        }.takeIf { pieces != null && !isLow && !isPictureMissing && !apart.isUnavailable }
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val around = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f)
+        val stage = MaterialTheme.colorScheme.background.copy(alpha = 0.97f)
+        fun view() = DishView(frame!!, apart.open, apart.turn, lean.x, lean.y, instant)
+
+        LaunchedEffect(apart.isReady, frame != null) {
+            // The dish has just grown out of the menu; let the eye arrive first.
+            delay(WawasanMotion.STANDARD.toLong())
+            if (frame != null && !instant && !apart.isTouched) apart.show(true)
+        }
         Box(
-            Modifier.verticalScroll(rememberScrollState()).padding(24.dp).widthIn(max = if (isLow) 640.dp else 420.dp).fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
+            Modifier
+                .fillMaxSize()
+                .drawBehind { drawRect(lerp(around, stage, smooth(apart.open / 0.6f))) }
+                .then(
+                    if (frame == null) {
+                        Modifier.pointerInput(onClose) { detectTapGestures { onClose() } }
+                    } else {
+                        Modifier.pointerInput(onClose, frame, apart) {
+                            moveDish(apart) { at, isTaken ->
+                                // The lower half of the plate lies over the card, which takes taps for itself.
+                                val plateY = mix(frame.plateY, frame.openY, smooth(apart.open / 0.6f))
+                                val isOnDish = (at - Offset(frame.plateX, plateY)).getDistance() < frame.picture / 2
+                                when {
+                                    isOnDish && apart.isReady -> apart.toggle()
+                                    isOnDish || isTaken -> Unit
+                                    apart.isWanted -> apart.toggle()
+                                    else -> onClose()
+                                }
+                            }
+                        }
+                    },
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            // The dish stands out of its card, as on the menu. The sign for a missing picture stays inside.
-            val rise = if (isLow || isPictureMissing) 0.dp else plate * 0.48f
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.padding(top = rise).fillMaxWidth().keepTaps(),
-            ) {
-                if (isLow) {
-                    Row(Modifier.padding(start = 24.dp, end = 48.dp, top = 24.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                        picture(Modifier.size(200.dp, 160.dp))
-                        words(Modifier.weight(1f).padding(start = 24.dp))
+            Box(
+                Modifier
+                    // Outside the scrolling, which would cut the card off where it used to be.
+                    .graphicsLayer {
+                        translationX = -3.dp.toPx() * lean.x
+                        translationY = (frame?.cardDown ?: 0f) * smooth(apart.open / 0.6f) - 3.dp.toPx() * lean.y
                     }
-                } else {
-                    val space = if (isPictureMissing) 112.dp else plate - rise + 20.dp
-                    words(Modifier.padding(start = 24.dp, end = 24.dp, top = space, bottom = 24.dp))
+                    .verticalScroll(rememberScrollState(), enabled = frame == null)
+                    .padding(24.dp)
+                    .widthIn(max = if (isLow) 640.dp else 420.dp)
+                    .fillMaxWidth()
+                    .onSizeChanged { cardHeight = it.height },
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.padding(top = rise).fillMaxWidth().keepTaps(),
+                ) {
+                    if (isLow) {
+                        Row(Modifier.padding(start = 24.dp, end = 48.dp, top = 24.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                            picture(Modifier.size(200.dp, 160.dp))
+                            words(Modifier.weight(1f).padding(start = 24.dp))
+                        }
+                    } else {
+                        val space = if (isPictureMissing) 112.dp else plate - rise + 20.dp
+                        words(Modifier.padding(start = 24.dp, end = 24.dp, top = space, bottom = 24.dp))
+                    }
+                }
+                if (frame != null) {
+                    Box(
+                        Modifier
+                            .padding(top = rise)
+                            .size(240.dp, 88.dp)
+                            .graphicsLayer { alpha = smooth(apart.open / 0.2f) }
+                            .plateShadow(if (isDark) 0.42f else 0.26f),
+                    )
+                }
+                if (!isLow) {
+                    val size = Modifier.size(plate * 1.2f, if (isPictureMissing) 112.dp else plate)
+                    if (frame == null) picture(size.keepTaps()) else picture(size.partsOf(name, pieces!!, apart))
+                }
+                IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(top = rise + 8.dp, end = 8.dp)) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.documents_detail_close), tint = WawasanTheme.colors.textMuted)
                 }
             }
-            if (!isLow) picture(Modifier.size(plate * 1.2f, if (isPictureMissing) 112.dp else plate))
-            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(top = rise + 8.dp, end = 8.dp)) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.documents_detail_close), tint = WawasanTheme.colors.textMuted)
+            if (frame != null && pieces != null) {
+                DishScene(pieces, view(), apart, Modifier.fillMaxSize())
+                val shown by animateFloatAsState(
+                    if (apart.isAtRest) 1f else 0f, tween(if (apart.isAtRest) WawasanMotion.GRAND else WawasanMotion.QUICK, easing = LinearEasing), label = "names",
+                )
+                DishNames(pieces, view(), { shown })
             }
         }
     }
+}
+
+/** What a screen reader says of the dish, and how it is taken apart without a finger on it. */
+@Composable
+private fun Modifier.partsOf(name: String, pieces: DishPieces, apart: DishApart): Modifier {
+    val parts = pieces.labels.map { stringResource(partName(it.name)) }.joinToString()
+    val description = stringResource(R.string.dish_parts, name, parts)
+    val action = stringResource(if (apart.isWanted) R.string.dish_together else R.string.dish_apart)
+    return testTag("dish_parts").semantics {
+        contentDescription = description
+        if (apart.isReady) onClick(action) { apart.toggle(); true }
+    }
+}
+
+/** Where everything goes when the dish comes apart, or null when there is no room above the card. */
+private fun Density.apartFrame(width: Float, height: Float, card: Float, plate: Float, rise: Float): DishFrame? {
+    val top = (height - card) / 2
+    if (card <= 0f || top < 24.dp.toPx()) return null
+    val down = height - 16.dp.toPx() - (top + card)
+    val openY = top + down + rise + 14.dp.toPx()
+    val unit = minOf(width / 412f, openY / DishMotion.REACH, 1.3.dp.toPx())
+    if (unit < DishMotion.SMALLEST_UNIT.dp.toPx()) return null
+    return DishFrame(width, height, width / 2, top + plate / 2, openY, plate, unit, down)
 }
 
 /** A tap beside the card closes it, a tap on the card does not. */

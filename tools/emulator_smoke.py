@@ -124,6 +124,27 @@ def wait_for_scene(name, wait=150):
     sys.exit(f"The 3D scene is not visible: {name}")
 
 
+def wait_for_parts(name, wait=90):
+    """Food floats high above the card, where the darkened menu has no strong colours."""
+    start = time.time()
+    while time.time() < start + wait:
+        data = adb("exec-out", "screencap", binary=True)
+        width, height = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:8], "little")
+        begin = len(data) - width * height * 4
+        dots = [
+            data[at:at + 3]
+            for y in range(int(height * 0.08), int(height * 0.24), 12)
+            for at in range(begin + (y * width + int(width * 0.3)) * 4, begin + (y * width + int(width * 0.7)) * 4, 12 * 4)
+        ]
+        strong = sum(max(dot) > 110 and max(dot) - min(dot) > 70 for dot in dots) / len(dots)
+        if strong > 0.04:
+            print("PARTS", name, round(time.time() - start), "s", round(strong, 2), flush=True)
+            return
+        time.sleep(1)
+    picture("dish-not-apart")
+    sys.exit(f"The dish did not come apart: {name}")
+
+
 def check_crash():
     log = adb("logcat", "-d", "-b", "crash")
     if PACKAGE in log:
@@ -172,6 +193,8 @@ def box_preview():
     time.sleep(1)
     picture("12-dish")
     tap("Tutup|Close")
+    dish_apart()
+    search("Cari hidangan.*|Find a dish.*", "merah")
     tap("Ayam Masak Merah")
     tap("Lihat dalam 3D|See it in 3D")
     find("Tutup kotak|Close the box")
@@ -191,8 +214,8 @@ def box_preview():
     time.sleep(4)
     picture("8-box-again")
     find("Buka kotak|Open the box")
-    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
-        print(adb("logcat", "-d", "-s", "KraftBox"))
+    if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
+        print(adb("logcat", "-d", "-s", "Scene3D"))
         sys.exit("The 3D box did not start")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
@@ -208,7 +231,7 @@ def box_preview():
     tap("Tutup mangkuk|Close the bowl")
     time.sleep(12)
     picture("10-bowl-closed")
-    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
+    if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
         sys.exit("The 3D bowl did not start")
     # Two dishes: the whole order stands on one table in the hall.
     # Opened again and again, because the scene once failed to appear in two of four runs.
@@ -221,11 +244,35 @@ def box_preview():
     time.sleep(8)
     picture("13-table")
     wait_for_scene("13-table")
-    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
+    if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
         sys.exit("The 3D table did not start")
     check_crash()
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
+
+
+def dish_apart():
+    """A dish that comes apart in 3D by itself, a while after its card opens."""
+    for number, (word, name) in enumerate([
+        ("lemak", "Nasi Lemak Ayam Goreng"),
+        ("kambing", "Kari Kambing"),
+    ]):
+        tap("Padam carian|Clear search")
+        search("Cari hidangan.*|Find a dish.*", word)
+        x, y = find(name)
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+        find("Tambah dalam tempahan|Add to order")
+        wait_for_parts(name)
+        time.sleep(8)
+        picture(f"16-dish-apart-{number}")
+        adb("shell", "input", "swipe", "300", "700", "520", "700", "300")
+        picture(f"16-dish-turned-{number}")
+        if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
+            print(adb("logcat", "-d", "-s", "Scene3D"))
+            sys.exit("The dish did not come apart in 3D")
+        check_crash()
+        tap("Tutup|Close")
+    tap("Padam carian|Clear search")
 
 
 def venue_map():

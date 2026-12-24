@@ -1,4 +1,4 @@
-package com.example.feature.boxpreview
+package com.example.core.scene3d
 
 import android.content.Context
 import android.hardware.Sensor
@@ -7,6 +7,13 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Surface
 import android.view.View
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlin.math.abs
 import kotlin.math.exp
 
@@ -92,4 +99,18 @@ internal class PhoneLeanSensor(private val view: View, private val onLean: (yaw:
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+}
+
+/** How far the phone leans, from -1 to 1 to the right and down, for something that should seem nearer than the page. */
+@Composable
+internal fun rememberLean(isStill: Boolean): State<Offset> {
+    val view = LocalView.current
+    val lean = remember { mutableStateOf(Offset.Zero) }
+    LifecycleStartEffect(view, isStill) {
+        val sensor = PhoneLeanSensor(view) { yaw, tilt -> lean.value = Offset(-yaw, tilt) / PhoneLean.MOST }
+        sensor.isWanted = !isStill
+        sensor.start()
+        onStopOrDispose { sensor.stop() }
+    }
+    return lean
 }

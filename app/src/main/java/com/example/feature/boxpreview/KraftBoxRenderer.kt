@@ -2,6 +2,7 @@ package com.example.feature.boxpreview
 
 import android.graphics.Bitmap
 import android.opengl.GLES20
+import com.example.core.scene3d.Vec3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -13,7 +14,7 @@ internal class KraftBoxRenderer(
     private val batik: () -> Bitmap,
     hall: () -> HallFiles,
     private val onClosed: () -> Unit,
-) : GlScene() {
+) : LitScene() {
     private val hall = Hall(this, hall)
     private lateinit var linen: Mesh
     private var linenTexture = 0

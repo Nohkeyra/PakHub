@@ -4,6 +4,9 @@ import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.opengl.GLES20
+import com.example.core.scene3d.GlScene
+import com.example.core.scene3d.MeshBuilder
+import com.example.core.scene3d.Vec3
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -22,7 +25,7 @@ internal class HallFiles(val shape: ByteBuffer, val picture: Bitmap) {
  * The room around the table. It is a real room, so it turns with the table and its floor is where the table stands.
  * It is drawn small first and then a little out of focus, like the background of a photo.
  */
-internal class Hall(private val scene: GlScene, private val files: () -> HallFiles) {
+internal class Hall(private val scene: LitScene, private val files: () -> HallFiles) {
     private var room = 0
     private var photo = 0
     private var corners = 0

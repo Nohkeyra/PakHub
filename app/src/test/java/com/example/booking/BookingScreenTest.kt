@@ -1,21 +1,20 @@
 package com.example.booking
 
-import com.example.feature.booking.DishPopUp
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -25,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
 import coil.ImageLoader
@@ -38,6 +38,9 @@ import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.MenuDish
 import com.example.feature.booking.BookingScreen
+import com.example.feature.booking.DishPopUp
+import com.example.feature.dish3d.DishApart
+import com.example.feature.dish3d.rememberDishApart
 import com.example.looks.assertReadable
 import com.example.looks.keep
 import com.example.ui.BookingActions
@@ -50,6 +53,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -151,6 +155,65 @@ class BookingScreenTest {
     /** The picture is on the website and the phone is offline, or the dish has none. */
     @Test
     fun dishPopUpWithoutPicture() = dishPopUp("2-hidangan-kad-tiada-gambar", menu.first { it.category == "lunch" }.copy(image = null))
+
+    private val nasiLemak = MenuDish(
+        "nasi_lemak_ayam_goreng", nameBm = "Nasi Lemak Ayam Goreng", descBm = "Nasi lemak santan wangi bersama ayam goreng berempah rangup & sambal tumis",
+        category = "breakfast", image = "/assets/dishes/cutouts/nasi_lemak_ayam_goreng.webp",
+    )
+
+    @Test fun dishApart() = dishApart("2-hidangan-terurai", AppThemeMode.DARK)
+
+    @Test fun dishApartInLight() = dishApart("2-hidangan-terurai-cerah", AppThemeMode.LIGHT)
+
+    /** The parts themselves are drawn by the graphics chip, which only the emulator has; here are the card and the names. */
+    private fun dishApart(name: String, theme: AppThemeMode) {
+        val calls = mutableListOf<String>()
+        lateinit var apart: DishApart
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(theme) {
+                    apart = rememberDishApart("")
+                    DishPopUp(nasiLemak, false, false, { calls += "choose" }, { calls += "close" }, Modifier, apart)
+                }
+            }
+        }
+        compose.runOnIdle { apart.isReady = true }
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        assertEquals(1f, apart.open)
+        picture(name)
+        // A finger that goes down puts the dish together, and one that goes up takes it apart.
+        compose.onNodeWithTag("dish_details").performTouchInput { swipe(Offset(centerX, 200f), Offset(centerX, 1_000f), 300) }
+        compose.waitForIdle()
+        assertEquals(0f, apart.open)
+        compose.onNodeWithTag("dish_details").performTouchInput { swipe(Offset(centerX, 1_000f), Offset(centerX, 200f), 300) }
+        compose.waitForIdle()
+        assertEquals(1f, apart.open)
+        // Sideways it turns, and comes back to the front.
+        compose.onNodeWithTag("dish_details").performTouchInput { swipe(Offset(100f, 400f), Offset(700f, 400f), 300) }
+        compose.waitForIdle()
+        assertEquals(1f, apart.open)
+        assertTrue(apart.isAtRest)
+        // A tap puts it together. Only then a tap beside the card closes the card.
+        compose.onNodeWithTag("dish_details").performTouchInput { click(Offset(centerX, 60f)) }
+        compose.waitForIdle()
+        assertEquals(0f, apart.open)
+        assertEquals(emptyList<String>(), calls)
+        // The lower half of the plate lies over the card, and is the dish all the same.
+        compose.onNodeWithTag("dish_parts").performTouchInput { click(Offset(centerX, height * 0.8f)) }
+        compose.waitForIdle()
+        assertEquals(1f, apart.open)
+        // The button works under the parts.
+        compose.onNodeWithTag("dish_choose").performTouchInput { click() }
+        assertEquals(listOf("choose", "close"), calls)
+        // Android took the graphics chip away: the picture and the plain card come back.
+        compose.runOnIdle { apart.giveUp() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_scene").assertDoesNotExist()
+        calls.clear()
+        compose.onNodeWithTag("dish_details").performTouchInput { click(Offset(centerX, 20f)) }
+        assertEquals(listOf("close"), calls)
+    }
 
     private fun dishPopUp(name: String, dish: MenuDish, theme: AppThemeMode = AppThemeMode.DARK) {
         compose.setContent {

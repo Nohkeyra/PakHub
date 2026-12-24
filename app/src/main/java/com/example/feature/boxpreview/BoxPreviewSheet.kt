@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
-import android.provider.Settings
 import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -73,6 +72,8 @@ import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.lampLight
 import com.example.core.designsystem.pressScale
+import com.example.core.designsystem.rememberInstant
+import com.example.core.scene3d.SceneTextureView
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BoxPacking
 import com.example.domain.booking.MenuDish
@@ -280,13 +281,6 @@ private fun TableStage(dishes: List<MenuDish>, isBuffet: Boolean, english: Boole
         if (isShown) Note(R.string.box_preview_hint)
     }
 
-/** The phone has animations switched off. */
-@Composable
-private fun rememberInstant(): Boolean {
-    val context = LocalContext.current
-    return remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-}
-
 private suspend fun loadPicture(context: Context, image: String): Bitmap? {
     val request = ImageRequest.Builder(context).data(image).allowHardware(false).build()
     return (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
@@ -301,7 +295,7 @@ private fun Stage(
     image: String?,
     onTurn: (yaw: Float, tilt: Float, zoom: Float) -> Unit,
     onTap: () -> Unit,
-    newScene: (host: View) -> GlScene,
+    newScene: (host: View) -> LitScene,
 ): Boolean {
     var isReady by remember { mutableStateOf(false) }
     var isUnavailable by remember { mutableStateOf(false) }
@@ -334,11 +328,14 @@ private fun Stage(
     ) {
         AndroidView(
             factory = {
-                lateinit var host: SceneTextureView
-                host = SceneTextureView(it, onReady = { isReady = true }, onUnavailable = { isUnavailable = true }) { newScene(host) }
+                lateinit var host: SceneTextureView<BoxView>
+                host = SceneTextureView(
+                    it, onReady = { isReady = true }, onUnavailable = { isUnavailable = true }, newScene = { newScene(host) },
+                    leaning = { view, yaw, tilt -> view.copy(leanYaw = yaw, leanTilt = tilt) },
+                )
                 host
             },
-            update = { it.showScene(view.copy(glow = glow)) },
+            update = { it.showScene(view.copy(glow = glow), isStill = view.instant) },
             modifier = Modifier.fillMaxSize(),
         )
         // A cover fades, not the scene: a scene at rest sends no new frame, and its last one sometimes stayed nearly clear.

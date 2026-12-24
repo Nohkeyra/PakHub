@@ -1,5 +1,6 @@
 package com.example.core.designsystem
 
+import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -41,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.WawasanTheme
@@ -159,4 +161,11 @@ fun SkeletonCards(count: Int, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** The phone has animations switched off. For what moves outside Compose, as 3D does. */
+@Composable
+fun rememberInstant(): Boolean {
+    val context = LocalContext.current
+    return remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 }

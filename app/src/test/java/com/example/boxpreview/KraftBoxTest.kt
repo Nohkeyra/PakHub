@@ -1,5 +1,7 @@
 package com.example.feature.boxpreview
 
+import com.example.core.scene3d.MeshBuilder
+import com.example.core.scene3d.Vec3
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BoxPacking
 import com.example.domain.booking.MenuDish
