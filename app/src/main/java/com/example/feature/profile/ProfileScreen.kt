@@ -102,7 +102,7 @@ fun ProfileScreen(
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BookingTextField(edited.name, { typed = typed.copy(name = it) }, stringResource(R.string.booking_name))
                 BookingTextField(
                     edited.contact, { typed = typed.copy(contact = it) }, stringResource(R.string.booking_phone),

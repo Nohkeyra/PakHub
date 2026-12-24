@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
@@ -77,6 +76,7 @@ import com.example.feature.more.ToolMessage
 import com.example.ui.CalendarUiState
 import com.example.ui.NoteChange
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 import java.text.DateFormatSymbols
 import java.util.Locale
@@ -111,7 +111,7 @@ fun CalendarScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                         Text(
                             monthName(state.month.month, english),
@@ -153,7 +153,7 @@ fun CalendarScreen(
                         if (!isFree) {
                             Text(
                                 stringResource(R.string.documents_detail_pax_format, pax),
-                                style = figure(17.sp),
+                                style = figure(FigureSize.SMALL),
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.alignByBaseline(),
                             )
@@ -189,11 +189,11 @@ fun CalendarScreen(
         if (date >= today) {
             Button(
                 onClick = { onBook(date) },
-                contentPadding = PaddingValues(start = 18.dp, end = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 24.dp),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(horizontal = 20.dp, vertical = 16.dp)
-                    .shadow(10.dp, CircleShape)
+                    .shadow(8.dp, CircleShape)
                     .heightIn(min = 56.dp),
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, Modifier.padding(end = 8.dp))
@@ -287,20 +287,20 @@ private fun MealLine(time: String, meal: String, bookings: SessionCountDto?) {
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             time,
-            style = figure(16.sp),
+            style = figure(FigureSize.SMALL),
             color = if (isBusy) MaterialTheme.colorScheme.primary else WawasanTheme.colors.textMuted,
             softWrap = false,
-            modifier = Modifier.widthIn(min = 50.dp).align(Alignment.CenterVertically),
+            modifier = Modifier.widthIn(min = 48.dp).align(Alignment.CenterVertically),
         )
         Box(
-            Modifier.width(3.dp).fillMaxHeight()
+            Modifier.width(4.dp).fillMaxHeight()
                 .background(if (isBusy) WawasanTheme.colors.accentFill else WawasanTheme.colors.surfaceElevated, CircleShape),
         )
         Column(
             modifier = Modifier
                 .weight(1f)
                 .background(if (isBusy) MaterialTheme.colorScheme.surface else Color.Transparent, MaterialTheme.shapes.medium)
-                .padding(horizontal = 14.dp, vertical = if (isBusy) 12.dp else 4.dp),
+                .padding(horizontal = 16.dp, vertical = if (isBusy) 12.dp else 4.dp),
         ) {
             Text(meal, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
             Text(
@@ -389,12 +389,12 @@ private fun DayCell(
             .selectable(isSelected, onClick = onClick)
             .semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         Text("$day", style = MaterialTheme.typography.titleMedium, color = content)
-        Row(Modifier.height(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.height(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(dots) {
-                Box(Modifier.size(5.dp).background(if (isSelected) content else MaterialTheme.colorScheme.primary, CircleShape))
+                Box(Modifier.size(4.dp).background(if (isSelected) content else MaterialTheme.colorScheme.primary, CircleShape))
             }
         }
     }

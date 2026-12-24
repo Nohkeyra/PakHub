@@ -140,7 +140,7 @@ fun OfficialPdfViewerOverlay(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Text(
                         text = title,
@@ -171,7 +171,7 @@ fun OfficialPdfViewerOverlay(
                         modifier = Modifier.testTag("pdf_viewer_lang_toggle"),
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -268,7 +268,7 @@ fun OfficialPdfViewerOverlay(
                                     Icon(
                                         imageVector = Icons.Rounded.Refresh,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(20.dp),
                                     )
                                     Spacer(modifier = Modifier.size(8.dp))
                                     Text(text = stringResource(id = R.string.action_retry))
@@ -397,7 +397,7 @@ private fun NativePdfPageRenderer(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -421,7 +421,7 @@ private fun NativePdfPageRenderer(
                     ),
                     isMarked = true,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = stringResource(id = R.string.pdf_viewer_zoom_hint),
                     style = MaterialTheme.typography.labelSmall,

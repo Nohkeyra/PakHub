@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -45,7 +44,7 @@ import com.example.core.designsystem.failureText
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.domain.model.OrderRecord
 import com.example.ui.InvoiceEmailPreviewUiState
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.asCode
 import com.example.ui.theme.WawasanTheme
 
 @Composable
@@ -99,7 +98,7 @@ fun AdminEmailPreviewDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (state) {
                     is InvoiceEmailPreviewUiState.Form,
@@ -110,7 +109,7 @@ fun AdminEmailPreviewDialog(
 
                         Text(
                             text = order.documentReferenceLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+                            style = MaterialTheme.typography.labelLarge.asCode(),
                             color = MaterialTheme.colorScheme.primary,
                         )
 
@@ -144,8 +143,8 @@ fun AdminEmailPreviewDialog(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.5.dp,
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
@@ -162,7 +161,7 @@ fun AdminEmailPreviewDialog(
                         } else {
                             (state as InvoiceEmailPreviewUiState.Sending).preview
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             preview.invoiceNumbers.forEach { no ->
                                 WawasanTag(text = no, isMarked = true)
                             }
@@ -177,13 +176,13 @@ fun AdminEmailPreviewDialog(
                         )
                         Text(
                             text = "${stringResource(id = R.string.admin_email_subject_label)}: ${preview.subject}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         val kb = (preview.totalBytes / 1024L).coerceAtLeast(1L)
                         Text(
                             text = "${stringResource(id = R.string.admin_email_attachment_label)}: ${preview.filename} (${kb} KB)",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                            style = MaterialTheme.typography.bodySmall.asCode(),
                             color = WawasanTheme.colors.textMuted,
                         )
                         HorizontalDivider(color = WawasanTheme.colors.border)
@@ -203,9 +202,9 @@ fun AdminEmailPreviewDialog(
                             Icon(
                                 imageVector = Icons.Outlined.PictureAsPdf,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(20.dp),
                             )
-                            Spacer(modifier = Modifier.size(6.dp))
+                            Spacer(modifier = Modifier.size(8.dp))
                             Text(text = stringResource(id = R.string.admin_email_inspect_pdf))
                         }
                     }
@@ -236,7 +235,7 @@ fun AdminEmailPreviewDialog(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.size(6.dp))
+                        Spacer(modifier = Modifier.size(8.dp))
                         Text(text = stringResource(id = R.string.admin_email_confirm_send))
                     }
                 }
@@ -285,10 +284,10 @@ fun AdminWhatsappDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = order.issuedInvoiceNumber.ifBlank { order.documentReferenceLabel },
-                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+                    style = MaterialTheme.typography.labelLarge.asCode(),
                     color = MaterialTheme.colorScheme.primary,
                 )
                 WawasanField(

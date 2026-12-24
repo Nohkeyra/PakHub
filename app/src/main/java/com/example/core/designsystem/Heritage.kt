@@ -137,7 +137,7 @@ fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
             color = if (isDark) HeritageCream else HeritageInk,
             modifier = Modifier.heightIn(min = 88.dp).wrapContentHeight(Alignment.Bottom)
                 // Clear of the light switch in the corner.
-                .padding(start = 20.dp, end = 72.dp, top = 14.dp, bottom = 14.dp).semantics { heading() },
+                .padding(start = 20.dp, end = 72.dp, top = 16.dp, bottom = 16.dp).semantics { heading() },
         )
         ThemeSwitch(Modifier.align(Alignment.TopEnd).padding(12.dp))
     }

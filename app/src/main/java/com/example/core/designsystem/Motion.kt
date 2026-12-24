@@ -113,10 +113,10 @@ fun SkeletonCards(count: Int, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(count) {
             WawasanSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(0.35f, 0.8f, 0.55f).forEach { width ->
                         Box(
-                            Modifier.fillMaxWidth(width).height(14.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            Modifier.fillMaxWidth(width).height(16.dp).clip(androidx.compose.foundation.shape.CircleShape)
                                 .drawBehind {
                                     val start = shift * size.width
                                     drawRect(

@@ -312,21 +312,21 @@ private fun WidgetHeader(context: Context, widgetId: Int, kind: WidgetKind, coun
         )
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                GlanceModifier.defaultWeight().fillMaxHeight().padding(start = 6.dp)
+                GlanceModifier.defaultWeight().fillMaxHeight().padding(start = 8.dp)
                     .clickable(open(context) { putExtra(MainActivity.EXTRA_WIDGET_ID, widgetId) }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (width >= COMPACT) {
                     Image(ImageProvider(R.drawable.widget_header_logo), contentDescription = null, modifier = GlanceModifier.size(40.dp))
                 }
-                Spacer(GlanceModifier.width(6.dp))
+                Spacer(GlanceModifier.width(8.dp))
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(context.getString(title), maxLines = 1, style = style(HeaderInk, if (note == null) 16 else 14, bold = true))
                         if (count > 0 && width >= COMPACT) {
-                            Spacer(GlanceModifier.width(6.dp))
+                            Spacer(GlanceModifier.width(8.dp))
                             Box(
-                                GlanceModifier.height(20.dp).background(ImageProvider(R.drawable.widget_count)).padding(horizontal = 7.dp),
+                                GlanceModifier.height(20.dp).background(ImageProvider(R.drawable.widget_count)).padding(horizontal = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(if (count > 99) "99+" else "$count", style = style(WawasanDarkAccent, 12, bold = true))

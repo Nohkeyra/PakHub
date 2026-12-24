@@ -63,7 +63,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSearch
@@ -111,14 +110,14 @@ fun BookingMenuStep(
     val selectedIds = remember(draft.dishes) { draft.dishes.map { it.id }.toSet() }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
+        columns = GridCells.Adaptive(minSize = 148.dp),
         modifier = modifier.fillMaxSize().testTag("booking_menu_grid"),
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         fullWidth("intro") {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 WawasanSearch(
                     query = query,
                     onQuery = { query = it },
@@ -233,7 +232,7 @@ private fun CategoryPlate(category: String, picture: String?, isChosen: Boolean,
     )
     Column(
         modifier = Modifier
-            .widthIn(min = 78.dp)
+            .widthIn(min = 80.dp)
             .clip(MaterialTheme.shapes.large)
             .selectable(isChosen, role = Role.RadioButton, onClick = onChoose)
             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -280,7 +279,7 @@ private fun DishCard(
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.extraLarge)
                 .background(fill)
-                .border(2.5.dp, edge, MaterialTheme.shapes.extraLarge)
+                .border(2.dp, edge, MaterialTheme.shapes.extraLarge)
                 .combinedClickable(
                     interactionSource = press,
                     indication = LocalIndication.current,
@@ -293,24 +292,24 @@ private fun DishCard(
                 }
                 .semantics { toggleableState = ToggleableState(selected) }
                 .testTag("dish_${dish.id}")
-                .padding(start = 10.dp, end = 10.dp, top = 96.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 96.dp, bottom = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = dish.name(english),
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.heightIn(min = 42.dp).wrapContentHeight(),
+                modifier = Modifier.heightIn(min = 40.dp).wrapContentHeight(),
             )
         }
         DishPicture(
             dish.image,
             dish.category,
             Modifier
-                .size(142.dp, 126.dp)
+                .size(144.dp, 128.dp)
                 .graphicsLayer { scaleX = lift.value; scaleY = lift.value }
                 .then(pictureModifier),
             sign = 44.dp,
@@ -318,7 +317,7 @@ private fun DishCard(
         )
         androidx.compose.animation.AnimatedVisibility(
             visible = selected,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = PLATE_RISE + 10.dp, end = 10.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = PLATE_RISE + 12.dp, end = 12.dp),
             enter = scaleIn(spring(dampingRatio = 0.5f)) + fadeIn(),
             exit = scaleOut() + fadeOut(),
         ) {
@@ -330,7 +329,7 @@ private fun DishCard(
                     Icons.Rounded.Check,
                     contentDescription = null,
                     tint = WawasanTheme.colors.onAccentFill,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

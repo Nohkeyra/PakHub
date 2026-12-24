@@ -95,7 +95,7 @@ fun WelcomeScreen(
                 Image(
                     painter = painterResource(if (isDark) R.drawable.wawasan_neon_sign else R.drawable.wawasan_official_logo),
                     contentDescription = stringResource(R.string.brand_emblem_desc),
-                    modifier = Modifier.size(if (maxHeight < 500.dp) 150.dp else 260.dp).graphicsLayer { alpha = glow.value },
+                    modifier = Modifier.size(if (maxHeight < 500.dp) 148.dp else 260.dp).graphicsLayer { alpha = glow.value },
                 )
                 Text(
                     stringResource(R.string.app_name),

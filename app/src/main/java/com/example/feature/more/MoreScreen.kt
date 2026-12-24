@@ -83,7 +83,7 @@ fun MoreScreen(
                 .widthIn(max = 760.dp)
                 .testTag("more_screen"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = LastAtFoot(14.dp),
+            verticalArrangement = LastAtFoot(16.dp),
         ) {
             item {
                 BatikClothHeader(stringResource(id = R.string.nav_more))
@@ -105,13 +105,13 @@ fun MoreScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = session.email,
                         style = MaterialTheme.typography.bodySmall,
                         color = WawasanTheme.colors.textMuted,
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -132,7 +132,7 @@ fun MoreScreen(
                     }
 
                     if (signOutAllError) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         ErrorNotice(
                             stringResource(R.string.auth_sign_out_all_failed),
                             onRetry = { onDismissSignOutAllError(); onSignOutAllDevices() },
@@ -140,7 +140,7 @@ fun MoreScreen(
                     }
 
                     HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 10.dp),
+                        modifier = Modifier.padding(vertical = 12.dp),
                         color = WawasanTheme.colors.border,
                     )
 
@@ -160,7 +160,7 @@ fun MoreScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Refresh,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Text(text = stringResource(id = R.string.settings_verify_role_button))
@@ -178,14 +178,14 @@ fun MoreScreen(
                         ) {
                             if (isSigningOut) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.dp,
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Logout,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                             Spacer(modifier = Modifier.size(8.dp))
@@ -205,7 +205,7 @@ fun MoreScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Devices,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Text(text = stringResource(id = R.string.auth_sign_out_all))

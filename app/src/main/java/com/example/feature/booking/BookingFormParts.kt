@@ -87,9 +87,9 @@ fun ChoiceTile(
         Column(
             modifier = interaction
                 .heightIn(min = 88.dp)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             Icon(
                 imageVector = icon,
@@ -156,7 +156,7 @@ fun SuggestionList(items: List<Pair<String, String>>, onPick: (Int) -> Unit, mod
                         .fillMaxWidth()
                         .clickable { onPick(index) }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(

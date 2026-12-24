@@ -216,7 +216,7 @@ private fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp) 
                 .align(Alignment.BottomEnd)
                 .padding(bottom = foot)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(topStart = 8.dp))
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
 }

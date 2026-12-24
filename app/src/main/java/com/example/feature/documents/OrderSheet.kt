@@ -84,7 +84,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
@@ -105,8 +104,9 @@ import com.example.domain.model.OrderStep
 import com.example.domain.model.nextStep
 import com.example.feature.billing.mealLabel
 import com.example.feature.booking.formatTime
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.asCode
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
 private enum class SheetPage { ORDER, MORE, STATUS }
@@ -457,14 +457,14 @@ private fun OrderSummary(
             )
             Reference(order)
         }
-        OrderStatusWord(order, Modifier.padding(top = 5.dp))
+        OrderStatusWord(order, Modifier.padding(top = 4.dp))
     }
 
     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val hasPrice = (order.totalAmount ?: 0.0) > 0.0
         Text(
             if (hasPrice) order.displayTotalMyr else stringResource(R.string.sheet_no_price),
-            style = if (hasPrice) figure(30.sp) else MaterialTheme.typography.titleMedium,
+            style = if (hasPrice) figure(FigureSize.LARGE) else MaterialTheme.typography.titleMedium,
             color = if (hasPrice) MaterialTheme.colorScheme.onSurface else muted,
             modifier = Modifier.alignByBaseline(),
         )
@@ -519,9 +519,9 @@ private fun OrderSummary(
             modifier = Modifier.padding(top = 16.dp).testTag("order_email_problem"),
         ) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons.Outlined.ErrorOutline, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(stringResource(problem.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -563,7 +563,7 @@ private fun OrderSummary(
         enter = fadeIn(tween(WawasanMotion.QUICK)) + expandVertically(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)),
         exit = fadeOut(tween(WawasanMotion.QUICK / 2)) + shrinkVertically(tween(WawasanMotion.QUICK)),
     ) {
-        Column(Modifier.padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The number under the customer's name is not repeated here.
             val shownNumber = order.documentReferenceLabel
             DetailLine(R.string.documents_detail_invoice_no, order.issuedInvoiceNumber.takeIf { it != shownNumber }, mono = true)
@@ -591,9 +591,9 @@ private fun WeatherLine(weather: DeliveryWeather) {
     Row(
         Modifier.testTag("order_weather"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = WawasanTheme.colors.textMuted, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = WawasanTheme.colors.textMuted, modifier = Modifier.size(20.dp))
         Text(
             listOfNotNull(stringResource(name), weather.temperature?.let { "$it°" }).joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
@@ -605,7 +605,7 @@ private fun WeatherLine(weather: DeliveryWeather) {
 @Composable
 private fun Reference(order: OrderRecord) = Text(
     order.documentReferenceLabel,
-    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+    style = MaterialTheme.typography.labelLarge.asCode(),
     color = MaterialTheme.colorScheme.primary,
 )
 
@@ -621,7 +621,7 @@ private fun DetailLine(label: Int, value: String?, mono: Boolean = false) {
         )
         Text(
             value,
-            style = MaterialTheme.typography.bodyMedium.let { if (mono) it.copy(fontFamily = JetBrainsMonoFontFamily) else it },
+            style = MaterialTheme.typography.bodyMedium.let { if (mono) it.asCode() else it },
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(0.62f).alignByBaseline(),
         )
@@ -659,10 +659,10 @@ private fun QuickActions(actions: List<SheetAction>, isActionRunning: Boolean) {
                     .clip(MaterialTheme.shapes.medium)
                     .clickable(enabled = isEnabled, role = Role.Button, onClick = action.onClick)
                     .alpha(if (isEnabled) 1f else DISABLED)
-                    .padding(vertical = 4.dp, horizontal = 2.dp)
+                    .padding(vertical = 4.dp, horizontal = 4.dp)
                     .testTag(action.tag),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Surface(
                     shape = CircleShape,
@@ -670,7 +670,7 @@ private fun QuickActions(actions: List<SheetAction>, isActionRunning: Boolean) {
                     contentColor = if (action.isDanger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 ) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        Icon(action.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Icon(action.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                     }
                 }
                 Text(
@@ -729,7 +729,7 @@ private fun ActionRow(action: SheetAction, isEnabled: Boolean) {
                 when (action.step) {
                     ActionStep.BUSY -> CircularProgressIndicator(Modifier.size(20.dp), LocalContentColor.current, strokeWidth = 2.dp)
                     ActionStep.DONE -> Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
-                    ActionStep.READY -> Icon(action.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                    ActionStep.READY -> Icon(action.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
             }
         }

@@ -56,9 +56,9 @@ fun WawasanChip(
         Row(
             modifier = Modifier.heightIn(min = 40.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 1)
         }
     }
@@ -99,7 +99,7 @@ fun <T> WawasanSegments(
                     .background(ground)
                     .selectable(isChosen, role = Role.RadioButton) { onChoose(choice) }
                     .heightIn(min = 48.dp)
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -116,7 +116,7 @@ fun <T> WawasanSegments(
 /** How far along something is: filled pieces on a quiet track. */
 @Composable
 fun StepsBar(count: Int, filled: Int, modifier: Modifier = Modifier, track: Color = WawasanTheme.colors.surfaceElevated) {
-    Row(modifier = modifier.fillMaxWidth().height(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(modifier = modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         repeat(count) { index ->
             val color by animateColorAsState(
                 if (index < filled) WawasanTheme.colors.accentFill else track,

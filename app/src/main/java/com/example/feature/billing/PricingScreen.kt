@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.ConfirmDialog
 import com.example.core.designsystem.ErrorNotice
@@ -58,6 +57,7 @@ import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.PricingUiState
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
 data class PricingInput(val quote: OrderQuote, val consolidated: Boolean, val rememberForClient: Boolean)
@@ -219,20 +219,20 @@ private fun AmountRow(label: String, hint: String, value: String, onChange: (Str
             onValueChange = { onChange(it.replace(',', '.').take(10)) },
             isError = value.isNotEmpty() && OrderPricing.parseHundredths(value) == null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            textStyle = figure(20.sp).copy(textAlign = TextAlign.End),
-            modifier = Modifier.width(124.dp).testTag(tag).semantics { contentDescription = "$label, $hint" },
+            textStyle = figure(FigureSize.MEDIUM).copy(textAlign = TextAlign.End),
+            modifier = Modifier.width(144.dp).testTag(tag).semantics { contentDescription = "$label, $hint" },
         )
     }
 }
 
 @Composable
 private fun AmountCard(title: String, rows: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 6.dp).semantics { heading() },
+            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
         )
         WawasanSurfaceCard { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { rows() } }
     }
@@ -242,7 +242,7 @@ private fun AmountCard(title: String, rows: @Composable () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TotalPanel(quote: OrderQuote?, modifier: Modifier) {
-    GoldPanel(modifier = modifier, contentPadding = PaddingValues(horizontal = 22.dp, vertical = 18.dp)) {
+    GoldPanel(modifier = modifier, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)) {
         Text(stringResource(R.string.pricing_total), style = MaterialTheme.typography.titleSmall, color = HeritageInk)
         val total = quote?.totalCents?.let(::formatCents)
         val amount = total?.removePrefix("RM")?.trim()
@@ -253,11 +253,11 @@ private fun TotalPanel(quote: OrderQuote?, modifier: Modifier) {
             },
         ) {
             if (amount == null) {
-                Text("—", style = figure(52.sp), color = HeritageInk)
+                Text("—", style = figure(FigureSize.HERO), color = HeritageInk)
             } else {
-                Text("RM", style = figure(24.sp), color = HeritageInk, modifier = Modifier.alignByBaseline().padding(end = 6.dp))
-                RollingText(amount.substringBefore('.'), figure(52.sp), HeritageInk, Modifier.alignByBaseline())
-                Text("." + amount.substringAfter('.'), style = figure(24.sp), color = HeritageInk, modifier = Modifier.alignByBaseline())
+                Text("RM", style = figure(FigureSize.MEDIUM), color = HeritageInk, modifier = Modifier.alignByBaseline().padding(end = 8.dp))
+                RollingText(amount.substringBefore('.'), figure(FigureSize.HERO), HeritageInk, Modifier.alignByBaseline())
+                Text("." + amount.substringAfter('.'), style = figure(FigureSize.MEDIUM), color = HeritageInk, modifier = Modifier.alignByBaseline())
             }
         }
         FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -271,5 +271,5 @@ private fun TotalPanel(quote: OrderQuote?, modifier: Modifier) {
 @Composable
 private fun Part(@StringRes label: Int, cents: Long?) = Column {
     Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = HeritageInk)
-    RollingText(cents?.let(::formatCents)?.removePrefix("RM")?.trim() ?: "—", figure(16.sp), HeritageInk)
+    RollingText(cents?.let(::formatCents)?.removePrefix("RM")?.trim() ?: "—", figure(FigureSize.SMALL), HeritageInk)
 }

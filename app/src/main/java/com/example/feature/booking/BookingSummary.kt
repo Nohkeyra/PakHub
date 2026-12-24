@@ -52,7 +52,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageInk
@@ -64,6 +63,7 @@ import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.ServingStyle
 import com.example.ui.BookingUiState
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
 private const val PLATES_IN_ROW = 4
@@ -95,7 +95,7 @@ internal fun BookingSummary(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TicketHead(draft: BookingDraft, english: Boolean) {
-    GoldPanel(shape = RectangleShape, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp)) {
+    GoldPanel(shape = RectangleShape, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -115,10 +115,10 @@ private fun TicketHead(draft: BookingDraft, english: Boolean) {
 @Composable
 private fun Figure(number: String, unit: String) = Row(
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    Text(number, style = figure(30.sp), color = HeritageInk)
-    Text(unit, style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp), color = HeritageInk)
+    Text(number, style = figure(FigureSize.LARGE), color = HeritageInk)
+    Text(unit, style = MaterialTheme.typography.labelMedium, color = HeritageInk)
 }
 
 @Composable
@@ -174,9 +174,9 @@ private fun Facts(draft: BookingDraft, onEditStep: ((Int) -> Unit)?) {
 
 @Composable
 private fun Fact(icon: ImageVector, title: String, details: List<String>, editLabel: String, onEdit: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Icon(icon, contentDescription = null, tint = WawasanTheme.colors.textMuted, modifier = Modifier.size(24.dp))
-        Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(vertical = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             details.filter { it.isNotBlank() }.forEach {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
@@ -212,11 +212,11 @@ private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> 
         if (onPreview != null) {
             SoftButton(
                 onClick = onPreview,
-                contentPadding = PaddingValues(horizontal = 14.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 modifier = Modifier.testTag("booking_preview"),
             ) {
                 Icon(Icons.Outlined.ViewInAr, stringResource(R.string.box_preview_open), Modifier.size(20.dp))
-                Text("3D", modifier = Modifier.padding(start = 6.dp))
+                Text("3D", modifier = Modifier.padding(start = 8.dp))
             }
         }
         if (onEditStep != null) EditButton(stringResource(R.string.booking_summary_menu)) { onEditStep(BookingUiState.MENU_STEP) }
@@ -231,7 +231,7 @@ private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { dish ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            DishPicture(dish.image, dish.category, Modifier.fillMaxWidth().height(58.dp), shadow = 0.3f)
+                            DishPicture(dish.image, dish.category, Modifier.fillMaxWidth().height(56.dp), shadow = 0.3f)
                             Text(
                                 dish.name(english),
                                 style = MaterialTheme.typography.labelMedium,

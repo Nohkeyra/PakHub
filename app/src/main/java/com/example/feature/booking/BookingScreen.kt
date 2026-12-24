@@ -63,7 +63,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.BottomBar
@@ -89,8 +88,9 @@ import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
 import com.example.ui.BookingUiState
 import com.example.ui.QuotationEmailStatus
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.asCode
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
 @Composable
@@ -261,7 +261,7 @@ private fun StepHeader(step: Int) {
     }
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         StepsBar(BookingUiState.REVIEW_STEP, step)
         PageHeader(
@@ -303,7 +303,7 @@ private fun ActionBar(
                 )
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.step > BookingUiState.FIRST_STEP) {
                 RoundIconButton(
                     Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.booking_back), actions::back, enabled = !state.isSubmitting,
@@ -322,8 +322,8 @@ private fun ActionBar(
                 val next = stringResource(R.string.booking_next_details)
                 Button(
                     onClick = actions::next,
-                    contentPadding = PaddingValues(horizontal = 22.dp),
-                    modifier = Modifier.heightIn(min = 54.dp).semantics { contentDescription = next }.testTag("booking_primary"),
+                    contentPadding = PaddingValues(horizontal = 24.dp),
+                    modifier = Modifier.heightIn(min = 56.dp).semantics { contentDescription = next }.testTag("booking_primary"),
                 ) {
                     Text(stringResource(R.string.booking_next_details_short))
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, Modifier.padding(start = 8.dp).size(20.dp))
@@ -351,7 +351,7 @@ private fun ChosenPlates(dishes: List<MenuDish>, modifier: Modifier) {
     val label = if (dishes.isEmpty()) "" else pluralStringResource(R.plurals.booking_menu_selected, dishes.size, dishes.size)
     BoxWithConstraints(modifier.height(48.dp), contentAlignment = Alignment.CenterStart) {
         if (dishes.isEmpty()) return@BoxWithConstraints
-        val step = 22.dp
+        val step = 24.dp
         val fitting = (((maxWidth - PLATE - 36.dp) / step).toInt() + 1).coerceIn(1, 3)
         Row(
             modifier = Modifier.clearAndSetSemantics { contentDescription = label },
@@ -364,12 +364,12 @@ private fun ChosenPlates(dishes: List<MenuDish>, modifier: Modifier) {
                 }
                 Spacer(Modifier.size(PLATE + step * (minOf(fitting, dishes.size) - 1), PLATE))
             }
-            RollingText("${dishes.size}", figure(22.sp), MaterialTheme.colorScheme.onSurface)
+            RollingText("${dishes.size}", figure(FigureSize.MEDIUM), MaterialTheme.colorScheme.onSurface)
         }
     }
 }
 
-private val PLATE = 42.dp
+private val PLATE = 40.dp
 
 @Composable
 private fun barSummary(state: BookingUiState): String {
@@ -391,7 +391,7 @@ private fun PrimaryButton(text: String, onClick: () -> Unit, isBusy: Boolean = f
     Button(
         onClick = onClick,
         enabled = !isBusy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("booking_primary"),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("booking_primary"),
     ) {
         if (isBusy) {
             CircularProgressIndicator(
@@ -399,7 +399,7 @@ private fun PrimaryButton(text: String, onClick: () -> Unit, isBusy: Boolean = f
                 strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Text(stringResource(R.string.booking_submitting), modifier = Modifier.padding(start = 10.dp))
+            Text(stringResource(R.string.booking_submitting), modifier = Modifier.padding(start = 12.dp))
         } else {
             Text(text)
         }
@@ -505,7 +505,7 @@ private fun BookingConfirmationContent(
         )
         Text(
             text = confirmation.reference,
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+            style = MaterialTheme.typography.titleLarge.asCode(),
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
             modifier = Modifier.gleam(isPlaying = true, delayMillis = 500).testTag("booking_reference"),

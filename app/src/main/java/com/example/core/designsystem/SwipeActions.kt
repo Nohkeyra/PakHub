@@ -86,7 +86,7 @@ fun SwipeActions(
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(action.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
                     Text(action.label, style = MaterialTheme.typography.labelMedium, color = ink)

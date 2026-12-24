@@ -42,7 +42,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -71,6 +70,7 @@ import com.example.feature.home.OrderTracker
 import com.example.feature.home.orderProgress
 import com.example.feature.more.ToolMessage
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -288,12 +288,12 @@ internal fun TrackingPage(
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().heightIn(max = tallest).verticalScroll(rememberScrollState()).testTag("tracking_sheet"),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     if (minutes != null) Arrival(minutes) else TrackingState(message)
                     failure?.let { ErrorNotice(failureText(it)) }
                     orderProgress(order)?.let { OrderTracker(it, ridden = ridden) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Icon(Icons.Outlined.Place, contentDescription = null, tint = WawasanTheme.colors.textMuted)
                         Column(Modifier.weight(1f)) {
                             Text(order.location, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -320,7 +320,7 @@ private fun TrackingState(message: String) =
 private fun Arrival(minutes: Int) = Column(Modifier.semantics(mergeDescendants = true) {}) {
     Text(stringResource(R.string.tracking_about), style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        RollingText("$minutes", figure(52.sp), MaterialTheme.colorScheme.primary, Modifier.alignByBaseline())
+        RollingText("$minutes", figure(FigureSize.HERO), MaterialTheme.colorScheme.primary, Modifier.alignByBaseline())
         Text(
             pluralStringResource(R.plurals.tracking_minutes, minutes),
             style = MaterialTheme.typography.titleLarge,

@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
@@ -79,6 +78,7 @@ import com.example.domain.model.OrderStatus
 import com.example.domain.model.groupByPeriod
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 import kotlinx.coroutines.delay
 
@@ -510,11 +510,11 @@ fun OrderDocumentCard(
         onClick = onClick,
         modifier = modifier.testTag("order_card_${order.id}"),
         isLive = order.isOnTheWay,
-        contentPadding = PaddingValues(14.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             DateBlock(order.eventDateKey)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = order.displayClientTitle,
                     style = MaterialTheme.typography.titleMedium,
@@ -544,7 +544,7 @@ fun OrderDocumentCard(
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if ((order.totalAmount ?: 0.0) > 0.0) {
-                    Text(order.displayTotalMyr, style = figure(16.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    Text(order.displayTotalMyr, style = figure(FigureSize.SMALL), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 }
                 if (onQuickPdf != null) {
                     val isInvoice = order.hasIssuedInvoice

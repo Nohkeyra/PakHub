@@ -149,7 +149,7 @@ fun WawasanSearch(query: String, onQuery: (String) -> Unit, hint: String, modifi
                 .fillMaxWidth()
                 .fieldGround(source, CircleShape, MaterialTheme.colorScheme.surface, isError = false)
                 .heightIn(min = minHeight)
-                .padding(start = 18.dp, end = 4.dp),
+                .padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.Search, contentDescription = null, tint = WawasanTheme.colors.textMuted)

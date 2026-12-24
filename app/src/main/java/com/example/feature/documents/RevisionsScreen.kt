@@ -50,7 +50,7 @@ fun RevisionsScreen(
 private fun RevisionRow(number: Int, isLatest: Boolean, revision: InvoiceRevisionDto, onOpen: () -> Unit) {
     WawasanSurfaceCard(onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(if (isLatest) R.string.revisions_latest else R.string.revisions_older, number),
                     style = MaterialTheme.typography.titleMedium,

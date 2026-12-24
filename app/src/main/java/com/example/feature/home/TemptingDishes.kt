@@ -58,7 +58,7 @@ fun TemptingDishes(menu: List<MenuDish>, english: Boolean, onPick: (MenuDish) ->
             stringResource(R.string.home_craving),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
         )
         LazyRow(
             modifier = Modifier.bleed(20.dp).testTag("home_dishes"),
@@ -67,23 +67,23 @@ fun TemptingDishes(menu: List<MenuDish>, english: Boolean, onPick: (MenuDish) ->
         ) {
             items(dishes, key = { it.id }) { dish ->
                 val press = remember { MutableInteractionSource() }
-                Box(Modifier.pressScale(press).width(150.dp), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.pressScale(press).width(148.dp), contentAlignment = Alignment.TopCenter) {
                     Surface(
                         onClick = { onPick(dish) },
                         interactionSource = press,
                         shape = MaterialTheme.shapes.extraLarge,
                         color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.padding(top = 26.dp).fillMaxWidth().testTag("home_dish_${dish.id}"),
+                        modifier = Modifier.padding(top = 24.dp).fillMaxWidth().testTag("home_dish_${dish.id}"),
                     ) {
                         Text(
                             dish.name(english),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .padding(start = 10.dp, end = 10.dp, top = 100.dp, bottom = 14.dp)
+                                .padding(start = 12.dp, end = 12.dp, top = 100.dp, bottom = 16.dp)
                                 .heightIn(min = 44.dp)
                                 .wrapContentHeight(),
                         )
@@ -92,7 +92,7 @@ fun TemptingDishes(menu: List<MenuDish>, english: Boolean, onPick: (MenuDish) ->
                         model = dishImageModel(dish.image),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(132.dp, 118.dp).plateShadow(),
+                        modifier = Modifier.size(132.dp, 120.dp).plateShadow(),
                     )
                 }
             }

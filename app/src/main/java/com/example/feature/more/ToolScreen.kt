@@ -80,7 +80,7 @@ fun BusyButton(
         onClick = onClick,
         enabled = enabled && step == ActionStep.READY,
         colors = doneButtonColors(step),
-        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         ActionLabel(step, text, doneText.orEmpty())
     }

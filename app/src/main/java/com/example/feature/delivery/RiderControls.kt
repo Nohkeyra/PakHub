@@ -66,7 +66,7 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
     var isLeaving by rememberSaveable { mutableStateOf(false) }
     var isHandingOver by rememberSaveable { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.group.isNotEmpty()) {
             BusyButton(stringResource(R.string.otw_start), onClick = { isLeaving = true }, isBusy = state.isBusy)
         }
@@ -98,7 +98,7 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
         if (state.needsLocation) PermissionNotice(stringResource(R.string.rider_permission), actions.onAllowLocation)
         state.problem?.let { ErrorNotice(stringResource(it)) }
         state.failure?.let { ErrorNotice(riderMessage(it)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlineAction(stringResource(R.string.tracking_navigate), actions.onNavigate, Modifier.weight(1f))
             if (order.contact.isNotBlank()) {
                 OutlineAction(stringResource(R.string.rider_call), actions.onCall, Modifier.weight(1f))

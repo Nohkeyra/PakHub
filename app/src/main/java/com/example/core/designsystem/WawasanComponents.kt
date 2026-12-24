@@ -33,10 +33,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.time.formatDay
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
 @Composable
@@ -103,11 +103,11 @@ fun StatusWord(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
         StatusTone.WARNING -> WawasanTheme.colors.statusWarning
         StatusTone.URGENT -> MaterialTheme.colorScheme.error
     }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Text(
             text,
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.labelMedium,
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -127,7 +127,7 @@ fun WawasanTag(text: String, modifier: Modifier = Modifier, isMarked: Boolean = 
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .background(if (isMarked) colors.accentSoft else colors.surfaceElevated, CircleShape)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 
@@ -137,16 +137,16 @@ fun DateBlock(dateKey: String, modifier: Modifier = Modifier) {
     val english = LocalConfiguration.current.locales[0].language == "en"
     Column(
         modifier = modifier
-            .width(54.dp)
+            .width(56.dp)
             .background(WawasanTheme.colors.surfaceElevated, MaterialTheme.shapes.medium)
-            .heightIn(min = 58.dp)
-            .padding(vertical = 6.dp),
+            .heightIn(min = 56.dp)
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
             if (dateKey.isBlank()) "–" else formatDay(dateKey, "d", english),
-            style = figure(24.sp),
+            style = figure(FigureSize.MEDIUM),
             color = MaterialTheme.colorScheme.onSurface,
         )
         if (dateKey.isNotBlank()) {

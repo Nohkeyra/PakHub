@@ -55,7 +55,7 @@ import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.UserProfileRecord
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.asCode
 import com.example.ui.theme.WawasanTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,7 +123,7 @@ fun ClientsScreen(
                             Surface(
                                 shape = CircleShape,
                                 color = WawasanTheme.colors.accentSoft,
-                                modifier = Modifier.size(42.dp),
+                                modifier = Modifier.size(40.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -136,7 +136,7 @@ fun ClientsScreen(
                             }
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
                                     text = profile.company.ifBlank { profile.name },
@@ -189,8 +189,8 @@ fun ClientsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(22.dp),
-                                    strokeWidth = 2.5.dp,
+                                    modifier = Modifier.size(24.dp),
+                                    strokeWidth = 2.dp,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
@@ -253,7 +253,7 @@ fun ClientsScreen(
                                     Surface(
                                         shape = MaterialTheme.shapes.small,
                                         color = WawasanTheme.colors.accentSoft,
-                                        modifier = Modifier.size(42.dp),
+                                        modifier = Modifier.size(40.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
@@ -266,7 +266,7 @@ fun ClientsScreen(
                                     }
                                     Column(
                                         modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Text(
                                             text = preset.displayTitle,
@@ -406,7 +406,7 @@ private fun PresetDetailRow(
     value: String,
     mono: Boolean = false,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
@@ -415,7 +415,7 @@ private fun PresetDetailRow(
         Text(
             text = value,
             style = if (mono) {
-                MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFontFamily)
+                MaterialTheme.typography.bodyMedium.asCode()
             } else {
                 MaterialTheme.typography.bodyMedium
             },

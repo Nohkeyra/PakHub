@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.designsystem.BrandHeader
@@ -100,7 +99,7 @@ fun CustomerHomeScreen(
             state = list,
             modifier = Modifier.fillMaxSize().widthIn(max = 760.dp).testTag("customer_home"),
             contentPadding = PaddingValues(20.dp),
-            verticalArrangement = LastAtFoot(14.dp),
+            verticalArrangement = LastAtFoot(16.dp),
         ) {
             item { BrandHeader(greeting(name)) }
             item {
@@ -112,7 +111,7 @@ fun CustomerHomeScreen(
                         stringResource(R.string.home_upcoming),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+                        modifier = Modifier.padding(top = 12.dp).semantics { heading() },
                     )
                 }
             }
@@ -140,19 +139,19 @@ private fun BookingHero(onBook: () -> Unit, scrolled: () -> Float) {
     LaunchedEffect(Unit) { turn.animateTo(0f, tween(WawasanMotion.GRAND, easing = WawasanMotion.Emphasized)) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val plate = (maxWidth * 0.6f).coerceAtMost(260.dp)
-        val textWidth = maxWidth - plate - 6.dp
-        GoldPanel(modifier = Modifier.padding(top = 22.dp), scrolled = scrolled) {
+        val textWidth = maxWidth - plate - 8.dp
+        GoldPanel(modifier = Modifier.padding(top = 24.dp), scrolled = scrolled) {
             Text(
                 stringResource(R.string.home_book_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp, lineHeight = 32.sp),
+                style = MaterialTheme.typography.headlineMedium,
                 color = HeritageInk,
                 modifier = Modifier.widthIn(max = textWidth),
             )
             Button(
                 onClick = onBook,
                 colors = ButtonDefaults.buttonColors(containerColor = HeritageInk, contentColor = HeritageCream),
-                contentPadding = PaddingValues(horizontal = 26.dp),
-                modifier = Modifier.padding(top = 18.dp).heightIn(min = 54.dp).testTag("home_book"),
+                contentPadding = PaddingValues(horizontal = 24.dp),
+                modifier = Modifier.padding(top = 16.dp).heightIn(min = 56.dp).testTag("home_book"),
             ) { Text(stringResource(R.string.home_book)) }
         }
         AsyncImage(
@@ -177,9 +176,9 @@ private fun UpcomingCard(order: OrderRecord, english: Boolean, onOpen: () -> Uni
     val reached = orderProgress(order) ?: return
     WawasanSurfaceCard(modifier = modifier.testTag("order_card_${order.id}"), onClick = onOpen, isLive = order.isOnTheWay) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 DateBlock(order.eventDateKey)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(progressText(reached), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                     val time = listOf(formatDay(order.eventDateKey, "EEEE", english), formatTime(order.time))
                         .filter { it.isNotBlank() }.joinToString(", ")
@@ -205,7 +204,7 @@ private fun RepeatOrders(orders: List<OrderRecord>, onReorder: (OrderRecord) -> 
             stringResource(R.string.order_reorder),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
         )
         WawasanSurfaceCard(contentPadding = RowCardPadding) {
             orders.forEach { order ->

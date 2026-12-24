@@ -172,8 +172,8 @@ fun PaymentAdviceScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(22.dp),
-                                    strokeWidth = 2.5.dp,
+                                    modifier = Modifier.size(24.dp),
+                                    strokeWidth = 2.dp,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
@@ -198,7 +198,7 @@ fun PaymentAdviceScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 18.dp),
+                                        .padding(vertical = 16.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -298,7 +298,7 @@ private fun PaymentAdviceCard(
         )
 
         if (item.from.isNotBlank()) {
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = item.from,
                 style = MaterialTheme.typography.bodySmall,
@@ -328,8 +328,8 @@ private fun PaymentAdviceCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.advice_reason_label),
@@ -346,7 +346,7 @@ private fun PaymentAdviceCard(
         }
 
         if (item.matchedInvoices.isNotEmpty() || item.invoiceNumbers.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             val labelRes = if (item.matchedInvoices.isNotEmpty()) {
                 R.string.advice_invoices_matched
             } else {
@@ -359,8 +359,8 @@ private fun PaymentAdviceCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val nums = if (item.matchedInvoices.isNotEmpty()) item.matchedInvoices else item.invoiceNumbers
                 nums.forEach { invoiceNo ->
@@ -375,7 +375,7 @@ private fun PaymentAdviceCard(
                             color = WawasanTheme.colors.accentSoft,
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
@@ -383,7 +383,7 @@ private fun PaymentAdviceCard(
                                     imageVector = Icons.Outlined.PictureAsPdf,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(14.dp),
+                                    modifier = Modifier.size(16.dp),
                                 )
                                 Text(
                                     text = invoiceNo,
@@ -400,9 +400,9 @@ private fun PaymentAdviceCard(
         }
 
         if (item.isUnreviewed) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(color = WawasanTheme.colors.border)
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = onMarkReviewed,
                 enabled = !isReviewing,
@@ -420,7 +420,7 @@ private fun PaymentAdviceCard(
                     Icon(
                         imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(modifier = Modifier.size(8.dp))

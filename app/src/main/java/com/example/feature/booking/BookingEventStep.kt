@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.WawasanField
@@ -48,6 +47,7 @@ import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.ServingStyle
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
 @Composable
@@ -195,7 +195,7 @@ private fun TileRow(
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Max),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
 }
@@ -222,7 +222,7 @@ private fun PaxRow(label: String, pax: Int, onChange: (Int) -> Unit, tag: String
                 .width(92.dp)
                 .testTag(tag)
                 .semantics { contentDescription = label },
-            textStyle = figure(22.sp).copy(textAlign = TextAlign.Center),
+            textStyle = figure(FigureSize.MEDIUM).copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         RoundIconButton(

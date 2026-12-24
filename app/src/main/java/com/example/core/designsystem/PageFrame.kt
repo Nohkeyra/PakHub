@@ -90,8 +90,8 @@ fun BottomBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     ) {
         Box(contentAlignment = Alignment.TopCenter) {
             Column(
-                modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
         }

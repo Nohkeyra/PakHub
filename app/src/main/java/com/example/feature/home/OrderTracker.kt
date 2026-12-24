@@ -42,8 +42,8 @@ private val STEPS = listOf(
     R.string.progress_received, R.string.progress_approved, R.string.progress_invoiced,
     R.string.progress_delivery, R.string.progress_done,
 )
-private val RIDER = 34.dp
-private val GAP = 5.dp
+private val RIDER = 32.dp
+private val GAP = 4.dp
 
 /** Steps already reached, out of: received, confirmed, invoiced, on the way, done. Null when the order was stopped. */
 fun orderProgress(order: OrderRecord): Int? = when {
@@ -104,7 +104,7 @@ fun OrderTracker(reached: Int, modifier: Modifier = Modifier, ridden: Float = 0.
             ) {
                 Icon(
                     painterResource(R.drawable.ic_rider), contentDescription = null,
-                    tint = WawasanTheme.colors.onAccentFill, modifier = Modifier.size(22.dp),
+                    tint = WawasanTheme.colors.onAccentFill, modifier = Modifier.size(24.dp),
                 )
             }
         }

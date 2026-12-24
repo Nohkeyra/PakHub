@@ -69,7 +69,7 @@ internal class DishFlights {
 internal fun DishesInTheAir(flights: DishFlights) {
     val density = LocalDensity.current
     val rise = with(density) { 56.dp.toPx() }
-    val stackMiddle = with(density) { 43.dp.toPx() }
+    val stackMiddle = with(density) { 44.dp.toPx() }
     Box(Modifier.fillMaxSize()) {
         flights.inTheAir.forEach { flight ->
             key(flight) {

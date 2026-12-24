@@ -60,10 +60,10 @@ fun ActionLabel(step: ActionStep, text: String, doneText: String, icon: ImageVec
             else -> Row(
                 modifier = if (shown == ActionStep.DONE) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val mark = if (shown == ActionStep.DONE) Icons.Rounded.Check else icon
-                if (mark != null) Icon(mark, contentDescription = null, modifier = Modifier.size(18.dp))
+                if (mark != null) Icon(mark, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(if (shown == ActionStep.DONE) doneText else text)
             }
         }

@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.BrandHeader
@@ -65,6 +64,7 @@ import com.example.domain.model.OrderRecord
 import com.example.feature.documents.OrderStatusWord
 import com.example.feature.more.ToolMessage
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
 /** The admin's first screen. It answers one question: what do I have to do today? */
@@ -200,12 +200,12 @@ private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecor
             shape = CircleShape,
             color = HeritageInk,
             contentColor = HeritageCream,
-            modifier = Modifier.padding(top = 14.dp).fillMaxWidth().testTag("dashboard_first"),
+            modifier = Modifier.padding(top = 16.dp).fillMaxWidth().testTag("dashboard_first"),
         ) {
             Row(
                 Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons.Outlined.Schedule, contentDescription = null, Modifier.size(20.dp))
                 Text(
@@ -221,7 +221,7 @@ private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecor
 
 @Composable
 private fun BigFigure(number: Int, unit: String) = Column {
-    RollingText(number.toString(), figure(56.sp), HeritageInk)
+    RollingText(number.toString(), figure(FigureSize.HERO), HeritageInk)
     Text(unit, style = MaterialTheme.typography.titleSmall, color = HeritageInk)
 }
 
@@ -266,7 +266,7 @@ private fun Todos(
         }
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // New orders come first: a customer waits for the answer.
         val (lead, others) = todos.partition { it.leads }
         lead.forEach { LeadingTodo(it) }
@@ -287,9 +287,9 @@ private fun LeadingTodo(todo: Todo) {
         Row(
             Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            RollingText(todo.count.toString(), figure(56.sp), MaterialTheme.colorScheme.primary)
+            RollingText(todo.count.toString(), figure(FigureSize.HERO), MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
                 Text(todo.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 if (todo.detail != null) {
@@ -308,7 +308,7 @@ private fun TodoRow(todo: Todo) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.widthIn(min = 32.dp)) { RollingText(todo.count.toString(), figure(26.sp), MaterialTheme.colorScheme.primary) }
+        Box(Modifier.widthIn(min = 32.dp)) { RollingText(todo.count.toString(), figure(FigureSize.MEDIUM), MaterialTheme.colorScheme.primary) }
         Text(todo.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         if (todo.detail != null) {
             Text(todo.detail, style = MaterialTheme.typography.titleSmall, color = WawasanTheme.colors.textMuted)
@@ -328,8 +328,8 @@ private fun AgendaRow(order: OrderRecord, lead: String, leadDetail: String?, onC
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.widthIn(min = 62.dp)) {
-            Text(lead, style = figure(if (leadDetail == null) 21.sp else 17.sp), color = MaterialTheme.colorScheme.primary)
+        Column(modifier = Modifier.widthIn(min = 64.dp)) {
+            Text(lead, style = figure(if (leadDetail == null) FigureSize.MEDIUM else FigureSize.SMALL), color = MaterialTheme.colorScheme.primary)
             if (leadDetail != null) {
                 Text(leadDetail, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
             }

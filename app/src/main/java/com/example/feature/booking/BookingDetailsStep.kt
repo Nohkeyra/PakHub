@@ -109,7 +109,7 @@ fun BookingDetailsStep(
         FormSection(stringResource(R.string.booking_where)) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max).selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ChoiceTile(
                     title = stringResource(R.string.booking_delivery),
@@ -308,7 +308,7 @@ private fun DateTimeFields(
     var showDate by rememberSaveable { mutableStateOf(false) }
     var showTime by rememberSaveable { mutableStateOf(false) }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PickerField(
             label = stringResource(R.string.booking_date),
             value = if (draft.date.isBlank()) {
@@ -403,11 +403,11 @@ private fun PickerField(
         border = if (isError) BorderStroke(2.dp, MaterialTheme.colorScheme.error) else null,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
             Column {
                 Text(label, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                 Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)

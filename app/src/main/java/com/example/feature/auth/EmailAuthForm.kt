@@ -105,7 +105,7 @@ fun EmailAuthForm(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (mode == EmailAuthMode.REGISTER) {
             AuthField(
                 name, { name = it }, R.string.booking_name, "email_auth_name", ContentType.PersonFullName,

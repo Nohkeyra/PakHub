@@ -44,25 +44,37 @@ private fun brand(size: Int, line: Int) = TextStyle(
     lineHeight = line.sp,
 )
 
+/** The four sizes of a number: in a row, in a card, at the top of a sheet, and the one number of a page. */
+enum class FigureSize(val sp: TextUnit) {
+    SMALL(16.sp),
+    MEDIUM(24.sp),
+    LARGE(32.sp),
+    HERO(52.sp),
+}
+
 /** Every number that counts: a time, a day, a sum. The digits have one width, so nothing jumps when it changes. */
-fun figure(size: TextUnit): TextStyle = TextStyle(
+fun figure(size: FigureSize): TextStyle = TextStyle(
     fontFamily = PlusJakartaSansFontFamily,
     fontWeight = FontWeight.ExtraBold,
-    fontSize = size,
-    lineHeight = size * 1.15f,
+    fontSize = size.sp,
+    lineHeight = size.sp * 1.15f,
     letterSpacing = (-0.03).em,
     fontFeatureSettings = "tnum",
 )
 
+/** A code inside a sentence or a row: an RW or QT number, a company code. */
+fun TextStyle.asCode(): TextStyle = copy(fontFamily = JetBrainsMonoFontFamily)
+
+/** Titles have three steps: the page (headlineLarge, or headlineMedium below another page), the section (titleLarge) and the row (titleMedium). */
 val WawasanTypography = Typography(
     displayLarge = brand(36, 44),
     displayMedium = brand(28, 36),
-    displaySmall = brand(23, 30),
-    headlineLarge = sans(30, 36, FontWeight.Bold, -0.02),
-    headlineMedium = sans(22, 28, FontWeight.Bold, -0.015),
-    headlineSmall = sans(20, 26, FontWeight.Bold, -0.01),
-    titleLarge = sans(19, 25, FontWeight.Bold, -0.01),
-    titleMedium = sans(16, 22, FontWeight.SemiBold),
+    displaySmall = brand(24, 32),
+    headlineLarge = sans(28, 36, FontWeight.Bold, -0.02),
+    headlineMedium = sans(24, 32, FontWeight.Bold, -0.015),
+    headlineSmall = sans(20, 28, FontWeight.Bold, -0.01),
+    titleLarge = sans(20, 28, FontWeight.Bold, -0.01),
+    titleMedium = sans(16, 24, FontWeight.SemiBold),
     titleSmall = sans(14, 20, FontWeight.SemiBold),
     bodyLarge = sans(16, 24, FontWeight.Medium),
     bodyMedium = sans(14, 20, FontWeight.Medium),

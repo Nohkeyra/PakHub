@@ -97,7 +97,7 @@ internal fun UpdateOffer(state: UpdateState, language: AppLanguage, onUpdate: ()
             modifier = Modifier.semantics { heading() },
         )
         if (notes.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 notes.forEach {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
