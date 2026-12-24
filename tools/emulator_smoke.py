@@ -68,6 +68,26 @@ def tap(pattern):
     time.sleep(1.5)
 
 
+def search(hint, word):
+    """Types in a search field. A busy emulator can lose keys on their way to the app, so this looks at what arrived.
+    That the app itself loses none is for `FastTypingTest`."""
+    tap(hint)
+    for _ in range(3):
+        adb("shell", "input", "text", word)
+        for _ in range(5):
+            shown = [node.get("text") or "" for node in nodes() if node.get("class") == "android.widget.EditText"]
+            if word in shown:
+                adb("shell", "input", "keyevent", "BACK")
+                time.sleep(1)
+                return
+            time.sleep(1)
+        print("KEYS LOST", shown, flush=True)
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+        adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 20)
+    picture("not-found")
+    sys.exit(f"Could not type: {word}")
+
+
 def picture(name):
     os.makedirs(PICTURES, exist_ok=True)
     data = adb("exec-out", "screencap", "-p", binary=True)
@@ -116,10 +136,7 @@ def box_preview():
         time.sleep(1)
     tap("Tengah hari|Lunch")
     tap("Seterusnya: menu|Next: menu")
-    tap("Cari hidangan.*|Find a dish.*")
-    adb("shell", "input", "text", "merah")
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1)
+    search("Cari hidangan.*|Find a dish.*", "merah")
     # The picture of the dish grows into its page.
     x, y = find("Ayam Masak Merah")
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
@@ -151,12 +168,8 @@ def box_preview():
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
     # A dish with gravy comes in a paper bowl.
-    tap("merah")
-    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
-    adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 5)
-    adb("shell", "input", "text", "kambing")
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1)
+    tap("Padam carian|Clear search")
+    search("Cari hidangan.*|Find a dish.*", "kambing")
     tap("Kari Kambing")
     tap("Lihat dalam 3D|See it in 3D")
     find("Tutup mangkuk|Close the bowl")
