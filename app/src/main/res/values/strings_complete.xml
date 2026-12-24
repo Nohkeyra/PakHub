@@ -97,6 +97,9 @@
     <string name="push_body">Turning this on moves your notifications from the old app to this one.</string>
     <string name="push_denied">Allow notifications for this app in Android settings first.</string>
     <string name="push_delivered">Delivered. Enjoy your meal!</string>
+    <string name="push_test">Test notification</string>
+    <string name="push_test_send">Send</string>
+    <string name="push_test_body">Notifications reach this phone.</string>
     <string name="push_channel">Orders</string>
     <string name="lock_setting">App lock</string>
     <string name="lock_body">Ask for fingerprint, face or screen lock</string>

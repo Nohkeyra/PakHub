@@ -29,6 +29,8 @@ object OrderNotifications {
     private const val HALF = 50
     private const val ON_THE_WAY_AT = 70
 
+    private const val TEST_ID = 1
+
     /** A delivery that was never closed must not stay on the lock screen. */
     private const val LONGEST_MS = 4 * 60 * 60_000L
 
@@ -41,9 +43,7 @@ object OrderNotifications {
         language: AppLanguage,
         now: Long = System.currentTimeMillis(),
     ) {
-        val mayNotify = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        if (!mayNotify) return
+        if (!mayNotify(context)) return
         val manager = NotificationManagerCompat.from(context)
         val orderId = data[MainActivity.EXTRA_ORDER_ID].orEmpty()
         val status = data["status"]
@@ -65,6 +65,22 @@ object OrderNotifications {
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
+    private fun mayNotify(context: Context) = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /** Shows that this phone lets the app's notifications through. */
+    fun showTest(context: Context) {
+        if (!mayNotify(context)) return
+        NotificationManagerCompat.from(context).notify(
+            TEST_ID,
+            builder(context, "")
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(context.getString(R.string.push_test_body))
                 .setAutoCancel(true)
                 .build(),
         )

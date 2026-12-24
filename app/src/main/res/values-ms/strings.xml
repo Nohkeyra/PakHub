@@ -9,7 +9,6 @@
 
     <!-- Common -->
     <string name="action_back">Kembali</string>
-    <string name="action_toggle_theme">Tukar tema</string>
     <string name="action_toggle_language">Tukar bahasa</string>
     <string name="action_retry">Cuba semula</string>
     <string name="action_cancel">Batal</string>
@@ -22,8 +21,6 @@
     <string name="theme_light">Cerah</string>
     <string name="language_en">English</string>
     <string name="language_ms">Bahasa Melayu</string>
-    <string name="language_short_en">EN</string>
-    <string name="language_short_ms">BM</string>
 
     <!-- Auth Screen -->
     <string name="auth_screen_heading">Log masuk ke Wawasan Hub</string>
@@ -191,7 +188,18 @@
     <string name="advice_no_subject">(Tiada subjek)</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Lagi</string>
+    <string name="settings_title">Tetapan</string>
+    <string name="settings_section_phone">Telefon</string>
+    <string name="settings_text_size">Saiz tulisan</string>
+    <string name="text_size_small">Kecil</string>
+    <string name="text_size_normal">Biasa</string>
+    <string name="text_size_large">Besar</string>
+    <string name="text_size_largest">Paling besar</string>
+    <string name="settings_vibration">Getaran</string>
+    <string name="settings_screen_on">Kekalkan skrin menyala</string>
+    <string name="settings_full_screen">Skrin penuh</string>
+    <string name="settings_storage">Fail sementara</string>
+    <string name="settings_storage_clear">Kosongkan</string>
     <string name="settings_section_account">Akaun log masuk</string>
     <string name="settings_section_appearance">Paparan dan bahasa</string>
     <string name="settings_verify_role_button">Sahkan semula peranan</string>

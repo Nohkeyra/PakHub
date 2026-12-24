@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ActionLabel
+import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.failureText
 import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.RowCardPadding
@@ -58,6 +61,7 @@ fun MenuAdminScreen(
     state: MenuAdminUiState,
     english: Boolean,
     onSetAvailable: (MenuDish, Boolean) -> Unit,
+    onEdit: (MenuDish?) -> Unit,
     onSave: (MenuDish) -> Unit,
     onDelete: (MenuDish) -> Unit,
     onRepairPictures: () -> Unit,
@@ -65,7 +69,6 @@ fun MenuAdminScreen(
     onBack: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var editing by remember { mutableStateOf<MenuDish?>(null) }
     var deleting by remember { mutableStateOf<MenuDish?>(null) }
     val shown = remember(state.dishes, query) {
         state.dishes.filter { it.nameBm.contains(query.trim(), true) || it.nameEn.contains(query.trim(), true) }
@@ -78,7 +81,7 @@ fun MenuAdminScreen(
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.error?.let { ToolMessage(failureText(it), isError = true) }
+                state.error?.takeIf { state.editing == null }?.let { ToolMessage(failureText(it), isError = true) }
                 state.repaired?.let {
                     ToolMessage(
                         if (it == 0) stringResource(R.string.menu_admin_repaired_none)
@@ -88,7 +91,7 @@ fun MenuAdminScreen(
                 BusyButton(
                     text = stringResource(R.string.menu_admin_add),
                     enabled = canEdit,
-                    onClick = { editing = MenuDish(id = "", category = "lunch") },
+                    onClick = { onEdit(MenuDish(id = "", category = "lunch")) },
                 )
             }
         },
@@ -108,7 +111,7 @@ fun MenuAdminScreen(
             }
         }
         items(shown, key = { it.id }) { dish ->
-            WawasanSurfaceCard(onClick = if (canEdit) ({ editing = dish }) else null, contentPadding = RowCardPadding) {
+            WawasanSurfaceCard(onClick = if (canEdit) ({ onEdit(dish) }) else null, contentPadding = RowCardPadding) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -139,12 +142,14 @@ fun MenuAdminScreen(
         }
     }
 
-    editing?.let { dish ->
+    state.editing?.let { dish ->
         DishDialog(
             dish = dish,
-            onSave = { editing = null; onSave(it) },
-            onDelete = if (dish.id.isBlank()) null else ({ editing = null; deleting = dish }),
-            onDismiss = { editing = null },
+            isBusy = state.busyDishId != null,
+            problem = state.error?.let { failureText(it) },
+            onSave = onSave,
+            onDelete = if (dish.id.isBlank()) null else ({ onEdit(null); deleting = dish }),
+            onDismiss = { onEdit(null) },
         )
     }
     deleting?.let { dish ->
@@ -161,73 +166,107 @@ fun MenuAdminScreen(
 @Composable
 private fun DishDialog(
     dish: MenuDish,
+    isBusy: Boolean,
+    problem: String?,
     onSave: (MenuDish) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    var draft by remember(dish) { mutableStateOf(dish) }
-    var price by remember(dish) {
-        mutableStateOf(if (dish.id.isBlank()) "" else String.format(Locale.ROOT, "%.2f", dish.price))
-    }
-    val priceCents = OrderPricing.parseHundredths(price)?.takeIf { it <= 999_900 }
-    val isValid = NAME_REGEX.matches(draft.nameBm.trim()) && NAME_REGEX.matches(draft.nameEn.trim()) && priceCents != null
-
+    val form = rememberSaveable(dish, saver = DishForm.saver(dish)) { DishForm(dish) }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isBusy) onDismiss() },
         title = { Text(stringResource(if (dish.id.isBlank()) R.string.menu_admin_add else R.string.menu_admin_edit)) },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                BookingTextField(draft.nameBm, { draft = draft.copy(nameBm = it) }, stringResource(R.string.menu_admin_name_bm), maxLength = 100)
-                BookingTextField(draft.nameEn, { draft = draft.copy(nameEn = it) }, stringResource(R.string.menu_admin_name_en), maxLength = 100)
-                BookingTextField(draft.descBm, { draft = draft.copy(descBm = it) }, stringResource(R.string.menu_admin_desc_bm), maxLength = 500)
-                BookingTextField(draft.descEn, { draft = draft.copy(descEn = it) }, stringResource(R.string.menu_admin_desc_en), maxLength = 500)
-                BookingTextField(
-                    price, { price = it.replace(',', '.') }, stringResource(R.string.menu_admin_price),
-                    maxLength = 7,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                CATEGORIES.chunked(2).forEach { pair ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { category ->
-                            FilterChip(
-                                selected = draft.category == category,
-                                onClick = {
-                                    draft = draft.copy(
-                                        category = category,
-                                        suitability = if (category == MenuDish.DRINKS) "breakfast_hitea" else null,
-                                    )
-                                },
-                                label = { Text(categoryLabel(category)) },
-                            )
-                        }
-                    }
-                }
-                if (draft.category == MenuDish.DRINKS) {
-                    listOf("breakfast_hitea" to R.string.menu_admin_drink_morning, "lunch" to R.string.menu_admin_drink_lunch)
-                        .forEach { (value, label) ->
-                            FilterChip(
-                                selected = draft.suitability == value,
-                                onClick = { draft = draft.copy(suitability = value) },
-                                label = { Text(stringResource(label)) },
-                            )
-                        }
-                }
-                if (onDelete != null) {
-                    TextButton(onClick = onDelete) {
-                        Text(stringResource(R.string.menu_admin_delete), color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
+            DishFields(form, problem, if (onDelete == null) null else ({ if (!isBusy) onDelete() }))
         },
         confirmButton = {
             TextButton(
-                enabled = isValid,
-                onClick = { priceCents?.let { onSave(draft.copy(price = it / 100.0)) } },
-            ) { Text(stringResource(R.string.menu_admin_save)) }
+                enabled = form.finished != null && !isBusy,
+                onClick = { form.finished?.let(onSave) },
+            ) { ActionLabel(if (isBusy) ActionStep.BUSY else ActionStep.READY, stringResource(R.string.menu_admin_save), "") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.booking_picker_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isBusy) { Text(stringResource(R.string.booking_picker_cancel)) } },
     )
+}
+
+/** What is being typed about [dish]; it survives turning the phone. */
+internal class DishForm(dish: MenuDish) {
+    var draft by mutableStateOf(dish)
+    var price by mutableStateOf(if (dish.id.isBlank()) "" else String.format(Locale.ROOT, "%.2f", dish.price))
+
+    /** Null while something is missing or wrong. */
+    val finished: MenuDish?
+        get() {
+            val cents = OrderPricing.parseHundredths(price)?.takeIf { it <= 999_900 } ?: return null
+            if (!NAME_REGEX.matches(draft.nameBm.trim()) || !NAME_REGEX.matches(draft.nameEn.trim())) return null
+            return draft.copy(price = cents / 100.0)
+        }
+
+    companion object {
+        fun saver(dish: MenuDish) = listSaver<DishForm, String?>(
+            save = { with(it.draft) { listOf(nameBm, nameEn, descBm, descEn, category, suitability, it.price) } },
+            restore = {
+                DishForm(dish).apply {
+                    draft = dish.copy(
+                        nameBm = it[0].orEmpty(), nameEn = it[1].orEmpty(), descBm = it[2].orEmpty(), descEn = it[3].orEmpty(),
+                        category = it[4].orEmpty(), suitability = it[5],
+                    )
+                    price = it[6].orEmpty()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)?) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Outside the scrolling part, so that it is seen wherever the form was left.
+        if (problem != null) ToolMessage(problem, isError = true)
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BookingTextField(form.draft.nameBm, { form.draft = form.draft.copy(nameBm = it) }, stringResource(R.string.menu_admin_name_bm), maxLength = 100)
+            BookingTextField(form.draft.nameEn, { form.draft = form.draft.copy(nameEn = it) }, stringResource(R.string.menu_admin_name_en), maxLength = 100)
+            BookingTextField(form.draft.descBm, { form.draft = form.draft.copy(descBm = it) }, stringResource(R.string.menu_admin_desc_bm), maxLength = 500)
+            BookingTextField(form.draft.descEn, { form.draft = form.draft.copy(descEn = it) }, stringResource(R.string.menu_admin_desc_en), maxLength = 500)
+            BookingTextField(
+                form.price, { form.price = it.replace(',', '.') }, stringResource(R.string.menu_admin_price),
+                maxLength = 7,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            CATEGORIES.chunked(2).forEach { pair ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { category ->
+                        FilterChip(
+                            selected = form.draft.category == category,
+                            onClick = {
+                                form.draft = form.draft.copy(
+                                    category = category,
+                                    suitability = if (category == MenuDish.DRINKS) "breakfast_hitea" else null,
+                                )
+                            },
+                            label = { Text(categoryLabel(category)) },
+                        )
+                    }
+                }
+            }
+            if (form.draft.category == MenuDish.DRINKS) {
+                listOf("breakfast_hitea" to R.string.menu_admin_drink_morning, "lunch" to R.string.menu_admin_drink_lunch)
+                    .forEach { (value, label) ->
+                        FilterChip(
+                            selected = form.draft.suitability == value,
+                            onClick = { form.draft = form.draft.copy(suitability = value) },
+                            label = { Text(stringResource(label)) },
+                        )
+                    }
+            }
+            if (onDelete != null) {
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.menu_admin_delete), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
 }

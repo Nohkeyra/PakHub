@@ -11,7 +11,6 @@
 
     <!-- Common -->
     <string name="action_back">Back</string>
-    <string name="action_toggle_theme">Switch theme</string>
     <string name="action_toggle_language">Switch language</string>
     <string name="action_retry">Retry</string>
     <string name="action_cancel">Cancel</string>
@@ -24,8 +23,6 @@
     <string name="theme_light">Light</string>
     <string name="language_en">English</string>
     <string name="language_ms">Bahasa Melayu</string>
-    <string name="language_short_en">EN</string>
-    <string name="language_short_ms">BM</string>
 
     <!-- Auth Screen -->
     <string name="auth_screen_heading">Sign in to Wawasan Hub</string>
@@ -193,7 +190,18 @@
     <string name="advice_no_subject">(No subject)</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">More</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_phone">Phone</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="text_size_small">Small</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Large</string>
+    <string name="text_size_largest">Largest</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_screen_on">Keep the screen on</string>
+    <string name="settings_full_screen">Full screen</string>
+    <string name="settings_storage">Temporary files</string>
+    <string name="settings_storage_clear">Clear</string>
     <string name="settings_section_account">Signed-in account</string>
     <string name="settings_section_appearance">Display and language</string>
     <string name="settings_verify_role_button">Re-verify role</string>

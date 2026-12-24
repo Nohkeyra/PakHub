@@ -42,34 +42,16 @@ class AppViewModel(
     private val _isSigningOut = MutableStateFlow(false)
     val isSigningOut: StateFlow<Boolean> = _isSigningOut.asStateFlow()
 
-    fun setThemeMode(mode: AppThemeMode) {
-        viewModelScope.launch {
-            preferencesRepository.setThemeMode(mode)
-        }
+    fun changePreferences(change: (UiPreferences) -> UiPreferences) {
+        viewModelScope.launch { preferencesRepository.update(change) }
     }
 
-    fun toggleThemeMode() {
-        val next = if ((uiPreferences.value ?: return).themeMode == AppThemeMode.DARK) {
-            AppThemeMode.LIGHT
-        } else {
-            AppThemeMode.DARK
-        }
-        setThemeMode(next)
+    fun toggleThemeMode() = changePreferences {
+        it.copy(themeMode = if (it.themeMode == AppThemeMode.DARK) AppThemeMode.LIGHT else AppThemeMode.DARK)
     }
 
-    fun setLanguage(language: AppLanguage) {
-        viewModelScope.launch {
-            preferencesRepository.setLanguage(language)
-        }
-    }
-
-    fun toggleLanguage() {
-        val next = if ((uiPreferences.value ?: return).language == AppLanguage.ENGLISH) {
-            AppLanguage.BAHASA_MELAYU
-        } else {
-            AppLanguage.ENGLISH
-        }
-        setLanguage(next)
+    fun toggleLanguage() = changePreferences {
+        it.copy(language = if (it.language == AppLanguage.ENGLISH) AppLanguage.BAHASA_MELAYU else AppLanguage.ENGLISH)
     }
 
     fun verifySessionWithBackend() {

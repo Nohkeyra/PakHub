@@ -49,6 +49,7 @@ import com.example.feature.more.BusyButton
 import com.example.ui.theme.WawasanTheme
 import java.io.File
 import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.modules.SqlTileWriter
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -69,18 +70,34 @@ data class MapPin(val kind: MapPinKind, val point: MapPoint, val title: String)
 const val RESTAURANT_LATITUDE = 2.92841
 const val RESTAURANT_LONGITUDE = 101.68728
 
+object MapFiles {
+    private fun folder(context: Context) = File(context.cacheDir, "map")
+
+    fun prepare(context: Context) {
+        // OpenStreetMap asks every app to identify itself.
+        Configuration.getInstance().apply {
+            userAgentValue = BuildConfig.APPLICATION_ID
+            // Otherwise the map keeps its pictures in the phone's shared storage once the app may write there.
+            osmdroidBasePath = folder(context)
+            osmdroidTileCache = File(osmdroidBasePath, "tiles")
+        }
+    }
+
+    /** The map keeps its database open for as long as the app lives, so that is closed first. */
+    fun clear(context: Context) {
+        if (!folder(context).exists()) return
+        prepare(context)
+        SqlTileWriter().refreshDb()
+        folder(context).deleteRecursively()
+    }
+}
+
 @Composable
 private fun rememberMapView(): MapView {
     val context = LocalContext.current
     val isDark = WawasanTheme.colors.isDark
     val map = remember {
-        // OpenStreetMap asks every app to identify itself.
-        Configuration.getInstance().apply {
-            userAgentValue = BuildConfig.APPLICATION_ID
-            // Otherwise the map keeps its pictures in the phone's shared storage once the app may write there.
-            osmdroidBasePath = File(context.cacheDir, "map")
-            osmdroidTileCache = File(osmdroidBasePath, "tiles")
-        }
+        MapFiles.prepare(context)
         MapView(context).apply {
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)

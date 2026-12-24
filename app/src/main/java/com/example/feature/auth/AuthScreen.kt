@@ -18,19 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.rounded.AccountCircle
 import com.example.core.designsystem.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,20 +49,17 @@ import com.example.R
 import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
+import com.example.core.designsystem.LanguageSwitch
+import com.example.core.designsystem.ThemeSwitch
 import com.example.core.designsystem.WawasanBrandEmblem
 import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
-import com.example.core.localization.AppLanguage
-import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.UncialAntiquaFontFamily
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen(
-    themeMode: AppThemeMode,
-    language: AppLanguage,
-    onToggleTheme: () -> Unit,
     onToggleLanguage: () -> Unit,
     onSignedIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -102,64 +94,12 @@ fun AuthScreen(
             .background(backgroundGlow)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        // Top-right theme & language quick toggles (48.dp touch targets preserved)
         Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(
-                onClick = onToggleLanguage,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, WawasanTheme.colors.border),
-                modifier = Modifier.testTag("auth_language_toggle"),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Language,
-                        contentDescription = stringResource(id = R.string.action_toggle_language),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = if (language == AppLanguage.ENGLISH) {
-                            stringResource(id = R.string.language_short_en)
-                        } else {
-                            stringResource(id = R.string.language_short_ms)
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, WawasanTheme.colors.border),
-            ) {
-                IconButton(
-                    onClick = onToggleTheme,
-                    modifier = Modifier.testTag("auth_theme_toggle"),
-                ) {
-                    Icon(
-                        imageVector = if (themeMode == AppThemeMode.DARK) {
-                            Icons.Outlined.LightMode
-                        } else {
-                            Icons.Outlined.DarkMode
-                        },
-                        contentDescription = stringResource(id = R.string.action_toggle_theme),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            LanguageSwitch(onToggleLanguage)
+            ThemeSwitch()
         }
 
         Column(

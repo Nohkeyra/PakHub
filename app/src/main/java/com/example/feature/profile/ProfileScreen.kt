@@ -10,9 +10,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +38,8 @@ import com.example.ui.AccountUiState
 fun ProfileScreen(
     session: AuthenticatedSession,
     stored: UserProfileRecord?,
+    /** Saving before the profile is read would write empty fields over it. */
+    isLoaded: Boolean,
     state: AccountUiState,
     usesPassword: Boolean,
     canDelete: Boolean,
@@ -45,11 +49,12 @@ fun ProfileScreen(
     onBack: () -> Unit,
     savedLocations: SavedLocationActions? = null,
 ) {
-    // Saving an address or a switch must not throw away other fields that are still being typed.
-    val fields = stored?.copy(savedLocations = emptyList(), muted = emptySet())
-    var edited by remember(fields) {
-        mutableStateOf(fields ?: UserProfileRecord(uid = session.uid, name = session.displayName, email = session.email))
-    }
+    val fields = (stored ?: UserProfileRecord(uid = session.uid, name = session.displayName, email = session.email))
+        .copy(savedLocations = emptyList(), muted = emptySet())
+    // Only what was typed is kept, so neither turning the phone nor news from the server takes it away.
+    var typed by rememberSaveable(stateSaver = ProfileTyping.Saver) { mutableStateOf(ProfileTyping()) }
+    val edited = typed.over(fields)
+    LaunchedEffect(fields) { if (!typed.changes(fields)) typed = ProfileTyping() }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
 
     ToolScreen(
@@ -75,7 +80,7 @@ fun ProfileScreen(
                 }
                 BusyButton(
                     text = stringResource(R.string.profile_save),
-                    enabled = edited.name.isNotBlank() && edited != fields,
+                    enabled = isLoaded && edited.name.isNotBlank() && (stored == null || typed.changes(fields)),
                     isBusy = state.isBusy,
                     onClick = { onSave(edited) },
                     modifier = Modifier.testTag("profile_save"),
@@ -95,16 +100,16 @@ fun ProfileScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BookingTextField(edited.name, { edited = edited.copy(name = it) }, stringResource(R.string.booking_name))
+                BookingTextField(edited.name, { typed = typed.copy(name = it) }, stringResource(R.string.booking_name))
                 BookingTextField(
-                    edited.contact, { edited = edited.copy(contact = it) }, stringResource(R.string.booking_phone),
+                    edited.contact, { typed = typed.copy(contact = it) }, stringResource(R.string.booking_phone),
                     maxLength = 64,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 )
-                BookingTextField(edited.company, { edited = edited.copy(company = it) }, stringResource(R.string.booking_company))
-                BookingTextField(edited.department, { edited = edited.copy(department = it) }, stringResource(R.string.booking_department))
+                BookingTextField(edited.company, { typed = typed.copy(company = it) }, stringResource(R.string.booking_company))
+                BookingTextField(edited.department, { typed = typed.copy(department = it) }, stringResource(R.string.booking_department))
                 BookingTextField(
-                    edited.billingAddress, { edited = edited.copy(billingAddress = it) },
+                    edited.billingAddress, { typed = typed.copy(billingAddress = it) },
                     stringResource(R.string.booking_billing_address), maxLength = 1000, minLines = 3,
                 )
             }
@@ -148,6 +153,36 @@ fun ProfileScreen(
             dismissButton = {
                 TextButton(onClick = { isDeleting = false }) { Text(stringResource(R.string.booking_picker_cancel)) }
             },
+        )
+    }
+}
+
+/** What the customer typed over the stored profile; null where nothing was. */
+private data class ProfileTyping(
+    val name: String? = null,
+    val contact: String? = null,
+    val company: String? = null,
+    val department: String? = null,
+    val billingAddress: String? = null,
+) {
+    fun over(stored: UserProfileRecord) = stored.copy(
+        name = name ?: stored.name,
+        contact = contact ?: stored.contact,
+        company = company ?: stored.company,
+        department = department ?: stored.department,
+        billingAddress = billingAddress ?: stored.billingAddress,
+    )
+
+    /** The server keeps the texts without the spaces around them. */
+    fun changes(stored: UserProfileRecord) = listOf(
+        name to stored.name, contact to stored.contact, company to stored.company,
+        department to stored.department, billingAddress to stored.billingAddress,
+    ).any { (typed, kept) -> typed != null && typed.trim() != kept.trim() }
+
+    companion object {
+        val Saver = listSaver<ProfileTyping, String?>(
+            save = { listOf(it.name, it.contact, it.company, it.department, it.billingAddress) },
+            restore = { ProfileTyping(it[0], it[1], it[2], it[3], it[4]) },
         )
     }
 }

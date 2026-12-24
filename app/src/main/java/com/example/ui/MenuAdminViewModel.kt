@@ -7,6 +7,7 @@ import com.example.data.remote.DishInputDto
 import com.example.data.remote.OperationsApi
 import com.example.data.remote.SuccessDto
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.FailureKind
 import com.example.data.repository.asChange
 import com.example.di.AppContainer
 import com.example.domain.booking.MenuDish
@@ -23,6 +24,8 @@ data class MenuAdminUiState(
     /** The live menu did not load. Editing the built-in copy could undo newer changes. */
     val isOffline: Boolean = false,
     val busyDishId: String? = null,
+    /** The dish whose form is open. It stays open until the server has the dish; a new one has no id. */
+    val editing: MenuDish? = null,
     val error: AdminActionResult.Failure? = null,
     /** How many dishes the last repair gave a picture. */
     val repaired: Int? = null,
@@ -55,9 +58,27 @@ class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
         setDishAvailable(dish.id, DishAvailabilityDto(available), bearer)
     }
 
-    fun save(dish: MenuDish) = change(dish.id) { bearer ->
-        val input = DishInputDto.from(dish)
-        if (dish.id.isBlank()) addDish(input, bearer) else updateDish(dish.id, input, bearer)
+    /** Null closes the form. */
+    fun edit(dish: MenuDish?) = _state.update { it.copy(editing = dish, error = null, repaired = null) }
+
+    fun save(dish: MenuDish) {
+        if (_state.value.busyDishId != null) return
+        val before = _state.value.dishes
+        _state.update { it.copy(busyDishId = dish.id, error = null, repaired = null) }
+        viewModelScope.launch {
+            val input = DishInputDto.from(dish)
+            val result = container.authedCaller.call { bearer ->
+                container.operationsApi.run { if (dish.id.isBlank()) addDish(input, bearer) else updateDish(dish.id, input, bearer) }
+            }
+            var failure = (result as? AdminActionResult.Failure)?.asChange()
+            if (failure?.kind == FailureKind.UNCERTAIN) {
+                // Sending a new dish again could add it twice, so the live menu decides.
+                val live = container.bookingRepository.loadMenu().takeUnless { it.isFallback }?.dishes
+                if (live != null) failure = if (hasDish(live, dish, before)) null else failure.copy(kind = FailureKind.NO_ANSWER)
+            }
+            _state.update { it.copy(busyDishId = null, error = failure, editing = if (failure == null) null else it.editing) }
+            if (failure == null) reload()
+        }
     }
 
     fun delete(dish: MenuDish) = change(dish.id) { bearer -> deleteDish(dish.id, bearer) }
@@ -90,7 +111,15 @@ class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private companion object {
-        const val ALL_DISHES = "*"
+    companion object {
+        private const val ALL_DISHES = "*"
+
+        /** Whether [live] holds [sent]. A new dish must be one that was not there [before]. */
+        fun hasDish(live: List<MenuDish>, sent: MenuDish, before: List<MenuDish>): Boolean {
+            val input = DishInputDto.from(sent)
+            if (sent.id.isNotBlank()) return live.any { it.id == sent.id && DishInputDto.from(it) == input }
+            val known = before.map { it.id }.toSet()
+            return live.any { it.id !in known && it.nameBm.trim() == input.nameBm && it.nameEn.trim() == input.nameEn }
+        }
     }
 }

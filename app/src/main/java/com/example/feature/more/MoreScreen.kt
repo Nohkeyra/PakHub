@@ -1,0 +1,263 @@
+package com.example.feature.more
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import com.example.core.designsystem.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import com.example.core.designsystem.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.core.designsystem.BatikClothHeader
+import com.example.core.designsystem.WawasanSectionHeader
+import com.example.core.designsystem.WawasanStatusBadge
+import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.domain.model.AdminVerificationState
+import com.example.domain.model.AuthenticatedSession
+import com.example.ui.theme.WawasanTheme
+
+@Composable
+fun MoreScreen(
+    session: AuthenticatedSession,
+    isSigningOut: Boolean,
+    signOutAllError: Boolean,
+    onReverifyRole: () -> Unit,
+    onSignOutCurrentDevice: () -> Unit,
+    onSignOutAllDevices: () -> Unit,
+    onDismissSignOutAllError: () -> Unit,
+    menu: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showLogoutAllDialog by remember { mutableStateOf(false) }
+
+    if (showLogoutAllDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutAllDialog = false },
+            title = { Text(text = stringResource(id = R.string.auth_sign_out_all_title)) },
+            text = { Text(text = stringResource(id = R.string.auth_sign_out_all_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutAllDialog = false
+                        onSignOutAllDevices()
+                    },
+                    modifier = Modifier.testTag("confirm_logout_all_button"),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.action_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutAllDialog = false }) {
+                    Text(text = stringResource(id = R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 760.dp)
+                .testTag("more_screen"),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item {
+                BatikClothHeader(stringResource(id = R.string.nav_more))
+            }
+
+            item { menu() }
+
+            // Account & Sign-Out Controls
+            item {
+                WawasanSectionHeader(
+                    title = stringResource(id = R.string.settings_section_account),
+                )
+            }
+
+            item {
+                WawasanSurfaceCard {
+                    Text(
+                        text = session.displayName.ifBlank { session.email },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = session.email,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WawasanTheme.colors.textMuted,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val roleTextRes = when (session.adminState) {
+                            is AdminVerificationState.AdminVerified -> R.string.auth_role_admin
+                            is AdminVerificationState.NotAdmin -> R.string.auth_role_member
+                            is AdminVerificationState.BackendUnreachable -> R.string.auth_role_unreachable
+                            else -> R.string.auth_role_verifying
+                        }
+                        WawasanStatusBadge(
+                            text = stringResource(id = roleTextRes),
+                            highlighted = session.adminState is AdminVerificationState.AdminVerified,
+                        )
+                        if (!session.emailVerified) {
+                            WawasanStatusBadge(text = stringResource(R.string.auth_email_unverified))
+                        }
+                    }
+
+                    if (signOutAllError) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.auth_sign_out_all_failed),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = onDismissSignOutAllError) {
+                                    Text(text = stringResource(id = R.string.action_cancel))
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        color = WawasanTheme.colors.border,
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Only useful when the check did not finish; customers never need it.
+                        if (session.adminState !is AdminVerificationState.NotAdmin &&
+                            session.adminState !is AdminVerificationState.AdminVerified
+                        ) {
+                            OutlinedButton(
+                                onClick = onReverifyRole,
+                                enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("settings_reverify_role_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(text = stringResource(id = R.string.settings_verify_role_button))
+                            }
+                        }
+
+                        Button(
+                            onClick = onSignOutCurrentDevice,
+                            enabled = !isSigningOut,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("settings_sign_out_button"),
+                        ) {
+                            if (isSigningOut) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Text(text = stringResource(id = R.string.auth_sign_out))
+                        }
+
+                        if (session.adminState is AdminVerificationState.AdminVerified) {
+                            OutlinedButton(
+                                onClick = { showLogoutAllDialog = true },
+                                enabled = !isSigningOut,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("settings_sign_out_all_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Devices,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(text = stringResource(id = R.string.auth_sign_out_all))
+                            }
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+        }
+    }
+}
