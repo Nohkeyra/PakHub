@@ -13,6 +13,8 @@ import xml.etree.ElementTree as ElementTree
 PACKAGE = "com.wawasan.hub"
 PICTURES = "emulator-pictures"
 
+# Without a graphics chip the emulator needs this long to build the hall and draw it.
+SCENE_SECONDS = 25
 
 def adb(*args, binary=False):
     result = subprocess.run(["adb", *args], capture_output=True, timeout=120)
@@ -113,13 +115,13 @@ def box_preview():
     tap("Ayam Masak Merah")
     tap("Lihat dalam 3D|See it in 3D")
     find("Tutup kotak|Close the box")
-    time.sleep(4)
+    time.sleep(SCENE_SECONDS)
     picture("5-box-open")
     adb("shell", "input", "swipe", "300", "1500", "700", "1500", "300")
-    time.sleep(2)
+    time.sleep(5)
     picture("6-box-turned")
     tap("Tutup kotak|Close the box")
-    time.sleep(4)
+    time.sleep(12)
     picture("7-box-closed")
     # Away and back again: the carton must return.
     adb("shell", "input", "keyevent", "HOME")
@@ -143,16 +145,16 @@ def box_preview():
     tap("Kari Kambing")
     tap("Lihat dalam 3D|See it in 3D")
     find("Tutup mangkuk|Close the bowl")
-    time.sleep(4)
+    time.sleep(SCENE_SECONDS)
     picture("9-bowl-open")
     tap("Tutup mangkuk|Close the bowl")
-    time.sleep(4)
+    time.sleep(12)
     picture("10-bowl-closed")
     if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
         sys.exit("The 3D bowl did not start")
     # Two dishes: the whole order stands on one table in the hall.
     tap("Semua|All")
-    time.sleep(6)
+    time.sleep(SCENE_SECONDS)
     picture("13-table")
     if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
         sys.exit("The 3D table did not start")
