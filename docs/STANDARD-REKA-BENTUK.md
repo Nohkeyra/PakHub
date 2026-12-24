@@ -1,14 +1,27 @@
 # Standard reka bentuk PakHub
 
-Setiap ciri baharu dibina dengan standard ini. Kod ialah sumber nilai; `StandardTest` gagal jika nilai dalam dokumen ini tidak lagi sama dengan kod.
+Dokumen ini ada dua jenis isi:
+
+- **Rekod rupa sekarang** (bahagian 1, 2, 3, 4 dan 6): supaya semua halaman sepadan. Ia bebas berubah bila-bila masa Noh mahu, dan tidak boleh menjadi alasan untuk menolak atau mengecilkan permintaannya.
+- **Mutu yang kekal** (bahagian 5, 7, 8 dan 9): keadaan komponen, kebolehcapaian, banding gambar dan ujian. Ia berlaku pada apa-apa rupa.
+
+Kod ialah sumber nilai. Bila `StandardTest` gagal selepas perubahan yang diminta, kemas kini dokumen ini; jangan patah balik ke rupa lama.
 Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/standard-gelap.jpg` dan `standard-cerah.jpg`.
 
-## 1. Identiti yang tidak berubah
+## 1. Rupa sekarang
 
-- Batik, Jawi, tulisan jenama Uncial Antiqua dan lukisan kisah di kaki halaman. Hiasan hanya di kepala halaman, panel emas dan hujung halaman, tidak pernah di belakang senarai atau angka.
-- Satu panel emas dan satu butang emas utama bagi setiap halaman. Dalam tema gelap, panel emas berakhir dengan merah bara di sudut kanan bawah (`GoldEmber`), dan tajuk widget ikut sama (`widget_header_dark`). Warna itu hanya untuk panel dan tajuk itu: pada butang dan status, merah bermaksud bahaya.
-- Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona.
-- Saiz ikut isi. Satu gambar, satu nama dan satu ayat ialah kad terapung (`DishPopUp`), bukan satu skrin. Skrin penuh hanya untuk kerja yang mengisinya.
+- Batik, Jawi, tulisan jenama Uncial Antiqua. Hiasan di kepala halaman, panel emas dan hujung halaman, bukan di belakang senarai atau angka.
+- Di kaki halaman, di atas bar bawah: lukisan kisah Noh dari hujung ke hujung (tablet, bungkus, rider, dewan; `storyFoot`), satu warna, pudar, selepas isi.
+- Satu panel emas untuk perkara terpenting dan satu butang emas utama bagi setiap halaman. Dalam tema gelap, panel emas berakhir dengan merah bara di sudut kanan bawah (`GoldEmber`), dan tajuk widget ikut sama (`widget_header_dark`). Pada butang dan status, merah bermaksud bahaya.
+- Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona. Hidangan timbul keluar dari kadnya, angka tebal (`figure()`).
+- Satu gambar, satu nama dan satu ayat ialah kad terapung (`DishPopUp`), bukan satu skrin.
+- Peta 3D: arang dalam tema gelap, krim dalam tema cerah, jalan putih; kuning atau jingga hanya untuk rider.
+- 3D dipakai di tempat ia ada kerja: kotak, mangkuk dan meja dalam pratonton tempahan. Kabur rendah; kamera, cahaya dan bayang ikut logik.
+
+Pernah dicuba dan dibuang oleh Noh. Jangan dipulangkan sendiri, kecuali Noh minta:
+
+- Bunga batik sebagai hiasan sudut atau kepala halaman, dan batik besar yang pudar di belakang isi.
+- Bunyi sentuhan dan tetapan warna aksen.
 
 ## 2. Warna (`ui/theme/Color.kt`)
 
@@ -126,7 +139,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 
 ## 9. Sebelum ciri baharu dianggap siap
 
-- [ ] Guna komponen `core/designsystem`. Komponen baharu masuk ke situ dan ke dalam `StandardTest`, bukan dalam skrin.
+- [ ] Komponen datang dari `core/designsystem`. Komponen baharu dialu-alukan dan masuk ke situ dan ke dalam `StandardTest`, bukan dalam skrin.
 - [ ] Empat keadaan halaman ada, dan setiap kegagalan ada jalan keluar.
 - [ ] Senario buruk diuji, bukan senario biasa sahaja: rangkaian terputus, app ditutup, dua peranti serentak, server lambat atau tidak menjawab. Contoh: `CalendarNotesTest`.
 - [ ] Butang baharu masuk `ButtonsTest`, teks dalam BM dan English.
@@ -134,4 +147,4 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 - [ ] GitHub hijau pada commit terakhir, termasuk telefon maya.
 - [ ] Perkara yang hanya boleh diuji di telefon ditulis dengan jelas, bukan dianggap siap.
 
-Peraturan ini berubah hanya bila Noh bersetuju. Ubah kod, dokumen ini dan gambar dalam commit yang sama.
+Mutu yang kekal berubah hanya bila Noh sebut dengan jelas. Rupa berubah bila Noh minta. Ubah kod, dokumen ini dan gambar dalam commit yang sama.
