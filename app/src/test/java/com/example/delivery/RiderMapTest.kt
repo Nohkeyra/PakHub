@@ -15,38 +15,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w412dp-h915dp-xhdpi", application = android.app.Application::class)
 class RiderMapTest {
-    /** The answers of `toneAt` in `src/lib/riderMapTone.ts` of Pu, with the colours of its tokens. */
     @Test
-    fun `the dark map has the colours of Pu`() {
-        val answers = listOf(
-            0f to intArrayOf(255, 248, 236), 0.2f to intArrayOf(255, 248, 236), 0.35f to intArrayOf(255, 248, 236),
-            0.45f to intArrayOf(194, 167, 156), 0.6f to intArrayOf(102, 46, 36), 0.7f to intArrayOf(84, 44, 37),
-            0.8f to intArrayOf(65, 41, 37), 0.88f to intArrayOf(65, 41, 37), 0.91f to intArrayOf(52, 35, 32),
-            0.925f to intArrayOf(33, 26, 25), 0.94f to intArrayOf(33, 26, 25), 0.98f to intArrayOf(68, 36, 31),
-            1f to intArrayOf(102, 46, 36),
-        )
-        for ((brightness, wanted) in answers) {
-            val tone = MapTone.toneAt(brightness)
-            for ((index, shift) in listOf(16, 8, 0).withIndex()) {
-                assertTrue("$brightness", abs((tone shr shift and 255) - wanted[index]) <= 1)
-            }
-        }
-    }
-
-    @Test
-    fun `big roads turn orange and the land dark`() {
-        // The land, a main road and a motorway of OpenStreetMap.
-        val pixels = intArrayOf(0xFFF2EFE9.toInt(), 0xFFFCD6A4.toInt(), 0xFFE892A2.toInt())
-        MapTone.dress(pixels)
-        assertTrue(Color.red(pixels[0]) < 45)
-        assertTrue(Color.red(pixels[1]) > Color.red(pixels[0]) && Color.red(pixels[2]) > 90)
-        assertTrue(pixels.all { Color.alpha(it) == 255 })
+    fun `every colour of the map has a value`() {
+        val style = File("src/main/assets/map/style.json").readText()
+        val named = Regex("\"@(\\w+)\"").findAll(style).map { it.groupValues[1] }.toSet()
+        val code = File("src/main/java/com/example/feature/delivery/OrderMap.kt").readText()
+        named.forEach { name -> assertEquals(name, 2, Regex("\"$name\" to \"#[0-9A-F]{6}\"").findAll(code).count()) }
+        assertTrue(named.size > 8)
     }
 
     @Test
@@ -62,8 +42,8 @@ class RiderMapTest {
         val sheet = Bitmap.createBitmap(900, 300, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         for ((half, dark) in listOf(false, true).withIndex()) {
-            val ground = intArrayOf(0xFFF2EFE9.toInt()).also { if (dark) MapTone.dress(it) }
-            canvas.drawRect(half * 450f, 0f, half * 450f + 450, 300f, Paint().apply { color = ground[0] })
+            val ground = if (dark) 0xFF1F2123.toInt() else 0xFFF6EFE3.toInt()
+            canvas.drawRect(half * 450f, 0f, half * 450f + 450, 300f, Paint().apply { color = ground })
             MapPinKind.entries.forEachIndexed { index, kind ->
                 val picture = pinPicture(context, kind, listOf(0xFF4A342A, 0xFFC62828, 0xFFFFB02E)[index].toInt(), if (index == 2) 0xFF211A19.toInt() else -1)
                 val left = half * 450 + 40 + index * 135

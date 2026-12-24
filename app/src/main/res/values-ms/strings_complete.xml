@@ -305,7 +305,7 @@
     <string name="job_checked">Saya sudah semak. Ia mungkin dihantar dua kali.</string>
     <string name="job_queued">Dijadualkan semula. Belum disahkan selesai.</string>
     <string name="job_failed">Tidak dijadualkan. Semak senarai sebelum cuba lagi.</string>
-    <string name="map_credit">© OpenStreetMap</string>
+    <string name="map_credit">OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
     <string name="update_title">Versi %1$s</string>
     <string name="update_get">Kemas kini (%1$s)</string>
     <string name="update_install">Pasang</string>

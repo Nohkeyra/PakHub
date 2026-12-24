@@ -67,8 +67,10 @@
         <item>Firebase Android SDK|Apache License 2.0</item>
         <item>OkHttp, Retrofit, Moshi|Apache License 2.0</item>
         <item>Coil|Apache License 2.0</item>
-        <item>osmdroid|Apache License 2.0</item>
+        <item>MapLibre Native|BSD 2-Clause License</item>
+        <item>OpenMapTiles|BSD 3-Clause License, CC-BY 4.0</item>
         <item>© OpenStreetMap contributors|ODbL 1.0</item>
+        <item>Noto Sans|SIL Open Font License 1.1</item>
         <item>Plus Jakarta Sans|SIL Open Font License 1.1</item>
         <item>Uncial Antiqua|SIL Open Font License 1.1</item>
         <item>JetBrains Mono|SIL Open Font License 1.1</item>

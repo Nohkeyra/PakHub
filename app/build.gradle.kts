@@ -22,6 +22,9 @@ android {
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")
 
+    // Every phone and the emulator; the map brings its own part for each.
+    ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -76,6 +79,8 @@ android {
     compose = true
     buildConfig = true
   }
+  // Packed into the APK: a third of the size to download.
+  packaging { jniLibs { useLegacyPackaging = true } }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {
     includeInApk = false
@@ -118,7 +123,7 @@ dependencies {
   implementation(libs.firebase.auth)
   implementation(libs.firebase.messaging)
   implementation(libs.androidx.glance.appwidget)
-  implementation(libs.osmdroid)
+  implementation(libs.maplibre)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)

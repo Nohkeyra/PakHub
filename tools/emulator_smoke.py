@@ -165,6 +165,40 @@ def box_preview():
     time.sleep(1.5)
 
 
+def venue_map():
+    """The map of the finished APK, where a guest can reach it."""
+    for _ in range(6):
+        if any((n.get("text") or "") in ("Pilih pada peta", "Choose on the map") for n in nodes()):
+            break
+        adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
+        time.sleep(1)
+    tap("Pilih pada peta|Choose on the map")
+    find("Guna tempat ini|Use this place")
+    time.sleep(SCENE_SECONDS)
+    picture("14-venue-map")
+    check_crash()
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1.5)
+
+
+def rider_map(app, test):
+    """The rider's map with made-up places, drawn by a test because it needs an account."""
+    for apk in (app, test):
+        print(adb("install", "-r", apk))
+    answer = subprocess.run(
+        ["adb", "shell", "am", "instrument", "-w", f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"],
+        capture_output=True, text=True, timeout=240,
+    ).stdout
+    print(answer)
+    for theme in ("dark", "light"):
+        data = adb("exec-out", "run-as", PACKAGE, "cat", f"files/map-{theme}.png", binary=True)
+        with open(f"{PICTURES}/15-rider-map-{theme}.png", "wb") as file:
+            file.write(data)
+    if "OK (" not in answer:
+        print(adb("logcat", "-d", "-b", "crash")[-6000:], adb("logcat", "-d", "-s", "Mbgl")[-3000:])
+        sys.exit("The rider's map is not right")
+
+
 def main():
     print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
     # Other apps on a slow emulator may hang; their dialogs must not cover ours.
@@ -178,6 +212,7 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
+    venue_map()
     box_preview()
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
@@ -219,6 +254,7 @@ def main():
     adb("shell", "input", "swipe", "540", "2000", "540", "600", "300")
     time.sleep(3)
     picture("9-app-name")
+    rider_map(*sys.argv[2:4])
     print("EMULATOR OK")
 
 

@@ -185,7 +185,7 @@ class ScreensTest {
         compose.onNodeWithText("Terma").performClick()
         compose.onNodeWithText("Invois & Pembayaran").assertExists()
         compose.onNodeWithText("Lesen").performClick()
-        compose.onNodeWithText("osmdroid").assertExists()
+        compose.onNodeWithText("MapLibre Native").assertExists()
     }
 
     /** Every question has its answer, in both languages. */

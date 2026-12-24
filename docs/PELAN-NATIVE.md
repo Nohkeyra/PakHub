@@ -45,7 +45,7 @@
 | Audit setiap fail (1.18.0): admin kekal admin bila server lambat atau skrin berpusing; log keluar semua peranti kemas telefon hanya selepas server sahkan; padam akaun turut buang PDF, makluman dan kongsi lokasi; simpan profil tidak lagi tersangkut tanpa internet; pemapar PDF selamat bila halaman ditukar laju; Dokumen kekal di tempatnya bila kembali; notifikasi rider ikut bahasa app; masalah e-mel invois ditunjuk kepada admin seperti Pu | Siap, belum diuji di telefon |
 | Kemas kini dalam app (1.22.0): tawaran versi baru bila app dibuka, sekali bagi setiap versi; "Semak" di Tetapan; muat turun disemak, kemudian pemasang Android dibuka; versi terlalu lama wajib dikemas kini. APK di repo awam `Nohkeyra/Wawasan-order` | Siap, belum diuji di telefon |
 | Halaman admin "Updates" Pu (terbit versi) | Tidak dibina: bina di `main` menerbitkan sendiri, nota versi dalam `release.json` |
-| Peta: nama jalan lebih besar, kredit OpenStreetMap dipaparkan (1.22.0) | Siap, belum diuji di telefon |
+| Peta 3D (1.22.0): bangunan naik ikut ketinggian, boleh pusing dan condong. Gelap = tona arang, jalan putih atau kelabu, rider kuning; cerah = krim, jalan putih, rider oren. **Sengaja lain dari Pu**, pilihan Noh (24 Dis 2026). Enjin MapLibre, data OpenFreeMap (percuma, tanpa kunci); warna di `OrderMap.kt`, bentuk di `assets/map/style.json` | Siap, belum diuji di telefon |
 | Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
 | Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |
 | Reset menu | Tidak dibina: Pu sendiri tiada fungsi ini |
@@ -68,7 +68,7 @@
 | Dewan makan 3D di sekeliling meja dan kotak, kabur sedikit; dibina oleh `tools/hall` (1.20.0). Batik panjang merentang meja di bawah kotak juga (1.20.1) | Siap, belum diuji di telefon |
 | Hidangan yang dipilih terbang ke butang pratonton (1.20.0) | Siap, belum diuji di telefon |
 | Garis OTW bergerak pada bar kemajuan pelanggan, dengan ikon motor (1.20.0) | Siap, belum diuji di telefon |
-| Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya, peta oren gelap dalam tema gelap; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
+| Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
 | Tetapan dalam satu halaman, juga untuk tetamu (ikon gear di skrin selamat datang): tema, bahasa, saiz tulisan, notifikasi, kunci app, getaran, skrin kekal menyala, skrin penuh, uji notifikasi, kosongkan fail sementara. "Lagi" tinggal menu dan akaun (1.21.0) | Siap, belum diuji di telefon |
 | Ikon bahasa, tema dan Tetapan di skrin selamat datang, dan ikon bahasa dan tema di skrin log masuk (1.21.0) | Siap, belum diuji di telefon |
 | Apa yang ditaip tidak hilang (1.21.1): borang hidangan kekal terbuka sehingga server menyimpannya, dan menu semasa disemak bila jawapan tidak pasti supaya hidangan tidak masuk dua kali; Profil kekal bila telefon dipusing; Profil tidak boleh disimpan sebelum ia dimuatkan; halaman harga, penghantaran dan versi invois memberitahu bila order sudah tiada | Siap, belum diuji di telefon |
@@ -104,7 +104,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 
 `BookingPolicyTest` membandingkan peraturan tarikh dengan jawapan kod Pu untuk setiap hari 2026 dan 2027.
 
-## Izin Android (disemak 23 Dis 2026)
+## Izin Android (disemak 24 Dis 2026)
 
 | Izin | Untuk apa | Bila ditanya | Kalau ditolak |
 |---|---|---|---|

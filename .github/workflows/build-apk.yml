@@ -130,6 +130,22 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      # The rider's map needs an account, so the emulator sees it through a test of its own.
+      - name: Build the test of the rider's map
+        if: github.event_name == 'pull_request'
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Upload the test of the rider's map
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: map-test
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          retention-days: 1
+          if-no-files-found: error
+
   # The finished APK on a real Android system. Pull requests only, to save Actions minutes.
   emulator:
     needs: build-apk
@@ -146,6 +162,12 @@ jobs:
         with:
           name: pakhub-apk
 
+      - name: Download the test of the rider's map
+        uses: actions/download-artifact@v7
+        with:
+          name: map-test
+          path: map-test
+
       - name: Allow hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -161,7 +183,7 @@ jobs:
           profile: pixel_7
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tools/emulator_smoke.py app-daily.apk
+          script: python3 tools/emulator_smoke.py app-daily.apk map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
 
       - name: Upload emulator pictures
         if: always()
