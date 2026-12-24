@@ -175,5 +175,5 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
 /** The red flower of the restaurant's cloth. It stands in the corner of a page, or above an empty list. */
 @Composable
 fun BatikFlower(modifier: Modifier = Modifier, height: Dp = 76.dp) {
-    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.height(height).aspectRatio(65f / 76f))
+    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.height(height).aspectRatio(134f / 76f))
 }

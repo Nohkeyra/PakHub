@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The batik flower in the lower right corner of a page. It is the last item of the list, so nothing ever lies on it.
- * Its stem stands on the lower edge of the list, which is the navigation bar where there is one: [margin] is the
+ * Its branch lies on the lower edge of the list, which is the navigation bar where there is one: [margin] is the
  * lower content padding of the list. The list needs [FlowerAtFoot], which keeps the flower at the foot of a page that is not full.
  */
 fun LazyListScope.cornerFlower(margin: Dp) = item(key = "corner_flower") {
