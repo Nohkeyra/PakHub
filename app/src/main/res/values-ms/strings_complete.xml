@@ -316,4 +316,13 @@
     <string name="update_latest">Ini versi terbaru</string>
     <string name="update_check_failed">Tak dapat semak. Cuba lagi.</string>
     <string name="update_available">Versi %1$s dah ada</string>
+
+    <!-- The weather when the food arrives -->
+    <string name="weather_clear">Cerah</string>
+    <string name="weather_cloudy">Mendung</string>
+    <string name="weather_fog">Berkabus</string>
+    <string name="weather_light_rain">Hujan renyai</string>
+    <string name="weather_rain">Hujan</string>
+    <string name="weather_heavy_rain">Hujan lebat</string>
+    <string name="weather_thunder">Ribut petir</string>
 </resources>

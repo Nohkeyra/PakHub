@@ -105,6 +105,8 @@ import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.feature.documents.DocumentsScreen
 import com.example.feature.documents.OrderPage
 import com.example.feature.documents.OfficialPdfViewerOverlay
+import com.example.data.repository.MapPoint
+import com.example.domain.delivery.arrivesAt
 import com.example.feature.documents.OrderExtraActions
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.menuadmin.MenuAdminScreen
@@ -517,6 +519,18 @@ fun WawasanAppShell(
                                     onHideOwn = orderActions::hideOwn,
                                     onReject = orderActions::reject,
                                     onDeleteAsAdmin = orderActions::deleteAsAdmin,
+                                    weather = { order ->
+                                        order.arrivesAt?.takeIf(container.weatherRepository::knows)?.let { time ->
+                                            val latitude = order.latitude
+                                            val longitude = order.longitude
+                                            val place = if (latitude != null && longitude != null) {
+                                                MapPoint(latitude, longitude)
+                                            } else {
+                                                container.routeRepository.find(order.location)
+                                            }
+                                            place?.let { container.weatherRepository.at(it, time) }
+                                        }
+                                    },
                                 ),
                                 openOrderId = openOrderId,
                                 onOrderOpened = { openOrderId = null },

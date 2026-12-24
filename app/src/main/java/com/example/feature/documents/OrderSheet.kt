@@ -26,10 +26,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
@@ -45,9 +47,11 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.RequestQuote
+import androidx.compose.material.icons.outlined.Thunderstorm
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +63,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,6 +94,9 @@ import com.example.core.designsystem.doneButtonColors
 import com.example.core.dial
 import com.example.core.time.formatDay
 import com.example.domain.billing.OrderPricing
+import com.example.domain.delivery.DeliveryWeather
+import com.example.domain.delivery.Sky
+import com.example.domain.delivery.arrivesAt
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.OrderStep
@@ -352,7 +360,7 @@ internal fun OrderSheet(
         ) {
             when (shown) {
                 SheetPage.ORDER -> {
-                    OrderSummary(order, isAdmin, english, today, onEmailProblem = { dialog = SheetDialog.EMAIL })
+                    OrderSummary(order, isAdmin, english, today, extras.weather, onEmailProblem = { dialog = SheetDialog.EMAIL })
                     if (primary != null) PrimaryAction(primary, isEnabled = !(isActionRunning && primary.changesOrder))
                     QuickActions(quick, isActionRunning)
                     if (isPhoneMissing) {
@@ -436,6 +444,7 @@ private fun OrderSummary(
     isAdmin: Boolean,
     english: Boolean,
     today: String,
+    findWeather: suspend (OrderRecord) -> DeliveryWeather?,
     onEmailProblem: () -> Unit,
 ) {
     var isOpen by rememberSaveable(order.id) { mutableStateOf(false) }
@@ -486,6 +495,10 @@ private fun OrderSummary(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        val weather by produceState<DeliveryWeather?>(null, order.arrivesAt, order.location, order.latitude, order.longitude) {
+            value = findWeather(order)
+        }
+        weather?.let { WeatherLine(it) }
         val place = listOf(order.location, order.locationDetails).map { it.trim() }.filter { it.isNotBlank() }.joinToString(", ")
         val meals = order.meals.map { stringResource(mealLabel(it)) }.joinToString(", ")
         // The written menu already names its meals.
@@ -566,6 +579,31 @@ private fun OrderSummary(
             DetailLine(R.string.documents_detail_email, order.email)
             DetailLine(R.string.documents_detail_billing_address, order.billingAddress)
         }
+    }
+}
+
+@Composable
+private fun WeatherLine(weather: DeliveryWeather) {
+    val (icon, name) = when (weather.sky) {
+        Sky.CLEAR -> Icons.Outlined.WbSunny to R.string.weather_clear
+        Sky.CLOUDY -> Icons.Outlined.Cloud to R.string.weather_cloudy
+        Sky.FOG -> Icons.Outlined.Cloud to R.string.weather_fog
+        Sky.LIGHT_RAIN -> Icons.Outlined.WaterDrop to R.string.weather_light_rain
+        Sky.RAIN -> Icons.Outlined.WaterDrop to R.string.weather_rain
+        Sky.HEAVY_RAIN -> Icons.Outlined.WaterDrop to R.string.weather_heavy_rain
+        Sky.THUNDER -> Icons.Outlined.Thunderstorm to R.string.weather_thunder
+    }
+    Row(
+        Modifier.testTag("order_weather"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = WawasanTheme.colors.textMuted, modifier = Modifier.size(18.dp))
+        Text(
+            listOfNotNull(stringResource(name), weather.temperature?.let { "$it°" }).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

@@ -3,11 +3,13 @@
   "notes": {
     "en": [
       "Update from inside the app",
-      "The rider's map is now 3D, in charcoal or cream"
+      "The rider's map is now 3D, in charcoal or cream",
+      "The weather at delivery time, in the order"
     ],
     "ms": [
       "Kemas kini terus dalam app",
-      "Peta rider kini 3D, warna arang atau krim"
+      "Peta rider kini 3D, warna arang atau krim",
+      "Cuaca pada masa penghantaran, dalam tempahan"
     ]
   }
 }

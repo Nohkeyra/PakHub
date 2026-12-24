@@ -5,6 +5,7 @@ import com.example.data.remote.GenericApiErrorDto
 import com.example.data.remote.OperationsApi
 import com.example.data.remote.WawasanApiService
 import com.example.data.repository.AppRelease
+import com.example.data.repository.ForecastDto
 import com.example.domain.booking.MenuDish
 import com.squareup.moshi.Moshi
 import okhttp3.RequestBody
@@ -30,7 +31,7 @@ class ApiAdaptersTest {
         val calls = listOf(WawasanApiService::class.java, OperationsApi::class.java)
             .flatMap { api -> api.declaredMethods.filterNot { it.isSynthetic } }
         val types = calls.flatMap { it.jsonTypes() } +
-            listOf(GenericApiErrorDto::class.java, MenuDish::class.java, SavedBooking::class.java, AppRelease::class.java)
+            listOf(GenericApiErrorDto::class.java, MenuDish::class.java, SavedBooking::class.java, AppRelease::class.java, ForecastDto::class.java)
         assertTrue("found ${types.size} types", types.size > calls.size / 2)
         val missing = types.toSet().mapNotNull { type -> runCatching { moshi.adapter<Any>(type) }.exceptionOrNull()?.message }
         assertTrue(missing.joinToString("\n"), missing.isEmpty())

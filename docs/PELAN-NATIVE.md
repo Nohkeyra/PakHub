@@ -45,6 +45,7 @@
 | Audit setiap fail (1.18.0): admin kekal admin bila server lambat atau skrin berpusing; log keluar semua peranti kemas telefon hanya selepas server sahkan; padam akaun turut buang PDF, makluman dan kongsi lokasi; simpan profil tidak lagi tersangkut tanpa internet; pemapar PDF selamat bila halaman ditukar laju; Dokumen kekal di tempatnya bila kembali; notifikasi rider ikut bahasa app; masalah e-mel invois ditunjuk kepada admin seperti Pu | Siap, belum diuji di telefon |
 | Kemas kini dalam app (1.22.0): tawaran versi baru bila app dibuka, sekali bagi setiap versi; "Semak" di Tetapan; muat turun disemak, kemudian pemasang Android dibuka; versi terlalu lama wajib dikemas kini. APK di repo awam `Nohkeyra/Wawasan-order` | Siap, belum diuji di telefon |
 | Halaman admin "Updates" Pu (terbit versi) | Tidak dibina: bina di `main` menerbitkan sendiri, nota versi dalam `release.json` |
+| Cuaca pada masa penghantaran, satu baris dalam helaian tempahan (1.22.0): 9 hari ke depan, hanya untuk penghantaran yang belum sampai. **Tiada di Pu.** Data MET Norway (`api.met.no`, percuma juga untuk perniagaan, tanpa kunci); koordinat dibundarkan ke kira-kira 1 km | Siap, belum diuji di telefon |
 | Peta 3D (1.22.0): bangunan naik ikut ketinggian, boleh pusing dan condong. Gelap = tona arang, jalan putih atau kelabu, rider kuning; cerah = krim, jalan putih, rider oren. **Sengaja lain dari Pu**, pilihan Noh (24 Dis 2026). Enjin MapLibre, data OpenFreeMap (percuma, tanpa kunci); warna di `OrderMap.kt`, bentuk di `assets/map/style.json` | Siap, belum diuji di telefon |
 | Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
 | Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |
@@ -108,7 +109,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 
 | Izin | Untuk apa | Bila ditanya | Kalau ditolak |
 |---|---|---|---|
-| Internet, status rangkaian | Pelayan, Firestore, peta, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
+| Internet, status rangkaian | Pelayan, Firestore, peta, cuaca, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
 | Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |

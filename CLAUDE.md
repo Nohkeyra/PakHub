@@ -23,6 +23,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 - Simple screens. Show what is needed to choose or act; put the rest behind a tap or a long press.
 - No sentences that explain how to use the app. People know how to use an app.
 - The small batik flower in the headers stays. No large faint batik behind content.
+- The map differs from Pu on purpose (24 Dec 2026): 3D, charcoal in dark, cream in light, white roads; yellow or orange only for the rider.
 - Widgets keep the names and layout of Pu: Order! Order!, Respond, Set Price.
 - Show him pictures of a visual change, in both themes.
 

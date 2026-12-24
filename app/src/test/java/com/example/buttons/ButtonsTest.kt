@@ -1,71 +1,66 @@
 package com.example.buttons
 
-import android.os.Looper
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.Icons
-import com.example.core.designsystem.SwipeActions
-import com.example.core.designsystem.SwipeAction
-import com.example.feature.profile.SavedLocationForm
-import com.example.feature.booking.BookingDetailsStep
-import com.example.feature.profile.SavedLocationsSection
-import com.example.feature.profile.SavedLocationActions
-import com.example.domain.model.SavedLocation
-import com.example.domain.booking.BookingDraft
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasStateDescription
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Offset
-import org.junit.Assert.assertNotEquals
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.runtime.mutableStateOf
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import androidx.compose.ui.platform.ViewRootForTest
-import java.io.File
-import android.content.Context
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.performScrollToIndex
 import android.graphics.HardwareRenderer
 import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
+import android.os.Looper
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.ShortcutManagerCompat
 import com.example.core.auth.findActivity
+import com.example.core.designsystem.SwipeAction
+import com.example.core.designsystem.SwipeActions
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
@@ -76,8 +71,10 @@ import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
+import com.example.data.repository.WeatherRepository
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
+import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.MenuDish
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
@@ -86,33 +83,42 @@ import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.PdfViewerUiState
+import com.example.domain.model.SavedLocation
+import com.example.feature.booking.BookingDetailsStep
+import com.example.feature.profile.SavedLocationActions
+import com.example.feature.profile.SavedLocationForm
+import com.example.feature.profile.SavedLocationsSection
 import com.example.feature.welcome.GuestArea
 import com.example.navigation.AppPlace
 import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
-import com.example.widget.RespondWidgetReceiver
-import com.example.widget.UpcomingOrdersWidgetReceiver
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
-import androidx.core.content.pm.ShortcutManagerCompat
-import org.robolectric.Shadows.shadowOf
-import com.example.ui.MenuAdminViewModel
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
+import com.example.ui.MenuAdminViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import com.example.widget.RespondWidgetReceiver
+import com.example.widget.UpcomingOrdersWidgetReceiver
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import com.squareup.moshi.Moshi
+import java.io.File
+import java.lang.reflect.Proxy
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.lang.reflect.Proxy
 
 /**
  * Opens the real navigation with an offline server and presses the buttons one by one.
@@ -135,7 +141,7 @@ class ButtonsTest {
         contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
         eventDateRaw = "2099-01-06", time = "12:30", quantity = 60, meals = listOf("lunch"),
         preparationType = "meal_box", quoteNo = "QT990001", status = OrderStatus.PENDING, rawStatus = "pending",
-        menu = "Tengahari: Ayam",
+        menu = "Tengahari: Ayam", latitude = 2.93, longitude = 101.69,
     )
     private val invoiced = base.copy(
         id = "o2", to = "Dua Sdn Bhd", status = OrderStatus.BILLED, rawStatus = "billed",
@@ -484,6 +490,7 @@ class ButtonsTest {
         tab("documents")
         save("20-dokumen-$suffix", "documents_list")
         compose.onNodeWithTag("order_card_o2").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("order_weather").fetchSemanticsNodes().isNotEmpty() }
         save("21-tempahan-$suffix", "sheet_open_invoice_pdf_button")
         compose.onNodeWithTag("order_details").performClick()
         save("22-tempahan-butiran-$suffix", "order_details")
@@ -995,6 +1002,14 @@ class ButtonsTest {
             OperationsApi::class.java.classLoader,
             arrayOf(OperationsApi::class.java),
         ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
+
+        override val weatherRepository = WeatherRepository(
+            OkHttpClient.Builder().addInterceptor { chain ->
+                val sky = """{"properties":{"timeseries":[{"time":"2099-01-06T04:00:00Z","data":{"instant":{"details":{"air_temperature":28.7}},"next_1_hours":{"summary":{"symbol_code":"heavyrain"}}}}]}}"""
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK").body(sky.toResponseBody()).build()
+            }.build(),
+            Moshi.Builder().build(), "test", now = { 4_071_355_200_000 },
+        )
 
         override val bookingRepository: BookingRepository = object : BookingRepository {
             private val menu = listOf(MenuDish("ayam", nameBm = "Ayam", nameEn = "Chicken", category = "lunch", image = "/assets/dishes/cutouts/ayam_masak_merah.webp"))

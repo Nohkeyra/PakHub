@@ -26,6 +26,7 @@ import com.example.data.repository.IdempotencyKeys
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.PdfDocumentRepository
 import com.example.data.repository.RouteRepository
+import com.example.data.repository.WeatherRepository
 import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
@@ -54,6 +55,7 @@ interface AppContainer {
     val apiService: WawasanApiService
     val authRepository: AuthRepository
     val routeRepository: RouteRepository
+    val weatherRepository: WeatherRepository
     val orderRepository: OrderRepository
     val clientDirectoryRepository: ClientDirectoryRepository
     val pdfDocumentRepository: PdfDocumentRepository
@@ -130,6 +132,12 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val routeRepository by lazy { RouteRepository(apiService, okHttpClient, moshi) }
+
+    override val weatherRepository by lazy {
+        // Without the interceptors of our own server: the sign-in token must never reach the weather service.
+        val client = okHttpClient.newBuilder().apply { interceptors().clear() }.build()
+        WeatherRepository(client, moshi, userAgent = "PakHub/${BuildConfig.VERSION_NAME}")
+    }
 
     override val authRepository: AuthRepository by lazy {
         FirebaseWawasanAuthRepository(
