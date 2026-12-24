@@ -21,6 +21,7 @@ Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 ## Taste of Noh
 
 - Simple screens. Show what is needed to choose or act; put the rest behind a tap or a long press.
+- **Judge a page the way Noh does, before he has to** (25 Dec 2026). Ask first whether it needs to be a page at all: does its content fill the space it takes, or is a card, a sheet or a line enough? Then size it to its content, look for empty space, keep the place the person came from in sight, and only then polish. He asks "why is it this big?", not "how do I decorate it?".
 - No sentences that explain how to use the app. People know how to use an app.
 - No batik flower as a corner or header ornament: he had it removed (24 Dec 2026), too sweet for this app. The batik cloth stays where it is. At the foot of a page, on the navigation bar, runs his own story from edge to edge: tablet, packing, rider, venue (`storyFoot`, drawings he gave), one colour, faded, after the content and never behind it. No large faint batik behind content.
 - The map differs from Pu on purpose (24 Dec 2026): 3D, charcoal in dark, cream in light, white roads; yellow or orange only for the rider.

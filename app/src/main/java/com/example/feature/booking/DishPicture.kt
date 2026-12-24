@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,10 +27,18 @@ private const val WEB_ASSET_HOST = "https://wawasanhub.vercel.app"
 
 /** The plate of a dish, or a small sign for one without a picture or while the phone is offline. */
 @Composable
-internal fun DishPicture(image: String?, category: String, modifier: Modifier = Modifier, sign: Dp = 24.dp, shadow: Float = 0f) {
+internal fun DishPicture(
+    image: String?,
+    category: String,
+    modifier: Modifier = Modifier,
+    sign: Dp = 24.dp,
+    shadow: Float = 0f,
+    onMissing: () -> Unit = {},
+) {
     val model = dishImageModel(image)
     var isMissing by remember(model) { mutableStateOf(model == null) }
     if (isMissing) {
+        LaunchedEffect(model) { onMissing() }
         Box(modifier, contentAlignment = Alignment.Center) {
             Icon(
                 if (category == MenuDish.DRINKS) Icons.Outlined.LocalCafe else Icons.Outlined.Restaurant,

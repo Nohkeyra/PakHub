@@ -139,7 +139,7 @@ private fun BookingWizard(
     val flights = remember { DishFlights() }
     SharedTransitionLayout(Modifier.fillMaxSize().then(flights.page())) {
         Column(
-            // The page of a dish covers the wizard, for a screen reader too.
+            // The card of a dish covers the wizard, for a screen reader too.
             if (opened == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {},
         ) {
             StepHeader(state.step)
@@ -158,7 +158,7 @@ private fun BookingWizard(
             label = "dish",
         ) { dish ->
             if (dish != null) {
-                DishPage(
+                DishPopUp(
                     dish = dish,
                     english = english,
                     isChosen = state.draft.dishes.any { it.id == dish.id },

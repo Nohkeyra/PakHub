@@ -1,5 +1,8 @@
 package com.example.booking
 
+import com.example.feature.booking.DishPopUp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -110,7 +114,22 @@ class BookingScreenTest {
             sheet.draw(Canvas(picture))
             picture.keep("2-hidangan-keterangan")
         }
-        compose.onNode(hasContentDescription("Kembali")).performClick()
+        compose.onNodeWithTag("dish_details").performTouchInput { click(center) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_details").assertExists()
+        compose.onNodeWithTag("dish_details").performTouchInput { click(Offset(centerX, 20f)) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_details").assertDoesNotExist()
+
+        compose.onNodeWithTag("dish_${dish.id}").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dish_details").assertDoesNotExist()
+
+        compose.onNodeWithTag("dish_${dish.id}").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNode(hasContentDescription("Tutup")).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("dish_details").assertDoesNotExist()
         assertEquals(emptyList<String>(), actions.calls)
@@ -121,6 +140,29 @@ class BookingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("dish_details").assertDoesNotExist()
         assertEquals(1, actions.calls.size)
+    }
+
+    @Test fun dishPopUpInLight() = dishPopUp("2-hidangan-kad-cerah", menu.first { it.category == "lunch" }, AppThemeMode.LIGHT)
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi")
+    fun dishPopUpSideways() = dishPopUp("2-hidangan-kad-melintang", menu.first { it.category == "lunch" })
+
+    /** The picture is on the website and the phone is offline, or the dish has none. */
+    @Test
+    fun dishPopUpWithoutPicture() = dishPopUp("2-hidangan-kad-tiada-gambar", menu.first { it.category == "lunch" }.copy(image = null))
+
+    private fun dishPopUp(name: String, dish: MenuDish, theme: AppThemeMode = AppThemeMode.DARK) {
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(theme) {
+                    Surface(color = MaterialTheme.colorScheme.background) { DishPopUp(dish, false, true, {}, {}, Modifier) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        picture(name)
+        compose.onNodeWithTag("dish_choose").assertIsDisplayed()
     }
 
     @Test

@@ -8,6 +8,7 @@ Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/s
 - Batik, Jawi, tulisan jenama Uncial Antiqua dan lukisan kisah di kaki halaman. Hiasan hanya di kepala halaman, panel emas dan hujung halaman, tidak pernah di belakang senarai atau angka.
 - Satu panel emas dan satu butang emas utama bagi setiap halaman. Dalam tema gelap, panel emas berakhir dengan merah bara di sudut kanan bawah (`GoldEmber`), dan tajuk widget ikut sama (`widget_header_dark`). Warna itu hanya untuk panel dan tajuk itu: pada butang dan status, merah bermaksud bahaya.
 - Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona.
+- Saiz ikut isi. Satu gambar, satu nama dan satu ayat ialah kad terapung (`DishPopUp`), bukan satu skrin. Skrin penuh hanya untuk kerja yang mengisinya.
 
 ## 2. Warna (`ui/theme/Color.kt`)
 
@@ -121,6 +122,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.24.0 | `00A`, `00B`, `00C` (pembuka: berus, huruf, siap) | Noh, 24 Dis 2026 (contoh bergerak) |
 | 1.24.1 | Semua halaman dengan panel emas, tema gelap (panel bara). Tajuk widget juga, 25 Dis 2026 | Noh, 24 Dis 2026 |
 | 1.25.0 | Utama admin: tempahan terdekat, status penghantaran hari ini, jumlah belum dibayar | Noh, 25 Dis 2026 |
+| 1.25.1 | Kad hidangan `2-hidangan-*`, `saiz/*-hidangan` | Noh, 25 Dis 2026 (gambar contoh) |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

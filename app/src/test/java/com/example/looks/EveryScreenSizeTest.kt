@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
+import com.example.feature.booking.DishPopUp
 import com.example.feature.calendar.NoteActions
 import com.example.data.remote.SessionCountDto
 import com.example.domain.booking.MenuDish
@@ -140,6 +142,9 @@ class EveryScreenSizeTest {
         },
         "harga" to { PricingScreen(order.copy(prices = mapOf("breakfast" to 8.5, "lunch" to 15.0), deliveryCharge = 50.0), PricingUiState(), onSubmit = {}, onBack = {}) },
         "urus-menu" to { MenuAdminScreen(MenuAdminUiState(dishes, isLoading = false), false, { _, _ -> }, {}, {}, {}, {}, {}, {}) },
+        "hidangan" to {
+            DishPopUp(dishes[1].copy(descBm = "Ayam goreng lembut dimasak dalam sos cili tomato yang pekat, manis dan pedas"), false, false, {}, {}, Modifier)
+        },
         "profil" to { ProfileScreen(session, UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd"), true, AccountUiState(), true, true, {}, {}, {}, {}) },
         "tetapan" to { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") },
         "lagi" to { MoreScreen(session, false, false, {}, {}, {}, {}, menu = { MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}) }) },
