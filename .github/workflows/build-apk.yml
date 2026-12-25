@@ -11,6 +11,16 @@ on:
 permissions:
   contents: read
 
+# The repository has 2000 free minutes a month. Newer code on a pull request ends the older build.
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # The emulator takes twenty minutes: only for a version that goes to Noh, with this label on the pull
+  # request before the push, or started by hand.
+  FULL_TEST: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh') }}
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -142,11 +152,11 @@ jobs:
 
       # The rider's map needs an account, so the emulator sees it through a test of its own.
       - name: Build the test of the rider's map
-        if: github.event_name == 'pull_request'
+        if: env.FULL_TEST == 'true'
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       - name: Upload the test of the rider's map
-        if: github.event_name == 'pull_request'
+        if: env.FULL_TEST == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: map-test
@@ -156,10 +166,10 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The finished APK on a real Android system. Pull requests only, to save Actions minutes.
+  # The finished APK on a real Android system. Same condition as FULL_TEST, which a job cannot read.
   emulator:
     needs: build-apk
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh')
     runs-on: ubuntu-latest
     timeout-minutes: 35
 

@@ -68,8 +68,9 @@ These hold for every version, whatever the app looks like at the time.
 ## Build and test
 
 - `./gradlew :app:testDebugUnitTest :app:assembleDaily`. `daily` is the APK people install: same key as debug, not debuggable.
-- GitHub Actions builds every pull request and `main`, about 9 minutes. The APK is the artifact `pakhub-apk`.
-- Pull requests also run the APK on an emulator (`tools/emulator_smoke.py`) as a guest.
+- GitHub Actions builds every pull request and `main`, about 20 minutes. The APK is the artifact `pakhub-apk`.
+- **Noh pays nothing for GitHub.** The free 2000 minutes a month must last: test here first, push finished work in one go, never propose a paid limit.
+- The emulator (`tools/emulator_smoke.py`, 20 minutes more) runs only with the label `uji-penuh` on the pull request before the push, or by hand. Every version that goes to Noh gets that run first; take the label off afterwards.
 - `ScreensTest` writes pictures to `app/build/screens`. Look at them after a visual change.
 - Components live in `core/designsystem`; use or extend them there, not copies in a screen. `StandardTest` and `DesignGridTest` compare them with the record.
 - Every screen is compared with its approved picture in `app/src/test/screens` and read as TalkBack reads it (`looks/`). A new picture becomes the reference only after Noh agreed to "before | now"; the steps and the log are in section 8 of the design standard.
