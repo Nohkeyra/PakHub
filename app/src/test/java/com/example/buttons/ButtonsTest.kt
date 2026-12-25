@@ -11,6 +11,7 @@ import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
 import android.os.Looper
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -107,7 +110,11 @@ import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.booking.CompanyField
+import com.example.feature.documents.CancelChargeForm
+import com.example.feature.documents.CancelOrderDialog
 import com.example.feature.documents.CollectorForm
+import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.inbox.InboxBell
 import com.example.feature.inbox.InboxScreen
 import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
@@ -232,6 +239,15 @@ class ButtonsTest {
             Themed(theme) { Shell(container, isAdmin, orders) }
         }
         compose.waitForIdle()
+    }
+
+    private fun savePage(name: String) {
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }.keep(name)
+        }
+        compose.assertReadable(name)
     }
 
     /** Saves the window that holds [tag]; a sheet has a window of its own. */
@@ -935,6 +951,71 @@ class ButtonsTest {
         compose.onNodeWithTag("order_page_back").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("order_more").assertIsDisplayed()
+    }
+
+    @Test
+    fun `pictures of the messages in the dark theme`() = inboxPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the messages in the light theme`() = inboxPictures(AppThemeMode.LIGHT, "cerah")
+
+    private fun inboxPictures(theme: AppThemeMode, suffix: String) {
+        val news = InboxMessageDto("m1", "o1", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-25T04:00:00.000Z", unread = true)
+        val known = news.copy(id = "m2", title = "Invois dihantar", body = "Invois RW990001 dihantar ke e-mel anda.", unread = false)
+        var state by mutableStateOf(InboxUiState(emptyList()))
+        var isHome by mutableStateOf(false)
+        compose.setContent {
+            Themed(theme) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    if (isHome) {
+                        CustomerHomeScreen("Ahmad", LiveDataState.Ready(listOf(base)), {}, {}, {}, {}, {}, inboxBell = { InboxBell(3) {} }, today = "2098-12-20", hour = 9)
+                    } else {
+                        InboxScreen(state, listOf(base), {}, {}, {})
+                    }
+                }
+            }
+        }
+        savePage("32-mesej-kosong-$suffix")
+        state = InboxUiState(listOf(news, known), unread = 1)
+        savePage("32-mesej-baharu-$suffix")
+        state = InboxUiState(listOf(news.copy(unread = false), known))
+        savePage("32-mesej-dibaca-$suffix")
+        isHome = true
+        savePage("33-loceng-$suffix")
+    }
+
+    @Test
+    fun `pictures of the answer to a request to cancel, dark`() = cancelPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the answer to a request to cancel, light`() = cancelPictures(AppThemeMode.LIGHT, "cerah")
+
+    @Test
+    fun `pictures of the answer to a request to cancel, dark with double text`() = cancelPictures(AppThemeMode.DARK, "gelap-tulisan-200", 2f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun `pictures of the answer to a request to cancel, light on a small phone`() = cancelPictures(AppThemeMode.LIGHT, "cerah-kecil")
+
+    /** The amount is pictured outside its dialog, where a text field comes to rest. */
+    private fun cancelPictures(theme: AppThemeMode, suffix: String, textScale: Float = 1f) {
+        Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, textScale)
+        val order = base.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
+        var isCharging by mutableStateOf(false)
+        compose.setContent {
+            Themed(theme) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    if (isCharging) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp)) { CancelChargeForm("1250.50", {}, isWrong = false, isBilled = true) }
+                    } else {
+                        CancelOrderDialog(order, {}, {}, {})
+                    }
+                }
+            }
+        }
+        save("34-jawab-batal-$suffix", "cancel_without_charge")
+        isCharging = true
+        savePage("35-caj-batal-$suffix")
     }
 
     @Test
