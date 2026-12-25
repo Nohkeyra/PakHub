@@ -43,6 +43,7 @@
 | Suis cerah/gelap di kanan atas setiap halaman (1.5.2) | Siap, belum diuji di telefon |
 | Lokasi tersimpan dalam Tempah langkah 3 dan Profil, senarai yang sama dengan web (1.6.0) | Siap, belum diuji di telefon |
 | Butang "Lokasi saya" pada peta tempahan, seperti Pu (1.26.2). Dulu tertinggal; Noh yang perasan (25 Dis 2026) | Siap, belum diuji di telefon |
+| Pilih tempat majlis (1.32.0): jalur peta dalam borang yang mengecil jadi peta kecil selepas dipilih, helaian "Majlis di mana?" (carian, lokasi tersimpan, guna ayat sendiri), peta papan tanda: kecil = pilih daripada 5 tempat bernama berdekatan, besar = letak sendiri. **Beza dari Pu:** nama tempat boleh diubah tanpa membuang pin; carian tidak mengubah borang sehingga satu tempat dipilih. Nama tempat datang daripada peta (OpenStreetMap), jadi tempat yang tiada di situ perlu ditaip | Siap, belum diuji di telefon |
 | Audit dengan app demo berdata rekaan di Revyl dan emulator (1.26.2, 25 Dis 2026). Dibetulkan: tab Lagi terpotong bila telefon melintang, nombor lama tidak diganti bila menaip, tempahan tanpa internet dikata "mungkin sampai", nama lama pada halaman log masuk, "1 orders", perkataan teknikal di Semakan server, tulisan TalkBack rosak dalam Inggeris | Siap. Log masuk Google, notifikasi, cap jari, GPS rider, widget dan bil sebenar tidak dapat diaudit begitu |
 | Tempah semula di Utama pelanggan; Dokumen ikut tarikh; angka menunggu pada ikon Dokumen (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Leret kad Dokumen: kanan WhatsApp, kiri bayaran, sentiasa minta sahkan (admin) (1.6.0) | Siap, belum diuji di telefon |
@@ -130,7 +131,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 |---|---|---|---|
 | Internet, status rangkaian | Pelayan, Firestore, peta, cuaca, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
-| Lokasi tepat dan anggaran | Kongsi lokasi rider; butang "Lokasi saya" pada peta tempahan | Bila rider mula berkongsi, atau bila butang itu ditekan | Notis dan butang ke tetapan Android; peta masih boleh digerakkan sendiri |
+| Lokasi tepat dan anggaran | Kongsi lokasi rider; peta tempahan (senarai tempat berdekatan) | Bila rider mula berkongsi, atau bila butang "Lokasi saya" ditekan. Jika sudah dibenarkan, peta tempahan mencarinya sendiri semasa dibuka | Notis dan butang ke tetapan Android; peta masih boleh digerakkan sendiri |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
 | Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
 | Pasang app | Pasang versi baru PakHub | Android sendiri bertanya kali pertama | Versi lama terus dipakai |

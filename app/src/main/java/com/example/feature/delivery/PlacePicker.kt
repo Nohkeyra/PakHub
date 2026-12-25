@@ -407,7 +407,8 @@ private fun EventSign(chooser: PlaceChooser, onRename: () -> Unit, modifier: Mod
                     style = if (isLarge) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.onAccentFill,
-                    maxLines = 4,
+                    // Small, the list beside it has the whole name.
+                    maxLines = if (isLarge) 4 else if (LocalDensity.current.fontScale > 1.5f) 2 else 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -417,7 +418,8 @@ private fun EventSign(chooser: PlaceChooser, onRename: () -> Unit, modifier: Mod
                     }
                 }
             }
-            Box(Modifier.size(4.dp, pole).background(colors.onAccentFill))
+            // The edge keeps it visible on a dark map.
+            Box(Modifier.size(8.dp, pole).background(colors.onAccentFill).border(1.5.dp, colors.accentFill))
         }
     }
 }
