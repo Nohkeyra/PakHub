@@ -18,7 +18,7 @@
 | Tukar status, tanda bayar, peringkat penghantaran | Siap |
 | E-mel dan WhatsApp invois, Payment Advice | Siap |
 | Tempahan 4 langkah, simpan draf, hantar semula | Siap, belum diuji di telefon |
-| Borang, profil dan bantuan sama seperti Pu: senarai 135 syarikat PETRONAS (kod hanya untuk nama rasmi yang tepat, nama yang hampir sama ditanya), alamat bil terisi bila pilih syarikat dan disimpan ke profil, tempah semula menyimpan hidangan yang sudah tiada sebagai teks, U.P. dan lokasi utama dalam profil, alamat, telefon dan waktu operasi dalam Bantuan, WhatsApp dalam Lagi. Tarikh sehingga 31 Dis 2027, tarikh lepas dimalapkan. Masalah pada borang disebut sekali, di sebelah medannya. Butiran tempahan menunjukkan set box atau bufet, pax setiap waktu dan jabatan (1.29.0) | Siap, belum diuji di telefon |
+| Borang, profil dan bantuan sama seperti Pu: senarai 135 syarikat PETRONAS (kod hanya untuk nama rasmi yang tepat, nama yang hampir sama ditanya), alamat bil terisi bila pilih syarikat dan disimpan ke profil, tempah semula menyimpan hidangan yang sudah tiada sebagai teks, nama penerima invois (dulu U.P.) dan lokasi utama dalam profil, alamat, telefon dan waktu operasi dalam Bantuan, WhatsApp dalam Lagi. Tarikh sehingga 31 Dis 2027, tarikh lepas dimalapkan. Masalah pada borang disebut sekali, di sebelah medannya. Butiran tempahan menunjukkan set box atau bufet, pax setiap waktu dan jabatan (1.29.0) | Siap, belum diuji di telefon |
 | Pelanggan minta batal, ingatkan restoran | Siap, belum diuji di telefon |
 | Tetapkan harga dan bil (keluarkan RW) | Siap, belum diuji di telefon |
 | Invois disatukan, mod bil setiap klien | Siap, belum diuji di telefon |
