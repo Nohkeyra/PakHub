@@ -2,14 +2,21 @@ package com.example.feature.documents
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.PersonOff
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,12 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.chatWith
@@ -81,8 +90,9 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
         ),
         subtitle = recipient?.let {
             val name = it.name.ifBlank { order.name }.ifBlank { it.company }.ifBlank { order.to }
-            stringResource(R.string.message_to, name) + " · " + order.documentReferenceLabel
+            stringResource(R.string.message_to, name)
         } ?: order.documentReferenceLabel,
+        reference = order.documentReferenceLabel.takeIf { recipient != null },
         onBack = goBack,
         bottomBar = when {
             recipient == null -> null
@@ -107,8 +117,11 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                 ErrorNotice(failureText(state.loadFailure), onRetry = actions.retry)
             }
             recipient == null -> item { SkeletonCards(2) }
-            !recipient.hasAppAccount -> {
-                item { Outcome(stringResource(R.string.message_no_account), Modifier.testTag("message_no_account")) }
+            !recipient.hasAppAccount -> item {
+                Outcome(
+                    Icons.Outlined.PersonOff, stringResource(R.string.message_no_account), isDone = false,
+                    Modifier.fillParentMaxHeight().testTag("message_no_account"),
+                )
             }
             isChecking -> {
                 item {
@@ -124,7 +137,11 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                 item { ToolMessage(stringResource(R.string.message_check_hint)) }
             }
             sent != null -> item {
-                Outcome(stringResource(sent.stateResId()), Modifier.announced().testTag("message_sent"))
+                val isDone = sent.notification == SENT
+                Outcome(
+                    if (isDone) Icons.Rounded.Check else Icons.Outlined.NotificationsOff, stringResource(sent.stateResId()), isDone,
+                    Modifier.fillParentMaxHeight().announced().testTag("message_sent"),
+                )
             }
             else -> {
                 item { MessageField(state, actions.write) }
@@ -134,10 +151,29 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
     }
 }
 
-/** The one line of a page that says nothing else. */
+/** The middle of a page that says one thing. The full colour, as after a booking, is for what went well. */
 @Composable
-private fun Outcome(text: String, modifier: Modifier) =
-    Text(text, modifier, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+private fun Outcome(icon: ImageVector, text: String, isDone: Boolean, modifier: Modifier) = Column(
+    modifier.fillMaxWidth(),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+) {
+    val ground = if (isDone) WawasanTheme.colors.accentFill else MaterialTheme.colorScheme.surfaceVariant
+    Box(Modifier.size(80.dp).background(ground, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (isDone) WawasanTheme.colors.onAccentFill else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(44.dp),
+        )
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        textAlign = TextAlign.Center,
+    )
+}
 
 @Composable
 private fun CheckButton(state: OrderMessageUiState, actions: OrderMessageActions) = BusyButton(
