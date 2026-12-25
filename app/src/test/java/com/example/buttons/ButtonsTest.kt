@@ -94,6 +94,7 @@ import com.example.data.repository.BookingRepository
 import com.example.data.repository.CollectorSubmission
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
+import com.example.data.repository.SupportingPdf
 import com.example.data.repository.WeatherRepository
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
@@ -1039,6 +1040,34 @@ class ButtonsTest {
         savePage("35-caj-batal-$suffix")
         compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
         assertEquals(listOf<Long?>(25_000L), given)
+    }
+
+    @Test
+    fun `pictures of the company list and the collector papers, dark`() = smallPartPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the company list and the collector papers, light`() = smallPartPictures(AppThemeMode.LIGHT, "cerah")
+
+    private fun smallPartPictures(theme: AppThemeMode, suffix: String) {
+        val papers = CollectorSubmission(
+            isConfirmed = true,
+            files = listOf("Pesanan belian PO-1234.pdf", "Senarai kehadiran mesyuarat bahagian operasi 6 Januari.pdf").map { SupportingPdf(it, ByteArray(10)) },
+        )
+        var company by mutableStateOf("")
+        var isCompany by mutableStateOf(true)
+        compose.setContent {
+            Themed(theme) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(20.dp)) {
+                        if (isCompany) CompanyField(company, { company = it }) else CollectorForm(papers, hasProblem = true, { _, _ -> }, {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("booking_company").performTextInput("Petronas")
+        savePage("36-cadangan-syarikat-$suffix")
+        isCompany = false
+        savePage("37-kolektor-pdf-$suffix")
     }
 
     @Test
