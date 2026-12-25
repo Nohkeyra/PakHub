@@ -71,6 +71,10 @@ android {
       isShrinkResources = true
     }
   }
+  // The app speaks English and Malay. Without this the libraries bring every language, and Android
+  // answered "en" with Google's test language, full of invisible marks that TalkBack stumbles on.
+  androidResources { localeFilters += listOf("en", "ms") }
+
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11

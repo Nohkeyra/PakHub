@@ -81,6 +81,7 @@
     <string name="booking_submit_failed">Tempahan tidak dihantar. Butiran anda masih di sini.</string>
     <string name="booking_unconfirmed_title">Kami belum terima jawapan</string>
     <string name="booking_unconfirmed_body">Tempahan anda mungkin sudah sampai, mungkin belum. Hantar semula: ia tidak akan ditempah dua kali.</string>
+    <string name="booking_resend_failed">Kali ini tidak dapat dihantar. Semak internet dan cuba lagi.</string>
     <string name="booking_unconfirmed_retry">Hantar semula</string>
     <string name="booking_unconfirmed_edit">Ubah tempahan ini</string>
     <string name="booking_discard_title">Ubah tempahan ini?</string>

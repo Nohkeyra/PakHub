@@ -65,6 +65,9 @@ class ServerActionsTest {
         assertEquals(FailureKind.OFFLINE, failureOf(SocketTimeoutException("connect timed out")).kind)
         assertEquals(FailureKind.NO_ANSWER, failureOf(SocketTimeoutException("timeout")).kind)
         assertEquals(FailureKind.NO_ANSWER, failureOf(IOException("unexpected end of stream")).kind)
+        // The first try broke after it was sent; only the second one found no connection.
+        val again = UnknownHostException("x").apply { addSuppressed(IOException("unexpected end of stream")) }
+        assertEquals(FailureKind.NO_ANSWER, failureOf(again).kind)
         assertEquals(FailureKind.SIGNED_OUT, AdminActionResult.Failure("x", 401).kind)
         assertEquals(FailureKind.CONFLICT, AdminActionResult.Failure("x", 409).kind)
         assertEquals(FailureKind.REJECTED, AdminActionResult.Failure("x", 400).kind)

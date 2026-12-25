@@ -161,7 +161,20 @@
     <string name="diagnostics_title">Semakan server</string>
     <string name="diagnostics_run">Semak semula</string>
     <string name="diagnostics_problem">Masalah</string>
-    <string name="diagnostics_failed_jobs">%1$d kerja gagal</string>
+    <string name="check_database">Tempahan dan akaun</string>
+    <string name="check_email">E-mel</string>
+    <string name="check_pdf">PDF</string>
+    <string name="check_notifications">Notifikasi</string>
+    <string name="check_queues">Kerja menunggu</string>
+    <string name="queue_invoice">E-mel invois</string>
+    <string name="queue_booking">Berita tempahan</string>
+    <string name="queue_waiting">menunggu</string>
+    <string name="queue_running">berjalan</string>
+    <string name="queue_failed">gagal</string>
+    <string name="queue_uncertain">tidak pasti</string>
+    <plurals name="diagnostics_failed_jobs">
+        <item quantity="other">%1$d kerja gagal</item>
+    </plurals>
     <string name="admin_home_todo">Perlu tindakan</string>
     <string name="admin_home_waiting">Tempahan menunggu</string>
     <string name="admin_home_cancel_requests">%1$d minta batal</string>

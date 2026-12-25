@@ -82,6 +82,7 @@
     <string name="booking_submit_failed">The booking was not sent. Your details are still here.</string>
     <string name="booking_unconfirmed_title">We did not get an answer</string>
     <string name="booking_unconfirmed_body">Your booking may or may not have arrived. Send it again: it will not be booked twice.</string>
+    <string name="booking_resend_failed">This try did not go through. Check the internet and try again.</string>
     <string name="booking_unconfirmed_retry">Send again</string>
     <string name="booking_unconfirmed_edit">Change this booking</string>
     <string name="booking_discard_title">Change this booking?</string>

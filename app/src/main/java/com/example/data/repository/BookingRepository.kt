@@ -88,8 +88,9 @@ class RemoteBookingRepository(
                 bearerToken(forceRefresh = true)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                return@withContext SubmitOrderResult.Unconfirmed(e.localizedMessage.orEmpty())
+            } catch (_: Exception) {
+                // No token yet, so the order itself was never sent.
+                return@withContext SubmitOrderResult.Rejected("", NOT_SENT)
             } ?: return@withContext SubmitOrderResult.Rejected("", 401)
             try {
                 val response = apiService.createOrder(request, bearer)
@@ -115,7 +116,7 @@ class RemoteBookingRepository(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                SubmitOrderResult.Unconfirmed(e.localizedMessage.orEmpty())
+                if (e.neverLeft()) SubmitOrderResult.Rejected("", NOT_SENT) else SubmitOrderResult.Unconfirmed(e.localizedMessage.orEmpty())
             }
         }
 
@@ -203,4 +204,9 @@ class RemoteBookingRepository(
     /** Blank when the server gave no reason; the screen then says the booking was not sent. */
     private fun errorMessage(error: GenericApiErrorDto?): String =
         error?.error?.takeIf { it.isNotBlank() }.orEmpty()
+
+    private companion object {
+        /** In place of a server's answer, when the phone never reached it. */
+        const val NOT_SENT = 0
+    }
 }

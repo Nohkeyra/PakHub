@@ -166,7 +166,21 @@
     <string name="diagnostics_title">Server check</string>
     <string name="diagnostics_run">Check again</string>
     <string name="diagnostics_problem">Problem</string>
-    <string name="diagnostics_failed_jobs">%1$d failed jobs</string>
+    <string name="check_database">Orders and accounts</string>
+    <string name="check_email">Email</string>
+    <string name="check_pdf">PDF</string>
+    <string name="check_notifications">Notifications</string>
+    <string name="check_queues">Waiting work</string>
+    <string name="queue_invoice">Invoice email</string>
+    <string name="queue_booking">Booking news</string>
+    <string name="queue_waiting">waiting</string>
+    <string name="queue_running">running</string>
+    <string name="queue_failed">failed</string>
+    <string name="queue_uncertain">not certain</string>
+    <plurals name="diagnostics_failed_jobs">
+        <item quantity="one">%1$d failed job</item>
+        <item quantity="other">%1$d failed jobs</item>
+    </plurals>
     <string name="admin_home_todo">Needs action</string>
     <string name="admin_home_waiting">Orders waiting</string>
     <string name="admin_home_cancel_requests">%1$d asking to cancel</string>

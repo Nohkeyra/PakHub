@@ -426,8 +426,8 @@ private fun UnconfirmedContent(
             style = MaterialTheme.typography.bodyMedium,
             color = WawasanTheme.colors.textMuted,
         )
-        state.submitError?.takeIf { it.isNotBlank() }?.let {
-            ErrorNotice(it)
+        state.submitError?.let {
+            ErrorNotice(it.ifBlank { stringResource(R.string.booking_resend_failed) })
         }
         PrimaryButton(
             text = stringResource(R.string.booking_unconfirmed_retry),

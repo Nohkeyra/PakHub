@@ -26,8 +26,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,7 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -67,20 +73,12 @@ fun WawasanField(
 ) {
     val source = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier
-            .semantics(mergeDescendants = true) { if (problem != null) error(problem) }
-            .defaultMinSize(minHeight = 56.dp),
-        textStyle = textStyle.copy(color = colors.onSurface),
-        cursorBrush = SolidColor(if (isError) colors.error else colors.primary),
-        interactionSource = source,
-        singleLine = minLines == 1,
-        minLines = minLines,
-        keyboardOptions = keyboardOptions,
-        visualTransformation = visualTransformation,
-    ) { field ->
+    val fieldModifier = modifier
+        .semantics(mergeDescendants = true) { if (problem != null) error(problem) }
+        .defaultMinSize(minHeight = 56.dp)
+    val style = textStyle.copy(color = colors.onSurface)
+    val cursor = SolidColor(if (isError) colors.error else colors.primary)
+    val decoration: @Composable (@Composable () -> Unit) -> Unit = { field ->
         TextFieldDefaults.DecorationBox(
             value = value,
             innerTextField = field,
@@ -112,6 +110,57 @@ fun WawasanField(
             },
         )
     }
+    if (keyboardOptions.keyboardType == KeyboardType.Number || keyboardOptions.keyboardType == KeyboardType.Decimal) {
+        FigureInput(value, onValueChange, fieldModifier, style, cursor, source, keyboardOptions, decoration)
+    } else {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = fieldModifier,
+            textStyle = style,
+            cursorBrush = cursor,
+            interactionSource = source,
+            singleLine = minLines == 1,
+            minLines = minLines,
+            keyboardOptions = keyboardOptions,
+            visualTransformation = visualTransformation,
+            decorationBox = decoration,
+        )
+    }
+}
+
+/** A figure is replaced, where a sentence is continued: tapping "50" and typing 60 must not give 5060. */
+@Composable
+private fun FigureInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier,
+    style: TextStyle,
+    cursor: SolidColor,
+    source: MutableInteractionSource,
+    keyboardOptions: KeyboardOptions,
+    decoration: @Composable (@Composable () -> Unit) -> Unit,
+) {
+    val isFocused by source.collectIsFocusedAsState()
+    var typed by remember { mutableStateOf(TextFieldValue(value)) }
+    LaunchedEffect(isFocused) {
+        if (isFocused) typed = TextFieldValue(value, TextRange(0, value.length))
+    }
+    BasicTextField(
+        value = if (typed.text == value) typed else typed.copy(text = value),
+        onValueChange = {
+            val before = typed.text
+            typed = it
+            if (it.text != before) onValueChange(it.text)
+        },
+        modifier = modifier,
+        textStyle = style,
+        cursorBrush = cursor,
+        interactionSource = source,
+        singleLine = true,
+        keyboardOptions = keyboardOptions,
+        decorationBox = decoration,
+    )
 }
 
 /** The ground of a field. The outline comes and goes without moving the words. */

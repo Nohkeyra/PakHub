@@ -3,6 +3,7 @@ package com.example.looks
 import android.app.Application
 import android.view.KeyCharacterMap
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSearch
@@ -40,7 +42,7 @@ class FastTypingTest {
     private val words = "mejabesardankerusi"
 
     /** Types [words], with [perFrame] letters for every picture of the screen. */
-    private fun type(perFrame: Int, field: @Composable (Modifier) -> Unit): String {
+    private fun type(perFrame: Int, words: String = this.words, field: @Composable (Modifier) -> Unit): String {
         compose.setContent { RestoranWawasanTheme(AppThemeMode.DARK) { field(Modifier.testTag("field")) } }
         compose.onNodeWithTag("field").performClick()
         compose.waitForIdle()
@@ -79,4 +81,21 @@ class FastTypingTest {
             WawasanSearch(text, { text = it }, "x", modifier)
         },
     )
+
+    /** The way the pax and the prices are kept: only figures, and never an empty number. */
+    private fun figure(start: Int, typed: String, perFrame: Int) = type(perFrame, typed) { modifier ->
+        var number by remember { mutableStateOf(start) }
+        WawasanField(
+            value = if (number == 0) "" else number.toString(),
+            onValueChange = { text -> number = text.filter(Char::isDigit).take(4).toIntOrNull() ?: 0 },
+            modifier = modifier,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+    }
+
+    @Test fun `a new figure replaces the old one`() = assertEquals("60", figure(50, "60", 1))
+
+    @Test fun `a new figure typed fast keeps every digit`() = assertEquals("1250", figure(50, "1250", 4))
+
+    @Test fun `letters do not enter a figure`() = assertEquals("60", figure(50, "6a0", 1))
 }

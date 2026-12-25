@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -36,7 +37,7 @@ private const val MAX_REASON = 500
 fun FailedJobs(jobs: List<FailedJobDto>, isBusy: Boolean, onRetry: (FailedJobDto, reason: String) -> Unit) {
     var asking by remember { mutableStateOf<FailedJobDto?>(null) }
     WawasanSurfaceCard {
-        ErrorNotice(stringResource(R.string.diagnostics_failed_jobs, jobs.size))
+        ErrorNotice(pluralStringResource(R.plurals.diagnostics_failed_jobs, jobs.size, jobs.size))
         jobs.forEachIndexed { index, job ->
             if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
             Row(verticalAlignment = Alignment.CenterVertically) {
