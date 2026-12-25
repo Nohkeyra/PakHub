@@ -10,10 +10,14 @@ data class AdminDay(
     val cancelRequests: Int,
     val unpaid: List<OrderRecord>,
     val unpaidCents: Long,
+    /** The invoice e-mail did not go out, or nobody knows whether it did. */
+    val emailProblems: List<OrderRecord>,
     val today: List<OrderRecord>,
     val next: List<OrderRecord>,
 ) {
     companion object {
+        private val EMAIL_PROBLEMS = setOf("failed", "uncertain")
+
         fun from(orders: List<OrderRecord>, today: String): AdminDay {
             val visible = orders.filterNot { it.deletedByAdmin }
             val events = visible
@@ -27,6 +31,7 @@ data class AdminDay(
                 cancelRequests = visible.count { it.status == OrderStatus.CANCEL_REQUESTED },
                 unpaid = unpaid,
                 unpaidCents = unpaid.sumOf { Math.round((it.totalAmount?.takeIf(Double::isFinite) ?: 0.0) * 100) },
+                emailProblems = visible.filter { it.canEmailIssuedInvoice && it.invoiceDeliveryStatus in EMAIL_PROBLEMS },
                 today = events.filter { it.eventDateKey == today },
                 next = events.filter { it.eventDateKey > today }.take(5),
             )

@@ -82,8 +82,10 @@ import com.example.ui.NoteConflict
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
+import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
+import com.example.data.repository.CollectorSubmission
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
 import com.example.data.repository.WeatherRepository
@@ -102,6 +104,7 @@ import com.example.domain.model.PdfViewerUiState
 import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
+import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
 import com.example.feature.profile.SavedLocationsSection
@@ -219,7 +222,7 @@ class ButtonsTest {
         orders: List<OrderRecord> = listOf(base, invoiced),
         theme: AppThemeMode = AppThemeMode.DARK,
     ) {
-        val container = TestContainer(compose.activity.applicationContext)
+        val container = TestContainer(compose.activity.applicationContext, calls)
         compose.setContent {
             Themed(theme) { Shell(container, isAdmin, orders) }
         }
@@ -779,6 +782,7 @@ class ButtonsTest {
         compose.waitForIdle()
         compose.onNodeWithTag("admin_status_rejected").performClick()
         sees("Kenapa tolak tempahan ini?")
+        sees("Tanpa sebab")
         press("Batal")
 
         compose.onNodeWithTag("order_card_o2").performClick()
@@ -791,6 +795,80 @@ class ButtonsTest {
         more("admin_stage_delivered_button")
         compose.waitForIdle()
         assertEquals(listOf("pdf o2", "email o2", "stage o2 delivered"), calls)
+    }
+
+    @Test
+    fun `the admin decides on a request to cancel`() {
+        openShell(isAdmin = true, orders = listOf(base.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Jawab permintaan batal")
+        sees("Pelanggan minta batal")
+        compose.onNodeWithTag("cancel_with_charge").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("cancel_charge_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_charge_amount").performTextInput("1,500")
+        compose.waitForIdle()
+        compose.onNodeWithTag("cancel_charge_confirm").assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Jawab permintaan batal")
+        compose.onNodeWithTag("cancel_keep_order").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("server o1 cancelled 1500.0", "server o1 approved null"), calls)
+    }
+
+    @Test
+    fun `the admin can cancel an order that nobody asked to cancel`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        more("order_status")
+        compose.waitForIdle()
+        compose.onNodeWithTag("admin_status_cancelled").performClick()
+        compose.waitForIdle()
+        sees("Batalkan tempahan ini?")
+        compose.onAllNodesWithTag("cancel_keep_order").assertCountEquals(0)
+        compose.onNodeWithTag("cancel_without_charge").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("server o1 cancelled null"), calls)
+    }
+
+    @Test
+    fun `just before the event the customer phones instead of asking`() {
+        openShell(isAdmin = false, orders = listOf(base.copy(eventDateRaw = CalendarMonth.todayKey(), time = "00:00")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Minta batal")
+        sees("Untuk batal dalam 10 jam sebelum majlis, telefon restoran.")
+        press("Telefon restoran")
+        assertEquals("+60178582642", shadowOf(compose.activity).nextStartedActivity.data?.schemeSpecificPart)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `an invoice goes to the PETRONAS collector only after the admin confirms it`() {
+        var sent: CollectorSubmission? = null
+        compose.setContent {
+            Themed {
+                AdminEmailPreviewDialog(
+                    state = InvoiceEmailPreviewUiState.Form(invoiced.copy(companyCode = "0002")),
+                    defaultLang = "bm",
+                    onPreparePreview = { _, _, _, mode, collector -> calls += mode; sent = collector },
+                    onInspectPdf = { _, _, _ -> }, onConfirmSend = { _, _ -> }, onDismiss = {},
+                )
+            }
+        }
+        // Never chosen by itself, also not for a company with a code.
+        compose.onNodeWithTag("collector_confirm").assertDoesNotExist()
+        press("PETRONAS Collector")
+        compose.onNodeWithTag("email_preview_prepare_button").assertIsNotEnabled()
+        compose.onNodeWithTag("collector_add_pdf").assertExists()
+        compose.onNodeWithTag("collector_confirm").performScrollTo().performClick()
+        compose.onNodeWithTag("email_preview_prepare_button").assertIsEnabled().performClick()
+        assertEquals(listOf("petronas_collector"), calls)
+        assertEquals(true, sent?.isConfirmed)
     }
 
     @Test
@@ -1108,7 +1186,7 @@ class ButtonsTest {
             onTogglePaymentStatus = { order, paid -> calls += "paid ${order.id} $paid" },
             onUpdateDeliveryStage = { order, stage -> calls += "stage ${order.id} $stage" },
             onOpenEmailComposer = { calls += "email ${it.id}" },
-            onPrepareEmailPreview = { _, _, _, _ -> }, onInspectEmailPreviewPdf = { _, _, _ -> },
+            onPrepareEmailPreview = { _, _, _, _, _ -> }, onInspectEmailPreviewPdf = { _, _, _ -> },
             onConfirmSendEmail = { _, _ -> }, onDismissEmailPreview = {},
             onSendWhatsapp = { order, _, _ -> calls += "whatsapp ${order.id}" },
             onRequestCancellation = { calls += "cancel ${it.id}" },
@@ -1118,7 +1196,16 @@ class ButtonsTest {
     }
 
     /** The real container, except that nothing can reach the production server. */
-    private class TestContainer(context: Context) : AppContainer by DefaultAppContainer(context) {
+    private class TestContainer(context: Context, calls: MutableList<String> = mutableListOf()) : AppContainer by DefaultAppContainer(context) {
+        override val adminActionRepository: AdminActionRepository = Proxy.newProxyInstance(
+            AdminActionRepository::class.java.classLoader,
+            arrayOf(AdminActionRepository::class.java),
+        ) { _, method, arguments ->
+            if (method.name != "updateOrderStatus") error("Offline: ${method.name}")
+            calls += "server ${arguments[0]} ${arguments[1]} ${arguments[2]}"
+            AdminActionResult.Success(Unit)
+        } as AdminActionRepository
+
         override val operationsApi: OperationsApi = Proxy.newProxyInstance(
             OperationsApi::class.java.classLoader,
             arrayOf(OperationsApi::class.java),

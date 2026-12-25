@@ -120,7 +120,7 @@ class EveryScreenSizeTest {
     private val order = OrderRecord(
         id = "a", to = "Kementerian Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com", billingAddress = "Putrajaya",
         eventDateRaw = "2027-01-06", time = "12:30", quantity = 160, meals = listOf("breakfast", "lunch"), location = "Presint 2, Putrajaya",
-        preparationType = "buffet", quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
+        preparationType = "buffet", serviceChargeRate = 10.0, quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
     )
     private val billed = order.copy(id = "b", eventDateRaw = "2026-12-23", status = OrderStatus.BILLED, officialInvoiceNo = "RW260001", totalAmount = 12_400.0, billedAt = "2026-12-20")
     private val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)

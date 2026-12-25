@@ -113,10 +113,12 @@
     <string name="customer_action_cancel">Request cancellation</string>
     <string name="customer_action_remind">Remind the restaurant</string>
     <string name="customer_cancel_title">Request cancellation?</string>
-    <string name="customer_cancel_body">The restaurant will check your request for %1$s before cancelling.</string>
+    <string name="customer_cancel_body">The restaurant decides on your request for %1$s. If the ingredients are already bought or the food is made, you pay for that cost.</string>
     <string name="customer_cancel_keep">Keep the order</string>
     <string name="customer_feedback_cancel_sent">Cancellation requested</string>
     <string name="customer_feedback_reminded">The restaurant has been reminded</string>
+    <string name="customer_cancel_too_late">To cancel within 10 hours of the event, phone the restaurant.</string>
+    <string name="customer_cancel_call">Phone the restaurant</string>
     <plurals name="booking_menu_selected">
         <item quantity="one">%d dish chosen</item>
         <item quantity="other">%d dishes chosen</item>

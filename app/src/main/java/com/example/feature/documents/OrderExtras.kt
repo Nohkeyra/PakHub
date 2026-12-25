@@ -1,11 +1,14 @@
 package com.example.feature.documents
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +42,10 @@ data class OrderExtraActions(
     val onRevisions: (OrderRecord) -> Unit = {},
     val onEditOwn: (OrderRecord, time: String, notes: String) -> Unit = { _, _, _ -> },
     val onHideOwn: (OrderRecord) -> Unit = {},
-    val onReject: (OrderRecord, reasonCode: String) -> Unit = { _, _ -> },
+    /** Without a reason the customer is told only that the order was not approved. */
+    val onReject: (OrderRecord, reasonCode: String?) -> Unit = { _, _ -> },
+    val onCancelAsAdmin: (OrderRecord, chargeCents: Long?) -> Unit = { _, _ -> },
+    val onKeepAsAdmin: (OrderRecord) -> Unit = {},
     val onDeleteAsAdmin: (OrderRecord) -> Unit = {},
     /** The weather when the food arrives, or null when nobody needs it or nobody knows. */
     val weather: suspend (OrderRecord) -> DeliveryWeather? = { null },
@@ -73,14 +79,15 @@ internal fun EditOrderDialog(order: OrderRecord, onSave: (String, String) -> Uni
 }
 
 @Composable
-fun RejectOrderDialog(onReject: (String) -> Unit, onDismiss: () -> Unit) {
+fun RejectOrderDialog(onReject: (String?) -> Unit, onDismiss: () -> Unit) {
+    // Null is "no reason", which may be sent as well.
     var chosen by remember { mutableStateOf<RejectionReason?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reject_title)) },
         text = {
-            Column {
-                RejectionReason.entries.forEach { reason ->
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                (listOf<RejectionReason?>(null) + RejectionReason.entries).forEach { reason ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -90,25 +97,24 @@ fun RejectOrderDialog(onReject: (String) -> Unit, onDismiss: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         RadioButton(selected = chosen == reason, onClick = null)
-                        Text(
-                            stringResource(
-                                when (reason) {
-                                    RejectionReason.FULL -> R.string.reject_full
-                                    RejectionReason.DATE -> R.string.reject_date
-                                    RejectionReason.PAX -> R.string.reject_pax
-                                    RejectionReason.AREA -> R.string.reject_area
-                                },
-                            ),
-                        )
+                        Text(stringResource(reason?.labelResId() ?: R.string.reject_no_reason))
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = chosen != null, onClick = { chosen?.let { onDismiss(); onReject(it.code) } }) {
+            TextButton(onClick = { onDismiss(); onReject(chosen?.code) }) {
                 Text(stringResource(R.string.reject_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.booking_picker_cancel)) } },
     )
+}
+
+@StringRes
+internal fun RejectionReason.labelResId(): Int = when (this) {
+    RejectionReason.FULL -> R.string.reject_full
+    RejectionReason.DATE -> R.string.reject_date
+    RejectionReason.PAX -> R.string.reject_pax
+    RejectionReason.AREA -> R.string.reject_area
 }

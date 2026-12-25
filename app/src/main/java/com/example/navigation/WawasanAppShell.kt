@@ -120,6 +120,7 @@ import com.example.feature.more.MoreMenu
 import com.example.feature.more.shareOrdersCsv
 import com.example.feature.profile.ProfileScreen
 import com.example.core.preferences.UiPreferences
+import com.example.data.repository.CollectorSubmission
 import com.example.feature.more.MoreScreen
 import com.example.feature.settings.AccountSettings
 import com.example.feature.settings.SettingsScreen
@@ -181,7 +182,7 @@ fun WawasanAppShell(
     onTogglePaymentStatus: (OrderRecord, Boolean) -> Unit,
     onUpdateDeliveryStage: (OrderRecord, String) -> Unit,
     onOpenEmailComposer: (OrderRecord) -> Unit,
-    onPrepareEmailPreview: (OrderRecord, String, String, String) -> Unit,
+    onPrepareEmailPreview: (OrderRecord, String, String, String, CollectorSubmission) -> Unit,
     onInspectEmailPreviewPdf: (OrderRecord, InvoiceEmailPreviewPayloadDto, String) -> Unit,
     onConfirmSendEmail: (OrderRecord, InvoiceEmailPreviewPayloadDto) -> Unit,
     onDismissEmailPreview: () -> Unit,
@@ -540,6 +541,8 @@ fun WawasanAppShell(
                                     onEditOwn = orderActions::updateOwn,
                                     onHideOwn = orderActions::hideOwn,
                                     onReject = orderActions::reject,
+                                    onCancelAsAdmin = orderActions::cancelAsAdmin,
+                                    onKeepAsAdmin = orderActions::keepAsAdmin,
                                     onDeleteAsAdmin = orderActions::deleteAsAdmin,
                                     weather = { order ->
                                         order.arrivesAt?.takeIf(container.weatherRepository::knows)?.let { time ->

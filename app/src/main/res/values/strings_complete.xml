@@ -161,6 +161,21 @@
     <string name="reject_pax">Cannot cater for that many pax</string>
     <string name="reject_area">Outside the delivery area</string>
     <string name="reject_confirm">Reject and tell the customer</string>
+    <string name="reject_no_reason">No reason</string>
+    <string name="order_rejection_reason">Reason: %1$s</string>
+    <string name="order_cancellation_charge">Cancellation cost to pay: %1$s</string>
+    <string name="admin_cancel_order_title">Cancel this order?</string>
+    <string name="admin_cancel_request_title">The customer asks to cancel</string>
+    <string name="admin_cancel_request_answer">Answer the request</string>
+    <string name="admin_cancel_without_charge">Cancel without a charge</string>
+    <string name="admin_cancel_without_charge_hint">The ingredients have not been bought.</string>
+    <string name="admin_cancel_with_charge">Cancel with a charge</string>
+    <string name="admin_cancel_with_charge_hint">The ingredients are bought or the food is made.</string>
+    <string name="admin_cancel_charge_label">Charge for ingredients or food</string>
+    <string name="admin_cancel_charge_hint">The customer is told this amount. No invoice is issued for it.</string>
+    <string name="admin_cancel_charge_hint_billed">The customer is told this amount. The issued invoice is cancelled and no new one is issued.</string>
+    <string name="admin_keep_order">Keep the order</string>
+    <string name="admin_keep_order_hint">The request is declined and the order goes ahead.</string>
     <string name="more_payment_advice">Payment advice</string>
     <string name="more_export">Export orders (CSV)</string>
     <string name="diagnostics_title">Server check</string>
@@ -192,6 +207,7 @@
     <string name="admin_home_not_sent">Not yet</string>
     <string name="admin_home_unpaid">Unpaid invoices</string>
     <string name="admin_home_advice">Payment advice to review</string>
+    <string name="admin_home_email_problem">Invoice e-mail not sent</string>
     <string name="admin_home_all_done">All done. Nothing is waiting.</string>
     <string name="admin_home_today">Today</string>
     <string name="admin_home_today_empty">No events today.</string>
@@ -389,6 +405,8 @@
     <string name="order_done_updated">Order updated</string>
     <string name="order_done_hidden">Hidden from your list</string>
     <string name="order_done_rejected">Order rejected</string>
+    <string name="order_done_cancelled">Order cancelled</string>
+    <string name="order_done_kept">The order goes ahead as before</string>
     <string name="order_done_deleted">Order deleted</string>
     <string name="map_address_missing">No address found for this place. Type it above.</string>
 </resources>

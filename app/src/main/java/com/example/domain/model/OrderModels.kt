@@ -111,6 +111,10 @@ data class OrderRecord(
     val approvedAt: String = "",
     val billedAtRaw: String = "",
     val customMenu: String = "",
+    /** One of `RejectionReason`; blank when the restaurant gave none. */
+    val rejectionReasonCode: String = "",
+    /** What the customer pays for a cancelled order, in ringgit. Told to the customer, not invoiced. */
+    val cancellationCharge: Double? = null,
 ) {
     /** Port of `hasIndividualInvoice` in `src/lib/billingMode.ts`. */
     val hasOwnInvoice: Boolean
@@ -236,13 +240,9 @@ data class OrderRecord(
             OrderStatus.BILLED -> listOf(OrderStatus.COMPLETED, OrderStatus.CANCELLED)
             OrderStatus.IN_TRANSIT -> listOf(OrderStatus.DELIVERED, OrderStatus.COMPLETED, OrderStatus.CANCELLED)
             OrderStatus.DELIVERED -> listOf(OrderStatus.COMPLETED)
-            OrderStatus.CANCEL_REQUESTED -> listOf(OrderStatus.CANCELLED, OrderStatus.APPROVED, OrderStatus.REJECTED)
+            // CANCEL_REQUESTED has an answer of its own: cancel, cancel with a charge, or keep the order.
             else -> emptyList()
         }
-
-    /** Mirrors the transitions to `cancel_requested` in `src/lib/orderStatus.ts`. */
-    val canRequestCancellation: Boolean
-        get() = status == OrderStatus.PENDING || status == OrderStatus.APPROVED || status == OrderStatus.BILLED
 
     val canEmailIssuedInvoice: Boolean
         get() = hasIssuedInvoice && status in EMAIL_ELIGIBLE_STATUSES

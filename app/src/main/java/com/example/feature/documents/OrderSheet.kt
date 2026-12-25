@@ -95,12 +95,16 @@ import com.example.core.designsystem.doneButtonColors
 import com.example.core.dial
 import com.example.core.time.formatDay
 import com.example.domain.billing.OrderPricing
+import com.example.domain.billing.RejectionReason
 import com.example.domain.delivery.DeliveryWeather
 import com.example.domain.delivery.Sky
 import com.example.domain.delivery.arrivesAt
+import com.example.domain.model.CancelBlock
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.OrderStep
+import com.example.domain.model.cancelBlock
+import com.example.domain.model.formatMyr
 import com.example.domain.model.nextStep
 import com.example.feature.billing.mealLabel
 import com.example.feature.booking.formatTime
@@ -143,6 +147,8 @@ internal fun OrderSheet(
     onOpenInvoicePdf: () -> Unit,
     onOpenQuotationPdf: () -> Unit,
     onRequestStatusChange: (OrderStatus) -> Unit,
+    /** The restaurant answers a customer who asks to cancel. */
+    onAnswerCancellation: () -> Unit,
     onRequestPaymentToggle: (Boolean) -> Unit,
     onUpdateDeliveryStage: (String) -> Unit,
     progress: ActionProgress,
@@ -259,7 +265,8 @@ internal fun OrderSheet(
             }
             if (order.canUpdateDeliveryStage && next != OrderStep.TRACK) add(track)
             if (next != OrderStep.REORDER) add(reorder)
-            if (order.canRequestCancellation) {
+            // Too close to the event the button stays, and says to phone.
+            if (order.cancelBlock().let { it == null || it == CancelBlock.TOO_LATE }) {
                 add(
                     SheetAction(
                         Icons.Outlined.Close, stringResource(R.string.customer_action_cancel), "order_cancel",
@@ -316,7 +323,7 @@ internal fun OrderSheet(
             )
         }
         add(reorder)
-        if (order.allowedQuickStatusTransitions.isNotEmpty() && next != OrderStep.DECIDE) add(status)
+        if (order.allowedQuickStatusTransitions.isNotEmpty()) add(status)
         add(
             SheetAction(Icons.Outlined.DeleteOutline, stringResource(R.string.order_delete), "order_delete", isDanger = true) {
                 dialog = SheetDialog.DELETE
@@ -325,7 +332,10 @@ internal fun OrderSheet(
     }
 
     val primary = when (next) {
-        OrderStep.DECIDE -> status
+        OrderStep.DECIDE -> SheetAction(
+            Icons.Outlined.Flag, stringResource(R.string.admin_cancel_request_answer), "order_answer_cancel",
+            onClick = onAnswerCancellation,
+        )
         OrderStep.PRICE -> price
         OrderStep.ON_THE_WAY -> onTheWay
         OrderStep.DELIVERED -> delivered
@@ -340,8 +350,7 @@ internal fun OrderSheet(
         null -> null
     }
 
-    val isDeciding = next == OrderStep.DECIDE
-    val goBack = { page = if (page == SheetPage.STATUS && !isDeciding) SheetPage.MORE else SheetPage.ORDER }
+    val goBack = { page = if (page == SheetPage.STATUS) SheetPage.MORE else SheetPage.ORDER }
     BackHandler(enabled = page != SheetPage.ORDER, onBack = goBack)
 
     AnimatedContent(
@@ -478,6 +487,15 @@ private fun OrderSummary(
         }
     }
 
+    endedText(order)?.let { text ->
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 12.dp).testTag("order_ended"),
+        )
+    }
+
     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val day = when {
             order.eventDateKey.isBlank() -> order.displayEventDate
@@ -495,6 +513,7 @@ private fun OrderSummary(
         }
         weather?.let { WeatherLine(it) }
         val place = listOf(order.location, order.locationDetails).map { it.trim() }.filter { it.isNotBlank() }.joinToString(", ")
+            .ifBlank { if (order.isPickup) stringResource(R.string.booking_pickup) else "" }
         val meals = order.meals.map { stringResource(mealLabel(it)) }.joinToString(", ")
         // The written menu already names its meals.
         listOf(place, order.menu.trim().ifBlank { meals }, order.notes.trim()).filter { it.isNotBlank() }.forEach { fact ->
@@ -574,6 +593,18 @@ private fun OrderSummary(
             DetailLine(R.string.documents_detail_email, order.email)
             DetailLine(R.string.documents_detail_billing_address, order.billingAddress)
         }
+    }
+}
+
+/** Why the restaurant turned the order down, or what a cancelled order still costs. Null when neither was given. */
+@Composable
+private fun endedText(order: OrderRecord): String? {
+    val charge = order.cancellationCharge?.takeIf { it > 0.0 }
+    val reason = RejectionReason.entries.firstOrNull { it.code == order.rejectionReasonCode }
+    return when {
+        order.status == OrderStatus.CANCELLED && charge != null -> stringResource(R.string.order_cancellation_charge, formatMyr(charge))
+        order.status == OrderStatus.REJECTED && reason != null -> stringResource(R.string.order_rejection_reason, stringResource(reason.labelResId()))
+        else -> null
     }
 }
 

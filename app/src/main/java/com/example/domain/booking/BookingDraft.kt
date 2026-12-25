@@ -69,6 +69,8 @@ data class BookingDraft(
     val delivery: DeliveryMethod = DeliveryMethod.DELIVERY,
     val notes: String = "",
 ) {
+    val isDelivery: Boolean get() = delivery == DeliveryMethod.DELIVERY
+
     val usesPaxByMeal: Boolean get() = paxByMeal != null && meals.size > 1
 
     /** Adds a dish and the meal it belongs to, so the menu shows it as chosen. */

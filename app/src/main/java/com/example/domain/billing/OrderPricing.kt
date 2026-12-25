@@ -18,7 +18,6 @@ data class OrderQuote(
 }
 
 object OrderPricing {
-    const val DEFAULT_BUFFET_RATE = "10"
     private const val MAX_TOTAL_CENTS = 10_000_000_000L
     private const val MAX_CHARGE_CENTS = 100_000_000L
     private val AMOUNT_REGEX = Regex("^(\\d{1,7})(?:\\.(\\d{1,2}))?$")

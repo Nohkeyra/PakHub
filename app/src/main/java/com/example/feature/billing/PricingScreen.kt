@@ -77,9 +77,8 @@ fun PricingScreen(
         mutableStateOf(meals.associateWith { meal -> order.prices[meal]?.let(::amountText).orEmpty() })
     }
     var delivery by rememberSaveable(order.id) { mutableStateOf(order.deliveryCharge?.let(::amountText) ?: "0") }
-    var rate by rememberSaveable(order.id) {
-        mutableStateOf(order.serviceChargeRate?.let(::amountText) ?: OrderPricing.DEFAULT_BUFFET_RATE)
-    }
+    // The server gives a new buffet order its rate. An older one without a rate was made before the service charge, as in Pu.
+    var rate by rememberSaveable(order.id) { mutableStateOf(order.serviceChargeRate?.let(::amountText) ?: "0") }
     // Null until the admin chooses: the client's usual mode applies, also when it loads late.
     var chosenMode by rememberSaveable(order.id) { mutableStateOf<Boolean?>(null) }
     var rememberClient by rememberSaveable(order.id) { mutableStateOf(false) }

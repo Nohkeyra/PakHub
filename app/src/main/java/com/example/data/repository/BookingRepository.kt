@@ -178,7 +178,8 @@ class RemoteBookingRepository(
                 if (response.isSuccessful) {
                     AdminActionResult.Success(Unit)
                 } else {
-                    AdminActionResult.Failure(errorMessage(parseError(response)), response.code())
+                    val error = parseError(response)
+                    AdminActionResult.Failure(errorMessage(error), response.code(), code = error?.code)
                 }
             } catch (e: CancellationException) {
                 throw e

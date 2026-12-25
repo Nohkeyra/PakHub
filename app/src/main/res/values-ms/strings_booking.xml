@@ -112,10 +112,12 @@
     <string name="customer_action_cancel">Minta batal</string>
     <string name="customer_action_remind">Ingatkan restoran</string>
     <string name="customer_cancel_title">Minta pembatalan?</string>
-    <string name="customer_cancel_body">Restoran akan semak permintaan anda untuk %1$s sebelum membatalkannya.</string>
+    <string name="customer_cancel_body">Restoran akan memutuskan permintaan anda untuk %1$s. Jika bahan sudah dibeli atau makanan sudah dibuat, anda perlu membayar kos itu.</string>
     <string name="customer_cancel_keep">Kekalkan tempahan</string>
     <string name="customer_feedback_cancel_sent">Permintaan batal dihantar</string>
     <string name="customer_feedback_reminded">Restoran sudah diingatkan</string>
+    <string name="customer_cancel_too_late">Untuk batal dalam 10 jam sebelum majlis, telefon restoran.</string>
+    <string name="customer_cancel_call">Telefon restoran</string>
     <plurals name="booking_menu_selected">
         <item quantity="other">%d hidangan dipilih</item>
     </plurals>

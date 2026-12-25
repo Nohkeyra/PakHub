@@ -14,7 +14,7 @@ fun failureText(failure: AdminActionResult.Failure): String = stringResource(fai
 @StringRes
 fun failureTextRes(failure: AdminActionResult.Failure): Int {
     if (failure.kind != FailureKind.OFFLINE && failure.kind != FailureKind.UNCERTAIN) {
-        knownReason(failure.message)?.let { return it }
+        (knownCode(failure.code) ?: knownReason(failure.message))?.let { return it }
     }
     return when (failure.kind) {
         FailureKind.OFFLINE -> R.string.error_offline
@@ -26,6 +26,15 @@ fun failureTextRes(failure: AdminActionResult.Failure): Int {
         FailureKind.REJECTED -> R.string.error_rejected
         FailureKind.SERVER -> R.string.error_server
     }
+}
+
+/** Refusals that the server names itself. */
+@StringRes
+private fun knownCode(code: String?): Int? = when (code) {
+    "CANCEL_TOO_LATE" -> R.string.customer_cancel_too_late
+    "CANCEL_ON_THE_WAY" -> R.string.error_cancel_on_the_way
+    "REMINDED_ALREADY" -> R.string.error_reminded_already
+    else -> null
 }
 
 /** Server refusals worth naming, matched on the server's own wording (Pu's routes). */

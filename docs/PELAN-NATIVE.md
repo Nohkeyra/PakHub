@@ -14,6 +14,7 @@
 | Log masuk, daftar dan lupa kata laluan dengan e-mel | Siap |
 | Log masuk dengan kod 6 digit melalui e-mel, tanpa kata laluan; Google di atas, kata laluan di sebalik pautan, sama seperti Pu. Tetamu yang tekan hantar log masuk, kemudian terus kembali ke tempahannya. E-mel belum sah dan padam akaun tanpa kata laluan juga guna kod | Siap, belum dibina dan belum diuji di telefon; perlu server Pu dengan `/api/auth/email-code` |
 | Senarai order, PDF invois dan sebut harga | Siap |
+| Pembatalan sama seperti Pu: admin yang putuskan (batal tanpa caj, batal dengan caj, atau teruskan tempahan), pelanggan nampak amaran kos dan boleh minta sehingga 10 jam sebelum majlis, selepas itu telefon. Tolak tempahan dengan atau tanpa sebab; pelanggan nampak sebabnya. Ingatkan restoran juga untuk tempahan Diluluskan. Ambil sendiri tidak minta alamat. E-mel PETRONAS Collector hanya selepas admin sahkan, boleh lampir PDF. E-mel invois yang gagal keluar di Utama admin | Siap, belum diuji di telefon; perlu server Pu dengan PR 232 dan 233 |
 | Tukar status, tanda bayar, peringkat penghantaran | Siap |
 | E-mel dan WhatsApp invois, Payment Advice | Siap |
 | Tempahan 4 langkah, simpan draf, hantar semula | Siap, belum diuji di telefon |

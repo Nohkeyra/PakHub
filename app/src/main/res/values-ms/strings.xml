@@ -82,7 +82,7 @@
     <string name="status_order_in_transit">Dalam perjalanan</string>
     <string name="status_order_delivered">Dihantar</string>
     <string name="status_order_completed">Selesai</string>
-    <string name="status_order_cancel_requested">Mohon batal</string>
+    <string name="status_order_cancel_requested">Minta batal</string>
     <string name="status_order_cancelled">Dibatalkan</string>
     <string name="status_order_rejected">Ditolak</string>
     <string name="status_order_unknown">Tidak diketahui</string>
@@ -146,6 +146,10 @@
     <string name="admin_email_recipient_label">E-mel penerima</string>
     <string name="admin_email_mode_standard">Standard</string>
     <string name="admin_email_mode_petronas">PETRONAS Collector</string>
+    <string name="admin_collector_confirm">Tempahan ini dihantar ke PETRONAS Email Collector (bukan di bawah SMART by GEP atau SUS PO)</string>
+    <string name="admin_collector_add">Tambah PDF sokongan</string>
+    <string name="admin_collector_remove">Buang %1$s</string>
+    <string name="admin_collector_file_problem">Ada fail yang tidak dimasukkan. PDF sahaja, paling banyak 10 fail dan 20 MB semuanya.</string>
     <string name="admin_email_prepare_button">Sediakan pratonton</string>
     <string name="admin_email_preparing">Menyediakan pratonton…</string>
     <string name="admin_email_subject_label">Subjek</string>

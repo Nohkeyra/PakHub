@@ -13,6 +13,7 @@ import com.example.data.repository.asChange
 import com.example.di.AppContainer
 import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
+import com.example.domain.model.OrderStatus
 import com.example.domain.model.SavedLocation
 import com.example.domain.model.UserProfileRecord
 import com.google.firebase.Firebase
@@ -199,7 +200,18 @@ class OrderActionViewModel(private val container: AppContainer) : ViewModel() {
         container.operationsApi.hideOwnOrder(CustomerOrderActionRequestDto(order.id), it)
     }
 
-    fun reject(order: OrderRecord, reasonCode: String) = run(R.string.order_done_rejected, "reject|${order.id}|$reasonCode") { bearer, key ->
+    /** Cancels the order. [chargeCents] is what the customer still pays; the server tells them. */
+    fun cancelAsAdmin(order: OrderRecord, chargeCents: Long?) = launchBusy(R.string.order_done_cancelled) {
+        container.adminActionRepository.updateOrderStatus(order.id, OrderStatus.CANCELLED.raw, chargeCents?.let { it / 100.0 })
+    }
+
+    /** Turns a request to cancel down. The server gives the order back the status it had. */
+    fun keepAsAdmin(order: OrderRecord) = launchBusy(R.string.order_done_kept) {
+        container.adminActionRepository.updateOrderStatus(order.id, OrderStatus.APPROVED.raw)
+    }
+
+    /** [reasonCode] is null when the restaurant gives no reason. */
+    fun reject(order: OrderRecord, reasonCode: String?) = run(R.string.order_done_rejected, "reject|${order.id}|$reasonCode") { bearer, key ->
         container.operationsApi.updateOrder(
             com.example.data.remote.AdminOrderRequestDto(
                 "update",

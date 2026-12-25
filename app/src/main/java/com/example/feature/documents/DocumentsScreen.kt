@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.Restaurant
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.Button
@@ -67,14 +69,17 @@ import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.doneButtonColors
 import com.example.core.designsystem.seenThrough
 import com.example.core.designsystem.storyFoot
+import com.example.core.dial
 import com.example.core.localization.AppLanguage
 import com.example.core.time.rememberToday
+import com.example.domain.model.CancelBlock
 import com.example.domain.model.DocumentFilter
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.OrderPeriod
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import com.example.domain.model.cancelBlock
 import com.example.domain.model.groupByPeriod
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.theme.WawasanTheme
@@ -114,6 +119,8 @@ fun DocumentsScreen(
     var pendingConfirm by remember { mutableStateOf<PendingAdminConfirm?>(null) }
     var rejectOrder by remember { mutableStateOf<OrderRecord?>(null) }
     var cancelOrder by remember { mutableStateOf<OrderRecord?>(null) }
+    // The restaurant cancels, or answers a customer who asks to.
+    var endOrder by remember { mutableStateOf<OrderRecord?>(null) }
 
     // The button that was pressed stays until the server has answered.
     var sent by remember { mutableStateOf<SentAction?>(null) }
@@ -321,14 +328,29 @@ fun DocumentsScreen(
         RejectOrderDialog(onReject = { code -> extras.onReject(order, code) }, onDismiss = { rejectOrder = null })
     }
 
+    endOrder?.let { order ->
+        CancelOrderDialog(
+            order = order,
+            onCancelOrder = { charge -> extras.onCancelAsAdmin(order, charge) },
+            onKeepOrder = { extras.onKeepAsAdmin(order) },
+            onDismiss = { endOrder = null },
+        )
+    }
+
+    val context = LocalContext.current
     cancelOrder?.let { order ->
+        val isTooLate = remember(order) { order.cancelBlock() == CancelBlock.TOO_LATE }
         ConfirmDialog(
             title = stringResource(R.string.customer_cancel_title),
-            body = stringResource(R.string.customer_cancel_body, order.documentReferenceLabel),
-            confirm = stringResource(R.string.customer_action_cancel),
-            onConfirm = { onRequestCancellation(order) },
+            body = if (isTooLate) {
+                stringResource(R.string.customer_cancel_too_late)
+            } else {
+                stringResource(R.string.customer_cancel_body, order.documentReferenceLabel)
+            },
+            confirm = stringResource(if (isTooLate) R.string.customer_cancel_call else R.string.customer_action_cancel),
+            onConfirm = { if (isTooLate) context.dial(Restaurant.PHONE) else onRequestCancellation(order) },
             onDismiss = { cancelOrder = null },
-            isDanger = true,
+            isDanger = !isTooLate,
             dismiss = stringResource(R.string.customer_cancel_keep),
         )
     }
@@ -371,11 +393,15 @@ fun DocumentsScreen(
                 },
                 onRequestStatusChange = { target ->
                     selectedOrder = null
-                    if (target == OrderStatus.REJECTED) {
-                        rejectOrder = orderForSheet
-                    } else {
-                        pendingConfirm = PendingAdminConfirm.StatusChange(orderForSheet, target)
+                    when (target) {
+                        OrderStatus.REJECTED -> rejectOrder = orderForSheet
+                        OrderStatus.CANCELLED -> endOrder = orderForSheet
+                        else -> pendingConfirm = PendingAdminConfirm.StatusChange(orderForSheet, target)
                     }
+                },
+                onAnswerCancellation = {
+                    selectedOrder = null
+                    endOrder = orderForSheet
                 },
                 onRequestPaymentToggle = { markPaid ->
                     selectedOrder = null

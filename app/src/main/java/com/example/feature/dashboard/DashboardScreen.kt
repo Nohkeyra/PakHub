@@ -126,7 +126,7 @@ fun DashboardScreen(
             }
 
             item { SectionTitle(stringResource(R.string.admin_home_todo)) }
-            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, today, english, unreviewedAdviceCount, conflictCount, onShowOrders, onPaymentAdvice, onConflicts) } }
+            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, today, english, unreviewedAdviceCount, conflictCount, onOpenOrder, onShowOrders, onPaymentAdvice, onConflicts) } }
 
             item {
                 SectionTitle(stringResource(R.string.admin_home_today))
@@ -259,6 +259,7 @@ private fun Todos(
     english: Boolean,
     unreviewedAdviceCount: Int,
     conflictCount: Int,
+    onOpenOrder: (OrderRecord) -> Unit,
     onShowOrders: (DocumentFilter) -> Unit,
     onPaymentAdvice: () -> Unit,
     onConflicts: () -> Unit,
@@ -271,6 +272,10 @@ private fun Todos(
             leads = true,
             nearest = day.nearestWaiting?.let { nearest(it, today, english) },
         ) { onShowOrders(DocumentFilter.PENDING) },
+        // One opened and sent again leaves the list, so the next press opens the next one.
+        Todo(stringResource(R.string.admin_home_email_problem), null, day.emailProblems.size) {
+            day.emailProblems.firstOrNull()?.let(onOpenOrder)
+        },
         Todo(
             stringResource(R.string.admin_home_unpaid),
             formatCents(day.unpaidCents),

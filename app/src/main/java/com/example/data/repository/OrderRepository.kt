@@ -185,6 +185,8 @@ class FirestoreOrderRepository(
             approvedAt = data.str("approvedAt"),
             billedAtRaw = data.str("billedAt"),
             customMenu = data.str("customMenu"),
+            rejectionReasonCode = data.str("rejectionReasonCode"),
+            cancellationCharge = data.doubleOrNull("cancellationCharge"),
         )
     }
 

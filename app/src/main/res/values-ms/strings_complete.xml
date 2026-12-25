@@ -156,6 +156,21 @@
     <string name="reject_pax">Tidak dapat sediakan untuk bilangan pax itu</string>
     <string name="reject_area">Di luar kawasan penghantaran</string>
     <string name="reject_confirm">Tolak dan maklumkan pelanggan</string>
+    <string name="reject_no_reason">Tanpa sebab</string>
+    <string name="order_rejection_reason">Sebab ditolak: %1$s</string>
+    <string name="order_cancellation_charge">Kos pembatalan perlu dibayar: %1$s</string>
+    <string name="admin_cancel_order_title">Batalkan tempahan ini?</string>
+    <string name="admin_cancel_request_title">Pelanggan minta batal</string>
+    <string name="admin_cancel_request_answer">Jawab permintaan batal</string>
+    <string name="admin_cancel_without_charge">Batal tanpa caj</string>
+    <string name="admin_cancel_without_charge_hint">Bahan belum dibeli.</string>
+    <string name="admin_cancel_with_charge">Batal dengan caj</string>
+    <string name="admin_cancel_with_charge_hint">Bahan sudah dibeli atau makanan sudah dibuat.</string>
+    <string name="admin_cancel_charge_label">Caj bahan atau makanan</string>
+    <string name="admin_cancel_charge_hint">Pelanggan diberitahu jumlah ini. Tiada invois dikeluarkan untuknya.</string>
+    <string name="admin_cancel_charge_hint_billed">Pelanggan diberitahu jumlah ini. Invois yang dikeluarkan dibatalkan, dan tiada invois baharu dikeluarkan.</string>
+    <string name="admin_keep_order">Teruskan tempahan</string>
+    <string name="admin_keep_order_hint">Permintaan ditolak dan tempahan berjalan seperti biasa.</string>
     <string name="more_payment_advice">Makluman bayaran</string>
     <string name="more_export">Eksport tempahan (CSV)</string>
     <string name="diagnostics_title">Semakan server</string>
@@ -186,6 +201,7 @@
     <string name="admin_home_not_sent">Belum</string>
     <string name="admin_home_unpaid">Invois belum dibayar</string>
     <string name="admin_home_advice">Makluman bayaran untuk disemak</string>
+    <string name="admin_home_email_problem">E-mel invois tidak dihantar</string>
     <string name="admin_home_all_done">Semua selesai. Tiada yang menunggu.</string>
     <string name="admin_home_today">Hari ini</string>
     <string name="admin_home_today_empty">Tiada acara hari ini.</string>
@@ -381,6 +397,8 @@
     <string name="order_done_updated">Tempahan dikemas kini</string>
     <string name="order_done_hidden">Disorok dari senarai anda</string>
     <string name="order_done_rejected">Tempahan ditolak</string>
+    <string name="order_done_cancelled">Tempahan dibatalkan</string>
+    <string name="order_done_kept">Tempahan diteruskan seperti sebelumnya</string>
     <string name="order_done_deleted">Tempahan dipadam</string>
     <string name="map_address_missing">Alamat tempat ini tidak ditemui. Taip di atas.</string>
 </resources>

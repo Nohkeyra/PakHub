@@ -53,12 +53,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.Restaurant
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageInk
 import com.example.core.time.formatDay
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
-import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.ServingStyle
 import com.example.ui.BookingUiState
@@ -138,13 +138,17 @@ private fun Facts(draft: BookingDraft, onEditStep: ((Int) -> Unit)?) {
         editLabel = stringResource(R.string.booking_summary_event),
         onEdit = onEditStep?.let { { it(BookingUiState.FIRST_STEP) } },
     )
-    val isDelivery = draft.delivery == DeliveryMethod.DELIVERY
+    val isDelivery = draft.isDelivery
     val way = stringResource(if (isDelivery) R.string.booking_delivery else R.string.booking_pickup)
     val toDetails = onEditStep?.let { { it(BookingUiState.DETAILS_STEP) } }
     Fact(
         icon = if (isDelivery) Icons.Outlined.Place else Icons.Outlined.Storefront,
-        title = draft.location.ifBlank { way },
-        details = listOf(draft.locationDetails, way.takeIf { draft.location.isNotBlank() }.orEmpty()),
+        title = if (isDelivery) draft.location.ifBlank { way } else way,
+        details = if (isDelivery) {
+            listOf(draft.locationDetails, way.takeIf { draft.location.isNotBlank() }.orEmpty())
+        } else {
+            listOf(Restaurant.ADDRESS)
+        },
         editLabel = way,
         onEdit = toDetails,
     )

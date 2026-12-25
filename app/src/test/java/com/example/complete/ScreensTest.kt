@@ -137,7 +137,7 @@ class ScreensTest {
     private val order = OrderRecord(
         id = "a", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com", billingAddress = "Putrajaya",
         eventDateRaw = "2027-01-06", time = "12:30", quantity = 60, meals = listOf("breakfast", "lunch"),
-        preparationType = "buffet", quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
+        preparationType = "buffet", serviceChargeRate = 10.0, quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
     )
 
     @Test

@@ -122,7 +122,8 @@ object BookingPolicy {
                 }
             }
         }
-        if (draft.location.isBlank()) put(BookingField.LOCATION, BookingIssue.LOCATION_REQUIRED)
+        // Self-pickup happens at the restaurant, so only a delivery needs an address.
+        if (draft.isDelivery && draft.location.isBlank()) put(BookingField.LOCATION, BookingIssue.LOCATION_REQUIRED)
     }
 
     /** The single `menu` text printed on quotations, always with the Malay names. */
