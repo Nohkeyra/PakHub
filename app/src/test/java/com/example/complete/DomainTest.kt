@@ -110,6 +110,10 @@ class DomainTest {
         assertEquals(listOf(BookingMeal.BREAKFAST, BookingMeal.LUNCH), draft.meals)
         assertEquals("Kuih, Tiada Lagi, Ayam", draft.customMenu)
         assertEquals("", draft.date + draft.notes)
+        val kuih = listOf(MenuDish("k", nameBm = "Kuih Muih Campur", category = "breakfast", pricePcs = 2))
+        fun pcs(text: String) = Reorder.draftFrom(order.copy(meals = listOf("breakfast"), menu = text), kuih).dishes.map { it.pcsPerPax }
+        assertEquals(listOf(4), pcs("Sarapan: Kuih Muih Campur (4 pcs per pax)"))
+        assertEquals(listOf(2), pcs("Sarapan: Kuih Muih Campur"))
         assertEquals("", Reorder.draftFrom(order.copy(menu = "Set Box Makanan & Minuman", customMenu = "Set Box Makanan dan Minuman"), menu).customMenu)
     }
 

@@ -3,6 +3,7 @@ package com.example.booking
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -11,11 +12,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,8 +30,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
 import coil.ImageLoader
@@ -39,6 +48,7 @@ import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.MenuDish
+import com.example.feature.booking.BookingMenuStep
 import com.example.feature.booking.BookingScreen
 import com.example.feature.booking.DishPopUp
 import com.example.feature.dish3d.DishApart
@@ -303,6 +313,79 @@ class BookingScreenTest {
         show("2-menu", BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false))
         compose.onNodeWithTag("dish_${draft.dishes.first().id}").performClick()
         assertEquals(listOf("dish ${draft.dishes.first().id}"), actions.calls)
+    }
+
+    @Test fun kuihStep() = kuihStep("2-menu-kuih", AppThemeMode.DARK)
+
+    @Test fun kuihStepInLight() = kuihStep("2-menu-kuih-cerah", AppThemeMode.LIGHT)
+
+    /** The box of a chosen kuih asks how many pieces each person gets; no other box does. */
+    private fun kuihStep(name: String, theme: AppThemeMode) {
+        val kuih = menu.first { it.id == "kuih_muih_campur_sarapan" }
+        val breakfast = menu.filter { it.category == "breakfast" }
+        var order by mutableStateOf(draft.copy(meals = listOf(BookingMeal.BREAKFAST), dishes = breakfast.take(1)).with(kuih))
+        val live = object : BookingActions by actions {
+            override fun edit(change: (BookingDraft) -> BookingDraft) { order = change(order) }
+        }
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(theme) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        BookingScreen(BookingUiState(step = 2, draft = order, menu = menu, isMenuLoading = false), live, AppLanguage.BAHASA_MELAYU, onViewOrders = {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("booking_menu_grid").performScrollToNode(hasTestTag("dish_${kuih.id}"))
+        compose.onNodeWithTag("booking_menu_grid").performTouchInput { swipe(Offset(centerX, height * 0.6f), Offset(centerX, height * 0.4f), 400) }
+        compose.waitForIdle()
+        fun pcs() = order.dishes.first { it.id == kuih.id }.pcsPerPax
+        assertEquals(2, pcs())
+        val more = compose.onNodeWithContentDescription("Kuih Muih Campur: tambah satu")
+        val less = compose.onNodeWithContentDescription("Kuih Muih Campur: kurang satu")
+        less.performClick()
+        assertEquals(1, pcs())
+        less.assertIsNotEnabled()
+        repeat(9) { more.performClick() }
+        assertEquals(10, pcs())
+        more.assertIsNotEnabled()
+        repeat(6) { less.performClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("4 pcs").assertIsDisplayed()
+        assertEquals(emptyList<String>(), actions.calls)
+        picture(name)
+    }
+
+    /** Two cards side by side leave little room between the buttons: "10 pcs" and "per pax" still take one line each. */
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun `the pieces of kuih are not squeezed on a narrow phone`() {
+        val kuih = menu.first { it.id == "kuih_muih_campur_sarapan" }
+        val others = menu.filter { it.category == "breakfast" && it.id != kuih.id }.take(1)
+        val order = draft.copy(meals = listOf(BookingMeal.BREAKFAST), dishes = emptyList()).with(kuih).withPcs(kuih.id, 10)
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(AppThemeMode.LIGHT) {
+                    BookingMenuStep(order, listOf(kuih) + others, false, false, false, {}, {}, {}, PaddingValues(20.dp), {}, { Modifier })
+                }
+            }
+        }
+        val card = compose.onNodeWithTag("dish_${kuih.id}").getUnclippedBoundsInRoot()
+        listOf("10 pcs", "per pax").forEach { words ->
+            val text = compose.onNodeWithText(words, useUnmergedTree = true)
+            val lines = mutableListOf<TextLayoutResult>()
+            text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+            assertEquals(words, 1, lines.single().lineCount)
+            val place = text.getUnclippedBoundsInRoot()
+            assertEquals(words, (card.left + card.right).value / 2, (place.left + place.right).value / 2, 1f)
+        }
+    }
+
+    @Test
+    fun `the review names the pieces of kuih`() {
+        val kuih = menu.first { it.id == "kuih_muih_campur_sarapan" }
+        show("4-semak-kuih", BookingUiState(step = 4, draft = draft.with(kuih).withPcs(kuih.id, 4)))
+        compose.onNodeWithText("4 pcs per pax").assertExists()
     }
 
     @Test

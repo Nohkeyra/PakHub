@@ -174,7 +174,7 @@ class BookingViewModel(
 
     override fun toggleDish(dish: MenuDish) = edit { draft ->
         val selected = draft.dishes.any { it.id == dish.id }
-        draft.copy(dishes = if (selected) draft.dishes.filter { it.id != dish.id } else draft.dishes + dish)
+        draft.copy(dishes = if (selected) draft.dishes.filter { it.id != dish.id } else draft.dishes + dish.countedAs(dish))
     }
 
     override fun searchLocation(text: String) {
@@ -248,7 +248,15 @@ class BookingViewModel(
             _state.update { it.copy(isMenuLoading = true) }
             val loaded = repository.loadMenu()
             _state.update {
-                it.copy(menu = loaded.dishes, isMenuFallback = loaded.isFallback, isMenuLoading = false)
+                // A dish chosen earlier follows the menu: one counted by the piece gets its number.
+                val offered = loaded.dishes.associateBy { dish -> dish.id }
+                val dishes = it.draft.dishes.map { dish -> offered[dish.id]?.let(dish::countedAs) ?: dish }
+                it.copy(
+                    draft = if (it.hasUnconfirmedRequest) it.draft else it.draft.copy(dishes = dishes),
+                    menu = loaded.dishes,
+                    isMenuFallback = loaded.isFallback,
+                    isMenuLoading = false,
+                )
             }
         }
     }

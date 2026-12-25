@@ -148,6 +148,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.31.0 | Menu dan kad `2-*`: Mee Kari tanpa kerang; tiada Laksa Johor dalam Sarapan, sama seperti Pu | Noh, 25 Dis 2026 ("Setuju") |
 | 1.31.0 | Hantar mesej: `1P-*` hingga `1U-*`, `saiz/*-hantar-mesej`; `23-tempahan-lagi-*` (satu baris baharu di atas). Diringkaskan selepas teguran Noh: satu ayat pendek, mesej lama terlipat. Saiz lain ialah skrin yang sama | Noh, 25 Dis 2026 ("Setuju", untuk versi ringkas) |
 | 1.32.0 | Pilih tempat majlis: `41-peta-*`, `42-majlis-*`, `3-butiran` (jalur peta), `saiz/*-peta-*`, `saiz/*-majlis-di-mana`; seluruh bangunan menyala dan papan nama di atas bumbung (dilihat dalam gambar emulator `14-venue-*`). `1-majlis` tanpa notis 60 pax; `7-kalendar` hanya borang di belakangnya berubah | Noh, 25 Dis 2026 ("Setuju", gambar emulator dua tema) |
+| 1.33.0 | Kuih ikut pcs: `2-menu-kuih*`, `4-semak-kuih`, `saiz/*-menu-kuih`. Tajuk langkah 1 borang menjadi "Order" dalam dua bahasa: `1-majlis` | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "Order dua-dua") |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

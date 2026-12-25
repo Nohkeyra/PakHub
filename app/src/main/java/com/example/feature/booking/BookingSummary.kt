@@ -242,6 +242,14 @@ private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> 
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
+                            dish.pcsPerPax?.let { pcs ->
+                                Text(
+                                    "${stringResource(R.string.booking_pcs, pcs)} ${stringResource(R.string.booking_per_pax)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = WawasanTheme.colors.textMuted,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                     repeat(PLATES_IN_ROW - row.size) { Box(Modifier.weight(1f)) }
