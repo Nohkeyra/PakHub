@@ -68,7 +68,7 @@
     <string name="documents_detail_pax_format">%1$d pax</string>
     <string name="documents_detail_contact">Contact person</string>
     <string name="documents_detail_department">Department</string>
-    <string name="documents_detail_attn">Attn</string>
+    <string name="documents_detail_attn">Invoice recipient\'s name</string>
     <string name="documents_detail_email">Email</string>
     <string name="documents_detail_phone">Phone</string>
     <string name="documents_detail_billing_address">Billing address</string>
