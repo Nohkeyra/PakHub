@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.ButtonDefaults
@@ -33,12 +34,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -111,94 +118,116 @@ internal fun CancelOrderChoices(
     val charge = OrderCancellation.parseCharge(amount)
     val isRequested = order.status == OrderStatus.CANCEL_REQUESTED
 
-    Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    order.displayClientTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Reference(order)
-            }
-            OrderStatusWord(order, Modifier.padding(top = 4.dp))
-        }
-        EventPanel(order, today, english)
-        Text(
-            stringResource(if (isRequested) R.string.admin_cancel_question else R.string.admin_cancel_order_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
-        )
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val danger = MaterialTheme.colorScheme.error
-            EndingCard(
-                R.string.admin_cancel_without_charge, R.string.admin_cancel_without_charge_hint, "cancel_without_charge",
-                isSelected = ending == Ending.WITHOUT_CHARGE, onClick = { ending = Ending.WITHOUT_CHARGE },
-                mark = { Icon(Icons.Outlined.Block, contentDescription = null, tint = danger) },
-            )
-            EndingCard(
-                R.string.admin_cancel_with_charge, R.string.admin_cancel_with_charge_hint, "cancel_with_charge",
-                isSelected = ending == Ending.WITH_CHARGE, onClick = { ending = Ending.WITH_CHARGE },
-                mark = { Text("RM", style = MaterialTheme.typography.titleSmall, color = danger) },
-            ) {
-                WawasanField(
-                    value = amount,
-                    onValueChange = { amount = it.take(MAX_AMOUNT_LENGTH) },
-                    label = stringResource(R.string.admin_cancel_charge_label),
-                    prefix = "RM",
-                    isError = amount.isNotBlank() && charge == null,
-                    textStyle = figure(FigureSize.MEDIUM),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth().testTag("cancel_charge_amount"),
-                )
-                Text(
-                    stringResource(if (order.hasOwnInvoice) R.string.admin_cancel_charge_hint_billed else R.string.admin_cancel_charge_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WawasanTheme.colors.accentSoftContent,
-                )
-            }
-            if (isRequested) {
-                EndingCard(
-                    R.string.admin_keep_order, R.string.admin_keep_order_hint, "cancel_keep_order",
-                    isSelected = ending == Ending.KEEP, onClick = { ending = Ending.KEEP },
-                    mark = { Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                )
-            }
-        }
-        val colors = if (ending == Ending.KEEP) {
-            ButtonDefaults.buttonColors(containerColor = WawasanTheme.colors.accentFill, contentColor = WawasanTheme.colors.onAccentFill)
-        } else {
-            ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
-        }
-        Button(
-            onClick = {
-                when (ending) {
-                    Ending.WITHOUT_CHARGE -> onCancelOrder(null)
-                    Ending.WITH_CHARGE -> onCancelOrder(charge)
-                    Ending.KEEP -> onKeepOrder()
-                    null -> Unit
-                }
-            },
-            enabled = ending != null && (ending != Ending.WITH_CHARGE || charge != null),
-            colors = colors,
-            modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp).testTag("cancel_confirm"),
+    Column(modifier.fillMaxWidth()) {
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        order.displayClientTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Reference(order)
+                }
+                OrderStatusWord(order, Modifier.padding(top = 4.dp))
+            }
+            EventPanel(order, today, english)
             Text(
-                when {
-                    ending == null -> stringResource(R.string.admin_cancel_choose)
-                    ending == Ending.WITHOUT_CHARGE -> stringResource(R.string.admin_cancel_do)
-                    ending == Ending.KEEP -> stringResource(R.string.admin_keep_order)
-                    charge == null -> stringResource(R.string.admin_cancel_type_charge)
-                    else -> stringResource(R.string.admin_cancel_do_charge, formatCents(charge))
-                },
+                stringResource(if (isRequested) R.string.admin_cancel_question else R.string.admin_cancel_order_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 8.dp).semantics { heading() },
             )
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val danger = MaterialTheme.colorScheme.error
+                EndingCard(
+                    R.string.admin_cancel_without_charge, R.string.admin_cancel_without_charge_hint, "cancel_without_charge",
+                    Icons.Outlined.Block, danger,
+                    isSelected = ending == Ending.WITHOUT_CHARGE, onClick = { ending = Ending.WITHOUT_CHARGE },
+                )
+                EndingCard(
+                    R.string.admin_cancel_with_charge, R.string.admin_cancel_with_charge_hint, "cancel_with_charge",
+                    Icons.Outlined.Payments, danger,
+                    isSelected = ending == Ending.WITH_CHARGE, onClick = { ending = Ending.WITH_CHARGE },
+                ) { ChargeField(amount, isWrong = amount.isNotBlank() && charge == null, onChange = { amount = it }) }
+                if (isRequested) {
+                    EndingCard(
+                        R.string.admin_keep_order, R.string.admin_keep_order_hint, "cancel_keep_order",
+                        Icons.Outlined.CheckCircle, MaterialTheme.colorScheme.primary,
+                        isSelected = ending == Ending.KEEP, onClick = { ending = Ending.KEEP },
+                    )
+                }
+            }
+        }
+        // Never scrolled away: on a small phone, with large text or above the keyboard, the act stays in reach.
+        Column(Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (order.hasOwnInvoice && (ending == Ending.WITHOUT_CHARGE || ending == Ending.WITH_CHARGE)) {
+                Text(
+                    stringResource(R.string.admin_cancel_invoice_ends),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            val isKeeping = ending == Ending.KEEP
+            Button(
+                onClick = {
+                    when (ending) {
+                        Ending.WITHOUT_CHARGE -> onCancelOrder(null)
+                        Ending.WITH_CHARGE -> onCancelOrder(charge)
+                        Ending.KEEP -> onKeepOrder()
+                        null -> Unit
+                    }
+                },
+                enabled = ending != null && (ending != Ending.WITH_CHARGE || charge != null),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isKeeping) WawasanTheme.colors.accentFill else MaterialTheme.colorScheme.error,
+                    contentColor = if (isKeeping) WawasanTheme.colors.onAccentFill else MaterialTheme.colorScheme.onError,
+                    // It says what is still missing, so it is read, not only seen.
+                    disabledContainerColor = WawasanTheme.colors.surfaceElevated,
+                    disabledContentColor = WawasanTheme.colors.textMuted,
+                ),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("cancel_confirm"),
+            ) {
+                Text(
+                    when {
+                        ending == null -> stringResource(R.string.admin_cancel_choose)
+                        ending == Ending.WITHOUT_CHARGE -> stringResource(R.string.admin_cancel_do)
+                        isKeeping -> stringResource(R.string.admin_keep_order)
+                        charge == null -> stringResource(R.string.admin_cancel_type_charge)
+                        else -> stringResource(R.string.admin_cancel_do_charge, formatCents(charge))
+                    },
+                )
+            }
         }
     }
+}
+
+/** The amount, typed at once: the card around it is the edge of the field. */
+@Composable
+private fun ChargeField(amount: String, isWrong: Boolean, onChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    WawasanField(
+        value = amount,
+        onValueChange = { onChange(it.take(MAX_AMOUNT_LENGTH)) },
+        label = stringResource(R.string.admin_cancel_charge_label),
+        prefix = "RM",
+        isError = isWrong,
+        textStyle = figure(FigureSize.MEDIUM),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        contentPadding = PaddingValues(vertical = 8.dp),
+        isFramed = false,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("cancel_charge_amount"),
+    )
+    Text(
+        stringResource(R.string.admin_cancel_charge_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = WawasanTheme.colors.accentSoftContent,
+    )
 }
 
 /** How close the event is and how big: most of the answer lies there. */
@@ -227,7 +256,9 @@ private fun EventPanel(order: OrderRecord, today: String, english: Boolean) = Go
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(Icons.Outlined.Schedule, contentDescription = null, Modifier.size(20.dp))
-            Text(listOf(day, formatTime(order.time), price).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.titleSmall)
+            // Each fact stays whole when the line is full: never "12:30" on one line and "PM" on the next.
+            val facts = listOf(day, formatTime(order.time), price).filter { it.isNotBlank() }.joinToString("\u00A0· ") { it.replace(' ', '\u00A0') }
+            Text(facts, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -237,9 +268,10 @@ private fun EndingCard(
     title: Int,
     hint: Int,
     tag: String,
+    icon: ImageVector,
+    tint: Color,
     isSelected: Boolean,
     onClick: () -> Unit,
-    mark: @Composable () -> Unit,
     /** Asked for only while this card is chosen. */
     more: (@Composable ColumnScope.() -> Unit)? = null,
 ) = Surface(
@@ -258,7 +290,9 @@ private fun EndingCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) { mark() }
+            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = tint)
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(title),
@@ -274,7 +308,8 @@ private fun EndingCard(
             if (isSelected) Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
         if (isSelected && more != null) {
-            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = more)
+            // In line with the words above.
+            Column(Modifier.padding(start = 68.dp, end = 12.dp, bottom = 16.dp), content = more)
         }
     }
 }

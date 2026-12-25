@@ -151,10 +151,11 @@
     <string name="admin_email_recipient_label">Recipient email</string>
     <string name="admin_email_mode_standard">Standard</string>
     <string name="admin_email_mode_petronas">PETRONAS Collector</string>
-    <string name="admin_collector_confirm">This order goes to PETRONAS Email Collector (not under SMART by GEP or SUS PO)</string>
+    <string name="admin_collector_confirm">Send to PETRONAS Email Collector</string>
+    <string name="admin_collector_confirm_note">Not under SMART by GEP or SUS PO</string>
     <string name="admin_collector_add">Add supporting PDF</string>
     <string name="admin_collector_remove">Remove %1$s</string>
-    <string name="admin_collector_file_problem">Some files were left out. Only PDF files, up to 10, and 20 MB in all.</string>
+    <string name="admin_collector_file_problem">%1$s was left out. Only PDF files, up to 10, and 20 MB in all.</string>
     <string name="admin_email_prepare_button">Prepare preview</string>
     <string name="admin_email_preparing">Preparing preview…</string>
     <string name="admin_email_subject_label">Subject</string>
