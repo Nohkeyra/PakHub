@@ -58,18 +58,21 @@ jobs:
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
           restore-keys: robolectric-
 
+      - name: Throwaway key
+        run: keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Test
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest --no-daemon --continue
+          ./gradlew :app:testDebugUnitTest :app:assembleDaily --no-daemon --continue
 
       - name: Print pictures
         if: always()
         shell: bash
         run: |
           cd app/build/screens || exit 0
-          for f in 1P-* 1Q-* 1R-* 1S-* 1T-* 1U-* 23-* saiz/*-mesej.jpg; do
-            [ -f "$f" ] && echo "SCREEN $f $(base64 -w0 "$f")"
+          for f in 1P-* 1Q-* 1R-* 1S-* 1T-* 1U-* 23-* saiz/*-hantar-mesej.jpg; do
+            [ -f "$f" ] && echo "SCREEN $f $(base64 -w0 "$f")" && echo "SMALL $f $(base64 -w0 "../small/$f")"
           done
           cd ../screens-changed && ls -R . || true

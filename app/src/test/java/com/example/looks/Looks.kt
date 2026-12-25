@@ -23,6 +23,7 @@ fun Bitmap.keep(name: String) {
     Bitmap.createScaledBitmap(this, width / 2, height / 2, true).compress(Bitmap.CompressFormat.JPEG, 80, small)
     val now = BitmapFactory.decodeByteArray(small.toByteArray(), 0, small.size())
     val approved = File("src/test/screens/$name.jpg")
+    File("build/small/$name.jpg").apply { parentFile?.mkdirs(); writeBytes(small.toByteArray()) }
     val isApproving = System.getProperty("screens") == "approve"
     if (!approved.exists()) {
         if (!isApproving) return println("NEW PICTURE $name")
