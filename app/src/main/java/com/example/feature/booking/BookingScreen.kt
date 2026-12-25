@@ -2,6 +2,7 @@ package com.example.feature.booking
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
@@ -33,7 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.outlined.ViewInAr
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -79,8 +80,6 @@ import com.example.core.designsystem.openingRings
 import com.example.core.localization.AppLanguage
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.MenuDish
-import com.example.feature.boxpreview.BoxPreviewSheet
-import com.example.feature.boxpreview.hasPreview
 import com.example.feature.profile.SavedLocationActions
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
@@ -123,27 +122,18 @@ private fun BookingWizard(
 ) {
     BackHandler(enabled = state.step > BookingUiState.FIRST_STEP && !state.isSubmitting, onBack = actions::back)
 
-    var isPreviewOpen by rememberSaveable { mutableStateOf(false) }
-    val openPreview = { isPreviewOpen = true }.takeIf { hasPreview(state.draft) }
-    if (isPreviewOpen) {
-        BoxPreviewSheet(
-            draft = state.draft,
-            english = english,
-            // While choosing, the newest dish is the interesting one.
-            startWithLast = state.step == BookingUiState.MENU_STEP,
-            onDismiss = { isPreviewOpen = false },
-        )
-    }
+    /** The dish the preview opens on. */
+    var previewed by rememberSaveable { mutableStateOf<String?>(null) }
 
     var opened by remember { mutableStateOf<MenuDish?>(null) }
     val flights = remember { DishFlights() }
     SharedTransitionLayout(Modifier.fillMaxSize().then(flights.page())) {
         Column(
             // The card of a dish covers the wizard, for a screen reader too.
-            if (opened == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {},
+            if (opened == null && previewed == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {},
         ) {
             StepHeader(state.step)
-            WizardStep(state, actions, english, savedLocations, openPreview, flights, onOpenDish = { opened = it }) { dish ->
+            WizardStep(state, actions, english, savedLocations, onPreview = { previewed = it.id }, flights, onOpenDish = { opened = it }) { dish ->
                 flights.picture(dish).sharedElementWithCallerManagedVisibility(
                     sharedContentState = rememberSharedContentState(pictureKey(dish)),
                     visible = opened?.id != dish.id,
@@ -172,6 +162,10 @@ private fun BookingWizard(
                 )
             }
         }
+        AnimatedVisibility(previewed != null, enter = fadeIn(tween(WawasanMotion.STANDARD)), exit = fadeOut(tween(WawasanMotion.STANDARD))) {
+            val isChoosing = state.step == BookingUiState.MENU_STEP
+            OrderPreview(state.draft, english, first = previewed, actions::toggleDish.takeIf { isChoosing }) { previewed = null }
+        }
     }
 }
 
@@ -188,7 +182,7 @@ private fun WizardStep(
     actions: BookingActions,
     english: Boolean,
     savedLocations: SavedLocationActions?,
-    openPreview: (() -> Unit)?,
+    onPreview: (MenuDish) -> Unit,
     flights: DishFlights,
     onOpenDish: (MenuDish) -> Unit,
     pictureModifier: @Composable (MenuDish) -> Modifier,
@@ -242,13 +236,13 @@ private fun WizardStep(
                                 savedLocations = savedLocations,
                                 onPickSaved = actions::pickSavedLocation,
                             )
-                            else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = openPreview)
+                            else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = onPreview)
                         }
                     }
                 }
             }
         }
-        ActionBar(state, actions, english, openPreview, flights)
+        ActionBar(state, actions, english, onPreview, flights)
     }
 }
 
@@ -278,7 +272,7 @@ private fun ActionBar(
     state: BookingUiState,
     actions: BookingActions,
     english: Boolean,
-    onPreview: (() -> Unit)?,
+    onPreview: (MenuDish) -> Unit,
     flights: DishFlights,
 ) {
     val isReview = state.step == BookingUiState.REVIEW_STEP
@@ -312,11 +306,12 @@ private fun ActionBar(
             }
             if (isMenu) {
                 ChosenPlates(state.draft.dishes, Modifier.weight(1f).then(flights.summary()))
-                if (onPreview != null) {
+                // While choosing, the newest dish is the interesting one.
+                state.draft.dishes.lastOrNull()?.let { newest ->
                     RoundIconButton(
-                        Icons.Outlined.ViewInAr,
-                        stringResource(R.string.box_preview_open),
-                        onPreview,
+                        Icons.Outlined.Visibility,
+                        stringResource(R.string.order_preview),
+                        { onPreview(newest) },
                         Modifier.nodsOnLanding(flights).testTag("booking_preview"),
                     )
                 }

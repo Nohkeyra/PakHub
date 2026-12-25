@@ -32,11 +32,12 @@
 | Tetapan setiap widget (tekan lama, ikon pensel): gaya Pejal atau Kaca, kelegapan, baris kedua, waktu, samakan semua (1.8.0) | Siap, belum diuji di telefon |
 | Gaya widget Kaca kabur: kertas dinding dikaburkan di belakang tempahan (1.9.0). Tiada dalam Pu; Noh minta | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
-| Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin, alas kotak. Bunga batik vektor dibuang atas permintaan Noh (1.23.1). Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
+| Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin. Bunga batik vektor dibuang atas permintaan Noh (1.23.1). Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
 | Kemasan reka bentuk 1.5.0: kontras tema cerah, satu gaya butang dan tajuk, jarak kad, pautan sebaris, satu format RM, satu perkataan setiap status | Siap, belum diuji di telefon |
 | Paparan diringkaskan 1.5.1: butiran tempahan satu baris satu maklumat, kad Dokumen, Urus menu, Lagi, kalendar dan langkah tempahan lebih rapat, sasaran jari kekal 48dp | Siap, belum diuji di telefon |
 | Suis cerah/gelap di kanan atas setiap halaman (1.5.2) | Siap, belum diuji di telefon |
 | Lokasi tersimpan dalam Tempah langkah 3 dan Profil, senarai yang sama dengan web (1.6.0) | Siap, belum diuji di telefon |
+| Butang "Lokasi saya" pada peta tempahan, seperti Pu (1.26.2). Dulu tertinggal; Noh yang perasan (25 Dis 2026) | Siap, belum diuji di telefon |
 | Tempah semula di Utama pelanggan; Dokumen ikut tarikh; angka menunggu pada ikon Dokumen (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Leret kad Dokumen: kanan WhatsApp, kiri bayaran, sentiasa minta sahkan (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
@@ -53,20 +54,17 @@
 | Pilihan makluman pelanggan: status, bil, keputusan pembatalan (1.12.0) | Siap, belum diuji di telefon |
 | Bantuan: soalan lazim, terma, dasar privasi, lesen, WhatsApp restoran (1.12.0) | Siap, belum diuji di telefon |
 | Analitik penggunaan, dan bahagiannya dalam dasar privasi | Tidak dibina: PakHub tidak merekod cara app digunakan, jadi tiada apa yang perlu dimatikan |
-| Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
-| Mangkuk kertas 3D untuk hidangan berkuah; hanya bahagian kuah diambil daripada gambar, tanpa rim mangkuk seramik (1.14.0) | Siap, belum diuji di telefon |
+| Pratonton tempahan: satu kad bagi setiap hidangan, sama seperti kad menu; hidangan terurai bila berhenti dan bercantum bila mula bergerak; leret, atau tekan gambar kecil di bawah. Dalam Semak, tekan hidangan itu sendiri (1.26.2) | Siap, belum diuji di telefon |
+| Kotak kraft, mangkuk kertas, meja penuh dan dewan 3D (`KraftLunchBox3D` dalam Pu) | **Dibuang atas permintaan Noh (25 Dis 2026)**; diganti pratonton di atas. Kod lama ada dalam sejarah git sebelum 1.26.2 |
 | Tekan lama ikon app: admin Order menunggu, Kalendar, Tempah; pelanggan Tempah, Dokumen; tetamu Tempah (1.15.0) | Siap, belum diuji di telefon |
 | Pasang widget dari menu Lagi (1.15.0) | Siap, belum diuji di telefon |
 | Bar kemajuan penghantaran pada skrin kunci pelanggan: OTW, kemudian sampai (1.16.0) | Siap, belum diuji di telefon |
 | Delivered automatik pada 50 m, atau manual dengan butang; pilihan rider pada telefon itu (1.16.0). Tiada dalam Pu | Siap, belum diuji di telefon |
 | Butang admin bertukar jadi tanda siap selepas server sahkan; cahaya di tepi kad tempahan yang OTW; gelang dan kilau bila tempahan dihantar atau invois keluar (1.17.0) | Siap, belum diuji di telefon |
 | Dokumen: carian dan penapis melekat di atas bila skrol, kaca kabur pada Android 12+ (1.17.0) | Siap, belum diuji di telefon |
-| Kotak dan mangkuk 3D ikut condong telefon; berhenti bila animasi telefon ditutup (1.17.0) | Siap, belum diuji di telefon |
 | Lembaran tempahan: satu langkah seterusnya, ikon untuk yang selalu guna, selebihnya dalam "Lagi"; OTW pada hari lain minta sahkan dahulu (1.19.0). Semua fungsi lama kekal, disemak `ButtonsTest` | Siap, belum diuji di telefon |
 | Tekan lama hidangan: gambar membesar dari kad ke halamannya, dan boleh terus dipilih (1.19.0) | Siap, belum diuji di telefon |
 | Pustaka Android, Compose, Firebase, Glance dan log masuk Google dinaik taraf (1.19.0) | Siap, belum diuji di telefon |
-| Meja penuh 3D: dulang, periuk dan gelas untuk bufet, atau semua kotak dan mangkuk; pilihan "Semua" dalam pratonton (1.20.0). Sejak 1.25.1 ia tidak lagi kadang-kadang kekal gelap; emulator membukanya empat kali setiap kali | Siap, belum diuji di telefon |
-| Dewan makan 3D di sekeliling meja dan kotak, kabur sedikit; dibina oleh `tools/hall` (1.20.0). Batik panjang merentang meja di bawah kotak juga (1.20.1) | Siap, belum diuji di telefon |
 | Hidangan yang dipilih terbang ke butang pratonton (1.20.0) | Siap, belum diuji di telefon |
 | Garis OTW bergerak pada bar kemajuan pelanggan, dengan ikon motor (1.20.0) | Siap, belum diuji di telefon |
 | Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
@@ -126,7 +124,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 |---|---|---|---|
 | Internet, status rangkaian | Pelayan, Firestore, peta, cuaca, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
-| Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
+| Lokasi tepat dan anggaran | Kongsi lokasi rider; butang "Lokasi saya" pada peta tempahan | Bila rider mula berkongsi, atau bila butang itu ditekan | Notis dan butang ke tetapan Android; peta masih boleh digerakkan sendiri |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
 | Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
 | Pasang app | Pasang versi baru PakHub | Android sendiri bertanya kali pertama | Versi lama terus dipakai |

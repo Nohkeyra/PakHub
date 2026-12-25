@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ElementTree
 PACKAGE = "com.wawasan.hub"
 PICTURES = "emulator-pictures"
 
-# Without a graphics chip the emulator needs this long to build the hall and draw it.
+# Without a graphics chip the emulator needs this long to draw a map.
 SCENE_SECONDS = 25
 
 def adb(*args, binary=False):
@@ -77,7 +77,9 @@ def search(hint, word):
         for _ in range(5):
             shown = [node.get("text") or "" for node in nodes() if node.get("class") == "android.widget.EditText"]
             if word in shown:
-                adb("shell", "input", "keyevent", "BACK")
+                # Without a keyboard on the screen, Back would leave the page.
+                if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+                    adb("shell", "input", "keyevent", "BACK")
                 time.sleep(1)
                 return
             time.sleep(1)
@@ -94,34 +96,6 @@ def picture(name):
     with open(f"{PICTURES}/{name}.png", "wb") as file:
         file.write(data)
     print("PICTURE", name, len(data), flush=True)
-
-
-def scene_shows():
-    """The place of the 3D scene has bright things in it: a cloth, a carton, the hall. While it waits it is dark brown."""
-    data = adb("exec-out", "screencap", binary=True)
-    width, height = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:8], "little")
-    start = len(data) - width * height * 4
-    seen = [
-        sum(data[at:at + 3]) > 420
-        for y in range(int(height * 0.6), int(height * 0.85), 24)
-        for at in range(start + (y * width + int(width * 0.08)) * 4, start + (y * width + int(width * 0.92)) * 4, 24 * 4)
-    ]
-    return sum(seen) / len(seen) > 0.05
-
-
-def wait_for_scene(name, wait=150):
-    """That nothing crashed is not enough: the table was drawn once and stayed nearly clear.
-
-    The emulator draws 3D without a graphics chip: one scene took 45 to 75 seconds there.
-    """
-    start = time.time()
-    while time.time() < start + wait:
-        if scene_shows():
-            print("SCENE", name, round(time.time() - start), "s", flush=True)
-            return
-        time.sleep(1)
-    picture(f"{name}-not-shown")
-    sys.exit(f"The 3D scene is not visible: {name}")
 
 
 def wait_for_parts(name, wait=90):
@@ -209,8 +183,8 @@ def app_uid():
     return re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE)).group(1)
 
 
-def box_preview():
-    """The kraft box needs a real graphics system, so it can only be seen here."""
+def order_preview():
+    """The parts of a dish need a real graphics system, so they can only be seen here."""
     for _ in range(4):
         if any((n.get("text") or "") in ("Tengah hari", "Lunch") for n in nodes()):
             break
@@ -227,61 +201,32 @@ def box_preview():
     picture("12-dish")
     tap("Tutup|Close")
     dish_apart()
-    search("Cari hidangan.*|Find a dish.*", "merah")
-    tap("Ayam Masak Merah")
-    tap("Lihat dalam 3D|See it in 3D")
-    find("Tutup kotak|Close the box")
-    time.sleep(SCENE_SECONDS)
-    picture("5-box-open")
-    wait_for_scene("5-box-open")
-    adb("shell", "input", "swipe", "300", "1500", "700", "1500", "300")
-    time.sleep(5)
-    picture("6-box-turned")
-    tap("Tutup kotak|Close the box")
-    time.sleep(12)
-    picture("7-box-closed")
-    # Away and back again: the carton must return.
+    for word, name in (("campur", "Nasi Campur"), ("asam", "Asam Pedas")):
+        search("Cari hidangan.*|Find a dish.*", word)
+        tap(name)
+        tap("Padam carian|Clear search")
+    # It opens on the newest dish, apart by itself; the small plate below leads to the other.
+    tap("Pratonton tempahan|Order preview")
+    wait_for_parts("Asam Pedas")
+    time.sleep(8)
+    picture("5-preview")
+    check_crash()
+    adb("shell", "input", "swipe", "200", "1200", "950", "1200", "300")
+    time.sleep(1)
+    picture("5-preview-moving")
+    wait_for_parts("Nasi Campur")
+    time.sleep(8)
+    picture("5-preview-next")
+    # Away and back again: the dish must return.
     adb("shell", "input", "keyevent", "HOME")
     time.sleep(2)
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
-    time.sleep(4)
-    picture("8-box-again")
-    find("Buka kotak|Open the box")
+    wait_for_parts("Nasi Campur")
+    picture("5-preview-again")
     if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
-        print(adb("logcat", "-d", "-s", "Scene3D"))
-        sys.exit("The 3D box did not start")
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
-    # A dish with gravy comes in a paper bowl.
-    tap("Padam carian|Clear search")
-    search("Cari hidangan.*|Find a dish.*", "kambing")
-    tap("Kari Kambing")
-    tap("Lihat dalam 3D|See it in 3D")
-    find("Tutup mangkuk|Close the bowl")
-    time.sleep(SCENE_SECONDS)
-    picture("9-bowl-open")
-    wait_for_scene("9-bowl-open")
-    tap("Tutup mangkuk|Close the bowl")
-    time.sleep(12)
-    picture("10-bowl-closed")
-    if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
-        sys.exit("The 3D bowl did not start")
-    # Two dishes: the whole order stands on one table in the hall.
-    # Opened again and again, because the scene once failed to appear in two of four runs.
-    for turn in range(4):
-        tap("Semua|All")
-        wait_for_scene(f"table {turn + 1}")
-        if turn < 3:
-            tap("Kari Kambing")
-            wait_for_scene(f"bowl {turn + 1}")
-    time.sleep(8)
-    picture("13-table")
-    wait_for_scene("13-table")
-    if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
-        sys.exit("The 3D table did not start")
+        sys.exit("The preview did not come apart in 3D")
     check_crash()
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
+    close_dish("Nasi Campur")
 
 
 def dish_apart():
@@ -323,6 +268,18 @@ def venue_map():
     find("Guna tempat ini|Use this place")
     time.sleep(SCENE_SECONDS)
     picture("14-venue-map")
+    check_crash()
+    # My location: the map goes to where the phone says it is, here the Putra Mosque.
+    for permission in ("FINE", "COARSE"):
+        adb("shell", "pm", "grant", PACKAGE, f"android.permission.ACCESS_{permission}_LOCATION")
+    tap("Lokasi saya|My location")
+    for _ in range(4):
+        adb("emu", "geo", "fix", "101.6893", "2.9360")
+        time.sleep(2)
+    if any((n.get("text") or "") in ("Cuba lagi", "Retry") for n in nodes()):
+        sys.exit("My location was not found")
+    time.sleep(SCENE_SECONDS)
+    picture("14-venue-map-here")
     check_crash()
     # Close the map, then go back to the menu.
     for _ in range(2):
@@ -372,7 +329,7 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
-    box_preview()
+    order_preview()
     venue_map()
     # From the menu to the first step, then out of the booking.
     for _ in range(2):
@@ -416,7 +373,10 @@ def main():
     adb("shell", "input", "swipe", "540", "2000", "540", "600", "300")
     time.sleep(3)
     picture("9-app-name")
-    rider_map(*sys.argv[2:4])
+    if len(sys.argv) == 4:
+        rider_map(*sys.argv[2:4])
+    else:
+        print("NOT TESTED: the map of the rider, which needs the debug and test APKs")
     print("EMULATOR OK")
 
 

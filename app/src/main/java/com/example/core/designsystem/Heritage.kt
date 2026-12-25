@@ -147,16 +147,6 @@ fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** A lamp over food: bright in the middle, quiet at the edges. */
-@Composable
-fun lampLight(): Brush = Brush.radialGradient(
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        listOf(Color(0xFF6B4E38), Color(0xFF241A16))
-    } else {
-        listOf(Color(0xFFFFF1DA), Color(0xFFDDBF97))
-    },
-)
-
 /** Batik cloth that rises from the foot of a screen and melts into its background. Buttons on it need a solid fill. */
 @Composable
 fun BatikClothFoot(modifier: Modifier = Modifier) {

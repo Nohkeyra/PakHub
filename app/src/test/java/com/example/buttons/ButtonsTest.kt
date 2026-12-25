@@ -49,6 +49,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -885,18 +886,18 @@ class ButtonsTest {
         compose.onNode(hasContentDescription("1 hidangan dipilih")).assertIsDisplayed()
         compose.onNodeWithTag("booking_preview").performClick()
         compose.waitForIdle()
-        sees("Pratonton tempahan")
-        // Without a graphics chip the box itself stays empty; the button must work all the same.
-        press("Tutup kotak")
-        press("Buka kotak")
-        sees("Tutup kotak")
-        compose.onNodeWithTag("box_stage").performClick()
+        compose.onNodeWithTag("order_preview").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Tutup").performClick()
         compose.waitForIdle()
-        sees("Buka kotak")
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .performSemanticsAction(SemanticsActions.Dismiss)
+        compose.onNodeWithTag("order_preview").assertDoesNotExist()
+        // The card of the preview takes the dish out of the order, as the one of the menu does.
+        compose.onNodeWithTag("booking_preview").performClick()
+        press("Buang dari tempahan")
         compose.waitForIdle()
-        compose.onNodeWithTag("box_stage").assertDoesNotExist()
+        compose.onNodeWithTag("order_preview").assertDoesNotExist()
+        compose.onNodeWithTag("booking_preview").assertDoesNotExist()
+        compose.onNodeWithTag("dish_ayam").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("booking_primary").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("booking_step_3").assertExists()

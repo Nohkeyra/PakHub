@@ -2,6 +2,7 @@ package com.example.feature.booking
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,11 +55,11 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageInk
-import com.example.core.designsystem.SoftButton
 import com.example.core.time.formatDay
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.DeliveryMethod
+import com.example.domain.booking.MenuDish
 import com.example.domain.booking.ServingStyle
 import com.example.ui.BookingUiState
 import com.example.ui.theme.WawasanTheme
@@ -75,7 +75,7 @@ internal fun BookingSummary(
     draft: BookingDraft,
     english: Boolean,
     onEditStep: ((Int) -> Unit)?,
-    onPreview: (() -> Unit)? = null,
+    onPreview: ((MenuDish) -> Unit)? = null,
 ) {
     val ground = MaterialTheme.colorScheme.surface
     Column {
@@ -197,7 +197,7 @@ private fun EditButton(what: String, onEdit: () -> Unit) = IconButton(onClick = 
 }
 
 @Composable
-private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> Unit)?, onPreview: (() -> Unit)?) {
+private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> Unit)?, onPreview: ((MenuDish) -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (draft.dishes.isEmpty()) {
@@ -209,16 +209,6 @@ private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> 
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).heightIn(min = 28.dp),
         )
-        if (onPreview != null) {
-            SoftButton(
-                onClick = onPreview,
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                modifier = Modifier.testTag("booking_preview"),
-            ) {
-                Icon(Icons.Outlined.ViewInAr, stringResource(R.string.box_preview_open), Modifier.size(20.dp))
-                Text("3D", modifier = Modifier.padding(start = 8.dp))
-            }
-        }
         if (onEditStep != null) EditButton(stringResource(R.string.booking_summary_menu)) { onEditStep(BookingUiState.MENU_STEP) }
     }
     val groups = draft.dishes.groupBy { it.category }
@@ -230,7 +220,13 @@ private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> 
             dishes.chunked(PLATES_IN_ROW).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { dish ->
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val press = if (onPreview == null) Modifier else {
+                            Modifier.clip(MaterialTheme.shapes.extraSmall)
+                                .clickable(onClickLabel = stringResource(R.string.order_preview)) { onPreview(dish) }
+                                .testTag("preview_${dish.id}")
+                                .padding(bottom = 4.dp)
+                        }
+                        Column(Modifier.weight(1f).then(press), horizontalAlignment = Alignment.CenterHorizontally) {
                             DishPicture(dish.image, dish.category, Modifier.fillMaxWidth().height(56.dp), shadow = 0.3f)
                             Text(
                                 dish.name(english),

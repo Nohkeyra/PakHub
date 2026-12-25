@@ -17,12 +17,13 @@ Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/s
 - Satu gambar, satu nama dan satu ayat ialah kad terapung (`DishPopUp`), bukan satu skrin.
 - Tujuh hidangan terurai 3D di atas kad itu (`feature/dish3d`): kad turun, bahan naik, nama muncul bila semuanya diam. Bila ditutup, bahan bercantum dahulu dan hidangan kembali ke menu. Tiada pusing atau seret dengan jari; hidangan hanya condong mengikut telefon. Hidangan baharu ditambah dalam `tools/dish_pieces/recipes.py`, bukan dalam kod app.
 - Peta 3D: arang dalam tema gelap, krim dalam tema cerah, jalan putih; kuning atau jingga hanya untuk rider.
-- 3D dipakai di tempat ia ada kerja: kotak, mangkuk dan meja dalam pratonton tempahan. Kabur rendah; kamera, cahaya dan bayang ikut logik.
+- Pratonton tempahan (`OrderPreview`) ialah kad yang sama, satu halaman bagi setiap hidangan. Terurai sendiri bila berhenti, bercantum sebaik sahaja ia bergerak keluar, bercantum bila ditutup. Tiada langkah tambahan sebelum itu.
 
 Pernah dicuba dan dibuang oleh Noh. Jangan dipulangkan sendiri, kecuali Noh minta:
 
 - Bunga batik sebagai hiasan sudut atau kepala halaman, dan batik besar yang pudar di belakang isi.
 - Bunyi sentuhan dan tetapan warna aksen.
+- Kotak kraft, mangkuk kertas, meja dan dewan 3D dalam pratonton, dengan butang buka dan tutupnya.
 
 ## 2. Warna (`ui/theme/Color.kt`)
 
@@ -141,6 +142,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.26.1 | Menu dan kad `2-menu*`, `2-hidangan-*`: hanya gambar Soto Ayam berubah (kini ada kacang) | Noh, 24 Dis 2026 (gambar daripada Noh sendiri) |
 | 1.26.2 | Buka dan tutup kad, Daging Masak Merah dalam 3D: gambar rujukan tidak berubah (gerakan dan bahan 3D dilihat dalam gambar emulator `16-dish-*`) | Noh, 25 Dis 2026 (contoh bergerak Daging Masak Merah) |
 | 1.26.2 | Tetapan `3A-*`, `3B-*`, `saiz/*-tetapan`: hanya "PakHub versi" menjadi "Wawasan✘Order versi" | Noh, 25 Dis 2026 ("PakHub tu nama pada repo je") |
+| 1.26.2 | Pratonton tempahan `8-pratonton*`; Semak `4-semak*` tanpa butang 3D; Menu dan kad `2-*`: ikon mata pada butang pratonton | Diminta Noh, 25 Dis 2026 ("gantikan konten order preview"); gambar siap dihantar, **menunggu persetujuan** |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

@@ -135,6 +135,9 @@
     <string name="map_pick_again">Lokasi sudah ditanda. Ubah</string>
     <string name="map_pick_hint">Gerakkan peta sehingga pin berada di lokasi majlis.</string>
     <string name="map_pick_confirm">Guna tempat ini</string>
+    <string name="map_here">Lokasi saya</string>
+    <string name="map_here_not_allowed">Benarkan lokasi untuk app ini.</string>
+    <string name="map_here_not_found">Lokasi tidak dijumpai. Gerakkan peta sendiri atau cuba lagi.</string>
     <string name="order_reorder">Tempah semula</string>
     <string name="order_edit">Ubah masa atau nota</string>
     <string name="order_hide">Sorok dari senarai saya</string>

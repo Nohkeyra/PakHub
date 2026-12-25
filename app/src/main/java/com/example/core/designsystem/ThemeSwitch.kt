@@ -23,22 +23,30 @@ import com.example.R
 import com.example.ui.theme.LocalThemeToggle
 import com.example.ui.theme.WawasanTheme
 
-/** The round button of a header or a bar. */
+/** The round button of a header or a bar. While it [isBusy] it turns and cannot be pressed. */
 @Composable
-fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun RoundIconButton(
+    icon: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isBusy: Boolean = false,
+) {
     val haptics = LocalHapticFeedback.current
     Surface(
         onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
             onClick()
         },
-        enabled = enabled,
+        enabled = enabled && !isBusy,
         shape = CircleShape,
         color = WawasanTheme.colors.surfaceElevated,
         modifier = modifier.size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, description, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.4f))
+            if (isBusy) BusyMark(description)
+            else Icon(icon, description, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.4f))
         }
     }
 }

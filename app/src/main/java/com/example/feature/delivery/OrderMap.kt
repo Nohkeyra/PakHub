@@ -8,6 +8,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.BitmapDrawable
 import android.view.MotionEvent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,6 +37,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +46,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,9 +58,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.WawasanMotion
+import com.example.core.permissions.PermissionNotice
+import com.example.core.permissions.PermissionSettings
 import com.example.data.repository.MapPoint
 import com.example.feature.more.BusyButton
 import com.example.ui.theme.WawasanMapRestaurant
@@ -363,14 +374,23 @@ internal fun pinPicture(context: Context, kind: MapPinKind, fill: Int, ink: Int)
     return BitmapDrawable(context.resources, picture)
 }
 
-/** Move the map under a fixed pin, then confirm. */
+/** Move the map under a fixed pin, or let the phone say where it is, then confirm. */
 @Composable
-fun MapPickerDialog(latitude: Double?, longitude: Double?, onPick: (Double, Double) -> Unit, onDismiss: () -> Unit) {
+fun MapPickerDialog(
+    latitude: Double?,
+    longitude: Double?,
+    onPick: (Double, Double) -> Unit,
+    onDismiss: () -> Unit,
+    findPlace: suspend (Context) -> CurrentPlace.Answer = CurrentPlace::find,
+) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             // Flat, so that the tip of the pin is exactly the middle of the map.
             val sheet = rememberMapSheet(MapPoint(latitude ?: RESTAURANT_LATITUDE, longitude ?: RESTAURANT_LONGITUDE), tilt = 0.0)
             LaunchedEffect(sheet.map) { sheet.map?.uiSettings?.isTiltGesturesEnabled = false }
+            val here = rememberHere(findPlace) {
+                sheet.map?.animateCamera(CameraUpdateFactory.newLatLngZoom(it.onMap(), HERE_ZOOM))
+            }
             Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MapSheet(sheet, Modifier.fillMaxSize())
@@ -381,9 +401,20 @@ fun MapPickerDialog(latitude: Double?, longitude: Double?, onPick: (Double, Doub
                         // The tip of the pin, not its middle, marks the place.
                         modifier = Modifier.size(48.dp).offset(y = (-22).dp),
                     )
+                    // Above the names of the makers of the map.
+                    RoundIconButton(
+                        Icons.Rounded.MyLocation, stringResource(R.string.map_here), here.find,
+                        Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 40.dp).testTag("map_here"), isBusy = here.isBusy,
+                    )
                 }
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.map_pick_hint), color = MaterialTheme.colorScheme.onBackground)
+                    when (here.problem) {
+                        HereProblem.NOT_ALLOWED ->
+                            PermissionNotice(stringResource(R.string.map_here_not_allowed)) { PermissionSettings.openApp(here.context) }
+                        HereProblem.SWITCHED_OFF -> ErrorNotice(stringResource(R.string.rider_no_gps), onRetry = here.find)
+                        HereProblem.NOT_FOUND -> ErrorNotice(stringResource(R.string.map_here_not_found), onRetry = here.find)
+                        null -> Text(stringResource(R.string.map_pick_hint), color = MaterialTheme.colorScheme.onBackground)
+                    }
                     BusyButton(
                         stringResource(R.string.map_pick_confirm),
                         enabled = sheet.map != null,
@@ -395,3 +426,42 @@ fun MapPickerDialog(latitude: Double?, longitude: Double?, onPick: (Double, Doub
         }
     }
 }
+
+private enum class HereProblem { NOT_ALLOWED, SWITCHED_OFF, NOT_FOUND }
+
+private class Here(val context: Context, val find: () -> Unit, val isBusy: Boolean, val problem: HereProblem?)
+
+/** Asks for the permission when it is needed, then for the place. Closing the map stops the search. */
+@Composable
+private fun rememberHere(findPlace: suspend (Context) -> CurrentPlace.Answer, onFound: (MapPoint) -> Unit): Here {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val show by rememberUpdatedState(onFound)
+    var isBusy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<HereProblem?>(null) }
+    fun look() {
+        if (isBusy) return
+        isBusy = true
+        problem = null
+        scope.launch {
+            when (val answer = findPlace(context)) {
+                is CurrentPlace.Answer.Found -> show(answer.point)
+                CurrentPlace.Answer.SwitchedOff -> problem = HereProblem.SWITCHED_OFF
+                CurrentPlace.Answer.NotFound -> problem = HereProblem.NOT_FOUND
+            }
+            isBusy = false
+        }
+    }
+    val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { given ->
+        if (given.values.any { it }) look() else problem = HereProblem.NOT_ALLOWED
+    }
+    // Back from the settings of Android with the permission given.
+    LifecycleResumeEffect(Unit) {
+        if (problem == HereProblem.NOT_ALLOWED && CurrentPlace.isAllowed(context)) problem = null
+        onPauseOrDispose {}
+    }
+    return Here(context, { if (CurrentPlace.isAllowed(context)) look() else asking.launch(CurrentPlace.permissions) }, isBusy, problem)
+}
+
+/** Near enough to see which building it is. */
+private const val HERE_ZOOM = 17.0

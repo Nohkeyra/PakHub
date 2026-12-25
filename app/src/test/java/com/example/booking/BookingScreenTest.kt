@@ -5,6 +5,9 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
@@ -16,8 +19,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -228,6 +229,46 @@ class BookingScreenTest {
         assertEquals(listOf("close"), calls)
     }
 
+    @Test
+    fun `a dish is whole while it moves and comes apart once it stands still`() {
+        fun settle() {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(3_000)
+            compose.waitForIdle()
+        }
+        var isStill by mutableStateOf(false)
+        lateinit var apart: DishApart
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(AppThemeMode.DARK) {
+                    apart = rememberDishApart("")
+                    DishPopUp(nasiLemak, false, true, null, {}, Modifier, apart, isStill = isStill)
+                }
+            }
+        }
+        compose.runOnIdle { apart.isReady = true }
+        settle()
+        assertEquals(0f, apart.open)
+        compose.runOnIdle { isStill = true }
+        settle()
+        assertEquals(1f, apart.open)
+        compose.runOnIdle { isStill = false }
+        settle()
+        assertEquals(0f, apart.open)
+        // The finger let go half way, so the dish came back to its place.
+        compose.runOnIdle { isStill = true }
+        settle()
+        assertEquals(1f, apart.open)
+        // Someone who put it together by hand does not get it apart again.
+        compose.runOnIdle { apart.toggle() }
+        settle()
+        compose.runOnIdle { isStill = false }
+        settle()
+        compose.runOnIdle { isStill = true }
+        settle()
+        assertEquals(0f, apart.open)
+    }
+
     private fun dishPopUp(name: String, dish: MenuDish, theme: AppThemeMode = AppThemeMode.DARK) {
         compose.setContent {
             LocalizedContent(AppLanguage.BAHASA_MELAYU) {
@@ -276,13 +317,31 @@ class BookingScreenTest {
         assertEquals(listOf("dish ${draft.dishes.first().id}"), actions.calls)
     }
 
-    @Test
-    fun wholeOrderOnTheTable() {
-        show("8-meja-semak", BookingUiState(step = 4, draft = draft.copy(servingStyle = com.example.domain.booking.ServingStyle.BUFFET)))
-        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
-        compose.onNodeWithTag("box_stage").assertIsDisplayed()
-        compose.onNodeWithTag("box_toggle").assertDoesNotExist()
-        keepSheet("8-meja")
+    @Test fun orderPreview() = orderPreview("8-pratonton", AppThemeMode.DARK)
+
+    @Test fun orderPreviewInLight() = orderPreview("8-pratonton-cerah", AppThemeMode.LIGHT)
+
+    private fun orderPreview(name: String, theme: AppThemeMode) {
+        val order = draft.copy(dishes = listOf(nasiLemak) + draft.dishes)
+        show(null, BookingUiState(step = 4, draft = order), theme)
+        // The dish that is pressed is the one that opens.
+        compose.onNodeWithTag("preview_${nasiLemak.id}").performScrollTo().performClick()
+        fun card(dish: MenuDish) = compose.onNodeWithText(dish.name(english = false)).assertIsDisplayed()
+        card(order.dishes[0])
+        // The review is only looked at.
+        compose.onNodeWithTag("dish_choose").assertDoesNotExist()
+        picture(name)
+        compose.onNodeWithContentDescription(order.dishes[1].name(english = false)).performClick()
+        compose.waitForIdle()
+        card(order.dishes[1])
+        // A finger does what the row does, also on the card.
+        compose.onNodeWithTag("order_preview").performTouchInput { swipe(Offset(width * 0.2f, centerY), Offset(width * 0.9f, centerY), 200) }
+        compose.waitForIdle()
+        card(order.dishes[0])
+        compose.onNodeWithTag("order_preview").performTouchInput { click(Offset(centerX, 20f)) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_preview").assertDoesNotExist()
+        assertEquals(emptyList<String>(), actions.calls)
     }
 
     @Test
@@ -307,43 +366,6 @@ class BookingScreenTest {
         show("4-semak", BookingUiState(step = 4, draft = draft))
         compose.onNodeWithTag("booking_primary").performClick()
         assertEquals(listOf("submit bm"), actions.calls)
-        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
-        compose.onNodeWithText("Pratonton tempahan").assertIsDisplayed()
-        // The review opens on the whole table; a dish by itself has a lid to close.
-        compose.onNodeWithTag("box_toggle").assertDoesNotExist()
-        keepSheet("8-semua")
-        compose.onAllNodesWithText(draft.dishes.first().name(english = false)).onLast().performClick()
-        compose.onNodeWithTag("box_stage").assertIsDisplayed()
-        compose.onNodeWithTag("box_toggle").assertIsDisplayed()
-        keepSheet("8-kotak")
-    }
-
-    @Test
-    fun bowlPreview() = previewBowl("9-mangkuk", AppThemeMode.DARK)
-
-    @Test
-    fun bowlPreviewInLight() = previewBowl("9-mangkuk-cerah", AppThemeMode.LIGHT)
-
-    private fun previewBowl(name: String, theme: AppThemeMode) {
-        val curry = MenuDish("kari_kambing", nameBm = "Kari Kambing", category = "lunch", image = "/assets/dishes/cutouts/kari_kambing.webp")
-        show("$name-semak", BookingUiState(step = 4, draft = draft.copy(dishes = listOf(curry) + draft.dishes.filter { it.id != curry.id })), theme)
-        compose.onNodeWithTag("booking_preview").performScrollTo().performClick()
-        compose.onAllNodesWithText("Kari Kambing").onLast().performClick()
-        compose.onNodeWithText("Tutup mangkuk").performClick()
-        compose.onNodeWithText("Buka mangkuk").performClick()
-        compose.onNodeWithText("Tutup mangkuk").assertIsDisplayed()
-        keepSheet(name)
-    }
-
-    /** The sheet has its own window. The box and the bowl themselves are only seen on the emulator. */
-    private fun keepSheet(name: String) {
-        val sheet = compose.onNodeWithTag("box_stage").fetchSemanticsNode().root as ViewRootForTest
-        compose.runOnUiThread {
-            val view = sheet.view.rootView
-            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(picture))
-            picture.keep(name)
-        }
     }
 
     @Test
@@ -378,7 +400,8 @@ class BookingScreenTest {
         picture("6-siap-kilau-cerah")
     }
 
-    private fun show(name: String, state: BookingUiState, theme: AppThemeMode = AppThemeMode.DARK, afterMillis: Long = 0) {
+    /** No [name] keeps no picture. */
+    private fun show(name: String?, state: BookingUiState, theme: AppThemeMode = AppThemeMode.DARK, afterMillis: Long = 0) {
         compose.setContent {
             LocalizedContent(AppLanguage.BAHASA_MELAYU) {
                 RestoranWawasanTheme(theme) {
@@ -389,7 +412,7 @@ class BookingScreenTest {
             }
         }
         if (afterMillis == 0L) compose.waitForIdle() else compose.mainClock.advanceTimeBy(afterMillis)
-        picture(name)
+        if (name != null) picture(name)
     }
 
     private fun picture(name: String) {

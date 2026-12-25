@@ -70,7 +70,7 @@ class StandardTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val sources = File("src/main/java/com/example").walk().filter { it.extension == "kt" && "boxpreview" !in it.path }.toList()
+    private val sources = File("src/main/java/com/example").walk().filter { it.extension == "kt" }.toList()
 
     @Test
     fun `the document names every measure as it is in the code`() {

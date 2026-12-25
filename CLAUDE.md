@@ -44,7 +44,7 @@ These hold for every version, whatever the app looks like at the time.
 
 ## Work list, in order
 
-1. One 3D kraft box in the booking preview: done, Noh approved it on his phone. The paper bowl for soupy dishes is built (1.14.0). The full table and the dining hall around it are built (1.20.0).
+1. Order preview: one card for each chosen dish, coming apart in 3D (1.26.2). It replaced the kraft box, the paper bowl, the table and the hall at Noh's request.
 2. **Parity with Pu**: the agreed list is built (1.13.0) and so are the small settings (1.21.0).
 3. **In-app update**: built (1.22.0). The build on `main` publishes the APK to the public repository `Nohkeyra/Wawasan-order` with the secret `APK_REPO_TOKEN`; the app reads its latest release. A version reaches phones only when `versionCode` and `versionName` go up. Write what is new in `release.json`, both languages, short and plain.
 4. Noh uses it himself for a week or two.
@@ -70,8 +70,10 @@ These hold for every version, whatever the app looks like at the time.
 - `./gradlew :app:testDebugUnitTest :app:assembleDaily`. `daily` is the APK people install: same key as debug, not debuggable.
 - GitHub Actions builds every pull request and `main`, about 20 minutes. The APK is the artifact `pakhub-apk`.
 - **Noh pays nothing for GitHub.** The free 2000 minutes a month must last: test here first, push finished work in one go, never propose a paid limit.
-- The emulator (`tools/emulator_smoke.py`, 20 minutes more) runs only with the label `uji-penuh` on the pull request before the push, or by hand. Every version that goes to Noh gets that run first; take the label off afterwards.
+- **The app runs in the container itself** (`tools/emulator.sh`, then `tools/emulator_smoke.py`): slow, but free and with real pictures. Try a change there before GitHub sees it.
+- On GitHub the emulator (`tools/emulator_smoke.py`, 20 minutes more) runs only with the label `uji-penuh` on the pull request before the push, or by hand. Every version that goes to Noh gets that run first; take the label off afterwards.
 - `ScreensTest` writes pictures to `app/build/screens`. Look at them after a visual change.
+- **A dish comes apart only into ingredients that look like the real thing** (Noh, 25 Dec 2026). Compare each one with photos of it before building. What another ingredient covers is not made up: ask Noh for a picture of the ingredient by itself.
 - Components live in `core/designsystem`; use or extend them there, not copies in a screen. `StandardTest` and `DesignGridTest` compare them with the record.
 - Every screen is compared with its approved picture in `app/src/test/screens` and read as TalkBack reads it (`looks/`). A new picture becomes the reference only after Noh agreed to "before | now"; the steps and the log are in section 8 of the design standard.
 - `ButtonsTest` presses the buttons of the whole app against an offline server. Add every new button.

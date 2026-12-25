@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -78,6 +79,7 @@ import kotlinx.coroutines.delay
 
 /**
  * What the menu leaves out of a dish, in a card as large as its words; a long press on the dish opens it.
+ * Null in place of [onToggle] leaves the button out.
  * A dish that was cut into its parts comes apart above the card; the others only lean with the phone.
  */
 @Composable
@@ -85,10 +87,14 @@ internal fun DishPopUp(
     dish: MenuDish,
     english: Boolean,
     isChosen: Boolean,
-    onToggle: () -> Unit,
+    onToggle: (() -> Unit)?,
     onClose: () -> Unit,
     pictureModifier: Modifier,
     apart: DishApart = rememberDishApart(dish.id),
+    /** What lies behind the card while the dish is whole. */
+    ground: Color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f),
+    /** A dish on its way in or out stays whole. */
+    isStill: Boolean = true,
 ) {
     // Whole again first: it then flies back to its place on the menu.
     val close = { apart.close(onClose) }
@@ -122,10 +128,10 @@ internal fun DishPopUp(
             }
             val button = Modifier.padding(top = 24.dp).fillMaxWidth().heightIn(min = 52.dp).testTag("dish_choose")
             // Chosen at once, so a phone turned meanwhile forgets nothing; a second tap does not undo it.
-            val press = { if (!apart.isClosing) { onToggle(); close() } }
-            if (isShownChosen) {
+            val press = { if (!apart.isClosing) { onToggle?.invoke(); close() } }
+            if (onToggle != null && isShownChosen) {
                 SoftButton(onClick = press, modifier = button) { Text(stringResource(R.string.dish_remove), textAlign = TextAlign.Center) }
-            } else {
+            } else if (onToggle != null) {
                 Button(onClick = press, modifier = button) { Text(stringResource(R.string.dish_choose), textAlign = TextAlign.Center) }
             }
         }
@@ -162,20 +168,20 @@ internal fun DishPopUp(
             with(density) { apartFrame(maxWidth.toPx(), maxHeight.toPx(), cardHeight.toFloat(), plate.toPx(), rise.toPx()) }
         }.takeIf { pieces != null && !isLow && !isPictureMissing && !apart.isUnavailable }
         val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-        val around = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f)
         // Nothing of the menu shines through behind the names of the parts.
         val stage = MaterialTheme.colorScheme.background
         fun view() = DishView(frame!!, apart.open, lean.x, lean.y, instant)
 
-        LaunchedEffect(apart.isReady, frame != null) {
-            // The dish has just grown out of the menu; let the eye arrive first.
+        LaunchedEffect(apart.isReady, frame != null, isStill) {
+            if (!isStill) return@LaunchedEffect apart.show(false)
+            // The dish has just arrived; let the eye arrive first.
             delay(WawasanMotion.STANDARD.toLong())
             if (frame != null && !instant && !apart.isTouched) apart.show(true)
         }
         Box(
             Modifier
                 .fillMaxSize()
-                .drawBehind { drawRect(lerp(around, stage, smooth(apart.open / 0.6f))) }
+                .drawBehind { drawRect(lerp(ground, stage, smooth(apart.open / 0.6f))) }
                 .then(
                     if (frame == null) {
                         Modifier.pointerInput(onClose) { detectTapGestures { onClose() } }

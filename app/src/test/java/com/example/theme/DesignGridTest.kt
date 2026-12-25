@@ -7,7 +7,7 @@ import org.junit.Test
 /** Keeps the measures of the app on one grid and its type on one scale. The 3D scene has measures of its own. */
 class DesignGridTest {
     private val sources = File("src/main/java/com/example").walk()
-        .filter { it.extension == "kt" && "boxpreview" !in it.path }
+        .filter { it.extension == "kt" }
         .flatMap { file -> file.readLines().mapIndexed { index, line -> "${file.name}:${index + 1}" to line } }
         .toList()
 
