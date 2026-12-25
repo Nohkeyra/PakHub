@@ -59,6 +59,7 @@ import com.example.core.designsystem.HeritageInk
 import com.example.core.time.formatDay
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
+import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.ServingStyle
 import com.example.ui.BookingUiState
@@ -247,10 +248,18 @@ private fun Dishes(draft: BookingDraft, english: Boolean, onEditStep: ((Int) -> 
                 }
             }
         }
-        if (draft.customMenu.isNotBlank()) {
+        val custom = draft.customMenu.takeUnless(BookingPolicy::isEmptyMenuTitle).orEmpty()
+        if (draft.dishes.isEmpty() && custom.isBlank()) {
+            Text(
+                BookingPolicy.emptyMenuTitle(draft.servingStyle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        if (custom.isNotBlank()) {
             Column {
                 Text(stringResource(R.string.booking_menu_custom), style = MaterialTheme.typography.titleSmall, color = WawasanTheme.colors.textMuted)
-                Text(draft.customMenu, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(custom, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

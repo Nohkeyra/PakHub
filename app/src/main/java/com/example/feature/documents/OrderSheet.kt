@@ -515,8 +515,15 @@ private fun OrderSummary(
         val place = listOf(order.location, order.locationDetails).map { it.trim() }.filter { it.isNotBlank() }.joinToString(", ")
             .ifBlank { if (order.isPickup) stringResource(R.string.booking_pickup) else "" }
         val meals = order.meals.map { stringResource(mealLabel(it)) }.joinToString(", ")
+        val style = when (order.preparationType) {
+            "buffet" -> stringResource(R.string.booking_style_buffet)
+            "meal_box" -> stringResource(R.string.booking_style_box)
+            else -> ""
+        }
+        val paxByMeal = order.meals.mapNotNull { meal -> order.paxByMeal[meal]?.let { "${stringResource(mealLabel(meal))} $it" } }
+        val serving = (listOf(style) + paxByMeal).filter { it.isNotBlank() }.joinToString(" · ")
         // The written menu already names its meals.
-        listOf(place, order.menu.trim().ifBlank { meals }, order.notes.trim()).filter { it.isNotBlank() }.forEach { fact ->
+        listOf(place, serving, order.menu.trim().ifBlank { meals }, order.notes.trim()).filter { it.isNotBlank() }.forEach { fact ->
             Text(
                 fact,
                 style = MaterialTheme.typography.bodyMedium,
@@ -588,6 +595,8 @@ private fun OrderSummary(
             DetailLine(R.string.documents_detail_invoice_no, order.issuedInvoiceNumber.takeIf { it != shownNumber }, mono = true)
             DetailLine(R.string.documents_detail_quote_no, order.quoteNo.takeIf { it != shownNumber }, mono = true)
             DetailLine(R.string.documents_detail_code, order.companyCode.takeIf { order.hasValidPetronasCodeFormat }, mono = true)
+            DetailLine(R.string.documents_detail_department, order.department.ifBlank { order.division })
+            DetailLine(R.string.documents_detail_attn, order.attn.takeIf { it != order.name })
             DetailLine(R.string.documents_detail_contact, order.name)
             DetailLine(R.string.documents_detail_phone, order.contact, mono = true)
             DetailLine(R.string.documents_detail_email, order.email)

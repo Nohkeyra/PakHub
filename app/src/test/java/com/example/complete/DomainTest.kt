@@ -96,19 +96,21 @@ class DomainTest {
     }
 
     @Test
-    fun `reorder restores exact dishes and leaves the date empty`() {
+    fun `reorder restores exact dishes, keeps the others as a request and leaves the date and notes empty`() {
         val menu = listOf(
             MenuDish("l1", nameBm = "Laksa Johor", category = "breakfast"),
             MenuDish("l2", nameBm = "Laksa Johor", category = "hi tea"),
             MenuDish("x", nameBm = "Ayam", category = "lunch", available = false),
         )
         val draft = Reorder.draftFrom(
-            order.copy(meals = listOf("breakfast", "lunch"), menu = "Sarapan: Laksa Johor, Tiada Lagi | Tengahari: Ayam"),
+            order.copy(meals = listOf("breakfast", "lunch"), menu = "Sarapan: Laksa Johor, Tiada Lagi | Tengahari: Ayam | Menu Lain: Kuih", customMenu = "Kuih", notes = "Lama"),
             menu,
         )
         assertEquals(listOf("l1"), draft.dishes.map { it.id })
         assertEquals(listOf(BookingMeal.BREAKFAST, BookingMeal.LUNCH), draft.meals)
-        assertEquals("", draft.date)
+        assertEquals("Kuih, Tiada Lagi, Ayam", draft.customMenu)
+        assertEquals("", draft.date + draft.notes)
+        assertEquals("", Reorder.draftFrom(order.copy(menu = "Set Box Makanan & Minuman", customMenu = "Set Box Makanan dan Minuman"), menu).customMenu)
     }
 
     @Test

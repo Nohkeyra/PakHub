@@ -58,7 +58,7 @@ fun BookingEventStep(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        FormSection(stringResource(R.string.booking_event_type), issue = issues[BookingField.EVENT_TYPE]) {
+        FormSection(stringResource(R.string.booking_event_type), Modifier.showsProblemOf(BookingField.EVENT_TYPE), issue = issues[BookingField.EVENT_TYPE]) {
             TileRow(Modifier.selectableGroup()) {
                 ChoiceTile(
                     title = stringResource(R.string.booking_event_office),
@@ -81,6 +81,7 @@ fun BookingEventStep(
 
         FormSection(
             title = stringResource(R.string.booking_meals),
+            modifier = Modifier.showsProblemOf(BookingField.MEALS),
             hint = stringResource(R.string.booking_meals_hint),
             issue = issues[BookingField.MEALS],
         ) {
@@ -129,6 +130,7 @@ fun BookingEventStep(
 
         FormSection(
             title = stringResource(R.string.booking_pax),
+            modifier = Modifier.showsProblemOf(BookingField.PAX),
             hint = if (draft.servingStyle == ServingStyle.BUFFET) {
                 stringResource(
                     R.string.booking_pax_hint_buffet,

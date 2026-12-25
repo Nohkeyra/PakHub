@@ -229,6 +229,8 @@
     <string name="location_edit">Edit location</string>
     <string name="location_label">Name</string>
     <string name="location_label_hint">Office, Surau hall</string>
+    <string name="location_main">Main location</string>
+    <string name="location_main_label">%1$s (main)</string>
     <string name="location_save">Save</string>
     <string name="location_save_this">Save this location</string>
     <string name="location_remove">Delete this location</string>
@@ -342,6 +344,7 @@
     <string name="help_privacy">Privacy</string>
     <string name="help_licences">Licences</string>
     <string name="help_whatsapp">WhatsApp the restaurant</string>
+    <string name="help_hours">Monday to Friday, 7:00 AM to 3:00 PM</string>
     <string name="help_open">Open</string>
     <string name="help_closed">Closed</string>
     <string name="notice_status">Order status</string>

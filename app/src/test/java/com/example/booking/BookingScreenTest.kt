@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -350,6 +351,13 @@ class BookingScreenTest {
         BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false),
         AppThemeMode.LIGHT,
     )
+
+    @Test
+    fun `a missing meal is said once, beside the meals`() {
+        show(null, BookingUiState(step = 1, issues = mapOf(BookingField.MEALS to BookingIssue.MEAL_REQUIRED), problemCount = 1))
+        compose.onAllNodesWithText("Pilih sekurang-kurangnya satu sajian.").assertCountEquals(1)
+        compose.onNodeWithText("Pilih sekurang-kurangnya satu sajian.").assertIsDisplayed()
+    }
 
     @Test
     fun detailsStep() = show(

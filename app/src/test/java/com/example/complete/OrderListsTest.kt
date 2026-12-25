@@ -74,6 +74,16 @@ class OrderListsTest {
     }
 
     @Test
+    fun `one location is the main one and comes first`() {
+        val other = mapOf("id" to "loc_2", "label" to "Dewan", "address" to "Dewan B")
+        val hall = SavedLocation.listFrom(listOf(web, other)).last()
+        assertEquals("loc_2", hall.id)
+        val changed = SavedLocation.put(listOf(web, other), hall.copy(isMain = true), "new")
+        assertEquals(listOf(web + ("isDefault" to false), other + ("isDefault" to true)), changed)
+        assertEquals(listOf("loc_2", "loc_1"), SavedLocation.listFrom(changed).map { it.id })
+    }
+
+    @Test
     fun `a new location gets an id, and one that is gone elsewhere is added again`() {
         val added = SavedLocation.put(null, SavedLocation(label = "Rumah", address = "Jalan 1"), "loc_9")
         assertEquals(listOf(mapOf("id" to "loc_9", "label" to "Rumah", "address" to "Jalan 1")), added)

@@ -30,6 +30,7 @@ import com.example.core.designsystem.flushStart
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.booking.BookingTextField
+import com.example.feature.booking.CompanyField
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
@@ -109,8 +110,9 @@ fun ProfileScreen(
                     maxLength = 64,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 )
-                BookingTextField(edited.company, { typed = typed.copy(company = it) }, stringResource(R.string.booking_company))
+                CompanyField(edited.company, { typed = typed.copy(company = it) })
                 BookingTextField(edited.department, { typed = typed.copy(department = it) }, stringResource(R.string.booking_department))
+                BookingTextField(edited.attn, { typed = typed.copy(attn = it) }, stringResource(R.string.booking_attn))
                 BookingTextField(
                     edited.billingAddress, { typed = typed.copy(billingAddress = it) },
                     stringResource(R.string.booking_billing_address), maxLength = 1000, minLines = 3,
@@ -166,6 +168,7 @@ private data class ProfileTyping(
     val company: String? = null,
     val department: String? = null,
     val billingAddress: String? = null,
+    val attn: String? = null,
 ) {
     fun over(stored: UserProfileRecord) = stored.copy(
         name = name ?: stored.name,
@@ -173,18 +176,19 @@ private data class ProfileTyping(
         company = company ?: stored.company,
         department = department ?: stored.department,
         billingAddress = billingAddress ?: stored.billingAddress,
+        attn = attn ?: stored.attn,
     )
 
     /** The server keeps the texts without the spaces around them. */
     fun changes(stored: UserProfileRecord) = listOf(
         name to stored.name, contact to stored.contact, company to stored.company,
-        department to stored.department, billingAddress to stored.billingAddress,
+        department to stored.department, billingAddress to stored.billingAddress, attn to stored.attn,
     ).any { (typed, kept) -> typed != null && typed.trim() != kept.trim() }
 
     companion object {
         val Saver = listSaver<ProfileTyping, String?>(
-            save = { listOf(it.name, it.contact, it.company, it.department, it.billingAddress) },
-            restore = { ProfileTyping(it[0], it[1], it[2], it[3], it[4]) },
+            save = { listOf(it.name, it.contact, it.company, it.department, it.billingAddress, it.attn) },
+            restore = { ProfileTyping(it[0], it[1], it[2], it[3], it[4], it[5]) },
         )
     }
 }

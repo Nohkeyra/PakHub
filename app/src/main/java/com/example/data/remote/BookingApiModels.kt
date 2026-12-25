@@ -75,7 +75,7 @@ data class CreateOrderRequestDto(
                 notes = draft.notes.trim(),
                 lang = lang,
                 dishes = draft.dishes,
-                customMenu = draft.customMenu.trim(),
+                customMenu = draft.customMenu.trim().takeUnless(BookingPolicy::isEmptyMenuTitle).orEmpty(),
                 userId = uid,
                 delivery = draft.delivery.apiValue,
                 idempotencyKey = idempotencyKey,

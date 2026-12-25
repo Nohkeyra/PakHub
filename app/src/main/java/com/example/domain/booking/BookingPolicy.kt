@@ -5,7 +5,8 @@ import java.util.GregorianCalendar
 import java.util.Locale
 import java.util.TimeZone
 
-enum class BookingField { EVENT_TYPE, MEALS, PAX, COMPANY, NAME, PHONE, EMAIL, DATE, TIME, LOCATION }
+/** In the order of the form, so the first one with a problem is the first one on screen. */
+enum class BookingField { EVENT_TYPE, MEALS, PAX, DATE, TIME, LOCATION, COMPANY, NAME, PHONE, EMAIL }
 
 enum class BookingIssue {
     EVENT_TYPE_REQUIRED,
@@ -18,6 +19,7 @@ enum class BookingIssue {
     PHONE_INVALID,
     EMAIL_INVALID,
     DATE_REQUIRED,
+    DATE_TOO_FAR,
     RESTRICTED_DAY_MINIMUM,
     TIME_INVALID,
     TIME_PAST,
@@ -37,8 +39,8 @@ object BookingPolicy {
     const val ADVANCE_BOOKING_HOURS = 12
     const val MAX_PAX = 5000
     const val MAX_LOCATION_DETAILS = 150
-    const val SET_BOX_MENU_TITLE = "Set Box Makanan & Minuman"
-    const val DEFAULT_CUSTOM_MENU = "Set Box Makanan dan Minuman"
+    /** The last day that has its public holidays, so the server takes bookings no further. */
+    const val LAST_DATE = "2027-12-31"
     const val PRIVATE_EVENT_NAME = "Majlis Persendirian"
 
     private const val HOUR_MS = 3_600_000L
@@ -110,6 +112,7 @@ object BookingPolicy {
         if (draft.date.isBlank()) {
             put(BookingField.DATE, BookingIssue.DATE_REQUIRED)
         } else {
+            if (draft.date > LAST_DATE) put(BookingField.DATE, BookingIssue.DATE_TOO_FAR)
             if (isRestrictedDay(draft.date) && draft.quantity < MIN_RESTRICTED_DAY_PAX) {
                 put(BookingField.DATE, BookingIssue.RESTRICTED_DAY_MINIMUM)
             }
@@ -125,6 +128,13 @@ object BookingPolicy {
         // Self-pickup happens at the restaurant, so only a delivery needs an address.
         if (draft.isDelivery && draft.location.isBlank()) put(BookingField.LOCATION, BookingIssue.LOCATION_REQUIRED)
     }
+
+    /** What the menu says when the customer picks no dish and leaves the choice to the restaurant. */
+    fun emptyMenuTitle(style: ServingStyle): String = if (style == ServingStyle.BUFFET) "Bufet" else "Set Box Makanan & Minuman"
+
+    /** True for that stand-in text, in every spelling the forms have used; it names no dish. */
+    fun isEmptyMenuTitle(menu: String): Boolean =
+        menu.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ") in setOf("set box makanan & minuman", "set box makanan dan minuman", "bufet")
 
     /** The single `menu` text printed on quotations, always with the Malay names. */
     fun menuText(draft: BookingDraft): String {
@@ -142,8 +152,8 @@ object BookingPolicy {
         draft.dishes.filter { dish -> labels.none { it.first == dish.category } }
             .takeIf { it.isNotEmpty() }
             ?.let { other -> sections += other.joinToString(", ", prefix = "Lauk Utama: ") { it.name(english = false) } }
-        if (draft.customMenu.isNotBlank()) sections += "Menu Lain: ${draft.customMenu.trim()}"
-        return if (sections.isEmpty()) SET_BOX_MENU_TITLE else sections.joinToString(" | ")
+        if (draft.customMenu.isNotBlank() && !isEmptyMenuTitle(draft.customMenu)) sections += "Menu Lain: ${draft.customMenu.trim()}"
+        return if (sections.isEmpty()) emptyMenuTitle(draft.servingStyle) else sections.joinToString(" | ")
     }
 
     /** Dishes offered for the chosen meals; drinks follow their suitability. */

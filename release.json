@@ -2,16 +2,16 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Ask to cancel in the app until 10 hours before the event; the restaurant answers",
-      "No address needed when you collect the food yourself",
-      "Remind the restaurant about an approved order too",
-      "If a booking is rejected, you see why when a reason is given"
+      "Choose your company from the PETRONAS list; its billing address is remembered for next time",
+      "Order again keeps dishes that left the menu as a request",
+      "Attention name and main location in your profile",
+      "Address, phone and opening hours in Help, and WhatsApp in More"
     ],
     "ms": [
-      "Minta batal dalam app sehingga 10 jam sebelum majlis; restoran akan menjawabnya",
-      "Tak perlu isi alamat kalau ambil sendiri",
-      "Ingatkan restoran juga untuk tempahan yang sudah diluluskan",
-      "Kalau tempahan ditolak, sebabnya ditunjukkan bila diberi"
+      "Pilih syarikat daripada senarai PETRONAS; alamat bil diingat untuk tempahan seterusnya",
+      "Tempah semula menyimpan hidangan yang sudah tiada dalam menu sebagai permintaan",
+      "U.P. dan lokasi utama dalam profil",
+      "Alamat, telefon dan waktu operasi dalam Bantuan, dan WhatsApp dalam Lagi"
     ]
   }
 }

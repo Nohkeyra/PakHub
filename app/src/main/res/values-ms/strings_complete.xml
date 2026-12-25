@@ -222,6 +222,8 @@
     <string name="location_edit">Ubah lokasi</string>
     <string name="location_label">Nama lokasi</string>
     <string name="location_label_hint">Pejabat, Dewan surau</string>
+    <string name="location_main">Lokasi utama</string>
+    <string name="location_main_label">%1$s (utama)</string>
     <string name="location_save">Simpan</string>
     <string name="location_save_this">Simpan lokasi ini</string>
     <string name="location_remove">Padam lokasi ini</string>
@@ -334,6 +336,7 @@
     <string name="help_privacy">Privasi</string>
     <string name="help_licences">Lesen</string>
     <string name="help_whatsapp">WhatsApp restoran</string>
+    <string name="help_hours">Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM</string>
     <string name="help_open">Terbuka</string>
     <string name="help_closed">Tertutup</string>
     <string name="notice_status">Status tempahan</string>

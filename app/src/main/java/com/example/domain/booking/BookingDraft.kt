@@ -55,6 +55,8 @@ data class BookingDraft(
     val department: String = "",
     val attn: String = "",
     val billingAddress: String = "",
+    /** Typed by hand, so choosing another company leaves it alone. */
+    val isBillingAddressTyped: Boolean = false,
     val name: String = "",
     val phone: String = "",
     val email: String = "",

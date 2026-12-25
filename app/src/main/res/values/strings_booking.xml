@@ -38,6 +38,7 @@
     <string name="booking_menu_custom">Other request (optional)</string>
     <string name="booking_menu_custom_hint">e.g. Nasi Minyak with Ayam Masak Merah</string>
     <string name="booking_menu_none_selected">Nothing chosen yet. Skip to order the standard set box.</string>
+    <string name="booking_menu_none_selected_buffet">Nothing chosen yet. Skip to order the standard buffet.</string>
     <string name="booking_when">Date and time</string>
     <string name="booking_date">Event date</string>
     <string name="booking_time">Serving time</string>
@@ -57,6 +58,8 @@
     <string name="booking_company_section">Billing</string>
     <string name="booking_company">Company or department</string>
     <string name="booking_company_hint">Type or choose from the list</string>
+    <string name="company_petronas_code">PETRONAS code: %1$s</string>
+    <string name="company_petronas_question">Is this one of these PETRONAS companies? The code is only used for the official name.</string>
     <string name="booking_department">Division or unit (optional)</string>
     <string name="booking_attn">Attn (optional)</string>
     <string name="booking_billing_address">Billing address (optional)</string>
@@ -80,6 +83,9 @@
     <string name="booking_submitting">Sending…</string>
     <string name="booking_price_note">We confirm the price after checking your booking.</string>
     <string name="booking_submit_failed">The booking was not sent. Your details are still here.</string>
+    <string name="booking_error_verify_email">Confirm your e-mail first, then send again.</string>
+    <string name="booking_error_too_many">Too many attempts. Wait a moment, then send again.</string>
+    <string name="booking_error_refused">The restaurant could not accept this booking. Check the date, time and number of people, or WhatsApp the restaurant.</string>
     <string name="booking_unconfirmed_title">We did not get an answer</string>
     <string name="booking_unconfirmed_body">Your booking may or may not have arrived. Send it again: it will not be booked twice.</string>
     <string name="booking_resend_failed">This try did not go through. Check the internet and try again.</string>
@@ -105,6 +111,7 @@
     <string name="booking_issue_phone">Enter a valid phone number.</string>
     <string name="booking_issue_email">Enter a valid email address.</string>
     <string name="booking_issue_date">Choose the event date.</string>
+    <string name="booking_issue_date_far">Bookings are open until 31 December 2027.</string>
     <string name="booking_issue_restricted_day">Weekends and public holidays need at least %1$d pax.</string>
     <string name="booking_issue_time">Choose a valid date and time.</string>
     <string name="booking_issue_time_past">This time has already passed.</string>

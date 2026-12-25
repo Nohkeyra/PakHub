@@ -4,13 +4,14 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
-import com.example.core.time.isoNow
 import com.example.data.local.SavedNotes
 import com.example.data.remote.CustomerOrderActionRequestDto
 import com.example.data.remote.OwnOrderUpdateDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.asChange
+import com.example.data.repository.writeOwnProfile
 import com.example.di.AppContainer
+import com.example.domain.booking.PetronasCompanies
 import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
@@ -20,8 +21,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,18 +54,19 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
     val usesCode: Boolean
         get() = Firebase.auth.currentUser?.providerData.orEmpty().none { it.providerId == EmailAuthProvider.PROVIDER_ID || it.providerId == GoogleAuthProvider.PROVIDER_ID }
 
-    fun save(stored: UserProfileRecord?, edited: UserProfileRecord) = launchBusy {
+    fun save(edited: UserProfileRecord) = launchBusy {
         val fields = mapOf<String, Any>(
             "name" to edited.name.trim(),
             "contact" to edited.contact.trim(),
             "to" to edited.company.trim(),
+            // A PETRONAS code belongs to one exact company name.
+            "companyCode" to PetronasCompanies.codeOf(edited.company),
+            "attn" to edited.attn.trim(),
             "department" to edited.department.trim(),
             "division" to edited.department.trim(),
             "billingAddress" to edited.billingAddress.trim(),
         )
-        // A PETRONAS code belongs to one exact company name.
-        val code = if (stored != null && stored.company.trim() != edited.company.trim()) mapOf("companyCode" to "") else emptyMap()
-        writeProfile { fields + code }
+        writeOwnProfile { fields }
         _state.update { it.copy(message = AccountMessage.SAVED) }
     }
 
@@ -90,31 +90,12 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
     suspend fun setNotice(notice: CustomerNotice, isOn: Boolean): Boolean = changeProfile(notice.field) { isOn }
 
     private suspend fun changeProfile(field: String, change: (stored: Any?) -> Any): Boolean = try {
-        writeProfile { mapOf(field to change(it.get(field))) }
+        writeOwnProfile { mapOf(field to change(it.get(field))) }
         true
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
         false
-    }
-
-    /**
-     * A transaction, so an address added on the web at the same time is not lost. It also fails
-     * without a connection, where a plain write would wait for one with the button turning.
-     */
-    private suspend fun writeProfile(change: (stored: DocumentSnapshot) -> Map<String, Any>) {
-        val user = checkNotNull(Firebase.auth.currentUser)
-        val document = Firebase.firestore.collection("users").document(user.uid)
-        Firebase.firestore.runTransaction { transaction ->
-            val stored = transaction.get(document)
-            val changed = change(stored) + mapOf("updatedAt" to isoNow())
-            if (stored.exists()) {
-                transaction.update(document, changed)
-            } else {
-                val owner = mapOf("uid" to user.uid, "name" to user.displayName.orEmpty(), "email" to user.email.orEmpty())
-                transaction.set(document, owner + changed)
-            }
-        }.await()
     }
 
     fun sendVerification() = launchBusy {

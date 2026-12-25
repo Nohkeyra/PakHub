@@ -43,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -63,7 +62,7 @@ import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.DeliveryMethod
-import com.example.domain.booking.SAVED_COMPANIES
+import com.example.domain.booking.withCompany
 import com.example.domain.model.SavedLocation
 import com.example.domain.model.formatMalaysiaDate
 import com.example.feature.delivery.MapPickerDialog
@@ -74,8 +73,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-
-private const val MAX_COMPANY_SUGGESTIONS = 5
 
 @Composable
 fun BookingDetailsStep(
@@ -143,7 +140,13 @@ fun BookingDetailsStep(
 
         if (draft.eventType == BookingEventType.OFFICE) {
             FormSection(stringResource(R.string.booking_company_section)) {
-                CompanyField(draft.company, issues[BookingField.COMPANY]) { text -> onEdit { it.copy(company = text) } }
+                CompanyField(
+                    value = draft.company,
+                    onChange = { text -> onEdit { it.withCompany(text) } },
+                    issue = issues[BookingField.COMPANY],
+                    onConfirm = { text -> onEdit { it.copy(company = text) } },
+                    modifier = Modifier.showsProblemOf(BookingField.COMPANY),
+                )
                 BookingTextField(
                     value = draft.department,
                     onValueChange = { text -> onEdit { it.copy(department = text) } },
@@ -158,7 +161,7 @@ fun BookingDetailsStep(
                 )
                 BookingTextField(
                     value = draft.billingAddress,
-                    onValueChange = { text -> onEdit { it.copy(billingAddress = text) } },
+                    onValueChange = { text -> onEdit { it.copy(billingAddress = text, isBillingAddressTyped = true) } },
                     label = stringResource(R.string.booking_billing_address),
                     maxLength = 1000,
                     minLines = 2,
@@ -174,7 +177,7 @@ fun BookingDetailsStep(
                 label = stringResource(R.string.booking_name),
                 issue = issues[BookingField.NAME],
                 keyboardOptions = words,
-                modifier = Modifier.testTag("booking_name"),
+                modifier = Modifier.showsProblemOf(BookingField.NAME).testTag("booking_name"),
             )
             BookingTextField(
                 value = draft.phone,
@@ -184,7 +187,7 @@ fun BookingDetailsStep(
                 issue = issues[BookingField.PHONE],
                 maxLength = 50,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.testTag("booking_phone"),
+                modifier = Modifier.showsProblemOf(BookingField.PHONE).testTag("booking_phone"),
             )
             BookingTextField(
                 value = draft.email,
@@ -193,7 +196,7 @@ fun BookingDetailsStep(
                 issue = issues[BookingField.EMAIL],
                 maxLength = 150,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.testTag("booking_email"),
+                modifier = Modifier.showsProblemOf(BookingField.EMAIL).testTag("booking_email"),
             )
             BookingTextField(
                 value = draft.notes,
@@ -234,7 +237,7 @@ private fun DeliveryPlace(
         issue = issues[BookingField.LOCATION],
         maxLength = 500,
         keyboardOptions = words,
-        modifier = Modifier.testTag("booking_location"),
+        modifier = Modifier.showsProblemOf(BookingField.LOCATION).testTag("booking_location"),
     )
     SuggestionList(
         items = locationSuggestions.map { it.title.ifBlank { it.displayName } to it.subtitle },
@@ -302,31 +305,6 @@ private fun SavedLocationChips(saved: List<SavedLocation>, draft: BookingDraft, 
     }
 }
 
-@Composable
-private fun CompanyField(value: String, issue: BookingIssue?, onChange: (String) -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    BookingTextField(
-        value = value,
-        onValueChange = onChange,
-        label = stringResource(R.string.booking_company),
-        placeholder = stringResource(R.string.booking_company_hint),
-        issue = issue,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-        modifier = Modifier
-            .onFocusChanged { focused = it.isFocused }
-            .testTag("booking_company"),
-    )
-    if (focused && value !in SAVED_COMPANIES) {
-        val matches = remember(value) {
-            SAVED_COMPANIES.filter { it.contains(value.trim(), ignoreCase = true) }.take(MAX_COMPANY_SUGGESTIONS)
-        }
-        SuggestionList(
-            items = matches.map { it.substringBefore(", ") to it.substringAfter(", ", "") },
-            onPick = { onChange(matches[it]) },
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateTimeFields(
@@ -348,7 +326,7 @@ private fun DateTimeFields(
             icon = Icons.Outlined.CalendarMonth,
             isError = BookingField.DATE in issues,
             onClick = { showDate = true },
-            modifier = Modifier.weight(1f).testTag("booking_date"),
+            modifier = Modifier.weight(1f).showsProblemOf(BookingField.DATE).testTag("booking_date"),
         )
         PickerField(
             label = stringResource(R.string.booking_time),
@@ -356,18 +334,19 @@ private fun DateTimeFields(
             icon = Icons.Outlined.Schedule,
             isError = BookingField.TIME in issues,
             onClick = { showTime = true },
-            modifier = Modifier.weight(1f).testTag("booking_time"),
+            modifier = Modifier.weight(1f).showsProblemOf(BookingField.TIME).testTag("booking_time"),
         )
     }
     issues[BookingField.DATE]?.let { IssueText(it) }
     issues[BookingField.TIME]?.let { IssueText(it) }
 
     if (showDate) {
+        val lastDate = remember { utcMillis(BookingPolicy.LAST_DATE) ?: Long.MAX_VALUE }
         val firstDate = remember { utcMillis(BookingPolicy.earliestDate(draft.quantity, System.currentTimeMillis())) ?: 0L }
         val pickerState = rememberDatePickerState(
             initialSelectedDateMillis = utcMillis(draft.date),
             selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= firstDate
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis in firstDate..lastDate
             },
         )
         DatePickerDialog(

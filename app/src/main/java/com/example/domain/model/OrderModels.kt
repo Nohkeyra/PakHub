@@ -306,6 +306,8 @@ data class UserProfileRecord(
     val department: String = "",
     val division: String = "",
     val billingAddress: String = "",
+    /** "U.P." on the invoice. */
+    val attn: String = "",
     val savedLocations: List<SavedLocation> = emptyList(),
     /** What the customer switched off; a missing field on the server means on. */
     val muted: Set<CustomerNotice> = emptySet(),

@@ -104,6 +104,7 @@ import com.example.domain.model.PdfViewerUiState
 import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
+import com.example.feature.booking.CompanyField
 import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
@@ -595,6 +596,30 @@ class ButtonsTest {
         }
         tab("dashboard")
         compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a customer reaches the restaurant from More and from Help`() {
+        openShell(isAdmin = false)
+        tab("more")
+        pressInList("more_screen", "WhatsApp restoran")
+        assertEquals("https://wa.me/60173157721", shadowOf(compose.activity).nextStartedActivity.dataString)
+        pressInList("more_screen", "Bantuan")
+        compose.onNodeWithTag("help_phone").performClick()
+        assertEquals("+60178582642", shadowOf(compose.activity).nextStartedActivity.data?.schemeSpecificPart)
+        compose.onNodeWithTag("help_address").performClick()
+        assertEquals("geo", shadowOf(compose.activity).nextStartedActivity.data?.scheme)
+        sees("Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM")
+    }
+
+    @Test
+    fun `a name that looks like a PETRONAS company is changed only by the customer`() {
+        var company by mutableStateOf("Petronas Carigali")
+        compose.setContent { Themed { CompanyField(company, { company = it }) } }
+        compose.onAllNodesWithTag("company_code").assertCountEquals(0)
+        press("PETRONAS CARIGALI SDN. BHD.")
+        assertEquals("PETRONAS CARIGALI SDN. BHD.", company)
+        sees("Kod PETRONAS: 0003")
     }
 
     @Test
@@ -1233,6 +1258,7 @@ class ButtonsTest {
             override suspend fun searchLocations(query: String) = emptyList<LocationSuggestionDto>()
             override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
             override suspend fun sendVerificationEmail() = false
+            override suspend fun rememberBillingAddress(company: String, address: String) = Unit
             override suspend fun requestCancellation(orderId: String) = AdminActionResult.Success(Unit)
             override suspend fun remindRestaurant(orderId: String) = AdminActionResult.Success(Unit)
         }

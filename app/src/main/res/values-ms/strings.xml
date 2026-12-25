@@ -65,6 +65,8 @@
     <string name="documents_badge_batch">Gabungan</string>
     <string name="documents_detail_pax_format">%1$d pax</string>
     <string name="documents_detail_contact">Pegawai dihubungi</string>
+    <string name="documents_detail_department">Jabatan</string>
+    <string name="documents_detail_attn">U.P.</string>
     <string name="documents_detail_email">E-mel</string>
     <string name="documents_detail_phone">Telefon</string>
     <string name="documents_detail_billing_address">Alamat bil</string>

@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +82,7 @@ import com.example.core.designsystem.openingRings
 import com.example.core.localization.AppLanguage
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.MenuDish
+import com.example.domain.booking.ServingStyle
 import com.example.feature.auth.EmailCodeDialog
 import com.example.feature.profile.SavedLocationActions
 import com.example.ui.BookingActions
@@ -239,25 +241,27 @@ private fun WizardStep(
                         pictureModifier = pictureModifier,
                     )
                 } else {
-                    Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
-                    ) {
-                        when (step) {
-                            BookingUiState.FIRST_STEP -> BookingEventStep(state.draft, state.issues, actions::edit)
-                            BookingUiState.DETAILS_STEP -> BookingDetailsStep(
-                                draft = state.draft,
-                                issues = state.issues,
-                                locationSuggestions = state.locationSuggestions,
-                        isAddressMissing = state.isAddressMissing,
-                                english = english,
-                                onEdit = actions::edit,
-                                onSearchLocation = actions::searchLocation,
-                                onPickLocation = actions::pickLocation,
-                                onPickOnMap = actions::pickOnMap,
-                                savedLocations = savedLocations,
-                                onPickSaved = actions::pickSavedLocation,
-                            )
-                            else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = onPreview)
+                    CompositionLocalProvider(LocalProblemOnStep provides ProblemOnStep(state.issues.keys.minOrNull(), state.problemCount)) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
+                        ) {
+                            when (step) {
+                                BookingUiState.FIRST_STEP -> BookingEventStep(state.draft, state.issues, actions::edit)
+                                BookingUiState.DETAILS_STEP -> BookingDetailsStep(
+                                    draft = state.draft,
+                                    issues = state.issues,
+                                    locationSuggestions = state.locationSuggestions,
+                                    isAddressMissing = state.isAddressMissing,
+                                    english = english,
+                                    onEdit = actions::edit,
+                                    onSearchLocation = actions::searchLocation,
+                                    onPickLocation = actions::pickLocation,
+                                    onPickOnMap = actions::pickOnMap,
+                                    savedLocations = savedLocations,
+                                    onPickSaved = actions::pickSavedLocation,
+                                )
+                                else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = onPreview)
+                            }
                         }
                     }
                 }
@@ -301,11 +305,11 @@ private fun ActionBar(
     val isReview = state.step == BookingUiState.REVIEW_STEP
     val isMenu = state.step == BookingUiState.MENU_STEP
     BottomBar {
-        // The field itself may be scrolled away, so the first problem also shows here.
-        val error = state.submitError ?: state.issues.values.firstOrNull()?.let { issueMessage(it) }
+        // A problem with a field stands at that field, which scrolls into view; only the server's answer stands here.
+        val error = state.submitError
         val summary = barSummary(state)
         if (error != null) {
-            ErrorNotice(error.ifBlank { stringResource(R.string.booking_submit_failed) })
+            ErrorNotice(error.said ?: stringResource(error.text))
         } else if (summary.isNotBlank()) {
             Text(text = summary, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
         }
@@ -398,7 +402,11 @@ private fun barSummary(state: BookingUiState): String {
         } else {
             listOf(mealsText(draft), "${draft.quantity} pax").joinToString(" · ")
         }
-        BookingUiState.MENU_STEP -> if (draft.dishes.isEmpty()) stringResource(R.string.booking_menu_none_selected) else ""
+        BookingUiState.MENU_STEP -> when {
+            draft.dishes.isNotEmpty() -> ""
+            draft.servingStyle == ServingStyle.BUFFET -> stringResource(R.string.booking_menu_none_selected_buffet)
+            else -> stringResource(R.string.booking_menu_none_selected)
+        }
         BookingUiState.REVIEW_STEP -> stringResource(R.string.booking_price_note)
         else -> ""
     }
@@ -449,7 +457,7 @@ private fun UnconfirmedContent(
             color = WawasanTheme.colors.textMuted,
         )
         state.submitError?.let {
-            ErrorNotice(it.ifBlank { stringResource(R.string.booking_resend_failed) })
+            ErrorNotice(it.said ?: stringResource(if (it.text == R.string.booking_submit_failed) R.string.booking_resend_failed else it.text))
         }
         PrimaryButton(
             text = stringResource(R.string.booking_unconfirmed_retry),

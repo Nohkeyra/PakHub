@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.SwitchRow
 import com.example.core.designsystem.flushStart
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.model.SavedLocation
@@ -49,7 +50,7 @@ fun SavedLocationsSection(actions: SavedLocationActions) {
         )
         if (actions.locations.isEmpty()) ToolMessage(stringResource(R.string.location_saved_empty))
         SuggestionList(
-            items = actions.locations.map { it.label to it.address },
+            items = actions.locations.map { (if (it.isMain) stringResource(R.string.location_main_label, it.label) else it.label) to it.address },
             onPick = { opened = actions.locations[it] },
         )
         TextButton(
@@ -99,6 +100,7 @@ fun SavedLocationForm(location: SavedLocation, onChange: (SavedLocation) -> Unit
             placeholder = stringResource(R.string.booking_location_details_hint),
             maxLength = BookingPolicy.MAX_LOCATION_DETAILS,
         )
+        SwitchRow(stringResource(R.string.location_main), body = null, checked = location.isMain) { onChange(location.copy(isMain = it)) }
         if (location.id.isNotBlank()) {
             TextButton(modifier = Modifier.flushStart(), onClick = { isRemoving = true }) {
                 Text(stringResource(R.string.location_remove), color = MaterialTheme.colorScheme.error)
