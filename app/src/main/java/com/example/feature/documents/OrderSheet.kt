@@ -706,7 +706,7 @@ private fun DetailLine(label: Int, value: String?, mono: Boolean = false, mark: 
             color = WawasanTheme.colors.textMuted,
             modifier = Modifier.weight(0.38f).alignByBaseline(),
         )
-        Column(Modifier.weight(0.62f).alignByBaseline(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(0.62f).alignByBaseline(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 value,
                 style = MaterialTheme.typography.bodyMedium.let { if (mono) it.asCode() else it },

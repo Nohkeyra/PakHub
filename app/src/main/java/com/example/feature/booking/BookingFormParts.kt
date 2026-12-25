@@ -219,7 +219,7 @@ private fun FinanceMark(mark: Mark, modifier: Modifier = Modifier) {
         else -> WawasanTheme.colors.textMuted
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(mark.icon, contentDescription = null, tint = colour, modifier = Modifier.size(18.dp))
+        Icon(mark.icon, contentDescription = null, tint = colour, modifier = Modifier.size(20.dp))
         Text(stringResource(mark.word), style = MaterialTheme.typography.labelLarge, color = colour)
     }
 }
