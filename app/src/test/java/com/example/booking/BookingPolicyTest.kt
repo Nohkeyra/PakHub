@@ -7,6 +7,7 @@ import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
+import com.example.domain.booking.DishPcs
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.PetronasCompanies
 import com.example.domain.booking.SAVED_COMPANIES
@@ -52,6 +53,21 @@ class BookingPolicyTest {
         assertNull(BookingPolicy.eventMillis("2026-02-31", "12:00"))
         assertNull(BookingPolicy.eventMillis("2026-12-23", "24:00"))
         assertNull(BookingPolicy.eventMillis("", "12:00"))
+    }
+
+    @Test
+    fun `pieces per person travel in the name of the dish, the same as in Pu`() {
+        val kuih = MenuDish("k", "Mixed kuih", "Kuih Muih Campur", category = "breakfast", pricePcs = 2)
+        val nasi = MenuDish("n", "Nasi Lemak", "Nasi Lemak", category = "breakfast")
+        val order = draft.copy(meals = listOf(BookingMeal.BREAKFAST)).with(nasi).with(kuih)
+        assertEquals("Sarapan: Nasi Lemak, Kuih Muih Campur (2 pcs per pax)", BookingPolicy.menuText(order))
+        assertEquals("Sarapan: Nasi Lemak, Kuih Muih Campur (4 pcs per pax)", BookingPolicy.menuText(order.withPcs("k", 4)))
+        assertEquals(10, order.withPcs("k", 99).dishes.last().pcsPerPax)
+        // The menu no longer counts it by the piece, or an old draft never did.
+        assertNull(kuih.copy(pcsPerPax = 4).countedAs(nasi).pcsPerPax)
+        assertEquals(2, kuih.copy(pcsPerPax = null).countedAs(kuih).pcsPerPax)
+        assertEquals("Kuih Muih Campur" to 4, DishPcs.split("Kuih Muih Campur (4 pcs per pax)"))
+        assertEquals("Nasi Lemak (telur)" to null, DishPcs.split("Nasi Lemak (telur)"))
     }
 
     @Test

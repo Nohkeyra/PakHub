@@ -26,6 +26,8 @@
     <string name="booking_pax_hint_box">Weekdays from 1 pax. Weekends and public holidays: minimum %1$d.</string>
     <string name="booking_pax_hint_buffet">Buffet minimum %1$d pax. Weekends and public holidays: %2$d.</string>
     <string name="booking_pax_per_meal">Different pax for each meal</string>
+    <string name="booking_pcs">%1$d pcs</string>
+    <string name="booking_per_pax">per pax</string>
     <string name="booking_pax_less">%1$s: one less</string>
     <string name="booking_pax_more">%1$s: one more</string>
     <string name="booking_menu_included">Steamed rice, drinking water and utensils are included.</string>
