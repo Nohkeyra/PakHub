@@ -265,6 +265,14 @@ class ScreensTest {
     }
 
     @Test
+    fun messageWithoutNotificationLight() {
+        val saved = OrderMessageDto("m1", "Pesanan anda sudah kami terima.", "2027-01-04T02:05:00.000Z", "saved")
+        val state = OrderMessageUiState(recipient = MessageRecipientDto("Ahmad", "", true), messages = listOf(saved), sent = saved)
+        show(AppThemeMode.LIGHT) { OrderMessageScreen(order.copy(contact = "012-345 6789"), state, OrderMessageActions({}, {}, {}, {}, {}, {}), {}) }
+        save("ZA-mesej-tanpa-notifikasi-cerah")
+    }
+
+    @Test
     fun inbox() = inbox(AppThemeMode.DARK, "1T-peti-mesej")
 
     @Test
