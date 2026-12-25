@@ -66,6 +66,7 @@ fun Modifier.showsProblemOf(field: BookingField): Modifier {
 fun FormSection(
     title: String,
     modifier: Modifier = Modifier,
+    hint: String? = null,
     issue: BookingIssue? = null,
     content: @Composable () -> Unit,
 ) {
