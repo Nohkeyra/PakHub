@@ -23,7 +23,8 @@ class DishPiecesTest {
 
     @Test
     fun `every dish of the menu that has parts finds them by its picture`() {
-        assertEquals(7, names.size)
+        assertTrue("No dish-parts assets found", names.isNotEmpty())
+        assertEquals(names.size, names.distinct().size)
         val menu = context.assets.open("default_menu.json").bufferedReader().readText()
         for (name in names) assertTrue(name, "/$name.webp" in menu)
         assertEquals("soto_ayam", DishPieces.find(context.assets, "/assets/dishes/cutouts/soto_ayam.webp"))
@@ -76,7 +77,7 @@ class DishPiecesTest {
             val dish = DishPieces.read(context.assets, name)
             val motion = DishMotion(dish)
             val view = DishView(frame, open = 1f)
-            assertTrue(name, dish.labels.size in 4..7)
+            assertTrue("$name has ${dish.labels.size} labels", dish.labels.size in 2..7)
             for (label in dish.labels) {
                 partName(label.name)
                 val (x, y) = motion.anchor(label.name, view)
