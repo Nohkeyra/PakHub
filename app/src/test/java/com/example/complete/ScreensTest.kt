@@ -234,6 +234,7 @@ class ScreensTest {
         compose.onNodeWithTag("message_check").assertIsNotEnabled()
         compose.onNodeWithText("Pesanan anda sudah kami terima.").assertDoesNotExist()
         compose.onNodeWithText("2 mesej dihantar").performClick()
+        save("ZC-mesej-lama-dibuka$suffix")
         compose.onNodeWithText("Pesanan anda sudah kami terima.").assertExists()
     }
 
