@@ -16,7 +16,8 @@ Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/s
 - Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona. Hidangan timbul keluar dari kadnya, angka tebal (`figure()`).
 - Satu gambar, satu nama dan satu ayat ialah kad terapung (`DishPopUp`), bukan satu skrin.
 - Tujuh hidangan terurai 3D di atas kad itu (`feature/dish3d`): kad turun, bahan naik, nama muncul bila semuanya diam. Bila ditutup, bahan bercantum dahulu dan hidangan kembali ke menu. Tiada pusing atau seret dengan jari; hidangan hanya condong mengikut telefon. Hidangan baharu ditambah dalam `tools/dish_pieces/recipes.py`, bukan dalam kod app.
-- Peta 3D: arang dalam tema gelap, krim dalam tema cerah, jalan putih; kuning atau jingga hanya untuk rider.
+- Peta 3D: arang dalam tema gelap, krim dalam tema cerah, jalan putih; kuning atau jingga hanya untuk rider, dan dalam peta tempahan hanya untuk papan tanda dan bangunan yang dipilih.
+- Peta tempahan (`PlacePicker`): papan tanda majlis bertiang dengan nama tempat di atasnya, bukan pin. Peta kecil dengan senarai bernombor; peta besar bila digerakkan dengan jari. Butang peta dalam borang ialah peta itu sendiri (`MapStrip`), dan mengecil selepas dipilih. **Jangan tiru WhatsApp** (Noh, 25 Dis 2026: "janganlah tiru whatsapp punya visual bulat²").
 - Pratonton tempahan (`OrderPreview`) ialah kad yang sama, satu halaman bagi setiap hidangan. Terurai sendiri bila berhenti, bercantum sebaik sahaja ia bergerak keluar, bercantum bila ditutup. Tiada langkah tambahan sebelum itu.
 
 Pernah dicuba dan dibuang oleh Noh. Jangan dipulangkan sendiri, kecuali Noh minta:
