@@ -205,6 +205,8 @@ private fun DateTimeFields(
 ) {
     var showDate by rememberSaveable { mutableStateOf(false) }
     var showTime by rememberSaveable { mutableStateOf(false) }
+    // Said as soon as the day is chosen, not only when the customer wants to go on.
+    val dateIssue = issues[BookingField.DATE] ?: BookingIssue.RESTRICTED_DAY_MINIMUM.takeIf { BookingPolicy.isTooFewFor(draft.date, draft.quantity) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PickerField(
@@ -215,7 +217,7 @@ private fun DateTimeFields(
                 formatMalaysiaDate(draft.date, null)
             },
             icon = Icons.Outlined.CalendarMonth,
-            isError = BookingField.DATE in issues,
+            isError = dateIssue != null,
             onClick = { showDate = true },
             modifier = Modifier.weight(1f).showsProblemOf(BookingField.DATE).testTag("booking_date"),
         )
@@ -228,7 +230,7 @@ private fun DateTimeFields(
             modifier = Modifier.weight(1f).showsProblemOf(BookingField.TIME).testTag("booking_time"),
         )
     }
-    issues[BookingField.DATE]?.let { IssueText(it) }
+    dateIssue?.let { IssueText(it) }
     issues[BookingField.TIME]?.let { IssueText(it) }
 
     if (showDate) {

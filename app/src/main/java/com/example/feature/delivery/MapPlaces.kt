@@ -15,11 +15,10 @@ data class NearbyPlace(val place: NamedPlace, val meters: Int?)
 data class Building(val outline: List<MapPoint>, val height: Double)
 
 object MapPlaces {
-    /** Kinds of places on the map where nobody holds an event. */
-    val leftOut = listOf(
-        "bus", "shop", "grocery", "fast_food", "post", "police", "railway", "atm", "parking", "bank", "cafe",
-        "restaurant", "fuel", "toilets", "ice_cream", "alcohol_shop", "clothing_store", "bicycle_parking", "gate",
-        "recycling", "waste_basket", "telephone", "drinking_water", "bollard", "lift_gate", "entrance",
+    /** Kinds of places on the map where people come together and food is brought. A stop, a shop or a signboard is not one. */
+    val venues = listOf(
+        "town_hall", "office", "place_of_worship", "school", "college", "library", "hospital", "fire_station", "police",
+        "lodging", "sports_centre", "stadium", "pitch", "park", "museum", "art_gallery", "theatre", "cinema", "castle",
     )
 
     fun meters(from: MapPoint, to: MapPoint): Double =

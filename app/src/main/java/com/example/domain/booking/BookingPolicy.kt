@@ -61,6 +61,8 @@ object BookingPolicy {
         return weekday == Calendar.SATURDAY || weekday == Calendar.SUNDAY || holiday(date) != null
     }
 
+    fun isTooFewFor(date: String, quantity: Int): Boolean = isRestrictedDay(date) && quantity < MIN_RESTRICTED_DAY_PAX
+
     fun noticeHours(quantity: Int): Int = if (quantity >= ADVANCE_BOOKING_PAX) ADVANCE_BOOKING_HOURS else 0
 
     /** First selectable Malaysian date for this quantity. */
@@ -113,7 +115,7 @@ object BookingPolicy {
             put(BookingField.DATE, BookingIssue.DATE_REQUIRED)
         } else {
             if (draft.date > LAST_DATE) put(BookingField.DATE, BookingIssue.DATE_TOO_FAR)
-            if (isRestrictedDay(draft.date) && draft.quantity < MIN_RESTRICTED_DAY_PAX) {
+            if (isTooFewFor(draft.date, draft.quantity)) {
                 put(BookingField.DATE, BookingIssue.RESTRICTED_DAY_MINIMUM)
             }
             val event = eventMillis(draft.date, draft.time)

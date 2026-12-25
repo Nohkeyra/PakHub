@@ -5,13 +5,15 @@
       "Choose the place of your event on a map: press the map in the booking form",
       "Places close by are in a list, and the building you choose lights up",
       "Move the map to put the sign on the exact spot, and give the place your own name",
-      "Saved locations and the search are together in one sheet"
+      "Saved locations and the search are together in one sheet",
+      "The minimum of 60 pax is said only when you choose a weekend or public holiday"
     ],
     "ms": [
       "Pilih tempat majlis pada peta: tekan peta dalam borang tempahan",
       "Tempat berdekatan ada dalam senarai, dan bangunan yang dipilih menyala",
       "Gerakkan peta untuk letak papan tanda di tempat yang tepat, dan beri nama sendiri",
-      "Lokasi tersimpan dan carian kini dalam satu helaian"
+      "Lokasi tersimpan dan carian kini dalam satu helaian",
+      "Minimum 60 pax hanya disebut bila anda pilih hujung minggu atau cuti umum"
     ]
   }
 }

@@ -157,7 +157,7 @@
     <string name="map_name_none">Write the name</string>
     <string name="map_missing">The map did not load. Check the internet and try again.</string>
     <string name="place_title">Where is the event?</string>
-    <string name="place_search_hint">Hall, office or street</string>
+    <string name="place_search_hint">Find a place</string>
     <string name="place_use_typed">Use “%1$s”</string>
     <string name="place_search_failed">The search got no answer. Check the internet and try again.</string>
     <string name="place_change_on_map">Change on the map</string>

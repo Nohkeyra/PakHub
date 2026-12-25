@@ -112,7 +112,7 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
         val source = tiles() ?: return null
         val found = source.querySourceFeatures(arrayOf("poi"), null).mapNotNull { feature ->
             val at = feature.geometry() as? Point ?: return@mapNotNull null
-            if (feature.text("class") in MapPlaces.leftOut) return@mapNotNull null
+            if (feature.text("class") !in MapPlaces.venues) return@mapNotNull null
             val name = feature.text("name:latin") ?: feature.text("name") ?: return@mapNotNull null
             NamedPlace(name, MapPoint(at.latitude(), at.longitude()))
         }
@@ -282,10 +282,19 @@ private fun FollowMap(sheet: MapSheetState, map: LivePlaceMap, chooser: PlaceCho
         map.styleChanged()
         if (style?.isFullyLoaded == true) chooser.settled(isWhole = false)
     }
-    LaunchedEffect(style, chooser.isList) {
+    LaunchedEffect(style, chooser.isList, chooser.name) {
         if (style?.isFullyLoaded != true) return@LaunchedEffect
         style.getLayerAs<SymbolLayer>("halls")?.apply {
-            setFilter(Expression.not(Expression.`in`(Expression.get("class"), Expression.literal(MapPlaces.leftOut.toTypedArray()))))
+            setFilter(
+                Expression.all(
+                    Expression.`in`(Expression.get("class"), Expression.literal(MapPlaces.venues.toTypedArray())),
+                    // The sign says that name already.
+                    Expression.neq(
+                        Expression.coalesce(Expression.get("name:latin"), Expression.get("name"), Expression.literal("")),
+                        Expression.literal(chooser.name.orEmpty()),
+                    ),
+                ),
+            )
             setProperties(PropertyFactory.visibility(if (chooser.isList) Property.NONE else Property.VISIBLE))
         }
     }

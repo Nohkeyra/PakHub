@@ -152,7 +152,7 @@
     <string name="map_name_none">Tulis nama tempat</string>
     <string name="map_missing">Peta tidak dimuatkan. Semak internet dan cuba lagi.</string>
     <string name="place_title">Majlis di mana?</string>
-    <string name="place_search_hint">Cari dewan, pejabat atau jalan</string>
+    <string name="place_search_hint">Cari tempat</string>
     <string name="place_use_typed">Guna “%1$s”</string>
     <string name="place_search_failed">Carian tidak dijawab. Semak internet dan cuba lagi.</string>
     <string name="place_change_on_map">Ubah pada peta</string>
