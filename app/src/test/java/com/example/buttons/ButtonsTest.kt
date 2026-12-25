@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
@@ -67,6 +68,8 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutManagerCompat
+import coil.Coil
+import coil.ImageLoader
 import com.example.core.auth.EmailCodeCheck
 import com.example.core.auth.EmailCodeProblem
 import com.example.core.auth.EmailCodeRequest
@@ -111,7 +114,6 @@ import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.booking.CompanyField
-import com.example.feature.documents.CancelChargeForm
 import com.example.feature.documents.CancelOrderDialog
 import com.example.feature.documents.CollectorForm
 import com.example.feature.home.CustomerHomeScreen
@@ -139,6 +141,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.squareup.moshi.Moshi
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -628,7 +631,8 @@ class ButtonsTest {
             "Bantuan" to "WhatsApp restoran",
         ).forEach { (row, expected) ->
             pressInList("more_screen", row)
-            sees(expected)
+            // The server check answers from another thread.
+            compose.waitUntil(10_000) { compose.onAllNodes(hasText(expected)).fetchSemanticsNodes().isNotEmpty() }
             compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.waitForIdle()
             compose.onNodeWithTag("more_screen").assertExists()
@@ -979,6 +983,8 @@ class ButtonsTest {
     fun `pictures of the messages in the light theme`() = inboxPictures(AppThemeMode.LIGHT, "cerah")
 
     private fun inboxPictures(theme: AppThemeMode, suffix: String) {
+        // The dish on the first page is there before the picture is taken.
+        Coil.setImageLoader(ImageLoader.Builder(compose.activity).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build())
         val news = InboxMessageDto("m1", "o1", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-25T04:00:00.000Z", unread = true)
         val known = news.copy(id = "m2", title = "Invois dihantar", body = "Invois RW990001 dihantar ke e-mel anda.", unread = false)
         var state by mutableStateOf(InboxUiState(emptyList()))
@@ -1016,25 +1022,51 @@ class ButtonsTest {
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun `pictures of the answer to a request to cancel, light on a small phone`() = cancelPictures(AppThemeMode.LIGHT, "cerah-kecil")
 
-    /** The amount is pictured outside its dialog, where a text field comes to rest. */
     private fun cancelPictures(theme: AppThemeMode, suffix: String, textScale: Float = 1f) {
-        Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, textScale)
-        val order = base.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
-        var isCharging by mutableStateOf(false)
-        compose.setContent {
-            Themed(theme) {
-                Surface(color = MaterialTheme.colorScheme.background) {
-                    if (isCharging) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp)) { CancelChargeForm("1250.50", {}, isWrong = false, isBilled = true) }
-                    } else {
-                        CancelOrderDialog(order, {}, {}, {})
-                    }
-                }
-            }
-        }
+        openCancelDialog(theme, textScale)
         save("34-jawab-batal-$suffix", "cancel_without_charge")
-        isCharging = true
-        savePage("35-caj-batal-$suffix")
+    }
+
+    @Test
+    fun `picture of the charge for a cancelled order, dark`() = chargePicture(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `picture of the charge for a cancelled order, light`() = chargePicture(AppThemeMode.LIGHT, "cerah")
+
+    @Test
+    fun `picture of the charge for a cancelled order, dark with double text`() = chargePicture(AppThemeMode.DARK, "gelap-tulisan-200", 2f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun `picture of the charge for a cancelled order, light on a small phone`() = chargePicture(AppThemeMode.LIGHT, "cerah-kecil")
+
+    /** The dialog with the amount never comes to rest here, so the clock and the window are moved by hand. */
+    private fun chargePicture(theme: AppThemeMode, suffix: String, textScale: Float = 1f) {
+        openCancelDialog(theme, textScale)
+        val press = compose.onNodeWithTag("cancel_with_charge").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { press() }
+        val looper = shadowOf(Looper.getMainLooper())
+        repeat(40) {
+            compose.runOnUiThread { Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeByFrame()
+            repeat(5) { looper.runOneTask() }
+        }
+        val view = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        compose.runOnUiThread {
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }.keep("35-caj-batal-$suffix")
+        }
+    }
+
+    /** Opened after the page, as in the app: a dialog takes its text size from the page that is already there. */
+    private fun openCancelDialog(theme: AppThemeMode, textScale: Float) {
+        Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, textScale)
+        val order = invoiced.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
+        var isOpen by mutableStateOf(false)
+        compose.setContent { Themed(theme) { if (isOpen) CancelOrderDialog(order, {}, {}, {}) } }
+        compose.waitForIdle()
+        isOpen = true
+        compose.waitForIdle()
     }
 
     @Test
