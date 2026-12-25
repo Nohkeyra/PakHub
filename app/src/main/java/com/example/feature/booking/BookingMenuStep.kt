@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -348,7 +349,7 @@ private fun DishCard(
     }
 }
 
-/** "− 4 pcs per pax +" inside the card of the dish. Very large text takes the line above the buttons. */
+/** "− 4 pcs per pax +" inside the card of the dish. Where the buttons leave too little room, the words stand above them. */
 @Composable
 private fun PcsRow(name: String, pcs: Int, onPcs: (Int) -> Unit) {
     val words: @Composable (Modifier) -> Unit = { modifier ->
@@ -356,27 +357,41 @@ private fun PcsRow(name: String, pcs: Int, onPcs: (Int) -> Unit) {
             modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.testTag("dish_pcs"),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.booking_pcs, pcs), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                stringResource(R.string.booking_pcs, pcs),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
             Text(
                 stringResource(R.string.booking_per_pax),
                 style = MaterialTheme.typography.labelMedium,
                 color = WawasanTheme.colors.accentSoftContent,
+                textAlign = TextAlign.Center,
             )
         }
     }
-    val isLarge = LocalDensity.current.fontScale > 1.3f
-    if (isLarge) words(Modifier.padding(top = 4.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        RoundIconButton(
-            Icons.Rounded.Remove, stringResource(R.string.booking_pax_less, name), { onPcs(pcs - 1) }, enabled = pcs > DishPcs.RANGE.first,
-        )
-        if (!isLarge) words(Modifier.weight(1f))
-        RoundIconButton(
-            Icons.Rounded.Add, stringResource(R.string.booking_pax_more, name), { onPcs(pcs + 1) }, enabled = pcs < DishPcs.RANGE.last,
-        )
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp)) {
+        val isBetween = maxWidth - PCS_BUTTON * 2 >= PCS_WORDS * LocalDensity.current.fontScale
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!isBetween) words(Modifier.padding(bottom = 4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                RoundIconButton(
+                    Icons.Rounded.Remove, stringResource(R.string.booking_pax_less, name), { onPcs(pcs - 1) }, enabled = pcs > DishPcs.RANGE.first,
+                )
+                if (isBetween) words(Modifier.weight(1f))
+                RoundIconButton(
+                    Icons.Rounded.Add, stringResource(R.string.booking_pax_more, name), { onPcs(pcs + 1) }, enabled = pcs < DishPcs.RANGE.last,
+                )
+            }
+        }
     }
 }
+
+/** The size of a [RoundIconButton], and the room "10 pcs" and "per pax" need at normal text size. */
+private val PCS_BUTTON = 48.dp
+private val PCS_WORDS = 56.dp
