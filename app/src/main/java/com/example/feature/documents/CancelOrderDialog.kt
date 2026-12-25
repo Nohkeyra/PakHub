@@ -59,16 +59,7 @@ internal fun CancelOrderDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(order.displayClientTitle, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 if (isCharging) {
-                    WawasanField(
-                        value = amount,
-                        onValueChange = { amount = it.take(MAX_AMOUNT_LENGTH) },
-                        label = stringResource(R.string.admin_cancel_charge_label),
-                        prefix = "RM",
-                        isError = amount.isNotBlank() && charge == null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth().testTag("cancel_charge_amount"),
-                    )
-                    Text(stringResource(if (order.hasOwnInvoice) R.string.admin_cancel_charge_hint_billed else R.string.admin_cancel_charge_hint))
+                    CancelChargeForm(amount, { amount = it }, isWrong = amount.isNotBlank() && charge == null, isBilled = order.hasOwnInvoice)
                 } else {
                     Choice(R.string.admin_cancel_without_charge, R.string.admin_cancel_without_charge_hint, "cancel_without_charge", error) {
                         onDismiss()
@@ -106,6 +97,21 @@ internal fun CancelOrderDialog(
 }
 
 private const val MAX_AMOUNT_LENGTH = 12
+
+/** What the customer pays for an order that the kitchen had already worked on. */
+@Composable
+internal fun CancelChargeForm(amount: String, onAmount: (String) -> Unit, isWrong: Boolean, isBilled: Boolean) {
+    WawasanField(
+        value = amount,
+        onValueChange = { onAmount(it.take(MAX_AMOUNT_LENGTH)) },
+        label = stringResource(R.string.admin_cancel_charge_label),
+        prefix = "RM",
+        isError = isWrong,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth().testTag("cancel_charge_amount"),
+    )
+    Text(stringResource(if (isBilled) R.string.admin_cancel_charge_hint_billed else R.string.admin_cancel_charge_hint))
+}
 
 @Composable
 private fun Choice(name: Int, hint: Int, tag: String, color: Color, onClick: () -> Unit) {
