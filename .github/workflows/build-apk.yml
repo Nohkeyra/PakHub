@@ -132,9 +132,23 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleDaily --no-daemon --continue
 
-      # A screen that looks different from its approved picture: approved | now | what changed.
+      # A screen that looks different from its approved picture warns; it does not hold the release (Noh, 25 Dec 2026).
+      - name: Warn about changed screens
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          WARNINGS=app/build/screens-changed/warnings.txt
+          [ -f "$WARNINGS" ] || exit 0
+          sort -u "$WARNINGS" -o "$WARNINGS"
+          echo "::warning title=Screens look different::$(wc -l < "$WARNINGS") pictures differ from the approved ones or have none yet. See the summary and the screens-changed files of this run."
+          {
+            echo "### Screens that look different (warning only)"
+            sed 's/^/- /' "$WARNINGS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # approved | now | what changed
       - name: Upload pictures of changed screens
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: screens-changed

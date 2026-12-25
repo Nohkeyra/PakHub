@@ -75,7 +75,7 @@ These hold for every version, whatever the app looks like at the time.
 - `ScreensTest` writes pictures to `app/build/screens`. Look at them after a visual change.
 - **A dish comes apart only into ingredients that look like the real thing** (Noh, 25 Dec 2026). Compare each one with photos of it before building. What another ingredient covers is not made up: ask Noh for a picture of the ingredient by itself.
 - Components live in `core/designsystem`; use or extend them there, not copies in a screen. `StandardTest` and `DesignGridTest` compare them with the record.
-- Every screen is compared with its approved picture in `app/src/test/screens` and read as TalkBack reads it (`looks/`). A new picture becomes the reference only after Noh agreed to "before | now"; the steps and the log are in section 8 of the design standard.
+- Every screen is compared with its approved picture in `app/src/test/screens` and read as TalkBack reads it (`looks/`). A picture that differs only warns and never holds a release (Noh, 25 Dec 2026: "Ya, amaran sahaja"); read the warnings on the run before merging. A new picture becomes the reference after Noh agreed to the look; the steps and the log are in section 8 of the design standard.
 - `ButtonsTest` presses the buttons of the whole app against an offline server. Add every new button.
 
 ## Skills
