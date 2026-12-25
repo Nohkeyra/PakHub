@@ -73,11 +73,11 @@ fun AdminEmailPreviewDialog(
     // Never the collector by itself: the admin first confirms that this order goes there.
     var submissionMode by remember(order.id) { mutableStateOf("standard") }
     var collector by remember(order.id) { mutableStateOf(CollectorSubmission()) }
-    var hasFileProblem by remember(order.id) { mutableStateOf(false) }
+    var leftOutFiles by remember(order.id) { mutableStateOf(emptyList<String>()) }
     val pickPdfs = rememberPdfPicker { picked ->
-        val (files, isComplete) = addPdfs(collector.files, picked)
+        val (files, leftOut) = addPdfs(collector.files, picked)
         collector = collector.copy(files = files)
-        hasFileProblem = !isComplete
+        leftOutFiles = leftOut
     }
 
     AlertDialog(
@@ -140,10 +140,10 @@ fun AdminEmailPreviewDialog(
                         if (submissionMode == "petronas_collector") {
                             CollectorForm(
                                 collector = collector,
-                                hasProblem = hasFileProblem,
-                                onChange = { edited, problem ->
+                                leftOut = leftOutFiles,
+                                onChange = { edited, leftOut ->
                                     collector = edited
-                                    hasFileProblem = problem
+                                    leftOutFiles = leftOut
                                 },
                                 onPick = pickPdfs,
                             )

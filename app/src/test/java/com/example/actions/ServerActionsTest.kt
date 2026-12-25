@@ -15,6 +15,7 @@ import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.isPdf
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.OrderRecord
+import com.example.feature.documents.PickedPdf
 import com.example.feature.documents.addPdfs
 import com.example.feature.documents.invoiceEmailProblem
 import com.example.ui.InvoiceEmailPreviewUiState
@@ -189,14 +190,17 @@ class ServerActionsTest {
     @Test
     fun `papers for the collector stay within the limits of the server`() {
         fun pdf(name: String, size: Int = 10) = SupportingPdf(name, ByteArray(size))
-        val (two, isComplete) = addPdfs(listOf(pdf("a.pdf")), listOf(pdf("b.pdf")))
+        fun picked(name: String, size: Int = 10) = PickedPdf(name, pdf(name, size))
+        val (two, none) = addPdfs(listOf(pdf("a.pdf")), listOf(picked("b.pdf")))
         assertEquals(listOf("a.pdf", "b.pdf"), two.map { it.name })
-        assertTrue(isComplete)
-        val (readable, isAllReadable) = addPdfs(emptyList(), listOf(null, pdf("c.pdf")))
+        assertEquals(emptyList<String>(), none)
+        val (readable, unreadable) = addPdfs(emptyList(), listOf(PickedPdf("gambar.jpg", null), picked("c.pdf")))
         assertEquals(listOf("c.pdf"), readable.map { it.name })
-        assertFalse(isAllReadable)
-        assertEquals(10, addPdfs(emptyList(), List(12) { pdf("$it.pdf") }).first.size)
-        assertEquals(1, addPdfs(emptyList(), List(2) { pdf("$it.pdf", 11 * 1024 * 1024) }).first.size)
+        assertEquals(listOf("gambar.jpg"), unreadable)
+        val (ten, tooMany) = addPdfs(emptyList(), List(12) { picked("$it.pdf") })
+        assertEquals(10, ten.size)
+        assertEquals(listOf("10.pdf", "11.pdf"), tooMany)
+        assertEquals(1, addPdfs(emptyList(), List(2) { picked("$it.pdf", 11 * 1024 * 1024) }).first.size)
     }
 
     /** Fails the test when it is asked for anything. */
