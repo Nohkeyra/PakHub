@@ -364,7 +364,9 @@
     <string name="message_state_sent">Notifikasi dihantar</string>
     <string name="message_state_saved">Tiada notifikasi di telefonnya</string>
     <string name="message_state_unknown">Notifikasi tidak pasti</string>
-    <string name="message_history">Sudah dihantar</string>
+    <plurals name="message_history">
+        <item quantity="other">%1$d mesej dihantar</item>
+    </plurals>
     <string name="message_no_account">Pelanggan ini tiada akaun app.</string>
     <string name="message_whatsapp">Buka WhatsApp</string>
     <string name="message_uncertain">Belum pasti sampai. Tekan Hantar lagi, pelanggan terima sekali sahaja.</string>

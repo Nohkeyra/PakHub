@@ -210,7 +210,7 @@ class ScreensTest {
         )
         show(theme) {
             val state by model.state.collectAsState()
-            OrderMessageScreen(order, state, OrderMessageActions(model::write, model::check, model::edit, model::send, model::load), {})
+            OrderMessageScreen(order, state, OrderMessageActions(model::write, model::check, model::edit, model::send, model::another, model::load), {})
         }
         compose.onNodeWithText("Kepada Ahmad · QT270001").assertExists()
         compose.onNodeWithText("Contoh Sdn Bhd").assertDoesNotExist()
@@ -227,6 +227,13 @@ class ScreensTest {
         save("1R-mesej-dihantar$suffix")
         assertEquals(listOf(words), sent)
         compose.onNodeWithTag("message_sent").assertExists()
+        compose.onNodeWithTag("message_text").assertDoesNotExist()
+        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertDoesNotExist()
+        compose.onNodeWithText("2 mesej dihantar").performClick()
+        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertExists()
+        compose.onNodeWithTag("message_another").performClick()
+        compose.onNodeWithTag("message_sent").assertDoesNotExist()
+        compose.onNodeWithTag("message_check").assertIsNotEnabled()
     }
 
     @Test
@@ -237,7 +244,7 @@ class ScreensTest {
 
     private fun withoutAccount(theme: AppThemeMode, picture: String) {
         val state = OrderMessageUiState(recipient = MessageRecipientDto("Ahmad", hasAppAccount = false))
-        show(theme) { OrderMessageScreen(order.copy(contact = "012-345 6789"), state, OrderMessageActions({}, {}, {}, {}, {}), {}) }
+        show(theme) { OrderMessageScreen(order.copy(contact = "012-345 6789"), state, OrderMessageActions({}, {}, {}, {}, {}, {}), {}) }
         compose.onNodeWithTag("message_check").assertDoesNotExist()
         save(picture)
         compose.onNodeWithTag("message_whatsapp").performClick()

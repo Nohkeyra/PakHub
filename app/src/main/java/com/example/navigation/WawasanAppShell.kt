@@ -722,7 +722,7 @@ fun WawasanAppShell(
                                 OrderMessageScreen(
                                     order = order,
                                     state = state,
-                                    actions = OrderMessageActions(model::write, model::check, model::edit, model::send, model::load),
+                                    actions = OrderMessageActions(model::write, model::check, model::edit, model::send, model::another, model::load),
                                     onBack = goBack,
                                 )
                             }

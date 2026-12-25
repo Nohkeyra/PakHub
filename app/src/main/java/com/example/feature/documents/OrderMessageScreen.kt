@@ -1,25 +1,34 @@
 package com.example.feature.documents
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.chatWith
@@ -45,6 +54,7 @@ class OrderMessageActions(
     val check: () -> Unit,
     val edit: () -> Unit,
     val send: () -> Unit,
+    val another: () -> Unit,
     val retry: () -> Unit,
 )
 
@@ -69,7 +79,15 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
         onBack = goBack,
         bottomBar = when {
             recipient == null -> null
-            recipient.hasAppAccount -> { { if (isChecking) SendBar(state, actions) else CheckButton(state, actions) } }
+            recipient.hasAppAccount -> {
+                {
+                    when {
+                        isChecking -> SendBar(state, actions)
+                        state.sent != null -> AnotherButton(actions)
+                        else -> CheckButton(state, actions)
+                    }
+                }
+            }
             hasPhone -> { { WhatsappBar(openWhatsapp, hasNoApp) } }
             else -> null
         },
@@ -105,7 +123,7 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                // The list below says that the notification went out; only the rest needs a word here.
+                                // A notification that went out needs no word.
                                 if (sent.notification != SENT) {
                                     Text(
                                         stringResource(sent.stateResId()),
@@ -124,18 +142,8 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                         }
                     }
                 }
-                item { MessageField(state, actions.write) }
-                if (state.messages.isNotEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.message_history),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
-                        )
-                    }
-                }
-                items(state.messages, key = { it.id }) { SentMessage(it) }
+                if (state.sent == null) item { MessageField(state, actions.write) }
+                if (state.messages.isNotEmpty()) item { SentMessages(state.messages) }
             }
         }
     }
@@ -145,6 +153,12 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
 private fun CheckButton(state: OrderMessageUiState, actions: OrderMessageActions) = BusyButton(
     stringResource(R.string.message_check), actions.check, Modifier.testTag("message_check"), enabled = state.canCheck,
 )
+
+@Composable
+private fun AnotherButton(actions: OrderMessageActions) = SoftButton(
+    onClick = actions.another,
+    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("message_another"),
+) { Text(stringResource(R.string.message_another)) }
 
 /** The only way to this customer, so it stands where the other steps have their button. */
 @Composable
@@ -176,7 +190,7 @@ private fun MessageField(state: OrderMessageUiState, onWrite: (String) -> Unit) 
         WawasanField(
             value = state.text,
             onValueChange = onWrite,
-            label = stringResource(if (state.sent == null) R.string.message_label else R.string.message_another),
+            label = stringResource(R.string.message_label),
             minLines = 4,
             modifier = Modifier.fillMaxWidth().testTag("message_text"),
         )
@@ -187,6 +201,36 @@ private fun MessageField(state: OrderMessageUiState, onWrite: (String) -> Unit) 
                 style = MaterialTheme.typography.bodySmall,
                 color = WawasanTheme.colors.textMuted,
             )
+        }
+    }
+}
+
+/** Only their number, until the admin wants to read them. */
+@Composable
+private fun SentMessages(messages: List<OrderMessageDto>) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val openState = stringResource(if (isOpen) R.string.help_open else R.string.help_closed)
+    Column {
+        Row(
+            Modifier.fillMaxWidth().clickable { isOpen = !isOpen }.heightIn(min = 48.dp)
+                .semantics { stateDescription = openState }.testTag("message_history"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                pluralStringResource(R.plurals.message_history, messages.size, messages.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = WawasanTheme.colors.textMuted,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = WawasanTheme.colors.textMuted,
+                modifier = Modifier.rotate(if (isOpen) 180f else 0f),
+            )
+        }
+        AnimatedVisibility(isOpen) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { messages.forEach { SentMessage(it) } }
         }
     }
 }
