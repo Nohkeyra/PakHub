@@ -98,6 +98,12 @@ def picture(name):
     print("PICTURE", name, len(data), flush=True)
 
 
+def yellow_line(data, begin, width, height):
+    """How yellow the line of steps at the top of the menu is. It stands higher on an image without a status bar."""
+    column = (begin + (y * width + int(width * 0.12)) * 4 for y in range(int(height * 0.01), int(height * 0.095), 2))
+    return max(data[at] - data[at + 2] for at in column)
+
+
 def wait_for_parts(name, wait=90):
     """Food floats high above the card, and nothing of the menu is left: its yellow line at the top is gone."""
     start = time.time()
@@ -111,8 +117,7 @@ def wait_for_parts(name, wait=90):
             for at in range(begin + (y * width + int(width * 0.3)) * 4, begin + (y * width + int(width * 0.7)) * 4, 12 * 4)
         ]
         strong = sum(max(dot) > 110 and max(dot) - min(dot) > 70 for dot in dots) / len(dots)
-        line = [begin + (y * width + int(width * 0.12)) * 4 for y in range(int(height * 0.07), int(height * 0.09), 2)]
-        if strong > 0.04 and all(max(data[at:at + 3]) < 60 for at in line):
+        if strong > 0.04 and yellow_line(data, begin, width, height) < 25:
             print("PARTS", name, round(time.time() - start), "s", round(strong, 2), flush=True)
             return
         time.sleep(1)
@@ -139,8 +144,7 @@ def close_dish(name, wait=25):
             data = adb("exec-out", "screencap", binary=True)
             width, height = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:8], "little")
             begin = len(data) - width * height * 4
-            if any(max(data[at:at + 3]) > 150 for at in
-                   (begin + (y * width + int(width * 0.12)) * 4 for y in range(int(height * 0.07), int(height * 0.09), 2))):
+            if yellow_line(data, begin, width, height) > 110:
                 return
             time.sleep(1)
         dropped = dropped_keys()[before:]
@@ -163,6 +167,9 @@ def check_crash():
 
 def google_button():
     """Without an account nobody can sign in here, but Google's part of the app must at least start."""
+    if "com.google.android.gms" not in adb("shell", "pm", "list", "packages"):
+        print("NOT TESTED: Google sign-in, this image has no Google services", flush=True)
+        return
     tap("Log masuk|Sign in")
     tap("Continue with Google|Teruskan dengan Google")
     time.sleep(6)
@@ -291,6 +298,8 @@ def rider_map(app, test):
     """The rider's map with made-up places, drawn by a test because it needs an account."""
     for apk in (app, test):
         print(adb("install", "-r", apk))
+    # Uncompiled, the debug APK starts too slowly on an emulator without KVM and Android ends the test.
+    adb("shell", "cmd", "package", "compile", "-m", "speed", "-f", PACKAGE)
     answer = subprocess.run(
         ["adb", "shell", "am", "instrument", "-w", f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"],
         capture_output=True, text=True, timeout=300,
@@ -318,6 +327,8 @@ def opener():
 
 def main():
     print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
+    # Every run starts as a new guest: the app keeps the booking of an earlier run.
+    adb("shell", "pm", "clear", PACKAGE)
     # Other apps on a slow emulator may hang; their dialogs must not cover ours.
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     adb("logcat", "-c")

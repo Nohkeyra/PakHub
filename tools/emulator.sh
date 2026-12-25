@@ -58,4 +58,15 @@ done
 # This image draws nothing until asked to; every picture would be black.
 "$adb" shell setprop debug.hwui.drawing_enabled 1
 "$adb" shell input keyevent KEYCODE_WAKEUP
+# The container reaches the internet through its own proxy. Only this emulator trusts it, and only until it closes.
+proxy_ca=/root/.ccr/agent-proxy-ca.crt
+if [ -n "${HTTPS_PROXY:-}" ] && [ -f "$proxy_ca" ]; then
+  name="$(openssl x509 -in "$proxy_ca" -subject_hash_old -noout).0"
+  "$adb" root > /dev/null && sleep 5 && "$adb" wait-for-device
+  "$adb" push "$proxy_ca" "/data/local/tmp/$name" > /dev/null
+  "$adb" shell "store=/system/etc/security/cacerts; copy=/data/local/tmp/ca; mkdir -p \$copy && cp \$store/* \$copy/ \
+    && mount -t tmpfs tmpfs \$store && cp \$copy/* /data/local/tmp/$name \$store/ \
+    && chmod 644 \$store/* && chcon u:object_r:system_file:s0 \$store/*"
+  "$adb" shell settings put global http_proxy "10.0.2.2:${HTTPS_PROXY##*:}"
+fi
 echo "Ready after $(($(date +%s) - start)) s"
