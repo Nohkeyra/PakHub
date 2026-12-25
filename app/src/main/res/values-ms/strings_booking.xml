@@ -2,7 +2,7 @@
 <resources>
     <string name="nav_booking">Tempah</string>
     <string name="booking_step_count">Langkah %1$d daripada %2$d</string>
-    <string name="booking_step_event">Untuk acara yang mana?</string>
+    <string name="booking_step_event">Order</string>
     <string name="booking_step_menu">Pilih hidangan</string>
     <string name="booking_step_details">Butiran tempahan</string>
     <string name="booking_step_review">Semak dan hantar</string>
@@ -25,6 +25,8 @@
     <string name="booking_pax_people">Pax</string>
     <string name="booking_pax_hint_buffet">Bufet minimum %1$d pax.</string>
     <string name="booking_pax_per_meal">Pax berbeza setiap sajian</string>
+    <string name="booking_pcs">%1$d pcs</string>
+    <string name="booking_per_pax">per pax</string>
     <string name="booking_pax_less">%1$s: kurang satu</string>
     <string name="booking_pax_more">%1$s: tambah satu</string>
     <string name="booking_menu_included">Nasi putih, air minuman dan set hidangan disertakan.</string>

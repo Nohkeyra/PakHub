@@ -154,11 +154,11 @@ object BookingPolicy {
         val sections = labels.mapNotNull { (category, label) ->
             draft.dishes.filter { it.category == category }
                 .takeIf { it.isNotEmpty() }
-                ?.joinToString(", ", prefix = "$label: ") { it.name(english = false) }
+                ?.joinToString(", ", prefix = "$label: ") { it.orderedName(english = false) }
         }.toMutableList()
         draft.dishes.filter { dish -> labels.none { it.first == dish.category } }
             .takeIf { it.isNotEmpty() }
-            ?.let { other -> sections += other.joinToString(", ", prefix = "Lauk Utama: ") { it.name(english = false) } }
+            ?.let { other -> sections += other.joinToString(", ", prefix = "Lauk Utama: ") { it.orderedName(english = false) } }
         if (draft.customMenu.isNotBlank() && !isEmptyMenuTitle(draft.customMenu)) sections += "Menu Lain: ${draft.customMenu.trim()}"
         return if (sections.isEmpty()) emptyMenuTitle(draft.servingStyle) else sections.joinToString(" | ")
     }

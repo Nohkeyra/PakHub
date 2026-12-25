@@ -61,12 +61,13 @@ object Reorder {
                 OTHER -> asked += section.substringAfter(": ").trim()
                 in SECTION_CATEGORY -> {
                     val category = SECTION_CATEGORY[label]
-                    section.substringAfter(": ").split(", ").map { it.trim() }.filter { it.isNotBlank() }.forEach { name ->
+                    section.substringAfter(": ").split(", ").map { it.trim() }.filter { it.isNotBlank() }.forEach { written ->
+                        val (name, pcs) = DishPcs.split(written)
                         val dish = menu.firstOrNull {
                             it.available && (category == null || it.category == category) &&
                                 (it.nameBm.equals(name, true) || it.nameEn.equals(name, true))
                         }
-                        if (dish != null) dishes += dish else missing += name
+                        if (dish != null) dishes += dish.copy(pcsPerPax = pcs).countedAs(dish) else missing += written
                     }
                 }
                 else -> missing += section

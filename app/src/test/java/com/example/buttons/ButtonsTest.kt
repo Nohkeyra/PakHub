@@ -668,7 +668,7 @@ class ButtonsTest {
     @Test
     fun `admin tabs and every row of the More menu open the right screen`() {
         openShell(isAdmin = true)
-        tab("booking"); sees("Untuk acara yang mana?")
+        tab("booking"); sees("Order")
         tab("documents"); sees("Contoh Sdn Bhd")
         tab("calendar"); sees("Tempah tarikh ini")
         tab("more")
@@ -799,7 +799,7 @@ class ButtonsTest {
         openShell(isAdmin = false)
         place = AppPlace.of("booking")
         compose.waitForIdle()
-        sees("Untuk acara yang mana?")
+        sees("Order")
         assertEquals(null, place)
     }
 
@@ -1231,7 +1231,7 @@ class ButtonsTest {
         openShell(isAdmin = false, orders = listOf(base))
         compose.onNodeWithTag("home_book").performClick()
         compose.waitForIdle()
-        sees("Untuk acara yang mana?")
+        sees("Order")
 
         tab("documents")
         compose.onNodeWithTag("order_card_o1").performClick()
