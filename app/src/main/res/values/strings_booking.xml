@@ -61,10 +61,11 @@
     <string name="company_petronas_code">PETRONAS code: %1$s</string>
     <string name="company_petronas_question">Is this one of these PETRONAS companies? The code is only used for the official name.</string>
     <string name="booking_department">Division or unit (optional)</string>
-    <string name="booking_attn">Invoice recipient\'s name (optional)</string>
+    <string name="booking_attn">Attn: head or boss\'s name (optional)</string>
     <string name="booking_billing_address">Billing address (optional)</string>
     <string name="booking_contact_section">Contact person</string>
     <string name="booking_name">Full name</string>
+    <string name="booking_name_pic">Your name (PIC)</string>
     <string name="booking_phone">Phone number</string>
     <string name="booking_email">Email for the invoice</string>
     <string name="booking_notes">Notes (optional)</string>

@@ -61,10 +61,11 @@
     <string name="company_petronas_code">Kod PETRONAS: %1$s</string>
     <string name="company_petronas_question">Adakah ini salah satu syarikat PETRONAS? Kod hanya dipakai untuk nama rasmi.</string>
     <string name="booking_department">Bahagian atau unit (pilihan)</string>
-    <string name="booking_attn">Nama penerima invois (pilihan)</string>
+    <string name="booking_attn">Attn: nama ketua atau boss (pilihan)</string>
     <string name="booking_billing_address">Alamat bil (pilihan)</string>
     <string name="booking_contact_section">Orang untuk dihubungi</string>
     <string name="booking_name">Nama penuh</string>
+    <string name="booking_name_pic">Nama anda (PIC)</string>
     <string name="booking_phone">Nombor telefon</string>
     <string name="booking_email">E-mel untuk invois</string>
     <string name="booking_notes">Nota (pilihan)</string>

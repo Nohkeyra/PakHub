@@ -174,7 +174,7 @@ fun BookingDetailsStep(
             BookingTextField(
                 value = draft.name,
                 onValueChange = { text -> onEdit { it.copy(name = text) } },
-                label = stringResource(R.string.booking_name),
+                label = stringResource(if (draft.eventType == BookingEventType.OFFICE) R.string.booking_name_pic else R.string.booking_name),
                 issue = issues[BookingField.NAME],
                 keyboardOptions = words,
                 modifier = Modifier.showsProblemOf(BookingField.NAME).testTag("booking_name"),
