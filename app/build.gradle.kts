@@ -90,6 +90,11 @@ android {
       isIncludeAndroidResources = true
       // -Pscreens=approve keeps the pictures of the screens as they are now. See Looks.kt.
       all { test ->
+        // The log then says which screen looks different, not only that a test failed.
+        test.testLogging {
+          exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+          showStackTraces = false
+        }
         providers.gradleProperty("screens").orNull?.let {
           check(System.getenv("CI") == null) { "Pictures are approved by a person, never by the build." }
           test.systemProperty("screens", it)
