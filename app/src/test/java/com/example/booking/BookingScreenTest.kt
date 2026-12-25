@@ -3,6 +3,7 @@ package com.example.booking
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -11,11 +12,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -28,8 +31,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import coil.Coil
 import coil.ImageLoader
@@ -42,6 +47,7 @@ import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.MenuDish
+import com.example.feature.booking.BookingMenuStep
 import com.example.feature.booking.BookingScreen
 import com.example.feature.booking.DishPopUp
 import com.example.feature.dish3d.DishApart
@@ -347,6 +353,31 @@ class BookingScreenTest {
         compose.onNodeWithText("4 pcs").assertIsDisplayed()
         assertEquals(emptyList<String>(), actions.calls)
         picture(name)
+    }
+
+    /** Two cards side by side leave little room between the buttons: "10 pcs" and "per pax" still take one line each. */
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun `the pieces of kuih are not squeezed on a narrow phone`() {
+        val kuih = menu.first { it.id == "kuih_muih_campur_sarapan" }
+        val others = menu.filter { it.category == "breakfast" && it.id != kuih.id }.take(1)
+        val order = draft.copy(meals = listOf(BookingMeal.BREAKFAST), dishes = emptyList()).with(kuih).withPcs(kuih.id, 10)
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(AppThemeMode.LIGHT) {
+                    BookingMenuStep(order, listOf(kuih) + others, false, false, false, {}, {}, {}, PaddingValues(20.dp), {}, { Modifier })
+                }
+            }
+        }
+        val card = compose.onNodeWithTag("dish_${kuih.id}").getUnclippedBoundsInRoot()
+        listOf("10 pcs", "per pax").forEach { words ->
+            val text = compose.onNodeWithText(words, useUnmergedTree = true)
+            val lines = mutableListOf<TextLayoutResult>()
+            text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+            assertEquals(words, 1, lines.single().lineCount)
+            val place = text.getUnclippedBoundsInRoot()
+            assertEquals(words, (card.left + card.right).value / 2, (place.left + place.right).value / 2, 1f)
+        }
     }
 
     @Test
