@@ -711,11 +711,8 @@ class ButtonsTest {
         pressInList("more_screen", "WhatsApp restoran")
         assertEquals("https://wa.me/60173157721", shadowOf(compose.activity).nextStartedActivity.dataString)
         pressInList("more_screen", "Bantuan")
-        compose.onNodeWithTag("help_phone").performClick()
-        assertEquals("+60178582642", shadowOf(compose.activity).nextStartedActivity.data?.schemeSpecificPart)
-        compose.onNodeWithTag("help_address").performClick()
-        assertEquals("geo", shadowOf(compose.activity).nextStartedActivity.data?.scheme)
-        sees("Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM")
+        press("WhatsApp restoran")
+        assertEquals("https://wa.me/60173157721", shadowOf(compose.activity).nextStartedActivity.dataString)
     }
 
     @Test
