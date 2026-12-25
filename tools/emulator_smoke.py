@@ -299,7 +299,7 @@ def rider_map(app, test):
     for apk in (app, test):
         print(adb("install", "-r", apk))
     # Uncompiled, the debug APK starts too slowly on an emulator without KVM and Android ends the test.
-    adb("shell", "cmd", "package", "compile", "-m", "speed", "-f", PACKAGE)
+    subprocess.run(["adb", "shell", "cmd", "package", "compile", "-m", "speed", "-f", PACKAGE], timeout=600)
     answer = subprocess.run(
         ["adb", "shell", "am", "instrument", "-w", f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"],
         capture_output=True, text=True, timeout=300,
