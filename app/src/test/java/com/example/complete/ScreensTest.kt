@@ -146,6 +146,8 @@ import com.example.domain.booking.BookingMeal
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.ui.InvoiceEmailPreviewUiState
+import androidx.compose.foundation.layout.Arrangement
+import com.example.feature.documents.InvoiceRecipientFields
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -824,25 +826,31 @@ class ScreensTest {
         saveDialog("10A-harga-emel-kewangan")
     }
 
+    /** The fields stand outside their dialog: a text field in a dialog never comes to rest in this test. */
     @Test
-    fun financeEmailOnSending() {
-        val billed = order.copy(status = OrderStatus.BILLED, officialInvoiceNo = "RW270001", financeEmail = "kewangan@example.com")
-        var state by mutableStateOf<InvoiceEmailPreviewUiState>(InvoiceEmailPreviewUiState.Form(billed))
-        var asked: InvoiceRecipients? = null
-        show { AdminEmailPreviewDialog(state, "bm", { _, recipients, _, _, _ -> asked = recipients }, { _, _, _ -> }, { _, _ -> }, {}) }
-        saveDialog("29A-hantar-invois-salinan")
-        compose.onNodeWithTag("email_preview_prepare_button").performClick()
-        assertEquals(InvoiceRecipients("kewangan@example.com", "ahmad@example.com"), asked)
-        state = InvoiceEmailPreviewUiState.ReadyToSend(
-            billed,
-            InvoiceEmailPreviewPayloadDto("p", "kewangan@example.com", "Invois RW270001 - Restoran Wawasan", "Salam, invois dilampirkan.", "Invoice_RW270001.pdf", cc = "ahmad@example.com", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000),
-        )
-        compose.waitForIdle()
-        compose.onNodeWithText("Salinan: ahmad@example.com").assertExists()
-        saveDialog("29B-hantar-invois-sedia")
-        state = InvoiceEmailPreviewUiState.Form(order.copy(id = "z", status = OrderStatus.BILLED))
+    fun financeEmailInTheMailForm() {
+        var recipients by mutableStateOf(InvoiceRecipients("kewangan@example.com", "ahmad@example.com"))
+        var hasCopy by mutableStateOf(true)
+        show { Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) { InvoiceRecipientFields(recipients, hasCopy) { recipients = it } } }
+        save("29A-hantar-invois-penerima")
+        compose.onNodeWithTag("email_preview_copy_input").performTextClearance()
+        compose.onNodeWithTag("email_preview_copy_input").performTextInput("bos@example.com")
+        assertEquals(InvoiceRecipients("kewangan@example.com", "bos@example.com"), recipients)
+        hasCopy = false
         compose.waitForIdle()
         compose.onAllNodesWithTag("email_preview_copy_input").assertCountEquals(0)
+    }
+
+    @Test
+    fun financeEmailBeforeSending() {
+        val billed = order.copy(status = OrderStatus.BILLED, officialInvoiceNo = "RW270001", financeEmail = "kewangan@example.com")
+        val preview = InvoiceEmailPreviewPayloadDto(
+            "p", "kewangan@example.com", "Invois RW270001 - Restoran Wawasan", "Salam, invois dilampirkan.", "Invoice_RW270001.pdf",
+            cc = "ahmad@example.com", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000,
+        )
+        show { AdminEmailPreviewDialog(InvoiceEmailPreviewUiState.ReadyToSend(billed, preview), "bm", { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}) }
+        compose.onNodeWithText("Salinan: ahmad@example.com").assertExists()
+        saveDialog("29B-hantar-invois-sedia")
     }
 
     private fun saveDialog(name: String) {

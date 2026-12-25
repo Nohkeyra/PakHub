@@ -120,25 +120,11 @@ fun AdminEmailPreviewDialog(
                             color = MaterialTheme.colorScheme.primary,
                         )
 
-                        WawasanField(
-                            value = recipients.to,
-                            onValueChange = { recipients = recipients.copy(to = it) },
-                            label = stringResource(id = R.string.admin_email_recipient_label),
-                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("email_preview_recipient_input"),
+                        InvoiceRecipientFields(
+                            recipients = recipients,
+                            hasCopy = submissionMode == "standard" && order.financeEmail.isNotBlank(),
+                            onChange = { recipients = it },
                         )
-                        // The collector takes one address; a copy only makes sense beside a finance office.
-                        if (submissionMode == "standard" && order.financeEmail.isNotBlank()) {
-                            WawasanField(
-                                value = recipients.cc,
-                                onValueChange = { recipients = recipients.copy(cc = it) },
-                                label = stringResource(id = R.string.admin_email_copy_label),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                modifier = Modifier.fillMaxWidth().testTag("email_preview_copy_input"),
-                            )
-                        }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             WawasanChip("BM", selectedLang == "bm", { selectedLang = "bm" }, isOnCard = true)
@@ -289,6 +275,27 @@ fun AdminEmailPreviewDialog(
             }
         },
     )
+}
+
+/** Who gets the invoice. The collector takes one address; a copy only makes sense beside a finance office. */
+@Composable
+internal fun InvoiceRecipientFields(recipients: InvoiceRecipients, hasCopy: Boolean, onChange: (InvoiceRecipients) -> Unit) {
+    WawasanField(
+        value = recipients.to,
+        onValueChange = { onChange(recipients.copy(to = it)) },
+        label = stringResource(id = R.string.admin_email_recipient_label),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        modifier = Modifier.fillMaxWidth().testTag("email_preview_recipient_input"),
+    )
+    if (hasCopy) {
+        WawasanField(
+            value = recipients.cc,
+            onValueChange = { onChange(recipients.copy(cc = it)) },
+            label = stringResource(id = R.string.admin_email_copy_label),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            modifier = Modifier.fillMaxWidth().testTag("email_preview_copy_input"),
+        )
+    }
 }
 
 @Composable
