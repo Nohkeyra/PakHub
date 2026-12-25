@@ -44,6 +44,7 @@ import com.example.core.designsystem.BrandHeader
 import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.GoldPanel
+import com.example.core.designsystem.BigFigure
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.RollingText
@@ -126,7 +127,7 @@ fun DashboardScreen(
             }
 
             item { SectionTitle(stringResource(R.string.admin_home_todo)) }
-            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, today, english, unreviewedAdviceCount, conflictCount, onShowOrders, onPaymentAdvice, onConflicts) } }
+            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, today, english, unreviewedAdviceCount, conflictCount, onOpenOrder, onShowOrders, onPaymentAdvice, onConflicts) } }
 
             item {
                 SectionTitle(stringResource(R.string.admin_home_today))
@@ -221,12 +222,6 @@ private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecor
     }
 }
 
-@Composable
-private fun BigFigure(number: Int, unit: String) = Column {
-    RollingText(number.toString(), figure(FigureSize.HERO), HeritageInk)
-    Text(unit, style = MaterialTheme.typography.titleSmall, color = HeritageInk)
-}
-
 private class Todo(
     val title: String,
     val detail: String?,
@@ -259,6 +254,7 @@ private fun Todos(
     english: Boolean,
     unreviewedAdviceCount: Int,
     conflictCount: Int,
+    onOpenOrder: (OrderRecord) -> Unit,
     onShowOrders: (DocumentFilter) -> Unit,
     onPaymentAdvice: () -> Unit,
     onConflicts: () -> Unit,
@@ -271,6 +267,10 @@ private fun Todos(
             leads = true,
             nearest = day.nearestWaiting?.let { nearest(it, today, english) },
         ) { onShowOrders(DocumentFilter.PENDING) },
+        // One opened and sent again leaves the list, so the next press opens the next one.
+        Todo(stringResource(R.string.admin_home_email_problem), null, day.emailProblems.size) {
+            day.emailProblems.firstOrNull()?.let(onOpenOrder)
+        },
         Todo(
             stringResource(R.string.admin_home_unpaid),
             formatCents(day.unpaidCents),

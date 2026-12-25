@@ -52,7 +52,8 @@ fun ErrorNotice(text: String, modifier: Modifier = Modifier, onRetry: (() -> Uni
 @Composable
 fun ConfirmDialog(
     title: String,
-    body: String,
+    /** Null where the title says it all. */
+    body: String?,
     confirm: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -64,7 +65,7 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(body, Modifier.verticalScroll(rememberScrollState())) },
+        text = body?.let { { Text(it, Modifier.verticalScroll(rememberScrollState())) } },
         confirmButton = {
             TextButton(onClick = { onDismiss(); onConfirm() }, modifier = Modifier.testTag("confirm")) {
                 Text(confirm, color = if (isDanger) MaterialTheme.colorScheme.error else Color.Unspecified)

@@ -15,6 +15,8 @@ import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.isPdf
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.OrderRecord
+import com.example.feature.documents.PickedPdf
+import com.example.feature.documents.addPdfs
 import com.example.feature.documents.invoiceEmailProblem
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.WorkspaceViewModel
@@ -28,8 +30,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.R
 import com.example.core.designsystem.failureTextRes
 import com.example.data.repository.AdminActionResult
+import com.example.data.repository.CollectorSubmission
 import com.example.data.repository.FailureKind
 import com.example.data.repository.IdempotencyKeys
+import com.example.data.repository.SupportingPdf
 import com.example.data.repository.asChange
 import com.example.data.repository.failureOf
 import kotlinx.coroutines.test.runTest
@@ -108,6 +112,9 @@ class ServerActionsTest {
             failureTextRes(AdminActionResult.Failure("Only invoiced orders can be marked paid or unpaid.", 409)),
         )
         assertEquals(R.string.error_step_not_allowed, failureTextRes(AdminActionResult.Failure("ORDER_NOT_ELIGIBLE", 409)))
+        // A refusal that the server names is said in the app's own language, also when the kind alone says something else.
+        assertEquals(R.string.customer_cancel_too_late, failureTextRes(AdminActionResult.Failure("Too late", 409, code = "CANCEL_TOO_LATE")))
+        assertEquals(R.string.error_reminded_already, failureTextRes(AdminActionResult.Failure("Sudah", 429, code = "REMINDED_ALREADY")))
         val context = ApplicationProvider.getApplicationContext<Context>()
         listOf(R.string.error_offline, R.string.error_uncertain, R.string.error_server).forEach {
             assertFalse(context.getString(it).contains("HTTP"))
@@ -157,7 +164,9 @@ class ServerActionsTest {
     fun `an e-mail preview closed while it is made stays closed`() {
         val answer = CompletableDeferred<AdminActionResult<InvoiceEmailPreviewPayloadDto>>()
         val actions = object : AdminActionRepository by unused() {
-            override suspend fun createInvoiceEmailPreview(orderId: String, recipientEmail: String, lang: String, submissionMode: String) =
+            override suspend fun createInvoiceEmailPreview(
+                orderId: String, recipientEmail: String, lang: String, submissionMode: String, collector: CollectorSubmission,
+            ) =
                 answer.await()
         }
         val model = WorkspaceViewModel(unused(), unused(), unused(), actions, unused())
@@ -176,6 +185,22 @@ class ServerActionsTest {
         listOf("", "%PDF-", "<html>error</html>").forEach { assertFalse(it, it.toByteArray().isPdf()) }
         listOf("", "queued", "delivered", "skipped_no_email", "baru").forEach { assertNull(it, invoiceEmailProblem(it)) }
         listOf("failed", "uncertain", "revised").forEach { assertNotNull(it, invoiceEmailProblem(it)) }
+    }
+
+    @Test
+    fun `papers for the collector stay within the limits of the server`() {
+        fun pdf(name: String, size: Int = 10) = SupportingPdf(name, ByteArray(size))
+        fun picked(name: String, size: Int = 10) = PickedPdf(name, pdf(name, size))
+        val (two, none) = addPdfs(listOf(pdf("a.pdf")), listOf(picked("b.pdf")))
+        assertEquals(listOf("a.pdf", "b.pdf"), two.map { it.name })
+        assertEquals(emptyList<String>(), none)
+        val (readable, unreadable) = addPdfs(emptyList(), listOf(PickedPdf("gambar.jpg", null), picked("c.pdf")))
+        assertEquals(listOf("c.pdf"), readable.map { it.name })
+        assertEquals(listOf("gambar.jpg"), unreadable)
+        val (ten, tooMany) = addPdfs(emptyList(), List(12) { picked("$it.pdf") })
+        assertEquals(10, ten.size)
+        assertEquals(listOf("10.pdf", "11.pdf"), tooMany)
+        assertEquals(1, addPdfs(emptyList(), List(2) { picked("$it.pdf", 11 * 1024 * 1024) }).first.size)
     }
 
     /** Fails the test when it is asked for anything. */

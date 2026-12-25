@@ -54,6 +54,7 @@ import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.ThemeSwitch
 import com.example.core.designsystem.failureText
+import com.example.core.chatWith
 import com.example.core.dial
 import com.example.core.open
 import com.example.core.permissions.PermissionSettings
@@ -237,9 +238,8 @@ fun TrackingScreen(
                         noApp = R.string.rider_no_app.takeUnless { context.dial(order.contact) }
                     },
                     onNearby = {
-                        val uri = Uri.parse("https://wa.me/${whatsappNumber(order.contact)}").buildUpon()
-                            .appendQueryParameter("text", context.getString(R.string.rider_nearby_text)).build()
-                        noApp = R.string.rider_no_app.takeUnless { context.open(Intent.ACTION_VIEW, uri) }
+                        val text = context.getString(R.string.rider_nearby_text)
+                        noApp = R.string.rider_no_app.takeUnless { context.chatWith(whatsappNumber(order.contact), text) }
                     },
                     onDelivered = {
                         if (isSharing) RiderService.stop(context)

@@ -42,6 +42,7 @@ import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanTag
 import com.example.core.designsystem.failureText
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
+import com.example.data.repository.CollectorSubmission
 import com.example.domain.model.OrderRecord
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.asCode
@@ -51,7 +52,7 @@ import com.example.ui.theme.WawasanTheme
 fun AdminEmailPreviewDialog(
     state: InvoiceEmailPreviewUiState,
     defaultLang: String,
-    onPreparePreview: (OrderRecord, String, String, String) -> Unit,
+    onPreparePreview: (OrderRecord, String, String, String, CollectorSubmission) -> Unit,
     onInspectPdf: (OrderRecord, InvoiceEmailPreviewPayloadDto, String) -> Unit,
     onConfirmSend: (OrderRecord, InvoiceEmailPreviewPayloadDto) -> Unit,
     onDismiss: () -> Unit,
@@ -69,10 +70,14 @@ fun AdminEmailPreviewDialog(
 
     var recipientEmail by remember(order.id) { mutableStateOf(order.email.trim()) }
     var selectedLang by remember(order.id) { mutableStateOf(if (defaultLang == "en") "en" else "bm") }
-    var submissionMode by remember(order.id) {
-        mutableStateOf(
-            if (order.hasValidPetronasCodeFormat) "petronas_collector" else "standard",
-        )
+    // Never the collector by itself: the admin first confirms that this order goes there.
+    var submissionMode by remember(order.id) { mutableStateOf("standard") }
+    var collector by remember(order.id) { mutableStateOf(CollectorSubmission()) }
+    var leftOutFiles by remember(order.id) { mutableStateOf(emptyList<String>()) }
+    val pickPdfs = rememberPdfPicker { picked ->
+        val (files, leftOut) = addPdfs(collector.files, picked)
+        collector = collector.copy(files = files)
+        leftOutFiles = leftOut
     }
 
     AlertDialog(
@@ -131,6 +136,17 @@ fun AdminEmailPreviewDialog(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             WawasanChip(stringResource(id = R.string.admin_email_mode_standard), submissionMode == "standard", { submissionMode = "standard" }, isOnCard = true)
                             WawasanChip(stringResource(id = R.string.admin_email_mode_petronas), submissionMode == "petronas_collector", { submissionMode = "petronas_collector" }, isOnCard = true)
+                        }
+                        if (submissionMode == "petronas_collector") {
+                            CollectorForm(
+                                collector = collector,
+                                leftOut = leftOutFiles,
+                                onChange = { edited, leftOut ->
+                                    collector = edited
+                                    leftOutFiles = leftOut
+                                },
+                                onPick = pickPdfs,
+                            )
                         }
                     }
 
@@ -214,8 +230,8 @@ fun AdminEmailPreviewDialog(
                 is InvoiceEmailPreviewUiState.Form,
                 is InvoiceEmailPreviewUiState.Error -> {
                     Button(
-                        onClick = { onPreparePreview(order, recipientEmail, selectedLang, submissionMode) },
-                        enabled = recipientEmail.contains("@"),
+                        onClick = { onPreparePreview(order, recipientEmail, selectedLang, submissionMode, collector) },
+                        enabled = recipientEmail.contains("@") && (submissionMode == "standard" || collector.isConfirmed),
                         modifier = Modifier.testTag("email_preview_prepare_button"),
                     ) {
                         Text(text = stringResource(id = R.string.admin_email_prepare_button))

@@ -8,6 +8,7 @@ import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
 import com.example.data.repository.ClientDirectoryRepository
+import com.example.data.repository.CollectorSubmission
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.OrderStreamResult
 import com.example.data.repository.PdfDocumentRepository
@@ -358,6 +359,7 @@ class WorkspaceViewModel(
         recipientEmail: String,
         lang: String,
         submissionMode: String,
+        collector: CollectorSubmission = CollectorSubmission(),
     ) {
         val waiting = InvoiceEmailPreviewUiState.LoadingPreview(order)
         _emailPreviewState.value = waiting
@@ -367,6 +369,7 @@ class WorkspaceViewModel(
                 recipientEmail = recipientEmail,
                 lang = lang,
                 submissionMode = submissionMode,
+                collector = collector,
             )
             // Closed while the preview was made: it must not open again by itself.
             if (_emailPreviewState.value !== waiting) return@launch

@@ -38,6 +38,7 @@
     <string name="booking_menu_custom">Permintaan lain (pilihan)</string>
     <string name="booking_menu_custom_hint">Contoh: Nasi Minyak dengan Ayam Masak Merah</string>
     <string name="booking_menu_none_selected">Belum ada pilihan. Teruskan untuk set box biasa.</string>
+    <string name="booking_menu_none_selected_buffet">Belum ada pilihan. Teruskan untuk bufet biasa.</string>
     <string name="booking_when">Tarikh dan masa</string>
     <string name="booking_date">Tarikh majlis</string>
     <string name="booking_time">Masa majlis</string>
@@ -57,11 +58,14 @@
     <string name="booking_company_section">Bil syarikat</string>
     <string name="booking_company">Syarikat atau jabatan</string>
     <string name="booking_company_hint">Taip atau pilih daripada senarai</string>
+    <string name="company_petronas_code">Kod PETRONAS: %1$s</string>
+    <string name="company_petronas_question">Adakah ini salah satu syarikat PETRONAS? Kod hanya dipakai untuk nama rasmi.</string>
     <string name="booking_department">Bahagian atau unit (pilihan)</string>
-    <string name="booking_attn">U.P. (pilihan)</string>
+    <string name="booking_attn">Attn: nama ketua atau boss (pilihan)</string>
     <string name="booking_billing_address">Alamat bil (pilihan)</string>
     <string name="booking_contact_section">Orang untuk dihubungi</string>
     <string name="booking_name">Nama penuh</string>
+    <string name="booking_name_pic">Nama anda (PIC)</string>
     <string name="booking_phone">Nombor telefon</string>
     <string name="booking_email">E-mel untuk invois</string>
     <string name="booking_notes">Nota (pilihan)</string>
@@ -79,6 +83,9 @@
     <string name="booking_submitting">Menghantar…</string>
     <string name="booking_price_note">Harga disahkan selepas kami semak tempahan.</string>
     <string name="booking_submit_failed">Tempahan tidak dihantar. Butiran anda masih di sini.</string>
+    <string name="booking_error_verify_email">Sahkan e-mel anda dahulu, kemudian hantar semula.</string>
+    <string name="booking_error_too_many">Terlalu banyak cubaan. Tunggu sebentar, kemudian hantar semula.</string>
+    <string name="booking_error_refused">Restoran tidak dapat menerima tempahan ini. Semak tarikh, masa dan bilangan orang, atau WhatsApp restoran.</string>
     <string name="booking_unconfirmed_title">Kami belum terima jawapan</string>
     <string name="booking_unconfirmed_body">Tempahan anda mungkin sudah sampai, mungkin belum. Hantar semula: ia tidak akan ditempah dua kali.</string>
     <string name="booking_resend_failed">Kali ini tidak dapat dihantar. Semak internet dan cuba lagi.</string>
@@ -104,6 +111,7 @@
     <string name="booking_issue_phone">Masukkan nombor telefon yang sah.</string>
     <string name="booking_issue_email">Masukkan alamat e-mel yang sah.</string>
     <string name="booking_issue_date">Pilih tarikh majlis.</string>
+    <string name="booking_issue_date_far">Tempahan dibuka sehingga 31 Disember 2027.</string>
     <string name="booking_issue_restricted_day">Hujung minggu dan cuti umum memerlukan minimum %1$d pax.</string>
     <string name="booking_issue_time">Pilih tarikh dan masa yang sah.</string>
     <string name="booking_issue_time_past">Masa ini sudah berlalu.</string>
@@ -112,10 +120,12 @@
     <string name="customer_action_cancel">Minta batal</string>
     <string name="customer_action_remind">Ingatkan restoran</string>
     <string name="customer_cancel_title">Minta pembatalan?</string>
-    <string name="customer_cancel_body">Restoran akan semak permintaan anda untuk %1$s sebelum membatalkannya.</string>
+    <string name="customer_cancel_body">Restoran akan memutuskan permintaan anda untuk %1$s. Jika bahan sudah dibeli atau makanan sudah dibuat, anda perlu membayar kos itu.</string>
     <string name="customer_cancel_keep">Kekalkan tempahan</string>
     <string name="customer_feedback_cancel_sent">Permintaan batal dihantar</string>
     <string name="customer_feedback_reminded">Restoran sudah diingatkan</string>
+    <string name="customer_cancel_too_late">Untuk batal dalam 10 jam sebelum majlis, telefon restoran.</string>
+    <string name="customer_cancel_call">Telefon restoran</string>
     <plurals name="booking_menu_selected">
         <item quantity="other">%d hidangan dipilih</item>
     </plurals>

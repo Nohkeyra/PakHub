@@ -58,9 +58,10 @@ data class CreateOrderRequestDto(
                 email = draft.email.trim(),
                 eventDate = draft.date,
                 time = draft.time,
-                location = draft.location.trim(),
-                locationDetails = draft.locationDetails.trim(),
-                locationCoordinates = if (latitude != null && longitude != null) {
+                // An address typed before the customer chose to collect the food is not theirs to send.
+                location = if (draft.isDelivery) draft.location.trim() else "",
+                locationDetails = if (draft.isDelivery) draft.locationDetails.trim() else "",
+                locationCoordinates = if (draft.isDelivery && latitude != null && longitude != null) {
                     CoordinatesDto(latitude, longitude)
                 } else {
                     null
@@ -74,7 +75,7 @@ data class CreateOrderRequestDto(
                 notes = draft.notes.trim(),
                 lang = lang,
                 dishes = draft.dishes,
-                customMenu = draft.customMenu.trim(),
+                customMenu = draft.customMenu.trim().takeUnless(BookingPolicy::isEmptyMenuTitle).orEmpty(),
                 userId = uid,
                 delivery = draft.delivery.apiValue,
                 idempotencyKey = idempotencyKey,

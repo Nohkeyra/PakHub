@@ -109,6 +109,7 @@ class FirestoreClientDirectoryRepository(
                             contact = (data["contact"] as? String)?.trim().orEmpty(),
                             company = (data["to"] as? String)?.trim().orEmpty(),
                             companyCode = (data["companyCode"] as? String)?.trim().orEmpty(),
+                            attn = (data["attn"] as? String)?.trim().orEmpty(),
                             department = (data["department"] as? String)?.trim().orEmpty(),
                             division = (data["division"] as? String)?.trim().orEmpty(),
                             billingAddress = (data["billingAddress"] as? String)?.trim().orEmpty(),

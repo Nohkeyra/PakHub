@@ -11,17 +11,6 @@
   "image": "/assets/dishes/cutouts/nasi_lemak_sambal_sotong.webp"
  },
  {
-  "id": "laksa_johor_sarapan",
-  "nameEn": "Laksa Johor",
-  "nameBm": "Laksa Johor",
-  "descEn": "Traditional Johor laksa with spaghetti, rich fish gravy, fresh herbs & lime",
-  "descBm": "Laksa Johor tradisi dengan spageti, kuah ikan pekat, ulam-ulaman segar & limau",
-  "price": 11,
-  "category": "breakfast",
-  "available": true,
-  "image": "/assets/dishes/cutouts/laksa_johor.webp"
- },
- {
   "id": "asam_laksa_sarapan",
   "nameEn": "Asam Laksa",
   "nameBm": "Asam Laksa",

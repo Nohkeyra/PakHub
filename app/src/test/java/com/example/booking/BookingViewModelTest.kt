@@ -1,5 +1,6 @@
 package com.example.booking
 
+import com.example.R
 import com.example.data.local.BookingDraftStore
 import com.example.data.local.SavedBooking
 import com.example.data.remote.CreateOrderRequestDto
@@ -9,12 +10,14 @@ import com.example.data.repository.BookingRepository
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
 import com.example.domain.booking.BookingEventType
+import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.MenuDish
 import com.example.ui.BookingUiState
 import com.example.ui.BookingViewModel
 import com.example.ui.QuotationEmailStatus
+import com.example.ui.SubmitError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -106,10 +109,43 @@ class BookingViewModelTest {
         model.fill()
         repository.answers += SubmitOrderResult.Rejected("Too late", 400)
         model.submit("bm")
-        assertEquals("Too late", model.state.value.submitError)
+        assertEquals(SubmitError(R.string.booking_error_refused), model.state.value.submitError)
         assertFalse(model.state.value.hasUnconfirmedRequest)
         model.edit { it.copy(name = "Abu") }
         assertEquals("Abu", model.state.value.draft.name)
+    }
+
+    @Test
+    fun `a refusal is said in the customer's language`() {
+        fun said(message: String, lang: String, code: Int = 400) =
+            BookingViewModel.submitErrorOf(SubmitOrderResult.Rejected(message, code), lang)
+        val malay = "Minimum tempahan bufet ialah 20 pax."
+        val english = "Minimum buffet order is 20 pax."
+        assertEquals(malay, said(malay, "bm").said)
+        assertEquals(english, said(english, "en").said)
+        assertNull(said(english, "bm").said)
+        assertNull(said(malay, "en").said)
+        assertEquals(SubmitError(R.string.booking_error_too_many), said("Too many order submissions.", "bm", 429))
+        assertEquals(SubmitError(R.string.error_signed_out), said("Customer verification failed.", "bm", 401))
+    }
+
+    @Test
+    fun `next counts every time it is held up, so the form shows the problem again`() {
+        val model = viewModel()
+        model.next()
+        model.next()
+        assertEquals(2, model.state.value.problemCount)
+        assertEquals(BookingField.EVENT_TYPE, model.state.value.issues.keys.min())
+    }
+
+    @Test
+    fun `a sent office order leaves its billing address in the profile`() {
+        val model = viewModel()
+        model.fill()
+        model.edit { it.copy(eventType = BookingEventType.OFFICE, company = "Contoh Sdn Bhd", billingAddress = "KL") }
+        repository.answers += SubmitOrderResult.Success("order1", "QT0001")
+        model.submit("bm")
+        assertEquals(listOf("Contoh Sdn Bhd" to "KL"), repository.remembered)
     }
 
     @Test
@@ -129,14 +165,14 @@ class BookingViewModelTest {
         model.fill()
         repository.answers += SubmitOrderResult.Rejected("", 0)
         model.submit("bm")
-        assertEquals("", model.state.value.submitError)
+        assertEquals(SubmitError(R.string.booking_submit_failed), model.state.value.submitError)
         assertFalse(model.state.value.hasUnconfirmedRequest)
         repository.answers += SubmitOrderResult.Unconfirmed("timeout")
         model.submit("bm")
         repository.answers += SubmitOrderResult.Rejected("", 0)
         model.submit("bm")
         assertTrue(model.state.value.hasUnconfirmedRequest)
-        assertEquals("", model.state.value.submitError)
+        assertEquals(SubmitError(R.string.booking_submit_failed), model.state.value.submitError)
     }
 
     @Test
@@ -200,6 +236,8 @@ class BookingViewModelTest {
     private class FakeRepository(private val menu: List<MenuDish>) : BookingRepository {
         val answers = ArrayDeque<SubmitOrderResult>()
         val sent = mutableListOf<CreateOrderRequestDto>()
+        val remembered = mutableListOf<Pair<String, String>>()
+        override suspend fun rememberBillingAddress(company: String, address: String) { remembered += company to address }
         override suspend fun loadBundledMenu() = menu
         override suspend fun loadMenu() = MenuLoad(menu, isFallback = false)
         override suspend fun submitOrder(request: CreateOrderRequestDto): SubmitOrderResult {

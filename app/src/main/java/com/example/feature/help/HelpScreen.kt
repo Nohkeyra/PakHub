@@ -1,6 +1,5 @@
 package com.example.feature.help
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.ArrayRes
@@ -14,9 +13,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,15 +34,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.Restaurant
+import com.example.core.chatWithRestaurant
 import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanChip
+import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.dial
 import com.example.core.open
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolScreen
@@ -67,10 +77,11 @@ fun HelpScreen(onBack: () -> Unit) {
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
-                BusyButton(stringResource(R.string.help_whatsapp), onClick = { hasNoApp = !context.openWhatsapp() })
+                BusyButton(stringResource(R.string.help_whatsapp), onClick = { hasNoApp = !context.chatWithRestaurant() })
             }
         },
     ) {
+        item(key = "contact") { ContactCard(onNoApp = { hasNoApp = true }) }
         item(key = "parts") {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HelpPart.entries.forEach {
@@ -82,6 +93,35 @@ fun HelpScreen(onBack: () -> Unit) {
             if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
             if (bodies != null) Answer(title, bodies[index]) else Licence(title)
         }
+    }
+}
+
+/** Where the restaurant is, when it is open and its phone. */
+@Composable
+private fun ContactCard(onNoApp: () -> Unit) {
+    val context = LocalContext.current
+    WawasanSurfaceCard(contentPadding = RowCardPadding) {
+        ContactRow(Icons.Outlined.Place, Restaurant.ADDRESS, Modifier.testTag("help_address")) {
+            if (!context.open(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(Restaurant.ADDRESS)))) onNoApp()
+        }
+        HorizontalDivider(color = WawasanTheme.colors.border)
+        ContactRow(Icons.Outlined.Phone, Restaurant.PHONE_SHOWN, Modifier.testTag("help_phone")) {
+            if (!context.dial(Restaurant.PHONE)) onNoApp()
+        }
+        HorizontalDivider(color = WawasanTheme.colors.border)
+        ContactRow(Icons.Outlined.Schedule, stringResource(R.string.help_hours))
+    }
+}
+
+@Composable
+private fun ContactRow(icon: ImageVector, text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth().then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)).heightIn(min = 48.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = WawasanTheme.colors.textMuted, modifier = Modifier.size(24.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -119,8 +159,3 @@ private fun Licence(entry: String) {
         Text(entry.substringAfter('|'), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
     }
 }
-
-/** `RESTORAN_CONTACT.whatsappRaw` in Pu. */
-private const val RESTAURANT_WHATSAPP = "60173157721"
-
-private fun Context.openWhatsapp(): Boolean = open(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$RESTAURANT_WHATSAPP"))

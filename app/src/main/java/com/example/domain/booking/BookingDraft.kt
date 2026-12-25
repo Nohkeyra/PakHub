@@ -55,6 +55,8 @@ data class BookingDraft(
     val department: String = "",
     val attn: String = "",
     val billingAddress: String = "",
+    /** Typed by hand, so choosing another company leaves it alone. */
+    val isBillingAddressTyped: Boolean = false,
     val name: String = "",
     val phone: String = "",
     val email: String = "",
@@ -69,6 +71,8 @@ data class BookingDraft(
     val delivery: DeliveryMethod = DeliveryMethod.DELIVERY,
     val notes: String = "",
 ) {
+    val isDelivery: Boolean get() = delivery == DeliveryMethod.DELIVERY
+
     val usesPaxByMeal: Boolean get() = paxByMeal != null && meals.size > 1
 
     /** Adds a dish and the meal it belongs to, so the menu shows it as chosen. */

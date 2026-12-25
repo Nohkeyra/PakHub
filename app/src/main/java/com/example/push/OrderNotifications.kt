@@ -15,7 +15,9 @@ import com.example.MainActivity
 import com.example.R
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.localized
+import com.example.data.remote.InboxMessageDto
 import com.example.feature.delivery.RiderService
+import com.example.navigation.AppPlace
 
 /** What the phone shows for a message about an order. */
 object OrderNotifications {
@@ -61,7 +63,7 @@ object OrderNotifications {
         if (status in ENDED) manager.cancel(deliveryId)
         manager.notify(
             messageId.hashCode(),
-            builder(context, orderId)
+            builder(context, orderId, AppPlace.INBOX.takeIf { status == InboxMessageDto.RESTAURANT })
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -109,16 +111,17 @@ object OrderNotifications {
             .build()
     }
 
-    private fun builder(context: Context, orderId: String) = NotificationCompat.Builder(context, PushManager.CHANNEL_ORDERS)
+    private fun builder(context: Context, orderId: String, place: AppPlace? = null) = NotificationCompat.Builder(context, PushManager.CHANNEL_ORDERS)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(
             PendingIntent.getActivity(
                 context,
-                // One code per order; otherwise a later message would change where an earlier one leads.
-                orderId.hashCode(),
+                // One code per order and one for a place; otherwise a later message would change where an earlier one leads.
+                (place?.key ?: orderId).hashCode(),
                 Intent(context, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    .putExtra(MainActivity.EXTRA_ORDER_ID, orderId.ifBlank { null }),
+                    .putExtra(MainActivity.EXTRA_ORDER_ID, orderId.takeIf { place == null && it.isNotBlank() })
+                    .putExtra(MainActivity.EXTRA_PLACE, place?.key),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             ),
         )

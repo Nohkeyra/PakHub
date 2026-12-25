@@ -52,6 +52,6 @@ class AuthedCaller(private val tokenProvider: AuthTokenProvider, moshi: Moshi) {
         val message = error?.error?.takeIf { it.isNotBlank() }
             ?: error?.code?.takeIf { it.isNotBlank() }
             ?: "HTTP ${response.code()}"
-        return AdminActionResult.Failure(message, response.code())
+        return AdminActionResult.Failure(message, response.code(), code = error?.code)
     }
 }

@@ -156,6 +156,31 @@
     <string name="reject_pax">Tidak dapat sediakan untuk bilangan pax itu</string>
     <string name="reject_area">Di luar kawasan penghantaran</string>
     <string name="reject_confirm">Tolak dan maklumkan pelanggan</string>
+    <string name="reject_no_reason">Tanpa sebab</string>
+    <string name="order_rejection_reason">Sebab ditolak: %1$s</string>
+    <string name="order_cancellation_charge">Kos pembatalan perlu dibayar: %1$s</string>
+    <string name="admin_cancel_order_title">Batalkan tempahan ini?</string>
+    <string name="admin_cancel_question">Apa keputusan anda?</string>
+    <plurals name="admin_cancel_days_left">
+        <item quantity="other">hari lagi</item>
+    </plurals>
+    <string name="admin_cancel_choose">Pilih satu dahulu</string>
+    <string name="admin_cancel_type_charge">Taip jumlah caj</string>
+    <string name="admin_cancel_do">Batalkan tanpa caj</string>
+    <string name="admin_cancel_do_charge">Batalkan, caj %1$s</string>
+    <string name="admin_cancel_sure">Batalkan tempahan %1$s?</string>
+    <string name="admin_cancel_sure_charge">Batalkan tempahan %1$s, caj %2$s?</string>
+    <string name="admin_cancel_yes">Ya, batalkan</string>
+    <string name="admin_cancel_request_answer">Jawab permintaan batal</string>
+    <string name="admin_cancel_without_charge">Batal tanpa caj</string>
+    <string name="admin_cancel_without_charge_hint">Bahan belum dibeli</string>
+    <string name="admin_cancel_with_charge">Batal dengan caj</string>
+    <string name="admin_cancel_with_charge_hint">Bahan sudah dibeli</string>
+    <string name="admin_cancel_charge_label">Jumlah caj</string>
+    <string name="admin_cancel_charge_hint">Pelanggan diberitahu jumlah ini.</string>
+    <string name="admin_cancel_invoice_ends">Invois lama dibatalkan.</string>
+    <string name="admin_keep_order">Teruskan tempahan</string>
+    <string name="admin_keep_order_hint">Tempahan berjalan seperti biasa</string>
     <string name="more_payment_advice">Makluman bayaran</string>
     <string name="more_export">Eksport tempahan (CSV)</string>
     <string name="diagnostics_title">Semakan server</string>
@@ -186,6 +211,7 @@
     <string name="admin_home_not_sent">Belum</string>
     <string name="admin_home_unpaid">Invois belum dibayar</string>
     <string name="admin_home_advice">Makluman bayaran untuk disemak</string>
+    <string name="admin_home_email_problem">E-mel invois tidak dihantar</string>
     <string name="admin_home_all_done">Semua selesai. Tiada yang menunggu.</string>
     <string name="admin_home_today">Hari ini</string>
     <string name="admin_home_today_empty">Tiada acara hari ini.</string>
@@ -206,6 +232,8 @@
     <string name="location_edit">Ubah lokasi</string>
     <string name="location_label">Nama lokasi</string>
     <string name="location_label_hint">Pejabat, Dewan surau</string>
+    <string name="location_main">Lokasi utama</string>
+    <string name="location_main_label">%1$s (utama)</string>
     <string name="location_save">Simpan</string>
     <string name="location_save_this">Simpan lokasi ini</string>
     <string name="location_remove">Padam lokasi ini</string>
@@ -318,6 +346,37 @@
     <string name="help_privacy">Privasi</string>
     <string name="help_licences">Lesen</string>
     <string name="help_whatsapp">WhatsApp restoran</string>
+    <string name="help_hours">Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM</string>
+    <string name="inbox_title">Mesej</string>
+    <string name="inbox_new">Baharu</string>
+    <string name="inbox_empty">Belum ada mesej. Berita tentang tempahan anda disimpan di sini.</string>
+    <string name="inbox_open_order">Lihat tempahan</string>
+    <string name="inbox_reply">Balas di WhatsApp</string>
+    <string name="inbox_reply_text">Salam, tentang tempahan %1$s:\u0020</string>
+    <string name="inbox_reply_text_no_number">Salam, tentang tempahan saya:\u0020</string>
+    <string name="message_title">Hantar mesej</string>
+    <string name="message_check_title">Hantar mesej ini?</string>
+    <string name="message_to">Kepada %1$s</string>
+    <string name="message_label">Mesej anda</string>
+    <string name="message_another">Mesej lain</string>
+    <string name="message_check">Semak mesej</string>
+    <string name="message_check_hint">Mesej tidak boleh ditarik balik.</string>
+    <string name="message_edit">Ubah</string>
+    <string name="message_send">Hantar</string>
+    <string name="message_done">Mesej dihantar</string>
+    <string name="message_state_sent">Notifikasi dihantar</string>
+    <string name="message_state_saved">Tiada notifikasi di telefonnya</string>
+    <string name="message_state_unknown">Notifikasi tidak pasti</string>
+    <plurals name="message_history">
+        <item quantity="other">%1$d mesej dihantar</item>
+    </plurals>
+    <string name="message_no_account">Pelanggan ini tiada akaun app</string>
+    <string name="message_whatsapp">Buka WhatsApp</string>
+    <string name="message_uncertain">Belum pasti sampai. Tekan Hantar lagi, pelanggan terima sekali sahaja.</string>
+    <string name="message_too_many">Terlalu banyak mesej. Cuba lagi dalam 15 minit.</string>
+    <plurals name="inbox_unread">
+        <item quantity="other">Mesej, %1$d baharu</item>
+    </plurals>
     <string name="help_open">Terbuka</string>
     <string name="help_closed">Tertutup</string>
     <string name="notice_status">Status tempahan</string>
@@ -381,6 +440,8 @@
     <string name="order_done_updated">Tempahan dikemas kini</string>
     <string name="order_done_hidden">Disorok dari senarai anda</string>
     <string name="order_done_rejected">Tempahan ditolak</string>
+    <string name="order_done_cancelled">Tempahan dibatalkan</string>
+    <string name="order_done_kept">Tempahan diteruskan seperti sebelumnya</string>
     <string name="order_done_deleted">Tempahan dipadam</string>
     <string name="map_address_missing">Alamat tempat ini tidak ditemui. Taip di atas.</string>
 </resources>

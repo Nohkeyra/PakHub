@@ -16,8 +16,8 @@ android {
     applicationId = "com.wawasan.hub"
     minSdk = 24
     targetSdk = 37
-    versionCode = 42
-    versionName = "1.27.0"
+    versionCode = 46
+    versionName = "1.31.0"
 
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")
@@ -90,6 +90,11 @@ android {
       isIncludeAndroidResources = true
       // -Pscreens=approve keeps the pictures of the screens as they are now. See Looks.kt.
       all { test ->
+        // The log then says which screen looks different, not only that a test failed.
+        test.testLogging {
+          exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+          showStackTraces = false
+        }
         providers.gradleProperty("screens").orNull?.let {
           check(System.getenv("CI") == null) { "Pictures are approved by a person, never by the build." }
           test.systemProperty("screens", it)

@@ -1,9 +1,11 @@
 package com.example.ui
 
 import com.example.domain.model.SavedLocation
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.local.BookingDraftStore
 import com.example.data.local.SavedBooking
 import com.example.data.remote.CreateOrderRequestDto
@@ -34,6 +36,9 @@ data class BookingConfirmation(
     val emailedTo: String = "",
 )
 
+/** Why a booking was not sent. [said] is the server's own sentence, when it speaks the customer's language. */
+data class SubmitError(@StringRes val text: Int, val said: String? = null)
+
 data class BookingUiState(
     val step: Int = FIRST_STEP,
     val draft: BookingDraft = BookingDraft(),
@@ -46,8 +51,9 @@ data class BookingUiState(
     val isAddressMissing: Boolean = false,
     val isSubmitting: Boolean = false,
     val hasUnconfirmedRequest: Boolean = false,
-    /** Null: no error. Blank: an error without a server message. */
-    val submitError: String? = null,
+    /** Counts how often "next" or "send" was held up, so the form can show the first problem again. */
+    val problemCount: Int = 0,
+    val submitError: SubmitError? = null,
     /** A guest pressed send; the draft waits until someone has signed in. */
     val needsSignIn: Boolean = false,
     val needsVerifiedEmail: Boolean = false,
@@ -129,6 +135,7 @@ class BookingViewModel(
                     phone = draft.phone.ifBlank { profile?.contact.orEmpty() },
                     company = draft.company.ifBlank { profile?.company.orEmpty() },
                     department = draft.department.ifBlank { profile?.department.orEmpty() },
+                    attn = draft.attn.ifBlank { profile?.attn.orEmpty() },
                     billingAddress = draft.billingAddress.ifBlank { profile?.billingAddress.orEmpty() },
                 ),
             )
@@ -192,13 +199,8 @@ class BookingViewModel(
         val current = _state.value
         val issues = issuesFor(current.step, current.draft)
         if (issues.isNotEmpty()) {
-            _state.update { it.copy(issues = issues) }
+            showProblems(issues)
             return
-        }
-        if (current.step == BookingUiState.MENU_STEP &&
-            current.draft.dishes.isEmpty() && current.draft.customMenu.isBlank()
-        ) {
-            edit { it.copy(customMenu = BookingPolicy.DEFAULT_CUSTOM_MENU) }
         }
         goTo(current.step + 1)
     }
@@ -237,16 +239,7 @@ class BookingViewModel(
     override fun submit(lang: String) {
         val current = _state.value
         if (current.isSubmitting || current.confirmation != null) return
-        if (unconfirmedRequest == null) {
-            for (step in listOf(BookingUiState.FIRST_STEP, BookingUiState.DETAILS_STEP)) {
-                val issues = issuesFor(step, current.draft)
-                if (issues.isNotEmpty()) {
-                    goTo(step)
-                    _state.update { it.copy(issues = issues) }
-                    return
-                }
-            }
-        }
+        if (unconfirmedRequest == null && openProblem()) return
         if (uid == GUEST_UID) {
             _state.update { it.copy(needsSignIn = true) }
             return
@@ -263,7 +256,7 @@ class BookingViewModel(
                 is SubmitOrderResult.Unconfirmed -> _state.update {
                     it.copy(isSubmitting = false, hasUnconfirmedRequest = true)
                 }
-                is SubmitOrderResult.Rejected -> onRejected(result, wasUnconfirmed = current.hasUnconfirmedRequest)
+                is SubmitOrderResult.Rejected -> onRejected(result, request.lang, wasUnconfirmed = current.hasUnconfirmedRequest)
             }
         }
     }
@@ -350,9 +343,26 @@ class BookingViewModel(
                 ),
             )
         }
+        // The next booking fills it in by itself, here and on the web.
+        repository.rememberBillingAddress(request.to, request.billingAddress)
     }
 
-    private fun onRejected(result: SubmitOrderResult.Rejected, wasUnconfirmed: Boolean) {
+    private fun showProblems(issues: Map<BookingField, BookingIssue>) =
+        _state.update { it.copy(issues = issues, problemCount = it.problemCount + 1) }
+
+    /** Opens the first step that breaks a rule. False when none does. */
+    private fun openProblem(): Boolean {
+        for (step in listOf(BookingUiState.FIRST_STEP, BookingUiState.DETAILS_STEP)) {
+            val issues = issuesFor(step, _state.value.draft)
+            if (issues.isEmpty()) continue
+            goTo(step)
+            showProblems(issues)
+            return true
+        }
+        return false
+    }
+
+    private fun onRejected(result: SubmitOrderResult.Rejected, lang: String, wasUnconfirmed: Boolean) {
         // The server looks the key up before it checks the fields, so 400 proves nothing was saved.
         // Any other refusal says nothing about an earlier attempt that is still unconfirmed.
         val keepRequest = wasUnconfirmed && result.httpCode != HTTP_BAD_REQUEST
@@ -361,13 +371,15 @@ class BookingViewModel(
             it.copy(
                 isSubmitting = false,
                 hasUnconfirmedRequest = keepRequest,
-                submitError = result.message,
+                submitError = submitErrorOf(result, lang),
                 needsVerifiedEmail = result.needsVerifiedEmail,
                 verificationSent = false,
                 verificationFailed = false,
             )
         }
         persist()
+        // A time that was fine when it was chosen may be too close by now: say it at the field.
+        if (result.httpCode == HTTP_BAD_REQUEST) openProblem()
     }
 
     private fun isLocked(): Boolean = with(_state.value) {
@@ -411,9 +423,27 @@ class BookingViewModel(
     }
 
     companion object {
+        /** Words that only the server's Malay sentences hold. */
+        private val MALAY = listOf("tempahan", "majlis", "tarikh")
+
+        internal fun submitErrorOf(result: SubmitOrderResult.Rejected, lang: String): SubmitError = when {
+            result.needsVerifiedEmail -> SubmitError(R.string.booking_error_verify_email)
+            result.httpCode == NEVER_LEFT -> SubmitError(R.string.booking_submit_failed)
+            result.httpCode == 401 || result.httpCode == 403 -> SubmitError(R.string.error_signed_out)
+            result.httpCode == 429 -> SubmitError(R.string.booking_error_too_many)
+            else -> {
+                val isMalay = MALAY.any { result.message.contains(it, ignoreCase = true) }
+                val isUnderstood = result.message.isNotBlank() && isMalay == (lang == "bm")
+                SubmitError(R.string.booking_error_refused, said = result.message.takeIf { isUnderstood })
+            }
+        }
+
         const val GUEST_UID = "guest"
         private const val MIN_SEARCH_LENGTH = 3
         private const val SEARCH_DEBOUNCE_MS = 700L
         private const val HTTP_BAD_REQUEST = 400
+
+        /** The phone never reached the server. */
+        private const val NEVER_LEFT = 0
     }
 }

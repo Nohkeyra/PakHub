@@ -11,7 +11,9 @@ import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
 import android.os.Looper
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,13 +35,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -55,7 +59,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsSelected
@@ -64,6 +67,8 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutManagerCompat
+import coil.Coil
+import coil.ImageLoader
 import com.example.core.auth.EmailCodeCheck
 import com.example.core.auth.EmailCodeProblem
 import com.example.core.auth.EmailCodeRequest
@@ -79,17 +84,23 @@ import com.example.data.remote.CalendarNoteDto
 import com.example.data.local.NoteDraft
 import com.example.feature.calendar.NoteActions
 import com.example.ui.NoteConflict
+import com.example.ui.InboxUiState
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
+import com.example.data.remote.InboxMessageDto
+import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
+import com.example.data.repository.CollectorSubmission
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
+import com.example.data.repository.SupportingPdf
 import com.example.data.repository.WeatherRepository
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
 import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminVerificationState
@@ -102,6 +113,12 @@ import com.example.domain.model.PdfViewerUiState
 import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
+import com.example.feature.booking.CompanyField
+import com.example.feature.documents.CancelOrderChoices
+import com.example.feature.documents.CollectorForm
+import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.inbox.InboxBell
+import com.example.feature.inbox.InboxScreen
 import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
 import com.example.feature.profile.SavedLocationsSection
@@ -124,12 +141,14 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.squareup.moshi.Moshi
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -219,11 +238,20 @@ class ButtonsTest {
         orders: List<OrderRecord> = listOf(base, invoiced),
         theme: AppThemeMode = AppThemeMode.DARK,
     ) {
-        val container = TestContainer(compose.activity.applicationContext)
+        val container = TestContainer(compose.activity.applicationContext, calls)
         compose.setContent {
             Themed(theme) { Shell(container, isAdmin, orders) }
         }
         compose.waitForIdle()
+    }
+
+    private fun savePage(name: String) {
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }.keep(name)
+        }
+        compose.assertReadable(name)
     }
 
     /** Saves the window that holds [tag]; a sheet has a window of its own. */
@@ -436,6 +464,24 @@ class ButtonsTest {
     }
 
     @Test
+    fun `a company order asks for the person in charge and the boss, a private one for a name`() {
+        var draft by mutableStateOf(BookingDraft(eventType = BookingEventType.OFFICE))
+        compose.setContent {
+            Themed {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+                    BookingDetailsStep(draft, emptyMap(), emptyList(), false, false, { draft = it(draft) }, {}, {}, { _, _ -> })
+                }
+            }
+        }
+        sees("Nama anda (PIC)")
+        sees("Attn: nama ketua atau boss (pilihan)")
+        draft = draft.copy(eventType = BookingEventType.PRIVATE)
+        compose.waitForIdle()
+        sees("Nama penuh")
+        compose.onAllNodes(hasText("Nama anda (PIC)")).assertCountEquals(0)
+    }
+
+    @Test
     fun `a saved location fills the address`() {
         val office = SavedLocation("loc_1", "Pejabat", "Menara Contoh", "Aras 3")
         val actions = SavedLocationActions(listOf(office), {}, {})
@@ -585,13 +631,101 @@ class ButtonsTest {
             "Bantuan" to "WhatsApp restoran",
         ).forEach { (row, expected) ->
             pressInList("more_screen", row)
-            sees(expected)
+            // The server check answers from another thread.
+            compose.waitUntil(10_000) { compose.onAllNodes(hasText(expected)).fetchSemanticsNodes().isNotEmpty() }
             compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.waitForIdle()
             compose.onNodeWithTag("more_screen").assertExists()
         }
         tab("dashboard")
         compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the bell of the customer opens the messages, and a message opens its order`() {
+        openShell(isAdmin = false)
+        compose.onNodeWithTag("home_inbox").assertExists().performClick()
+        compose.waitForIdle()
+        sees("Mesej")
+        back()
+        compose.onNodeWithTag("customer_home").assertExists()
+    }
+
+    @Test
+    fun `a message leads to its order, unless that order is gone`() {
+        val message = InboxMessageDto("m1", "o1", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-25T04:00:00.000Z", unread = true)
+        val state = InboxUiState(listOf(message, message.copy(id = "m2", orderId = "gone", unread = false)), unread = 1)
+        compose.setContent { Themed { InboxScreen(state, listOf(base), { calls += it.id }, onRetry = {}, onBack = {}) } }
+        sees("25/12/2026, 12:00")
+        sees("Baharu")
+        compose.onAllNodes(button("Lihat tempahan")).assertCountEquals(1)
+        press("Lihat tempahan")
+        assertEquals(listOf("o1"), calls)
+    }
+
+    @Test
+    fun `a message from the restaurant is answered on its WhatsApp`() {
+        val message = InboxMessageDto(
+            "m1", "o1", "Mesej daripada restoran", "Boleh kami hantar 30 minit awal?\nTerima kasih.", "2026-12-25T04:00:00.000Z",
+            unread = true, status = "message", orderNo = "QT990001",
+        )
+        val state = InboxUiState(listOf(message, message.copy(id = "m2", title = "Tempahan diluluskan", status = "approved")), unread = 1)
+        compose.setContent { Themed { InboxScreen(state, listOf(base), {}, onRetry = {}, onBack = {}) } }
+        compose.onAllNodesWithTag("inbox_reply").assertCountEquals(1)
+        press("Balas di WhatsApp")
+        val chat = shadowOf(compose.activity).nextStartedActivity.data!!
+        assertEquals("/60173157721", chat.path)
+        assertEquals("Salam, tentang tempahan QT990001: ", chat.getQueryParameter("text"))
+    }
+
+    @Test
+    fun `the notification of a message opens the messages`() {
+        openShell(isAdmin = false)
+        place = AppPlace.INBOX
+        compose.waitForIdle()
+        sees("Mesej")
+        assertEquals(null, place)
+        back()
+        compose.onNodeWithTag("customer_home").assertExists()
+    }
+
+    @Test
+    fun `the message page opens from the order and says when it cannot load`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        more("order_message")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("retry").fetchSemanticsNodes().isNotEmpty() }
+        sees("Hantar mesej")
+        sees("QT990001")
+        compose.onNodeWithTag("retry").performClick()
+        compose.onAllNodesWithTag("message_text").assertCountEquals(0)
+        back()
+        compose.onNodeWithTag("documents_list").assertExists()
+    }
+
+    @Test
+    fun `a customer reaches the restaurant from More and from Help`() {
+        openShell(isAdmin = false)
+        tab("more")
+        pressInList("more_screen", "WhatsApp restoran")
+        assertEquals("https://wa.me/60173157721", shadowOf(compose.activity).nextStartedActivity.dataString)
+        pressInList("more_screen", "Bantuan")
+        compose.onNodeWithTag("help_phone").performClick()
+        assertEquals("+60178582642", shadowOf(compose.activity).nextStartedActivity.data?.schemeSpecificPart)
+        compose.onNodeWithTag("help_address").performClick()
+        assertEquals("geo", shadowOf(compose.activity).nextStartedActivity.data?.scheme)
+        sees("Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM")
+    }
+
+    @Test
+    fun `a name that looks like a PETRONAS company is changed only by the customer`() {
+        var company by mutableStateOf("Petronas Carigali")
+        compose.setContent { Themed { CompanyField(company, { company = it }) } }
+        compose.onAllNodesWithTag("company_code").assertCountEquals(0)
+        press("PETRONAS CARIGALI SDN. BHD.")
+        assertEquals("PETRONAS CARIGALI SDN. BHD.", company)
+        sees("Kod PETRONAS: 0003")
     }
 
     @Test
@@ -779,6 +913,7 @@ class ButtonsTest {
         compose.waitForIdle()
         compose.onNodeWithTag("admin_status_rejected").performClick()
         sees("Kenapa tolak tempahan ini?")
+        sees("Tanpa sebab")
         press("Batal")
 
         compose.onNodeWithTag("order_card_o2").performClick()
@@ -791,6 +926,68 @@ class ButtonsTest {
         more("admin_stage_delivered_button")
         compose.waitForIdle()
         assertEquals(listOf("pdf o2", "email o2", "stage o2 delivered"), calls)
+    }
+
+    @Test
+    fun `the admin decides on a request to cancel`() {
+        openShell(isAdmin = true, orders = listOf(base.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Jawab permintaan batal")
+        sees("Apa keputusan anda?")
+        compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_keep_order").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("server o1 approved null"), calls)
+    }
+
+    @Test
+    fun `the admin can cancel an order that nobody asked to cancel`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        more("order_status")
+        compose.waitForIdle()
+        compose.onNodeWithTag("admin_status_cancelled").performClick()
+        compose.waitForIdle()
+        sees("Batalkan tempahan ini?")
+        compose.onAllNodesWithTag("cancel_keep_order").assertCountEquals(0)
+        compose.onNodeWithTag("cancel_without_charge").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        sees("Batalkan tempahan Contoh Sdn Bhd?")
+        assertTrue(calls.isEmpty())
+        press("Kembali")
+        assertTrue(calls.isEmpty())
+        compose.onNodeWithTag("cancel_confirm").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("confirm").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("server o1 cancelled null"), calls)
+    }
+
+    @Test
+    fun `just before the event the customer phones instead of asking`() {
+        openShell(isAdmin = false, orders = listOf(base.copy(eventDateRaw = CalendarMonth.todayKey(), time = "00:00")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        press("Minta batal")
+        sees("Untuk batal dalam 10 jam sebelum majlis, telefon restoran.")
+        press("Telefon restoran")
+        assertEquals("+60178582642", shadowOf(compose.activity).nextStartedActivity.data?.schemeSpecificPart)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `the PETRONAS collector waits for the admin's own confirmation`() {
+        var collector by mutableStateOf(CollectorSubmission())
+        compose.setContent { Themed { CollectorForm(collector, leftOut = emptyList(), { edited, _ -> collector = edited }, { calls += "pick" }) } }
+        assertFalse(collector.isConfirmed)
+        compose.onNodeWithTag("collector_confirm").performClick()
+        assertTrue(collector.isConfirmed)
+        compose.onNodeWithTag("collector_add_pdf").performClick()
+        assertEquals(listOf("pick"), calls)
     }
 
     @Test
@@ -821,11 +1018,134 @@ class ButtonsTest {
         compose.waitForIdle()
         listOf(
             "admin_stage_delivered_button", "admin_toggle_payment_button", "admin_email_invoice_button", "order_price",
-            "order_revisions", "sheet_open_quotation_pdf_button", "order_reorder", "order_status", "order_delete",
+            "order_revisions", "sheet_open_quotation_pdf_button", "order_reorder", "order_status", "order_delete", "order_message",
         ).forEach { compose.onNodeWithTag(it).assertExists() }
         compose.onNodeWithTag("order_page_back").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("order_more").assertIsDisplayed()
+    }
+
+    @Test
+    fun `pictures of the messages in the dark theme`() = inboxPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the messages in the light theme`() = inboxPictures(AppThemeMode.LIGHT, "cerah")
+
+    private fun inboxPictures(theme: AppThemeMode, suffix: String) {
+        // The dish on the first page is there before the picture is taken.
+        Coil.setImageLoader(ImageLoader.Builder(compose.activity).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build())
+        val news = InboxMessageDto("m1", "o1", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-25T04:00:00.000Z", unread = true)
+        val known = news.copy(id = "m2", title = "Invois dihantar", body = "Invois RW990001 dihantar ke e-mel anda.", unread = false)
+        var state by mutableStateOf(InboxUiState(emptyList()))
+        var isHome by mutableStateOf(false)
+        compose.setContent {
+            Themed(theme) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    if (isHome) {
+                        CustomerHomeScreen("Ahmad", LiveDataState.Ready(listOf(base)), {}, {}, {}, {}, {}, inboxBell = { InboxBell(3) {} }, today = "2098-12-20", hour = 9)
+                    } else {
+                        InboxScreen(state, listOf(base), {}, {}, {})
+                    }
+                }
+            }
+        }
+        savePage("32-mesej-kosong-$suffix")
+        state = InboxUiState(listOf(news, known), unread = 1)
+        savePage("32-mesej-baharu-$suffix")
+        state = InboxUiState(listOf(news.copy(unread = false), known))
+        savePage("32-mesej-dibaca-$suffix")
+        isHome = true
+        savePage("33-loceng-$suffix")
+    }
+
+    @Test
+    fun `pictures of the answer to a request to cancel, dark`() = cancelPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the answer to a request to cancel, light`() = cancelPictures(AppThemeMode.LIGHT, "cerah")
+
+    @Test
+    fun `pictures of the answer to a request to cancel, dark with double text`() = cancelPictures(AppThemeMode.DARK, "gelap-tulisan-200", 2f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun `pictures of the answer to a request to cancel, light on a small phone`() = cancelPictures(AppThemeMode.LIGHT, "cerah-kecil")
+
+    /** Drawn on a page: a sheet with a text field never comes to rest here. The charge is typed as the admin types it. */
+    private fun cancelPictures(theme: AppThemeMode, suffix: String, textScale: Float = 1f) {
+        Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, textScale)
+        val order = invoiced.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
+        val given = mutableListOf<Long?>()
+        compose.setContent {
+            Themed(theme) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    CancelOrderChoices(order, "2099-01-03", english = false, onCancelOrder = { given += it }, onKeepOrder = {})
+                }
+            }
+        }
+        savePage("34-jawab-batal-$suffix")
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_with_charge").performScrollTo().performClick()
+        sees("Invois lama dibatalkan.")
+        compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_charge_amount").assertIsFocused()
+        compose.onNodeWithTag("cancel_charge_amount").performTextInput("250")
+        savePage("35-caj-batal-$suffix")
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        sees("Batalkan tempahan Dua Sdn Bhd, caj RM 250.00?")
+        assertTrue(given.isEmpty())
+        save("35A-sah-batal-$suffix", "confirm")
+        compose.onNodeWithTag("confirm").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<Long?>(25_000L), given)
+    }
+
+    /** What is left of a small phone above its keyboard. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun `the charge and its button are both seen above the keyboard`() {
+        val order = invoiced.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
+        compose.setContent {
+            Themed(AppThemeMode.LIGHT) {
+                Surface(Modifier.fillMaxWidth().height(320.dp), color = MaterialTheme.colorScheme.surface) {
+                    CancelOrderChoices(order, "2099-01-03", english = false, onCancelOrder = {}, onKeepOrder = {})
+                }
+            }
+        }
+        compose.onNodeWithTag("cancel_with_charge").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("cancel_charge_amount").assertIsDisplayed().performTextInput("250")
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed()
+        savePage("35B-caj-atas-papan-kekunci")
+    }
+
+    @Test
+    fun `pictures of the company list and the collector papers, dark`() = smallPartPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the company list and the collector papers, light`() = smallPartPictures(AppThemeMode.LIGHT, "cerah")
+
+    private fun smallPartPictures(theme: AppThemeMode, suffix: String) {
+        val papers = CollectorSubmission(
+            isConfirmed = true,
+            files = listOf("Pesanan belian PO-1234.pdf", "Senarai kehadiran mesyuarat bahagian operasi 6 Januari.pdf").map { SupportingPdf(it, ByteArray(10)) },
+        )
+        var company by mutableStateOf("")
+        var isCompany by mutableStateOf(true)
+        compose.setContent {
+            Themed(theme) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(20.dp)) {
+                        if (isCompany) CompanyField(company, { company = it }) else CollectorForm(papers, leftOut = listOf("Pelan dewan.jpg"), { _, _ -> }, {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("booking_company").performTextInput("Petronas")
+        savePage("36-cadangan-syarikat-$suffix")
+        isCompany = false
+        savePage("37-kolektor-pdf-$suffix")
     }
 
     @Test
@@ -1108,7 +1428,7 @@ class ButtonsTest {
             onTogglePaymentStatus = { order, paid -> calls += "paid ${order.id} $paid" },
             onUpdateDeliveryStage = { order, stage -> calls += "stage ${order.id} $stage" },
             onOpenEmailComposer = { calls += "email ${it.id}" },
-            onPrepareEmailPreview = { _, _, _, _ -> }, onInspectEmailPreviewPdf = { _, _, _ -> },
+            onPrepareEmailPreview = { _, _, _, _, _ -> }, onInspectEmailPreviewPdf = { _, _, _ -> },
             onConfirmSendEmail = { _, _ -> }, onDismissEmailPreview = {},
             onSendWhatsapp = { order, _, _ -> calls += "whatsapp ${order.id}" },
             onRequestCancellation = { calls += "cancel ${it.id}" },
@@ -1118,7 +1438,16 @@ class ButtonsTest {
     }
 
     /** The real container, except that nothing can reach the production server. */
-    private class TestContainer(context: Context) : AppContainer by DefaultAppContainer(context) {
+    private class TestContainer(context: Context, calls: MutableList<String> = mutableListOf()) : AppContainer by DefaultAppContainer(context) {
+        override val adminActionRepository: AdminActionRepository = Proxy.newProxyInstance(
+            AdminActionRepository::class.java.classLoader,
+            arrayOf(AdminActionRepository::class.java),
+        ) { _, method, arguments ->
+            if (method.name != "updateOrderStatus") error("Offline: ${method.name}")
+            calls += "server ${arguments[0]} ${arguments[1]} ${arguments[2]}"
+            AdminActionResult.Success(Unit)
+        } as AdminActionRepository
+
         override val operationsApi: OperationsApi = Proxy.newProxyInstance(
             OperationsApi::class.java.classLoader,
             arrayOf(OperationsApi::class.java),
@@ -1146,6 +1475,7 @@ class ButtonsTest {
             override suspend fun searchLocations(query: String) = emptyList<LocationSuggestionDto>()
             override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
             override suspend fun sendVerificationEmail() = false
+            override suspend fun rememberBillingAddress(company: String, address: String) = Unit
             override suspend fun requestCancellation(orderId: String) = AdminActionResult.Success(Unit)
             override suspend fun remindRestaurant(orderId: String) = AdminActionResult.Success(Unit)
         }

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,6 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,10 +33,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.WawasanField
+import com.example.core.designsystem.announced
+import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
 import com.example.ui.theme.WawasanTheme
+
+/** The first problem on a step; [count] grows each time "next" is pressed without it being solved. */
+class ProblemOnStep(val field: BookingField? = null, val count: Int = 0)
+
+val LocalProblemOnStep = compositionLocalOf { ProblemOnStep() }
+
+/** Scrolls this part of the form into view when [field] holds the customer up. */
+@Composable
+fun Modifier.showsProblemOf(field: BookingField): Modifier {
+    val problem = LocalProblemOnStep.current
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(problem.count) { if (problem.count > 0 && problem.field == field) requester.bringIntoView() }
+    return bringIntoViewRequester(requester)
+}
 
 @Composable
 fun FormSection(
@@ -59,6 +80,7 @@ fun IssueText(issue: BookingIssue) {
         text = issueMessage(issue),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.announced(),
     )
 }
 
@@ -200,6 +222,7 @@ fun issueMessage(issue: BookingIssue): String = when (issue) {
     BookingIssue.PHONE_INVALID -> stringResource(R.string.booking_issue_phone)
     BookingIssue.EMAIL_INVALID -> stringResource(R.string.booking_issue_email)
     BookingIssue.DATE_REQUIRED -> stringResource(R.string.booking_issue_date)
+    BookingIssue.DATE_TOO_FAR -> stringResource(R.string.booking_issue_date_far)
     BookingIssue.RESTRICTED_DAY_MINIMUM -> {
         stringResource(R.string.booking_issue_restricted_day, BookingPolicy.MIN_RESTRICTED_DAY_PAX)
     }

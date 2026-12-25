@@ -201,7 +201,7 @@ fun CalendarScreen(
                 DayNotes(state, ownNoteId, noteActions, onRetry)
             }
         }
-        if (date >= today) {
+        if (date in today..BookingPolicy.LAST_DATE) {
             Button(
                 onClick = { onBook(date) },
                 contentPadding = PaddingValues(start = 16.dp, end = 24.dp),

@@ -27,6 +27,7 @@ import com.example.data.repository.FirebaseWawasanAuthRepository
 import com.example.data.repository.FirestoreClientDirectoryRepository
 import com.example.data.repository.FirestoreOrderRepository
 import com.example.data.repository.IdempotencyKeys
+import com.example.data.repository.OrderMessageDrafts
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.PdfDocumentRepository
 import com.example.data.repository.RouteRepository
@@ -71,6 +72,7 @@ interface AppContainer {
     val operationsApi: OperationsApi
     val authedCaller: AuthedCaller
     val idempotencyKeys: IdempotencyKeys
+    val messageDrafts: OrderMessageDrafts
     val appUpdates: AppUpdates
 
     /** The next person on this phone must not find this account's files, notifications or deliveries. */
@@ -200,6 +202,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val authedCaller: AuthedCaller by lazy { AuthedCaller(authTokenProvider, moshi) }
 
     override val idempotencyKeys: IdempotencyKeys by lazy { IdempotencyKeys() }
+
+    override val messageDrafts = OrderMessageDrafts()
 
     override suspend fun leaveDevice() {
         withContext(Dispatchers.IO) { File(appContext.cacheDir, "pdfs").deleteRecursively() }

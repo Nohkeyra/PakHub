@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.FigureSize
+import com.example.ui.theme.figure
 
 /** Ink on the golden panel, the same in both themes. */
 val HeritageInk = Color(0xFF211A19)
@@ -164,4 +166,11 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
             drawRect(Brush.verticalGradient(0f to ground, 0.3f to ground.copy(alpha = 0.7f), 0.7f to ground.copy(alpha = 0.1f), 1f to ground.copy(alpha = 0.1f)))
         },
     )
+}
+
+/** One figure on a [GoldPanel] that is read before anything else, with what it counts. */
+@Composable
+fun BigFigure(number: Int, unit: String) = Column {
+    RollingText(number.toString(), figure(FigureSize.HERO), HeritageInk)
+    Text(unit, style = MaterialTheme.typography.titleSmall, color = HeritageInk)
 }

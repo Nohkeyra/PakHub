@@ -13,6 +13,8 @@
     <string name="error_payment_needs_invoice">Only an order with an invoice can be marked paid or unpaid.</string>
     <string name="error_needs_invoice_number">This order has no invoice number yet. Bill the order first.</string>
     <string name="error_step_not_allowed">This order cannot move to that step from where it is now.</string>
+    <string name="error_cancel_on_the_way">The food is already on the way. Phone the restaurant.</string>
+    <string name="error_reminded_already">The restaurant has been reminded. You can remind it again after 3 hours.</string>
     <string name="error_total_mismatch">The total does not match the prices and charges. Open the order again and check the prices.</string>
     <string name="error_preview_expired">The preview has expired. Prepare it again.</string>
     <string name="push_failed">Notifications could not be turned on. %1$s</string>

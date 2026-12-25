@@ -42,6 +42,16 @@ class AdminDayTest {
     }
 
     @Test
+    fun `an invoice whose e-mail did not go out waits for the restaurant`() {
+        val invoice = order("i", "2026-12-23", OrderStatus.BILLED).copy(officialInvoiceNo = "RW260001", totalAmount = 90.0)
+        val orders = listOf(
+            invoice.copy(id = "failed", invoiceDeliveryStatus = "failed"), invoice.copy(id = "unknown", invoiceDeliveryStatus = "uncertain"),
+            invoice.copy(id = "sent", invoiceDeliveryStatus = "delivered"), invoice.copy(id = "off", invoiceDeliveryStatus = "failed", status = OrderStatus.CANCELLED),
+        )
+        assertEquals(listOf("failed", "unknown"), AdminDay.from(orders, "2026-12-23").emailProblems.map { it.id })
+    }
+
+    @Test
     fun `the day after crosses months, years and leap days`() {
         assertEquals("2026-12-24", CalendarMonth.dayAfter("2026-12-23"))
         assertEquals("2027-01-01", CalendarMonth.dayAfter("2026-12-31"))

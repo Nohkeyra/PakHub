@@ -107,6 +107,21 @@ import com.example.ui.PricingUiState
 import com.example.ui.RevisionsUiState
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.test.assertTextEquals
+import com.example.data.remote.InboxMessageDto
+import com.example.data.remote.MessageRecipientDto
+import com.example.data.remote.OrderMessageDto
+import com.example.data.remote.OrderMessagesDto
+import com.example.data.remote.SentOrderMessageDto
+import com.example.data.repository.OrderMessageDrafts
+import com.example.feature.documents.OrderMessageActions
+import com.example.feature.documents.OrderMessageScreen
+import com.example.feature.inbox.InboxScreen
+import com.example.ui.InboxUiState
+import com.example.ui.OrderMessageUiState
+import com.example.ui.OrderMessageViewModel
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 import org.junit.Assert.assertEquals
 import coil.Coil
@@ -137,7 +152,7 @@ class ScreensTest {
     private val order = OrderRecord(
         id = "a", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com", billingAddress = "Putrajaya",
         eventDateRaw = "2027-01-06", time = "12:30", quantity = 60, meals = listOf("breakfast", "lunch"),
-        preparationType = "buffet", quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
+        preparationType = "buffet", serviceChargeRate = 10.0, quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
     )
 
     @Test
@@ -173,6 +188,86 @@ class ScreensTest {
         save("11-disatukan")
         compose.onNodeWithText("Pratonton RM 2,501.50").performClick()
         assertEquals(listOf("a", "b"), previewed)
+    }
+
+    @Test
+    fun message() = message(AppThemeMode.DARK, "")
+
+    @Test
+    fun messageLight() = message(AppThemeMode.LIGHT, "-cerah")
+
+    private fun message(theme: AppThemeMode, suffix: String) {
+        val words = "Salam Ahmad, boleh kami hantar 30 minit lebih awal, pukul 12:00?\nTerima kasih."
+        val earlier = OrderMessageDto("m1", "Pesanan anda sudah kami terima.", "2027-01-04T02:05:00.000Z", "saved")
+        val sent = mutableListOf<String>()
+        val model = OrderMessageViewModel(
+            "a", OrderMessageDrafts(),
+            fetch = { AdminActionResult.Success(OrderMessagesDto(MessageRecipientDto("Ahmad", "Contoh Sdn Bhd", true), listOf(earlier))) },
+            post = {
+                sent += it.text
+                AdminActionResult.Success(SentOrderMessageDto(OrderMessageDto("m2", it.text, "2027-01-05T03:10:00.000Z", "sent")))
+            },
+        )
+        show(theme) {
+            val state by model.state.collectAsState()
+            OrderMessageScreen(order, state, OrderMessageActions(model::write, model::check, model::edit, model::send, model::another, model::load), {})
+        }
+        compose.onNodeWithText("Kepada Ahmad · QT270001").assertExists()
+        compose.onNodeWithText("Contoh Sdn Bhd").assertDoesNotExist()
+        compose.onNodeWithTag("message_check").assertIsNotEnabled()
+        compose.onNodeWithTag("message_text").performTextInput(words)
+        save("1P-mesej-tulis$suffix")
+        compose.onNodeWithTag("message_check").performClick()
+        compose.onNodeWithTag("message_preview").assertTextEquals(words)
+        save("1Q-mesej-semak$suffix")
+        compose.onNodeWithTag("message_edit").performClick()
+        compose.onNodeWithTag("message_check").performClick()
+        assertEquals("nothing goes out before the last press", emptyList<String>(), sent)
+        compose.onNodeWithTag("message_send").performClick()
+        save("1R-mesej-dihantar$suffix")
+        assertEquals(listOf(words), sent)
+        compose.onNodeWithTag("message_sent").assertExists()
+        compose.onNodeWithTag("message_text").assertDoesNotExist()
+        compose.onNodeWithTag("message_whatsapp").assertDoesNotExist()
+        compose.onNodeWithTag("message_another").performClick()
+        compose.onNodeWithTag("message_sent").assertDoesNotExist()
+        compose.onNodeWithTag("message_check").assertIsNotEnabled()
+        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertDoesNotExist()
+        compose.onNodeWithText("2 mesej dihantar").performClick()
+        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertExists()
+    }
+
+    @Test
+    fun `without an app account only WhatsApp is offered`() = withoutAccount(AppThemeMode.DARK, "1S-mesej-tiada-akaun")
+
+    @Test
+    fun `without an app account, light`() = withoutAccount(AppThemeMode.LIGHT, "1S-mesej-tiada-akaun-cerah")
+
+    private fun withoutAccount(theme: AppThemeMode, picture: String) {
+        val state = OrderMessageUiState(recipient = MessageRecipientDto("Ahmad", hasAppAccount = false))
+        show(theme) { OrderMessageScreen(order.copy(contact = "012-345 6789"), state, OrderMessageActions({}, {}, {}, {}, {}, {}), {}) }
+        compose.onNodeWithTag("message_check").assertDoesNotExist()
+        save(picture)
+        compose.onNodeWithTag("message_whatsapp").performClick()
+        assertEquals("https://wa.me/60123456789", shadowOf(compose.activity).nextStartedActivity.dataString)
+    }
+
+    @Test
+    fun inbox() = inbox(AppThemeMode.DARK, "1T-peti-mesej")
+
+    @Test
+    fun inboxLight() = inbox(AppThemeMode.LIGHT, "1U-peti-mesej-cerah")
+
+    private fun inbox(theme: AppThemeMode, picture: String) {
+        val messages = listOf(
+            InboxMessageDto(
+                "m2", "a", "Mesej daripada restoran", "Salam Ahmad, boleh kami hantar 30 minit lebih awal, pukul 12:00?\nTerima kasih.",
+                "2027-01-05T03:10:00.000Z", unread = true, status = "message", orderNo = "QT270001",
+            ),
+            InboxMessageDto("m1", "a", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2027-01-04T02:05:00.000Z", status = "approved"),
+        )
+        show(theme) { InboxScreen(InboxUiState(messages, unread = 1), listOf(order), {}, {}, {}) }
+        save(picture)
     }
 
     @Test
