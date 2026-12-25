@@ -170,9 +170,9 @@ fun BookingTextField(
 }
 
 /**
- * The finance office of the customer's department, with its answer in the same box: a green lit
- * edge, a tick and "Disahkan" once it accepted. The same box in the booking and in the profile.
- * Without [onValueChange] it only shows the saved address.
+ * The finance office of the customer's department, with its answer shown as a trailing status mark.
+ * Only the accepted status icon is green; the field and status label retain neutral styling.
+ * The same component is used in booking and profile. Without [onValueChange] it is read-only.
  */
 @Composable
 fun FinanceEmailField(
@@ -196,7 +196,6 @@ fun FinanceEmailField(
         },
     ),
     problem = issue?.let { issueMessage(it) },
-    lit = if (answer == FinanceAnswer.ACCEPTED) WawasanTheme.colors.statusSuccess else null,
     isReadOnly = onValueChange == null,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
 )
@@ -220,7 +219,7 @@ private fun FinanceMark(mark: Mark, modifier: Modifier = Modifier) {
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(mark.icon, contentDescription = null, tint = colour, modifier = Modifier.size(20.dp))
-        Text(stringResource(mark.word), style = MaterialTheme.typography.labelLarge, color = colour)
+        Text(stringResource(mark.word), style = MaterialTheme.typography.labelLarge, color = WawasanTheme.colors.textMuted)
     }
 }
 
