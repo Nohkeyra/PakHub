@@ -23,8 +23,8 @@ data class BuildingPart(val rings: List<List<MapPoint>>, val base: Double, val t
 /** A whole building. A large one is drawn in many parts. */
 data class Building(val parts: List<BuildingPart>)
 
-/** How the map is looked at. [height] is that of the map on the screen, in dp. */
-data class MapView3d(val zoom: Double, val tilt: Double, val bearing: Double, val height: Double)
+/** How the map is looked at. [width] and [height] are those of the map on the screen, in dp. */
+data class MapView3d(val zoom: Double, val tilt: Double, val bearing: Double, val width: Double, val height: Double)
 
 object MapPlaces {
     /** Kinds of places on the map where people come together and food is brought. A stop, a shop or a signboard is not one. */
@@ -139,28 +139,37 @@ object MapPlaces {
     }
 
     /** How far the highest roof reaches above [point] on the screen, in dp, when the point is in the middle of the map. */
-    fun roofAbove(point: MapPoint, building: Building, view: MapView3d): Double {
+    fun roofAbove(point: MapPoint, building: Building, view: MapView3d): Double = reach(point, building, view).second
+
+    /** How far the building reaches to the farther side and up, in dp. */
+    private fun reach(point: MapPoint, building: Building, view: MapView3d): Pair<Double, Double> {
         val metersInDp = EARTH_METERS * cos(Math.toRadians(point.latitude)) / (TILE_DP * 2.0.pow(view.zoom))
         val eye = view.height * EYE_DISTANCE
         val (tilt, bearing) = Math.toRadians(view.tilt) to Math.toRadians(view.bearing)
-        return building.parts.maxOf { part ->
-            part.outline.maxOf { corner ->
-                val north = (corner.latitude - point.latitude) * METERS_IN_DEGREE
-                val east = (corner.longitude - point.longitude) * METERS_IN_DEGREE * cos(Math.toRadians(point.latitude))
-                val away = (north * cos(bearing) + east * sin(bearing)) / metersInDp
-                val up = part.top / metersInDp
-                // What is high is nearer to the eye, and so looks larger.
-                val distance = max(eye + away * sin(tilt) - up * cos(tilt), eye * 0.1)
-                eye * (away * cos(tilt) + up * sin(tilt)) / distance
-            }
+        var side = 0.0
+        var above = Double.NEGATIVE_INFINITY
+        for (part in building.parts) for (corner in part.outline) {
+            val north = (corner.latitude - point.latitude) * METERS_IN_DEGREE / metersInDp
+            val east = (corner.longitude - point.longitude) * METERS_IN_DEGREE * cos(Math.toRadians(point.latitude)) / metersInDp
+            val away = north * cos(bearing) + east * sin(bearing)
+            val right = east * cos(bearing) - north * sin(bearing)
+            val up = part.top / metersInDp
+            // What is high is nearer to the eye, and so looks larger.
+            val larger = eye / max(eye + away * sin(tilt) - up * cos(tilt), eye * 0.1)
+            side = max(side, abs(right) * larger)
+            above = max(above, (away * cos(tilt) + up * sin(tilt)) * larger)
         }
+        return side to above
     }
 
-    /** The zoom, no nearer than now, at which the roof stays within [space] dp above [point]. */
+    /** The zoom, no nearer than now, at which the building is seen from side to side and its roof stays within [space] dp above [point]. */
     fun zoomFor(point: MapPoint, building: Building, view: MapView3d, space: Double): Double =
         generateSequence(view.zoom) { it - 0.1 }
             .takeWhile { it > view.zoom - MOST_BACK }
-            .firstOrNull { roofAbove(point, building, view.copy(zoom = it)) <= space }
+            .firstOrNull { zoom ->
+                val (side, above) = reach(point, building, view.copy(zoom = zoom))
+                side <= view.width / 2 - EDGE_DP && above <= space
+            }
             ?: (view.zoom - MOST_BACK)
 
     /** The first part of an address, with the number of the house if that is all it is: "24, Jalan P9". */
@@ -196,6 +205,7 @@ object MapPlaces {
     private const val TOWER_METERS = 20.0
     private const val TOWER_AWAY_METERS = 10.0
     private const val MOST_BACK = 2.0
+    private const val EDGE_DP = 8.0
     private const val MOST_NEARBY = 5
     private const val NEAR_METERS = 1500.0
     private const val STEPS_AWAY_METERS = 25.0

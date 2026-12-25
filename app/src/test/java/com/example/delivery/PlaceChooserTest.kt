@@ -215,13 +215,16 @@ class PlaceChooserTest {
         val whole = MapPlaces.buildingAt(point, parts)!!
         // The minaret, the dome and the corner domes that hang in the air.
         for (top in listOf(116.0, 65.0, 63.0, 60.0, 35.0, 19.0)) assertEquals("$top", parts.count { it.top == top }, whole.parts.count { it.top == top })
-        println("MASJID ${whole.parts.size} of ${parts.size}, farthest ${whole.parts.maxOf { part -> part.outline.maxOf { MapPlaces.meters(point, it) } }}")
         // On a small map the board still fits over the minaret.
-        val view = MapView3d(16.6, 45.0, 0.0, 365.0)
+        val view = MapView3d(16.6, 45.0, 0.0, width = 411.0, height = 365.0)
         assertTrue(MapPlaces.roofAbove(point, whole, view) > 95)
         val zoom = MapPlaces.zoomFor(point, whole, view, space = 95.0)
-        println("ZOOM $zoom roof ${MapPlaces.roofAbove(point, whole, view)} then ${MapPlaces.roofAbove(point, whole, view.copy(zoom = zoom))}")
         assertTrue(MapPlaces.roofAbove(point, whole, view.copy(zoom = zoom)) <= 95)
+        // The map's own point stands at the west end, so the width asks for a further step back.
+        val pin = MapPoint(2.936076, 101.688681)
+        fun zoomOn(width: Double) = MapPlaces.zoomFor(pin, MapPlaces.buildingAt(pin, parts)!!, view.copy(width = width), space = 95.0)
+        assertTrue(zoomOn(411.0) < zoomOn(2000.0))
+        assertTrue(zoomOn(320.0) < zoomOn(411.0))
     }
 
     @Test fun `the map steps back once for a building, and not while the person moves it`() = runTest {

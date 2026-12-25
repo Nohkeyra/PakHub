@@ -53,7 +53,7 @@ fun PlaceThumbnail(point: MapPoint, modifier: Modifier = Modifier) {
 private suspend fun takePicture(context: Context, point: MapPoint, colors: MapColors): Bitmap? {
     MapLibre.getInstance(context)
     val lit = LitBuildings[point]
-    val near = MapView3d(zoom = 16.6, tilt = 45.0, bearing = 0.0, height = SIDE.toDouble())
+    val near = MapView3d(zoom = 16.6, tilt = 45.0, bearing = 0.0, width = SIDE.toDouble(), height = SIDE.toDouble())
     val zoom = if (lit == null) near.zoom else MapPlaces.zoomFor(point, lit, near, space = SIDE / 2.0).coerceAtLeast(FARTHEST)
     val camera = CameraPosition.Builder().target(point.onMap()).zoom(zoom).tilt(near.tilt).build()
     val options = MapSnapshotter.Options(SIDE, SIDE)
@@ -79,4 +79,4 @@ internal fun quietStyle(style: String, lit: Building?): String {
 }
 
 private const val SIDE = 80
-private const val FARTHEST = 15.4
+private const val FARTHEST = 15.0

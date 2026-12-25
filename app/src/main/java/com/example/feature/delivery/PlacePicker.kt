@@ -175,7 +175,8 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
     private fun view3d(): MapView3d? {
         val view = sheet.view?.takeIf { it.height > 0 } ?: return null
         val camera = sheet.map?.cameraPosition ?: return null
-        return MapView3d(camera.zoom, camera.tilt, camera.bearing, height = view.height / view.resources.displayMetrics.density.toDouble())
+        val density = view.resources.displayMetrics.density.toDouble()
+        return MapView3d(camera.zoom, camera.tilt, camera.bearing, view.width / density, view.height / density)
     }
 
     fun onScreen(point: MapPoint): Offset? {
