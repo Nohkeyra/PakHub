@@ -129,6 +129,22 @@ import coil.ImageLoader
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
 import org.junit.Rule
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performScrollTo
+import com.example.data.remote.InvoiceEmailPreviewPayloadDto
+import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BookingEventType
+import com.example.domain.booking.BookingMeal
+import com.example.feature.booking.BookingDetailsStep
+import com.example.feature.documents.AdminEmailPreviewDialog
+import com.example.ui.InvoiceEmailPreviewUiState
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -754,6 +770,77 @@ class ScreensTest {
         compose.onNodeWithText("Contoh Sdn Bhd").performTextInput("X")
         compose.onNodeWithTag("profile_save").performClick()
         assertEquals("Ahmad", saved?.name)
+    }
+
+    @Test
+    fun financeEmailInProfile() = financeEmailInProfile(AppThemeMode.DARK, "15A-profil-emel-kewangan")
+
+    @Test
+    fun financeEmailInProfileLight() = financeEmailInProfile(AppThemeMode.LIGHT, "15A-profil-emel-kewangan-cerah")
+
+    private fun financeEmailInProfile(theme: AppThemeMode, picture: String) {
+        val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)
+        var saved: UserProfileRecord? = null
+        val stored = UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd", billingAddress = "Menara Contoh, Presint 2, 62100 Putrajaya")
+        show(theme) { ProfileScreen(session, stored, true, AccountUiState(), true, true, { saved = it }, {}, {}, {}) }
+        compose.onNodeWithText("Menara Contoh, Presint 2, 62100 Putrajaya").performScrollTo()
+        save(picture)
+    }
+
+    @Test
+    fun financeEmailInBooking() = financeEmailInBooking(AppThemeMode.DARK, "3F-butiran-emel-kewangan")
+
+    @Test
+    fun financeEmailInBookingLight() = financeEmailInBooking(AppThemeMode.LIGHT, "3F-butiran-emel-kewangan-cerah")
+
+    private fun financeEmailInBooking(theme: AppThemeMode, picture: String) {
+        val draft = BookingDraft(
+            eventType = BookingEventType.OFFICE, meals = listOf(BookingMeal.LUNCH), company = "Contoh Sdn Bhd", name = "Ahmad", phone = "012-345 6789",
+            email = "ahmad@example.com", date = "2027-01-06", location = "Putrajaya",
+        )
+        show(theme) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+                BookingDetailsStep(draft, emptyMap(), emptyList(), false, false, {}, {}, {}, { _, _ -> })
+            }
+        }
+        compose.onNodeWithTag("booking_email").performScrollTo()
+        save(picture)
+    }
+
+    /** Who gets the invoice is on screen before it goes, both times: when it is billed and when it is sent again. */
+    @Test
+    fun financeEmailOnBilling() {
+        val priced = order.copy(prices = mapOf("breakfast" to 8.5, "lunch" to 15.0))
+        show { PricingScreen(priced, PricingUiState(), onSubmit = {}, onBack = {}) }
+        compose.onNodeWithTag("pricing_submit").performClick()
+        saveDialog("10A-harga-emel-kewangan")
+    }
+
+    @Test
+    fun financeEmailOnSending() {
+        val billed = order.copy(status = OrderStatus.BILLED, officialInvoiceNo = "RW270001")
+        var state by mutableStateOf<InvoiceEmailPreviewUiState>(InvoiceEmailPreviewUiState.Form(billed))
+        show { AdminEmailPreviewDialog(state, "bm", { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}) }
+        saveDialog("29A-hantar-invois-salinan")
+        compose.onNodeWithTag("email_preview_prepare_button").performClick()
+        state = InvoiceEmailPreviewUiState.ReadyToSend(
+            billed,
+            InvoiceEmailPreviewPayloadDto("p", "ahmad@example.com", "Invois RW270001 - Restoran Wawasan", "Salam, invois dilampirkan.", "Invoice_RW270001.pdf", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000),
+        )
+        compose.waitForIdle()
+        saveDialog("29B-hantar-invois-sedia")
+        state = InvoiceEmailPreviewUiState.Form(order.copy(id = "z", status = OrderStatus.BILLED))
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("email_preview_copy_input").assertCountEquals(0)
+    }
+
+    private fun saveDialog(name: String) {
+        compose.waitForIdle()
+        val root = compose.onNode(isDialog()).fetchSemanticsNode().root as ViewRootForTest
+        compose.runOnUiThread {
+            val view = root.view.rootView
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }.keep(name)
+        }
     }
 
     @Test
