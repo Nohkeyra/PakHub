@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
@@ -304,6 +305,19 @@ class BookingScreenTest {
         compose.onNodeWithTag("dish_${draft.dishes.first().id}").performClick()
         assertEquals(listOf("dish ${draft.dishes.first().id}"), actions.calls)
     }
+
+    @Test fun kuihLama() = kuih("2-menu-kuih", AppThemeMode.DARK)
+    @Test fun kuihLamaCerah() = kuih("2-menu-kuih-cerah", AppThemeMode.LIGHT)
+    private fun kuih(name: String, theme: AppThemeMode) {
+        val kuih = menu.first { it.id == "kuih_muih_campur_sarapan" }
+        val order = draft.copy(meals = listOf(BookingMeal.BREAKFAST), dishes = menu.filter { it.category == "breakfast" }.take(1)).with(kuih)
+        show(null, BookingUiState(step = 2, draft = order, menu = menu, isMenuLoading = false), theme)
+        compose.onNodeWithTag("booking_menu_grid").performScrollToNode(androidx.compose.ui.test.hasTestTag("dish_${kuih.id}"))
+        compose.onNodeWithTag("booking_menu_grid").performTouchInput { swipe(Offset(centerX, height * 0.6f), Offset(centerX, height * 0.4f), 400) }
+        compose.waitForIdle()
+        picture(name)
+    }
+    @Test fun semakLama() = show("4-semak-kuih", BookingUiState(step = 4, draft = draft.with(menu.first { it.id == "kuih_muih_campur_sarapan" })))
 
     @Test
     fun `a chosen dish flies to the foot of the page`() {
