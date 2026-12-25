@@ -113,6 +113,7 @@ class FirestoreClientDirectoryRepository(
                             department = (data["department"] as? String)?.trim().orEmpty(),
                             division = (data["division"] as? String)?.trim().orEmpty(),
                             billingAddress = (data["billingAddress"] as? String)?.trim().orEmpty(),
+                            financeEmail = (data["financeEmail"] as? String)?.trim().orEmpty(),
                             savedLocations = SavedLocation.listFrom(data["savedLocations"]),
                             muted = CustomerNotice.entries.filter { data[it.field] == false }.toSet(),
                         ),

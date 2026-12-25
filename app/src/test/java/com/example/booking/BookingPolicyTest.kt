@@ -12,6 +12,7 @@ import com.example.domain.booking.PetronasCompanies
 import com.example.domain.booking.SAVED_COMPANIES
 import com.example.domain.booking.ServingStyle
 import com.example.domain.booking.billingAddressToKeep
+import com.example.domain.booking.financeEmailToKeep
 import com.example.domain.booking.withCompany
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -180,5 +181,28 @@ class BookingPolicyTest {
         assertNull(billingAddressToKeep("Contoh Sdn Bhd", "KL", "Lain Sdn Bhd", ""))
         assertNull(billingAddressToKeep("Contoh Sdn Bhd", "KL", "Contoh Sdn Bhd", "KL"))
         assertNull(billingAddressToKeep("Contoh Sdn Bhd", " ", "Contoh Sdn Bhd", ""))
+    }
+
+    @Test
+    fun `the finance e-mail is optional, one plain address and only for an office order`() {
+        fun issue(email: String, type: BookingEventType = BookingEventType.OFFICE) =
+            BookingPolicy.validateDetails(draft.copy(eventType = type, company = "Contoh Sdn Bhd", financeEmail = email), event)[BookingField.FINANCE_EMAIL]
+        listOf("", "  ", "kewangan@example.com", " Kewangan@Example.com ").forEach { assertNull(it, issue(it)) }
+        listOf("kewangan", "a@example.com, b@example.com", "Bos <a@example.com>", "a@example.com\nBcc: b@example.com").forEach {
+            assertEquals(it, BookingIssue.FINANCE_EMAIL_INVALID, issue(it))
+            assertNull(it, issue(it, BookingEventType.PRIVATE))
+        }
+        val typed = draft.copy(company = "Contoh Sdn Bhd", financeEmail = " Kewangan@Example.com ")
+        assertEquals("kewangan@example.com", CreateOrderRequestDto.from(typed.copy(eventType = BookingEventType.OFFICE), "u", "bm", "k").financeEmail)
+        assertEquals("", CreateOrderRequestDto.from(typed, "u", "bm", "k").financeEmail)
+    }
+
+    @Test
+    fun `the profile keeps only a new finance e-mail of its own company`() {
+        assertEquals("a@example.com", financeEmailToKeep("Contoh  Sdn Bhd", " A@example.com ", "CONTOH SDN BHD", ""))
+        assertEquals("a@example.com", financeEmailToKeep("Contoh Sdn Bhd", "a@example.com", "", "lama@example.com"))
+        assertNull(financeEmailToKeep("Contoh Sdn Bhd", "a@example.com", "Lain Sdn Bhd", ""))
+        assertNull(financeEmailToKeep("Contoh Sdn Bhd", "a@example.com", "Contoh Sdn Bhd", "a@example.com"))
+        assertNull(financeEmailToKeep("Contoh Sdn Bhd", "", "Contoh Sdn Bhd", "a@example.com"))
     }
 }

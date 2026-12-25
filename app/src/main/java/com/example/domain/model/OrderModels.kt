@@ -65,6 +65,8 @@ data class OrderRecord(
     val name: String = "",
     val contact: String = "",
     val email: String = "",
+    /** The finance office the customer named for this order; invoices go there. */
+    val financeEmail: String = "",
     val billingAddress: String = "",
     val location: String = "",
     val locationDetails: String = "",
@@ -306,6 +308,8 @@ data class UserProfileRecord(
     val department: String = "",
     val division: String = "",
     val billingAddress: String = "",
+    /** The same value as in Pu: typed in one app, it is there in the other. */
+    val financeEmail: String = "",
     /** The head of the customer's company, "Attn" on the invoice. The customer is the person in charge. */
     val attn: String = "",
     val savedLocations: List<SavedLocation> = emptyList(),

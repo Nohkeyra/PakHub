@@ -1,12 +1,13 @@
 package com.example.domain.booking
 
+import com.example.domain.billing.FinanceEmail
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.Locale
 import java.util.TimeZone
 
 /** In the order of the form, so the first one with a problem is the first one on screen. */
-enum class BookingField { EVENT_TYPE, MEALS, PAX, DATE, TIME, LOCATION, COMPANY, NAME, PHONE, EMAIL }
+enum class BookingField { EVENT_TYPE, MEALS, PAX, DATE, TIME, LOCATION, COMPANY, NAME, PHONE, EMAIL, FINANCE_EMAIL }
 
 enum class BookingIssue {
     EVENT_TYPE_REQUIRED,
@@ -18,6 +19,7 @@ enum class BookingIssue {
     NAME_REQUIRED,
     PHONE_INVALID,
     EMAIL_INVALID,
+    FINANCE_EMAIL_INVALID,
     DATE_REQUIRED,
     DATE_TOO_FAR,
     RESTRICTED_DAY_MINIMUM,
@@ -109,6 +111,9 @@ object BookingPolicy {
         if (draft.name.isBlank()) put(BookingField.NAME, BookingIssue.NAME_REQUIRED)
         if (draft.phone.count(Char::isDigit) < 10) put(BookingField.PHONE, BookingIssue.PHONE_INVALID)
         if (!EMAIL_REGEX.matches(draft.email.trim())) put(BookingField.EMAIL, BookingIssue.EMAIL_INVALID)
+        if (draft.eventType == BookingEventType.OFFICE && FinanceEmail.isInvalid(draft.financeEmail)) {
+            put(BookingField.FINANCE_EMAIL, BookingIssue.FINANCE_EMAIL_INVALID)
+        }
         if (draft.date.isBlank()) {
             put(BookingField.DATE, BookingIssue.DATE_REQUIRED)
         } else {

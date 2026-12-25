@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.domain.billing.FinanceEmail
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingPolicy
@@ -30,6 +31,8 @@ data class CreateOrderRequestDto(
     val locationDetails: String,
     val locationCoordinates: CoordinatesDto?,
     val billingAddress: String,
+    /** Has a default: a request kept by an older version of the app does not name it. */
+    val financeEmail: String = "",
     val quantity: Int,
     val paxByMeal: Map<String, Int>?,
     val meals: List<String>,
@@ -67,6 +70,7 @@ data class CreateOrderRequestDto(
                     null
                 },
                 billingAddress = if (isOffice) draft.billingAddress.trim() else "",
+                financeEmail = if (isOffice) FinanceEmail.normalize(draft.financeEmail) else "",
                 quantity = draft.quantity,
                 paxByMeal = perMeal.takeIf { draft.usesPaxByMeal && it.values.toSet().size > 1 },
                 meals = draft.meals.map { it.apiKey },

@@ -60,6 +60,10 @@ data class BookingDraft(
     val name: String = "",
     val phone: String = "",
     val email: String = "",
+    /** The finance office of the customer's department: invoices go there. */
+    val financeEmail: String = "",
+    /** The company it was filled in for; blank when typed by hand for this booking. */
+    val financeEmailCompany: String = "",
     /** yyyy-MM-dd, Malaysia calendar. */
     val date: String = "",
     /** HH:mm, Malaysia time. */

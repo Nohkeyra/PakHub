@@ -70,6 +70,7 @@
     <string name="documents_detail_department">Department</string>
     <string name="documents_detail_attn">Attn</string>
     <string name="documents_detail_email">Email</string>
+    <string name="documents_detail_finance_email">Finance email (invoices)</string>
     <string name="documents_detail_phone">Phone</string>
     <string name="documents_detail_billing_address">Billing address</string>
     <string name="documents_detail_code">Company code</string>
@@ -149,6 +150,8 @@
     <string name="admin_feedback_whatsapp_sent">WhatsApp opened with the invoice message. Press Send there to send it.</string>
     <string name="admin_email_dialog_title">Official invoice email</string>
     <string name="admin_email_recipient_label">Recipient email</string>
+    <string name="admin_email_copy_label">Copy to (optional)</string>
+    <string name="admin_email_copy_sent_label">Copy</string>
     <string name="admin_email_mode_standard">Standard</string>
     <string name="admin_email_mode_petronas">PETRONAS Collector</string>
     <string name="admin_collector_confirm">Send to PETRONAS Email Collector</string>

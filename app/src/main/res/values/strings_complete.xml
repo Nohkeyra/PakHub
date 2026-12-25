@@ -26,6 +26,7 @@
     <string name="pricing_remember_client">Use this for every order of this client</string>
     <string name="pricing_confirm">Confirm</string>
     <string name="pricing_confirm_bill">The RW invoice is issued and emailed to %1$s.</string>
+    <string name="pricing_confirm_bill_copy">The RW invoice is issued and emailed to %1$s, with a copy to %2$s.</string>
     <string name="pricing_confirm_no_email">The RW invoice is issued. This order has no email, so nothing is sent.</string>
     <string name="pricing_confirm_reprice">The price on invoice %1$s changes. Send the new PDF to the client yourself.</string>
     <string name="pricing_confirm_consolidated">The prices are saved. No invoice is issued yet.</string>

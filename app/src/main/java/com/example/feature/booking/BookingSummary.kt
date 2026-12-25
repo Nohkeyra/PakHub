@@ -161,6 +161,11 @@ private fun Facts(draft: BookingDraft, onEditStep: ((Int) -> Unit)?) {
             if (isOffice) draft.department else "",
             listOf(draft.name.takeIf { company.isNotBlank() }.orEmpty(), draft.phone).filter { it.isNotBlank() }.joinToString(" · "),
             draft.email,
+            if (isOffice && draft.financeEmail.isNotBlank()) {
+                stringResource(R.string.booking_summary_invoice_to, draft.financeEmail.trim())
+            } else {
+                ""
+            },
             if (isOffice) draft.billingAddress else "",
         ),
         editLabel = stringResource(R.string.booking_contact_section),

@@ -192,12 +192,20 @@ fun BookingDetailsStep(
             BookingTextField(
                 value = draft.email,
                 onValueChange = { text -> onEdit { it.copy(email = text) } },
-                label = stringResource(R.string.booking_email),
+                label = stringResource(if (draft.eventType == BookingEventType.OFFICE) R.string.booking_email_own else R.string.booking_email),
                 issue = issues[BookingField.EMAIL],
                 maxLength = 150,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.showsProblemOf(BookingField.EMAIL).testTag("booking_email"),
             )
+            if (draft.eventType == BookingEventType.OFFICE) {
+                FinanceEmailField(
+                    value = draft.financeEmail,
+                    onValueChange = { text -> onEdit { it.copy(financeEmail = text, financeEmailCompany = "") } },
+                    issue = issues[BookingField.FINANCE_EMAIL],
+                    modifier = Modifier.showsProblemOf(BookingField.FINANCE_EMAIL).testTag("booking_finance_email"),
+                )
+            }
             BookingTextField(
                 value = draft.notes,
                 onValueChange = { text -> onEdit { it.copy(notes = text) } },

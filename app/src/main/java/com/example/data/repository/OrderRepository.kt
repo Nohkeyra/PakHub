@@ -141,6 +141,7 @@ class FirestoreOrderRepository(
             name = data.str("name"),
             contact = data.str("contact").ifBlank { data.str("phone") },
             email = data.str("email"),
+            financeEmail = data.str("financeEmail"),
             billingAddress = data.str("billingAddress"),
             location = data.str("location"),
             locationDetails = data.str("locationDetails"),

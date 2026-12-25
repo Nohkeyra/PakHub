@@ -475,9 +475,14 @@ class ButtonsTest {
         }
         sees("Nama anda (PIC)")
         sees("Attn: nama ketua atau boss (pilihan)")
+        sees("Invois dihantar ke sini, salinan kepada anda.")
+        compose.onNodeWithTag("booking_finance_email").performScrollTo().performTextInput("kewangan@example.com")
+        assertEquals("kewangan@example.com", draft.financeEmail)
         draft = draft.copy(eventType = BookingEventType.PRIVATE)
         compose.waitForIdle()
         sees("Nama penuh")
+        sees("E-mel untuk invois")
+        compose.onAllNodesWithTag("booking_finance_email").assertCountEquals(0)
         compose.onAllNodes(hasText("Nama anda (PIC)")).assertCountEquals(0)
     }
 
@@ -1442,7 +1447,7 @@ class ButtonsTest {
             override suspend fun searchLocations(query: String) = emptyList<LocationSuggestionDto>()
             override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
             override suspend fun sendVerificationEmail() = false
-            override suspend fun rememberBillingAddress(company: String, address: String) = Unit
+            override suspend fun rememberBillingDetails(company: String, address: String, financeEmail: String) = Unit
             override suspend fun requestCancellation(orderId: String) = AdminActionResult.Success(Unit)
             override suspend fun remindRestaurant(orderId: String) = AdminActionResult.Success(Unit)
         }

@@ -17,6 +17,8 @@ import com.example.domain.booking.MenuDish
 import com.example.ui.BookingUiState
 import com.example.ui.BookingViewModel
 import com.example.ui.QuotationEmailStatus
+import com.example.domain.model.UserProfileRecord
+import com.example.domain.booking.withCompany
 import com.example.ui.SubmitError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -139,13 +141,34 @@ class BookingViewModelTest {
     }
 
     @Test
-    fun `a sent office order leaves its billing address in the profile`() {
+    fun `a sent office order leaves its billing address and finance e-mail in the profile`() {
         val model = viewModel()
         model.fill()
-        model.edit { it.copy(eventType = BookingEventType.OFFICE, company = "Contoh Sdn Bhd", billingAddress = "KL") }
+        model.edit { it.copy(eventType = BookingEventType.OFFICE, company = "Contoh Sdn Bhd", billingAddress = "KL", financeEmail = " Kewangan@Example.com ") }
         repository.answers += SubmitOrderResult.Success("order1", "QT0001")
         model.submit("bm")
-        assertEquals(listOf("Contoh Sdn Bhd" to "KL"), repository.remembered)
+        assertEquals(listOf(Triple("Contoh Sdn Bhd", "KL", "kewangan@example.com")), repository.remembered)
+        assertEquals("kewangan@example.com", repository.sent.single().financeEmail)
+    }
+
+    @Test
+    fun `the finance e-mail of the profile fills in for its own company only`() {
+        val profile = UserProfileRecord("uid", company = "Contoh Sdn Bhd", financeEmail = "kewangan@example.com")
+        val own = viewModel()
+        own.prefill(profile, "", "")
+        assertEquals("kewangan@example.com", own.state.value.draft.financeEmail)
+        own.edit { it.withCompany("Lain Sdn Bhd") }
+        assertEquals("", own.state.value.draft.financeEmail)
+        own.prefill(profile, "", "")
+        assertEquals("", own.state.value.draft.financeEmail)
+
+        store.clear("uid")
+        val typed = viewModel()
+        typed.edit { it.copy(financeEmail = "lain@example.com") }
+        typed.prefill(profile, "", "")
+        assertEquals("lain@example.com", typed.state.value.draft.financeEmail)
+        typed.edit { it.withCompany("Lain Sdn Bhd") }
+        assertEquals("lain@example.com", typed.state.value.draft.financeEmail)
     }
 
     @Test
@@ -236,8 +259,10 @@ class BookingViewModelTest {
     private class FakeRepository(private val menu: List<MenuDish>) : BookingRepository {
         val answers = ArrayDeque<SubmitOrderResult>()
         val sent = mutableListOf<CreateOrderRequestDto>()
-        val remembered = mutableListOf<Pair<String, String>>()
-        override suspend fun rememberBillingAddress(company: String, address: String) { remembered += company to address }
+        val remembered = mutableListOf<Triple<String, String, String>>()
+        override suspend fun rememberBillingDetails(company: String, address: String, financeEmail: String) {
+            remembered += Triple(company, address, financeEmail)
+        }
         override suspend fun loadBundledMenu() = menu
         override suspend fun loadMenu() = MenuLoad(menu, isFallback = false)
         override suspend fun submitOrder(request: CreateOrderRequestDto): SubmitOrderResult {

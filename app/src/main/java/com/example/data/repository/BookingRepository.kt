@@ -10,6 +10,7 @@ import com.example.data.remote.SendQuotationRequestDto
 import com.example.data.remote.WawasanApiService
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.billingAddressToKeep
+import com.example.domain.booking.financeEmailToKeep
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.squareup.moshi.Moshi
@@ -50,7 +51,7 @@ interface BookingRepository {
     suspend fun addressAt(latitude: Double, longitude: Double): String?
     suspend fun sendVerificationEmail(): Boolean
     /** Keeps the billing address of a sent order in the profile. Best effort: the order itself is already in. */
-    suspend fun rememberBillingAddress(company: String, address: String)
+    suspend fun rememberBillingDetails(company: String, address: String, financeEmail: String)
     suspend fun requestCancellation(orderId: String): AdminActionResult<Unit>
     suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit>
 }
@@ -166,13 +167,17 @@ class RemoteBookingRepository(
         false
     }
 
-    override suspend fun rememberBillingAddress(company: String, address: String) {
-        if (address.isBlank()) return
+    override suspend fun rememberBillingDetails(company: String, address: String, financeEmail: String) {
+        if (address.isBlank() && financeEmail.isBlank()) return
         try {
             writeOwnProfile { stored ->
-                billingAddressToKeep(company, address, stored.getString("to").orEmpty(), stored.getString("billingAddress").orEmpty())
-                    ?.takeIf { stored.exists() }
-                    ?.let { mapOf("billingAddress" to it) }
+                val own = stored.getString("to").orEmpty()
+                buildMap<String, Any> {
+                    billingAddressToKeep(company, address, own, stored.getString("billingAddress").orEmpty())
+                        ?.let { put("billingAddress", it) }
+                    financeEmailToKeep(company, financeEmail, own, stored.getString("financeEmail").orEmpty())
+                        ?.let { put("financeEmail", it) }
+                }.takeIf { it.isNotEmpty() && stored.exists() }
             }
         } catch (e: CancellationException) {
             throw e

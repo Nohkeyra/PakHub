@@ -68,6 +68,10 @@
     <string name="booking_name_pic">Your name (PIC)</string>
     <string name="booking_phone">Phone number</string>
     <string name="booking_email">Email for the invoice</string>
+    <string name="booking_email_own">Your email</string>
+    <string name="booking_finance_email">Finance email (optional)</string>
+    <string name="booking_finance_email_hint">Invoices go here, with a copy to you.</string>
+    <string name="booking_summary_invoice_to">Invoice to %1$s</string>
     <string name="booking_notes">Notes (optional)</string>
     <string name="booking_notes_hint">e.g. 5 vegetarian boxes</string>
     <string name="booking_next_menu">Next: menu</string>
@@ -111,6 +115,7 @@
     <string name="booking_issue_name">Enter your full name.</string>
     <string name="booking_issue_phone">Enter a valid phone number.</string>
     <string name="booking_issue_email">Enter a valid email address.</string>
+    <string name="booking_issue_finance_email">Enter one valid email address, or leave it empty.</string>
     <string name="booking_issue_date">Choose the event date.</string>
     <string name="booking_issue_date_far">Bookings are open until 31 December 2027.</string>
     <string name="booking_issue_restricted_day">Weekends and public holidays need at least %1$d pax.</string>

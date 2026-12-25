@@ -87,6 +87,7 @@ import com.example.core.designsystem.failureTextRes
 import com.example.core.localization.AppLanguage
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.di.AppContainer
+import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.Reorder
 import com.example.domain.model.AdminVerificationState
@@ -188,7 +189,7 @@ fun WawasanAppShell(
     onTogglePaymentStatus: (OrderRecord, Boolean) -> Unit,
     onUpdateDeliveryStage: (OrderRecord, String) -> Unit,
     onOpenEmailComposer: (OrderRecord) -> Unit,
-    onPrepareEmailPreview: (OrderRecord, String, String, String, CollectorSubmission) -> Unit,
+    onPrepareEmailPreview: (OrderRecord, InvoiceRecipients, String, String, CollectorSubmission) -> Unit,
     onInspectEmailPreviewPdf: (OrderRecord, InvoiceEmailPreviewPayloadDto, String) -> Unit,
     onConfirmSendEmail: (OrderRecord, InvoiceEmailPreviewPayloadDto) -> Unit,
     onDismissEmailPreview: () -> Unit,

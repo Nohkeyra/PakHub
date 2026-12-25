@@ -28,12 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.announced
+import com.example.domain.billing.FinanceEmail
 import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
@@ -142,6 +144,7 @@ fun BookingTextField(
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
+    hint: String? = null,
     issue: BookingIssue? = null,
     maxLength: Int = 200,
     minLines: Int = 1,
@@ -155,11 +158,26 @@ fun BookingTextField(
         label = label,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
+        hint = hint,
         problem = issue?.let { issueMessage(it) },
         minLines = minLines,
         keyboardOptions = keyboardOptions,
     )
 }
+
+/** Where the invoices of the customer's department go. The same field in the booking and in the profile. */
+@Composable
+fun FinanceEmailField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, issue: BookingIssue? = null) =
+    BookingTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = stringResource(R.string.booking_finance_email),
+        hint = stringResource(R.string.booking_finance_email_hint),
+        issue = issue,
+        maxLength = FinanceEmail.MAX_LENGTH,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        modifier = modifier,
+    )
 
 /** Suggestions directly under a text field, so the keyboard stays open. */
 @Composable
@@ -220,6 +238,7 @@ fun issueMessage(issue: BookingIssue): String = when (issue) {
     BookingIssue.COMPANY_REQUIRED -> stringResource(R.string.booking_issue_company)
     BookingIssue.NAME_REQUIRED -> stringResource(R.string.booking_issue_name)
     BookingIssue.PHONE_INVALID -> stringResource(R.string.booking_issue_phone)
+    BookingIssue.FINANCE_EMAIL_INVALID -> stringResource(R.string.booking_issue_finance_email)
     BookingIssue.EMAIL_INVALID -> stringResource(R.string.booking_issue_email)
     BookingIssue.DATE_REQUIRED -> stringResource(R.string.booking_issue_date)
     BookingIssue.DATE_TOO_FAR -> stringResource(R.string.booking_issue_date_far)

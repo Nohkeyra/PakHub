@@ -606,6 +606,7 @@ private fun OrderSummary(
             DetailLine(R.string.documents_detail_contact, order.name)
             DetailLine(R.string.documents_detail_phone, order.contact, mono = true)
             DetailLine(R.string.documents_detail_email, order.email)
+            DetailLine(R.string.documents_detail_finance_email, order.financeEmail)
             DetailLine(R.string.documents_detail_billing_address, order.billingAddress)
         }
     }

@@ -17,6 +17,7 @@ import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.MenuDish
+import com.example.domain.booking.sameCompany
 import com.example.domain.model.UserProfileRecord
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -128,8 +129,14 @@ class BookingViewModel(
         if (unconfirmedRequest != null) return
         _state.update { current ->
             val draft = current.draft
+            // The kept address belongs to the profile's own company only.
+            val financeEmail = profile?.takeIf {
+                draft.financeEmail.isBlank() && sameCompany(draft.company.ifBlank { it.company }, it.company)
+            }?.financeEmail.orEmpty()
             current.copy(
                 draft = draft.copy(
+                    financeEmail = draft.financeEmail.ifBlank { financeEmail },
+                    financeEmailCompany = if (financeEmail.isBlank()) draft.financeEmailCompany else profile?.company.orEmpty(),
                     name = draft.name.ifBlank { profile?.name.orEmpty().ifBlank { accountName } },
                     email = draft.email.ifBlank { profile?.email.orEmpty().ifBlank { accountEmail } },
                     phone = draft.phone.ifBlank { profile?.contact.orEmpty() },
@@ -314,6 +321,8 @@ class BookingViewModel(
                 company = previous.draft.company,
                 department = previous.draft.department,
                 billingAddress = previous.draft.billingAddress,
+                financeEmail = previous.draft.financeEmail,
+                financeEmailCompany = previous.draft.company,
             ),
             menu = previous.menu,
             isMenuLoading = previous.isMenuLoading,
@@ -344,7 +353,7 @@ class BookingViewModel(
             )
         }
         // The next booking fills it in by itself, here and on the web.
-        repository.rememberBillingAddress(request.to, request.billingAddress)
+        repository.rememberBillingDetails(request.to, request.billingAddress, request.financeEmail)
     }
 
     private fun showProblems(issues: Map<BookingField, BookingIssue>) =

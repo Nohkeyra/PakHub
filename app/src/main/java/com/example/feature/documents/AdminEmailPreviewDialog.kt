@@ -43,6 +43,8 @@ import com.example.core.designsystem.WawasanTag
 import com.example.core.designsystem.failureText
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.data.repository.CollectorSubmission
+import com.example.domain.billing.FinanceEmail
+import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.model.OrderRecord
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.asCode
@@ -52,7 +54,7 @@ import com.example.ui.theme.WawasanTheme
 fun AdminEmailPreviewDialog(
     state: InvoiceEmailPreviewUiState,
     defaultLang: String,
-    onPreparePreview: (OrderRecord, String, String, String, CollectorSubmission) -> Unit,
+    onPreparePreview: (OrderRecord, InvoiceRecipients, String, String, CollectorSubmission) -> Unit,
     onInspectPdf: (OrderRecord, InvoiceEmailPreviewPayloadDto, String) -> Unit,
     onConfirmSend: (OrderRecord, InvoiceEmailPreviewPayloadDto) -> Unit,
     onDismiss: () -> Unit,
@@ -68,7 +70,7 @@ fun AdminEmailPreviewDialog(
         InvoiceEmailPreviewUiState.Idle -> return
     }
 
-    var recipientEmail by remember(order.id) { mutableStateOf(order.email.trim()) }
+    var recipients by remember(order.id) { mutableStateOf(FinanceEmail.recipientsOf(order)) }
     var selectedLang by remember(order.id) { mutableStateOf(if (defaultLang == "en") "en" else "bm") }
     // Never the collector by itself: the admin first confirms that this order goes there.
     var submissionMode by remember(order.id) { mutableStateOf("standard") }
@@ -119,14 +121,24 @@ fun AdminEmailPreviewDialog(
                         )
 
                         WawasanField(
-                            value = recipientEmail,
-                            onValueChange = { recipientEmail = it },
+                            value = recipients.to,
+                            onValueChange = { recipients = recipients.copy(to = it) },
                             label = stringResource(id = R.string.admin_email_recipient_label),
                                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("email_preview_recipient_input"),
                         )
+                        // The collector takes one address; a copy only makes sense beside a finance office.
+                        if (submissionMode == "standard" && order.financeEmail.isNotBlank()) {
+                            WawasanField(
+                                value = recipients.cc,
+                                onValueChange = { recipients = recipients.copy(cc = it) },
+                                label = stringResource(id = R.string.admin_email_copy_label),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                modifier = Modifier.fillMaxWidth().testTag("email_preview_copy_input"),
+                            )
+                        }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             WawasanChip("BM", selectedLang == "bm", { selectedLang = "bm" }, isOnCard = true)
@@ -186,6 +198,13 @@ fun AdminEmailPreviewDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
+                        if (!preview.cc.isNullOrBlank()) {
+                            Text(
+                                text = "${stringResource(id = R.string.admin_email_copy_sent_label)}: ${preview.cc}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                         Text(
                             text = "${stringResource(id = R.string.admin_email_subject_label)}: ${preview.subject}",
                             style = MaterialTheme.typography.titleSmall,
@@ -230,8 +249,8 @@ fun AdminEmailPreviewDialog(
                 is InvoiceEmailPreviewUiState.Form,
                 is InvoiceEmailPreviewUiState.Error -> {
                     Button(
-                        onClick = { onPreparePreview(order, recipientEmail, selectedLang, submissionMode, collector) },
-                        enabled = recipientEmail.contains("@") && (submissionMode == "standard" || collector.isConfirmed),
+                        onClick = { onPreparePreview(order, recipients, selectedLang, submissionMode, collector) },
+                        enabled = recipients.to.contains("@") && (submissionMode == "standard" || collector.isConfirmed),
                         modifier = Modifier.testTag("email_preview_prepare_button"),
                     ) {
                         Text(text = stringResource(id = R.string.admin_email_prepare_button))

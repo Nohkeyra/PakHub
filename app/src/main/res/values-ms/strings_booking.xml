@@ -68,6 +68,10 @@
     <string name="booking_name_pic">Nama anda (PIC)</string>
     <string name="booking_phone">Nombor telefon</string>
     <string name="booking_email">E-mel untuk invois</string>
+    <string name="booking_email_own">E-mel anda</string>
+    <string name="booking_finance_email">E-mel kewangan (pilihan)</string>
+    <string name="booking_finance_email_hint">Invois dihantar ke sini, salinan kepada anda.</string>
+    <string name="booking_summary_invoice_to">Invois ke %1$s</string>
     <string name="booking_notes">Nota (pilihan)</string>
     <string name="booking_notes_hint">Contoh: 5 kotak vegetarian</string>
     <string name="booking_next_menu">Seterusnya: menu</string>
@@ -110,6 +114,7 @@
     <string name="booking_issue_name">Masukkan nama penuh.</string>
     <string name="booking_issue_phone">Masukkan nombor telefon yang sah.</string>
     <string name="booking_issue_email">Masukkan alamat e-mel yang sah.</string>
+    <string name="booking_issue_finance_email">Masukkan satu alamat e-mel yang sah, atau kosongkan.</string>
     <string name="booking_issue_date">Pilih tarikh majlis.</string>
     <string name="booking_issue_date_far">Tempahan dibuka sehingga 31 Disember 2027.</string>
     <string name="booking_issue_restricted_day">Hujung minggu dan cuti umum memerlukan minimum %1$d pax.</string>

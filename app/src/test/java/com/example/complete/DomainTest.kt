@@ -2,6 +2,8 @@ package com.example.complete
 
 import com.example.domain.model.nextStep
 import com.example.domain.model.OrderStep
+import com.example.domain.billing.FinanceEmail
+import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.billing.OrderPricing
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.domain.booking.BookingDraft
@@ -13,6 +15,7 @@ import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.Reorder
+import com.example.domain.booking.withCompany
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.CancelBlock
 import com.example.domain.model.OrderCancellation
@@ -111,6 +114,32 @@ class DomainTest {
         assertEquals("Kuih, Tiada Lagi, Ayam", draft.customMenu)
         assertEquals("", draft.date + draft.notes)
         assertEquals("", Reorder.draftFrom(order.copy(menu = "Set Box Makanan & Minuman", customMenu = "Set Box Makanan dan Minuman"), menu).customMenu)
+    }
+
+    /** The same answers as `invoiceRecipients.test.ts` in Pu. */
+    @Test
+    fun `an invoice goes to the finance office with a copy to the customer`() {
+        assertEquals(InvoiceRecipients("ali@example.com"), FinanceEmail.recipientsOf(order))
+        assertEquals(InvoiceRecipients("ali@example.com"), FinanceEmail.recipientsOf(order.copy(financeEmail = "bukan emel")))
+        assertEquals(InvoiceRecipients("fin@example.com", "ali@example.com"), FinanceEmail.recipientsOf(order.copy(financeEmail = "fin@example.com")))
+        assertEquals(InvoiceRecipients("ali@example.com"), FinanceEmail.recipientsOf(order.copy(financeEmail = "ALI@example.com")))
+        assertEquals(InvoiceRecipients("fin@example.com"), FinanceEmail.recipientsOf(order.copy(email = "", financeEmail = "fin@example.com")))
+    }
+
+    @Test
+    fun `a consolidated invoice uses the one finance e-mail its orders name`() {
+        val held = order.copy(invoiceBatchNo = "B1")
+        val named = held.copy(id = "b", financeEmail = "fin@example.com")
+        assertEquals("fin@example.com", FinanceEmail.withBatch(held, listOf(held, named)).financeEmail)
+        assertEquals("", FinanceEmail.withBatch(held, listOf(held, named, named.copy(id = "c", financeEmail = "lain@example.com"))).financeEmail)
+        assertEquals("", FinanceEmail.withBatch(order, listOf(named)).financeEmail)
+    }
+
+    @Test
+    fun `reorder keeps the finance e-mail with its company`() {
+        val draft = Reorder.draftFrom(order.copy(financeEmail = "fin@example.com"), emptyList())
+        assertEquals("fin@example.com", draft.financeEmail)
+        assertEquals("", draft.withCompany("Lain Sdn Bhd").financeEmail)
     }
 
     @Test

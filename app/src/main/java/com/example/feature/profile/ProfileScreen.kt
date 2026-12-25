@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,10 +28,13 @@ import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.announced
 import com.example.core.designsystem.flushStart
+import com.example.domain.billing.FinanceEmail
+import com.example.domain.booking.BookingIssue
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.booking.BookingTextField
 import com.example.feature.booking.CompanyField
+import com.example.feature.booking.FinanceEmailField
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
@@ -58,6 +62,9 @@ fun ProfileScreen(
     var typed by rememberSaveable(stateSaver = ProfileTyping.Saver) { mutableStateOf(ProfileTyping()) }
     val edited = typed.over(fields)
     LaunchedEffect(fields) { if (!typed.changes(fields)) typed = ProfileTyping() }
+    // Said only after the field is left, not at the first letter.
+    var isTypingFinanceEmail by remember { mutableStateOf(false) }
+    val isFinanceEmailWrong = FinanceEmail.isInvalid(edited.financeEmail)
     var isDeleting by rememberSaveable { mutableStateOf(false) }
 
     ToolScreen(
@@ -84,7 +91,7 @@ fun ProfileScreen(
                 }
                 BusyButton(
                     text = stringResource(R.string.profile_save),
-                    enabled = isLoaded && edited.name.isNotBlank() && (stored == null || typed.changes(fields)),
+                    enabled = isLoaded && edited.name.isNotBlank() && !isFinanceEmailWrong && (stored == null || typed.changes(fields)),
                     isBusy = state.isBusy,
                     onClick = { onSave(edited) },
                     modifier = Modifier.testTag("profile_save"),
@@ -116,6 +123,11 @@ fun ProfileScreen(
                 BookingTextField(
                     edited.billingAddress, { typed = typed.copy(billingAddress = it) },
                     stringResource(R.string.booking_billing_address), maxLength = 1000, minLines = 3,
+                )
+                FinanceEmailField(
+                    edited.financeEmail, { typed = typed.copy(financeEmail = it) },
+                    issue = BookingIssue.FINANCE_EMAIL_INVALID.takeIf { isFinanceEmailWrong && !isTypingFinanceEmail },
+                    modifier = Modifier.testTag("profile_finance_email").onFocusChanged { isTypingFinanceEmail = it.hasFocus },
                 )
             }
         }
@@ -169,6 +181,7 @@ private data class ProfileTyping(
     val department: String? = null,
     val billingAddress: String? = null,
     val attn: String? = null,
+    val financeEmail: String? = null,
 ) {
     fun over(stored: UserProfileRecord) = stored.copy(
         name = name ?: stored.name,
@@ -177,18 +190,20 @@ private data class ProfileTyping(
         department = department ?: stored.department,
         billingAddress = billingAddress ?: stored.billingAddress,
         attn = attn ?: stored.attn,
+        financeEmail = financeEmail ?: stored.financeEmail,
     )
 
     /** The server keeps the texts without the spaces around them. */
     fun changes(stored: UserProfileRecord) = listOf(
         name to stored.name, contact to stored.contact, company to stored.company,
         department to stored.department, billingAddress to stored.billingAddress, attn to stored.attn,
+        financeEmail to stored.financeEmail,
     ).any { (typed, kept) -> typed != null && typed.trim() != kept.trim() }
 
     companion object {
         val Saver = listSaver<ProfileTyping, String?>(
-            save = { listOf(it.name, it.contact, it.company, it.department, it.billingAddress, it.attn) },
-            restore = { ProfileTyping(it[0], it[1], it[2], it[3], it[4], it[5]) },
+            save = { listOf(it.name, it.contact, it.company, it.department, it.billingAddress, it.attn, it.financeEmail) },
+            restore = { ProfileTyping(it[0], it[1], it[2], it[3], it[4], it[5], it[6]) },
         )
     }
 }

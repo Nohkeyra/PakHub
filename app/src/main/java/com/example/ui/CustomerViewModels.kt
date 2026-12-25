@@ -11,6 +11,7 @@ import com.example.data.repository.AdminActionResult
 import com.example.data.repository.asChange
 import com.example.data.repository.writeOwnProfile
 import com.example.di.AppContainer
+import com.example.domain.billing.FinanceEmail
 import com.example.domain.booking.PetronasCompanies
 import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
@@ -66,7 +67,11 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
             "division" to edited.department.trim(),
             "billingAddress" to edited.billingAddress.trim(),
         )
-        writeOwnProfile { fields }
+        // Written only when it changed, so an old value the rule would refuse never blocks the rest.
+        writeOwnProfile { stored ->
+            val financeEmail = FinanceEmail.normalize(edited.financeEmail)
+            if (financeEmail == stored.getString("financeEmail").orEmpty()) fields else fields + ("financeEmail" to financeEmail)
+        }
         _state.update { it.copy(message = AccountMessage.SAVED) }
     }
 
