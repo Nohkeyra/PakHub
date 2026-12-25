@@ -66,6 +66,9 @@ class MainActivity : ComponentActivity() {
     private var requestedOrderId by mutableStateOf<String?>(null)
     private var requestedPlace by mutableStateOf<AppPlace?>(null)
 
+    /** A guest finished a booking and is signing in to send it. */
+    private var isBookingWaiting by mutableStateOf(false)
+
     private var isPictureReady = false
 
     /** Android's opening picture stays until ours can take its place, but never longer than [PICTURE_WAIT_MS]. */
@@ -165,6 +168,12 @@ class MainActivity : ComponentActivity() {
             // Also on sign-out, so the home screen does not keep the orders of the last account.
             val signedInUid = (authState as? AuthUiState.Authenticated)?.session?.uid
             LaunchedEffect(uiPrefs.themeMode, uiPrefs.language, signedInUid) { OrderWidgets.redraw(applicationContext) }
+            LaunchedEffect(signedInUid, isBookingWaiting) {
+                if (signedInUid != null && isBookingWaiting) {
+                    isBookingWaiting = false
+                    requestedPlace = AppPlace.BOOKING
+                }
+            }
             val adminState = (authState as? AuthUiState.Authenticated)?.session?.adminState
             LaunchedEffect(uiPrefs.language, signedInUid, adminState) {
                 val places = when {
@@ -205,6 +214,7 @@ class MainActivity : ComponentActivity() {
                                         onSignedIn = appViewModel::verifySessionWithBackend,
                                         isBookingRequested = requestedPlace == AppPlace.BOOKING,
                                         onRequestedBookingOpened = { requestedPlace = null },
+                                        onBookingWaits = { isBookingWaiting = it },
                                     )
                                 }
                                 is AuthUiState.Authenticated -> {

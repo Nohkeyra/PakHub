@@ -46,7 +46,7 @@ fun ProfileScreen(
     usesPassword: Boolean,
     canDelete: Boolean,
     onSave: (UserProfileRecord) -> Unit,
-    onSendVerification: () -> Unit,
+    onVerify: () -> Unit,
     onDelete: (password: String) -> Unit,
     onBack: () -> Unit,
     savedLocations: SavedLocationActions? = null,
@@ -95,7 +95,7 @@ fun ProfileScreen(
             item {
                 WawasanSurfaceCard {
                     ToolMessage(stringResource(R.string.profile_unverified))
-                    TextButton(modifier = Modifier.flushStart(), onClick = onSendVerification, enabled = !state.isBusy) {
+                    TextButton(modifier = Modifier.flushStart().testTag("profile_verify"), onClick = onVerify, enabled = !state.isBusy) {
                         Text(stringResource(R.string.profile_send_verification))
                     }
                 }
