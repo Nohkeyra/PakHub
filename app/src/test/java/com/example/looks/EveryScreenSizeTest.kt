@@ -172,7 +172,7 @@ class EveryScreenSizeTest {
             OrderMessageScreen(
                 order.copy(contact = "0123456789"),
                 OrderMessageUiState("Boleh kami hantar 30 minit lebih awal?", MessageRecipientDto("Ahmad", order.to, true), listOf(sent), sent = sent),
-                OrderMessageActions({}, {}, {}, {}, {}), {},
+                OrderMessageActions({}, {}, {}, {}, {}, {}), {},
             )
         },
         "mesej" to { InboxScreen(InboxUiState(messages, unread = 1), listOf(order), {}, {}, {}) },

@@ -78,7 +78,10 @@ class OrderMessageViewModel(
         _state.update { it.copy(text = kept) }
     }
 
-    fun check() = _state.update { it.copy(isChecking = it.canCheck, sent = null) }
+    fun check() = _state.update { it.copy(isChecking = it.canCheck) }
+
+    /** Back to an empty page, after one message went out. */
+    fun another() = _state.update { it.copy(sent = null) }
 
     fun edit() = _state.update { it.copy(isChecking = false, sendFailure = null) }
 

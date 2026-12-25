@@ -373,7 +373,10 @@
     <string name="message_state_sent">Notification sent</string>
     <string name="message_state_saved">No notification on their phone</string>
     <string name="message_state_unknown">Notification not certain</string>
-    <string name="message_history">Already sent</string>
+    <plurals name="message_history">
+        <item quantity="one">%1$d message sent</item>
+        <item quantity="other">%1$d messages sent</item>
+    </plurals>
     <string name="message_no_account">This customer has no app account.</string>
     <string name="message_whatsapp">Open WhatsApp</string>
     <string name="message_uncertain">Not sure it arrived. Press Send again, they get it only once.</string>
