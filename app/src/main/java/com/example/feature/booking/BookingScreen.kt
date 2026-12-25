@@ -255,8 +255,9 @@ private fun WizardStep(
                                     onEdit = actions::edit,
                                     places = actions,
                                     savedLocations = savedLocations,
+                                    financeOffice = state.financeOffice,
                                 )
-                                else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = onPreview)
+                                else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = onPreview, invoiceTo = state.invoiceTo())
                             }
                         }
                     }
@@ -464,7 +465,7 @@ private fun UnconfirmedContent(
             onClick = onViewOrders,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.booking_view_orders)) }
-        BookingSummary(state.draft, english, onEditStep = null)
+        BookingSummary(state.draft, english, onEditStep = null, invoiceTo = state.invoiceTo())
         TextButton(modifier = Modifier.flushStart(), onClick = { confirmDiscard = true }, enabled = !state.isSubmitting) {
             Text(stringResource(R.string.booking_unconfirmed_edit))
         }

@@ -69,6 +69,9 @@
     <string name="booking_name_pic">Nama anda (PIC)</string>
     <string name="booking_phone">Nombor telefon</string>
     <string name="booking_email">E-mel untuk invois</string>
+    <string name="booking_email_own">E-mel anda</string>
+    <string name="booking_finance_email">E-mel kewangan (pilihan)</string>
+    <string name="booking_summary_invoice_to">Invois ke %1$s</string>
     <string name="booking_notes">Nota (pilihan)</string>
     <string name="booking_notes_hint">Contoh: 5 kotak vegetarian</string>
     <string name="booking_next_menu">Seterusnya: menu</string>
@@ -111,6 +114,7 @@
     <string name="booking_issue_name">Masukkan nama penuh.</string>
     <string name="booking_issue_phone">Masukkan nombor telefon yang sah.</string>
     <string name="booking_issue_email">Masukkan alamat e-mel yang sah.</string>
+    <string name="booking_issue_finance_email">Masukkan satu alamat e-mel yang sah, atau kosongkan.</string>
     <string name="booking_issue_date">Pilih tarikh majlis.</string>
     <string name="booking_issue_date_far">Tempahan dibuka sehingga 31 Disember 2027.</string>
     <string name="booking_issue_restricted_day">Hujung minggu dan cuti umum memerlukan minimum %1$d pax.</string>
@@ -135,4 +139,20 @@
     <string name="order_preview">Pratonton tempahan</string>
     <string name="dish_choose">Tambah dalam tempahan</string>
     <string name="dish_remove">Buang dari tempahan</string>
+    <string name="finance_accepted">Disahkan</string>
+    <string name="finance_waiting">Menunggu</string>
+    <string name="finance_unanswered">Belum disahkan</string>
+    <string name="finance_declined">Ditolak</string>
+    <string name="finance_hint_none">Kami e-mel mereka sekali untuk minta pengesahan.</string>
+    <string name="finance_hint_accepted">Invois dihantar ke sini, salinan kepada anda.</string>
+    <string name="finance_hint_waiting">Belum disahkan oleh mereka. Sementara itu, invois dihantar kepada anda.</string>
+    <string name="finance_hint_declined">Invois dihantar kepada anda. Guna e-mel kewangan lain dalam profil.</string>
+    <string name="finance_again">Hantar semula</string>
+    <string name="finance_asked">Permintaan dihantar kepada pihak kewangan</string>
+    <string name="finance_problem_own">Ini e-mel log masuk anda. Invois memang dihantar ke situ.</string>
+    <string name="finance_problem_company">Pilih syarikat anda dahulu, kemudian isi e-mel kewangan.</string>
+    <string name="finance_problem_declined">Pihak ini sudah menolak. Guna e-mel kewangan lain.</string>
+    <string name="finance_problem_many">Terlalu banyak permintaan hari ini. Cuba lagi esok.</string>
+    <string name="finance_problem_unavailable">E-mel kewangan belum disimpan. Cuba lagi.</string>
+    <string name="booking_finance_email_saved">E-mel kewangan</string>
 </resources>

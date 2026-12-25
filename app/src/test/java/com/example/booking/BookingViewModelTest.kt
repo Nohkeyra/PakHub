@@ -20,6 +20,10 @@ import com.example.ui.BookingUiState
 import com.example.ui.BookingViewModel
 import com.example.ui.PlaceSearch
 import com.example.ui.QuotationEmailStatus
+import com.example.domain.model.UserProfileRecord
+import com.example.domain.booking.withCompany
+import com.example.domain.billing.FinanceAnswer
+import com.example.domain.billing.FinanceOffice
 import com.example.ui.SubmitError
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -144,13 +148,31 @@ class BookingViewModelTest {
     }
 
     @Test
-    fun `a sent office order leaves its billing address in the profile`() {
+    fun `a sent office order leaves its billing address in the profile and asks its finance office`() {
         val model = viewModel()
         model.fill()
-        model.edit { it.copy(eventType = BookingEventType.OFFICE, company = "Contoh Sdn Bhd", billingAddress = "KL") }
+        model.edit { it.copy(eventType = BookingEventType.OFFICE, company = "Contoh Sdn Bhd", billingAddress = "KL", financeEmail = " Kewangan@Example.com ") }
         repository.answers += SubmitOrderResult.Success("order1", "QT0001")
         model.submit("bm")
         assertEquals(listOf("Contoh Sdn Bhd" to "KL"), repository.remembered)
+        assertEquals(listOf("kewangan@example.com" to "Contoh Sdn Bhd"), repository.asked)
+    }
+
+    @Test
+    fun `a saved finance office is shown, never asked again, and only for its own company`() {
+        val office = FinanceOffice("Contoh Sdn Bhd", "kewangan@example.com", FinanceAnswer.ACCEPTED)
+        val model = viewModel()
+        model.prefill(UserProfileRecord("uid", company = "Contoh Sdn Bhd", financeOffice = office), "", "")
+        model.edit { it.copy(eventType = BookingEventType.OFFICE, financeEmail = "lain@example.com") }
+        assertEquals("kewangan@example.com", model.state.value.invoiceTo())
+        assertEquals("", model.state.value.financeEmailToAsk())
+        model.edit { it.withCompany("Lain Sdn Bhd") }
+        assertEquals("", model.state.value.invoiceTo())
+        assertEquals("", model.state.value.financeEmailToAsk())
+
+        model.prefill(UserProfileRecord("uid", company = "Contoh Sdn Bhd", financeOffice = office.copy(answer = FinanceAnswer.WAITING)), "", "")
+        model.edit { it.withCompany("Contoh Sdn Bhd") }
+        assertEquals("no invoice goes there before the office accepts", "", model.state.value.invoiceTo())
     }
 
     @Test
@@ -293,7 +315,12 @@ class BookingViewModelTest {
         val answers = ArrayDeque<SubmitOrderResult>()
         val sent = mutableListOf<CreateOrderRequestDto>()
         val remembered = mutableListOf<Pair<String, String>>()
+        val asked = mutableListOf<Pair<String, String>>()
         override suspend fun rememberBillingAddress(company: String, address: String) { remembered += company to address }
+        override suspend fun saveFinanceEmail(email: String, company: String, lang: String, isResend: Boolean): AdminActionResult<Unit> {
+            asked += email to company
+            return AdminActionResult.Success(Unit)
+        }
         override suspend fun loadBundledMenu() = menu
         override suspend fun loadMenu() = MenuLoad(menu, isFallback = false)
         override suspend fun submitOrder(request: CreateOrderRequestDto): SubmitOrderResult {

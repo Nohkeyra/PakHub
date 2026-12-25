@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.data.remote.AuthTokenProvider
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.CustomerOrderActionRequestDto
+import com.example.data.remote.FinanceEmailRequestDto
 import com.example.data.remote.GenericApiErrorDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.SendQuotationRequestDto
@@ -53,6 +54,9 @@ interface BookingRepository {
     suspend fun sendVerificationEmail(): Boolean
     /** Keeps the billing address of a sent order in the profile. Best effort: the order itself is already in. */
     suspend fun rememberBillingAddress(company: String, address: String)
+
+    /** The server keeps the address in the profile and asks that office once; blank takes it off. */
+    suspend fun saveFinanceEmail(email: String, company: String, lang: String, isResend: Boolean = false): AdminActionResult<Unit>
     suspend fun requestCancellation(orderId: String): AdminActionResult<Unit>
     suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit>
 }
@@ -188,6 +192,9 @@ class RemoteBookingRepository(
 
     override suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit> =
         customerAction { bearer -> apiService.pokeOwnOrder(CustomerOrderActionRequestDto(orderId), bearer) }
+
+    override suspend fun saveFinanceEmail(email: String, company: String, lang: String, isResend: Boolean): AdminActionResult<Unit> =
+        customerAction { bearer -> apiService.saveFinanceEmail(FinanceEmailRequestDto(email.trim(), company.trim(), lang, isResend), bearer) }
 
     private suspend fun customerAction(call: suspend (String) -> Response<*>): AdminActionResult<Unit> =
         withContext(Dispatchers.IO) {

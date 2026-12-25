@@ -73,6 +73,8 @@ data class BookingDraft(
     val name: String = "",
     val phone: String = "",
     val email: String = "",
+    /** The finance office of the customer's department, typed once; the profile holds it afterwards. */
+    val financeEmail: String = "",
     /** yyyy-MM-dd, Malaysia calendar. */
     val date: String = "",
     /** HH:mm, Malaysia time. */

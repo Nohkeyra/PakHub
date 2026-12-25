@@ -16,6 +16,8 @@ import com.example.data.repository.PdfDownloadResult
 import com.example.data.repository.PresetStreamResult
 import com.example.data.repository.asChange
 import com.example.data.repository.ProfileStreamResult
+import com.example.domain.billing.FinanceEmail
+import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.LiveDataState
@@ -351,12 +353,13 @@ class WorkspaceViewModel(
     }
 
     fun openInvoiceEmailComposer(order: OrderRecord) {
-        _emailPreviewState.value = InvoiceEmailPreviewUiState.Form(order)
+        val orders = (_ordersState.value as? LiveDataState.Ready)?.data.orEmpty()
+        _emailPreviewState.value = InvoiceEmailPreviewUiState.Form(FinanceEmail.withBatch(order, orders))
     }
 
     fun createInvoiceEmailPreview(
         order: OrderRecord,
-        recipientEmail: String,
+        recipients: InvoiceRecipients,
         lang: String,
         submissionMode: String,
         collector: CollectorSubmission = CollectorSubmission(),
@@ -366,7 +369,7 @@ class WorkspaceViewModel(
         viewModelScope.launch {
             val result = adminActionRepository.createInvoiceEmailPreview(
                 orderId = order.id,
-                recipientEmail = recipientEmail,
+                recipients = recipients,
                 lang = lang,
                 submissionMode = submissionMode,
                 collector = collector,

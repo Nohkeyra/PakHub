@@ -26,6 +26,7 @@
     <string name="pricing_remember_client">Guna cara ini untuk semua tempahan pelanggan ini</string>
     <string name="pricing_confirm">Sahkan</string>
     <string name="pricing_confirm_bill">Invois RW dikeluarkan dan dihantar ke %1$s.</string>
+    <string name="pricing_confirm_bill_copy">Invois RW dikeluarkan dan dihantar ke %1$s, salinan ke %2$s.</string>
     <string name="pricing_confirm_no_email">Invois RW dikeluarkan. Tempahan ini tiada e-mel, jadi tiada apa dihantar.</string>
     <string name="pricing_confirm_reprice">Harga pada invois %1$s akan berubah. Hantar PDF baharu kepada pelanggan sendiri.</string>
     <string name="pricing_confirm_consolidated">Harga disimpan. Invois belum dikeluarkan.</string>

@@ -2,6 +2,8 @@ package com.example.complete
 
 import com.example.domain.model.nextStep
 import com.example.domain.model.OrderStep
+import com.example.domain.billing.FinanceEmail
+import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.billing.OrderPricing
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.domain.booking.BookingDraft
@@ -115,6 +117,25 @@ class DomainTest {
         assertEquals(listOf(4), pcs("Sarapan: Kuih Muih Campur (4 pcs per pax)"))
         assertEquals(listOf(2), pcs("Sarapan: Kuih Muih Campur"))
         assertEquals("", Reorder.draftFrom(order.copy(menu = "Set Box Makanan & Minuman", customMenu = "Set Box Makanan dan Minuman"), menu).customMenu)
+    }
+
+    /** The same answers as `invoiceRecipients.test.ts` in Pu. */
+    @Test
+    fun `an invoice goes to the finance office with a copy to the customer`() {
+        assertEquals(InvoiceRecipients("ali@example.com"), FinanceEmail.recipientsOf(order))
+        assertEquals(InvoiceRecipients("ali@example.com"), FinanceEmail.recipientsOf(order.copy(financeEmail = "bukan emel")))
+        assertEquals(InvoiceRecipients("fin@example.com", "ali@example.com"), FinanceEmail.recipientsOf(order.copy(financeEmail = "fin@example.com")))
+        assertEquals(InvoiceRecipients("ali@example.com"), FinanceEmail.recipientsOf(order.copy(financeEmail = "ALI@example.com")))
+        assertEquals(InvoiceRecipients("fin@example.com"), FinanceEmail.recipientsOf(order.copy(email = "", financeEmail = "fin@example.com")))
+    }
+
+    @Test
+    fun `a consolidated invoice uses the one finance e-mail its orders name`() {
+        val held = order.copy(invoiceBatchNo = "B1")
+        val named = held.copy(id = "b", financeEmail = "fin@example.com")
+        assertEquals("fin@example.com", FinanceEmail.withBatch(held, listOf(held, named)).financeEmail)
+        assertEquals("", FinanceEmail.withBatch(held, listOf(held, named, named.copy(id = "c", financeEmail = "lain@example.com"))).financeEmail)
+        assertEquals("", FinanceEmail.withBatch(order, listOf(named)).financeEmail)
     }
 
     @Test

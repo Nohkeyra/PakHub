@@ -48,6 +48,7 @@ data class UpdateDeliveryStageResponseDto(
 data class InvoiceEmailPreviewRequestDto(
     @Json(name = "orderId") val orderId: String,
     @Json(name = "email") val email: String,
+    @Json(name = "cc") val cc: String? = null,
     @Json(name = "lang") val lang: String,
     @Json(name = "submissionMode") val submissionMode: String,
     /** The admin confirmed that this invoice goes to PETRONAS Email Collector; the server refuses it otherwise. */
@@ -68,6 +69,7 @@ data class InvoiceEmailPreviewPayloadDto(
     @Json(name = "subject") val subject: String,
     @Json(name = "text") val text: String,
     @Json(name = "filename") val filename: String,
+    @Json(name = "cc") val cc: String? = null,
     @Json(name = "invoiceNumbers") val invoiceNumbers: List<String> = emptyList(),
     @Json(name = "expiresAt") val expiresAt: Long = 0L,
     @Json(name = "submissionMode") val submissionMode: String = "standard",

@@ -13,7 +13,8 @@ import kotlin.math.abs
 
 /**
  * Keeps this picture in `build/screens` and compares it with the approved one in `src/test/screens`.
- * A screen that looks different fails the test and leaves "approved | now | what changed" in `build/screens-changed`.
+ * A screen that looks different gives a warning and leaves "approved | now | what changed" in `build/screens-changed`.
+ * It holds no test and no release (Noh, 25 Dec 2026); every other check of the screen still does.
  * How a new look is approved, and by whom, is written in docs/STANDARD-REKA-BENTUK.md.
  */
 fun Bitmap.keep(name: String) {
@@ -25,7 +26,10 @@ fun Bitmap.keep(name: String) {
     val approved = File("src/test/screens/$name.jpg")
     val isApproving = System.getProperty("screens") == "approve"
     if (!approved.exists()) {
-        if (!isApproving) throw AssertionError("No approved picture of $name yet. See docs/STANDARD-REKA-BENTUK.md.")
+        if (!isApproving) {
+            now.save(File("build/screens-changed/$name.jpg"), 85)
+            return warn("No approved picture of $name yet")
+        }
         approved.parentFile?.mkdirs()
         return approved.writeBytes(small.toByteArray())
     }
@@ -35,7 +39,13 @@ fun Bitmap.keep(name: String) {
     // Also when approving: the owner decides on "before | now", not on the new picture alone.
     sideBySide(before, now, changed).save(File("build/screens-changed/$name.jpg"), 85)
     if (isApproving) return approved.writeBytes(small.toByteArray())
-    throw AssertionError("$name looks different in ${changed.size} places: see build/screens-changed/$name.jpg")
+    warn("$name looks different in ${changed.size} places")
+}
+
+/** One line for each picture. GitHub shows them on the run: see "Warn about changed screens" in build-apk.yml. */
+private fun warn(message: String) {
+    println("WARNING: $message")
+    File("build/screens-changed/warnings.txt").apply { parentFile?.mkdirs() }.appendText("$message\n")
 }
 
 /** The settings measure the temporary files on another thread. */

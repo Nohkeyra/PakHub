@@ -68,6 +68,7 @@
     <string name="documents_detail_department">Jabatan</string>
     <string name="documents_detail_attn">Attn</string>
     <string name="documents_detail_email">E-mel</string>
+    <string name="documents_detail_finance_email">E-mel kewangan (invois)</string>
     <string name="documents_detail_phone">Telefon</string>
     <string name="documents_detail_billing_address">Alamat bil</string>
     <string name="documents_detail_code">Kod syarikat</string>
@@ -146,6 +147,8 @@
     <string name="admin_feedback_whatsapp_sent">WhatsApp dibuka dengan mesej invois. Tekan Send di sana untuk hantar.</string>
     <string name="admin_email_dialog_title">E-mel invois rasmi</string>
     <string name="admin_email_recipient_label">E-mel penerima</string>
+    <string name="admin_email_copy_label">Salinan kepada (pilihan)</string>
+    <string name="admin_email_copy_sent_label">Salinan</string>
     <string name="admin_email_mode_standard">Standard</string>
     <string name="admin_email_mode_petronas">PETRONAS Collector</string>
     <string name="admin_collector_confirm">Hantar ke PETRONAS Email Collector</string>

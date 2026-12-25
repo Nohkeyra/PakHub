@@ -13,6 +13,7 @@ import com.example.data.remote.UpdateDeliveryStageRequestDto
 import com.example.data.remote.UpdateOrderStatusRequestDto
 import com.example.data.remote.UpdatePaymentStatusRequestDto
 import com.example.data.remote.WawasanApiService
+import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.model.CachedPdfDocument
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.PaymentAdviceItem
@@ -34,7 +35,7 @@ interface AdminActionRepository {
     suspend fun updateDeliveryStage(orderId: String, stage: String): AdminActionResult<String>
     suspend fun createInvoiceEmailPreview(
         orderId: String,
-        recipientEmail: String,
+        recipients: InvoiceRecipients,
         lang: String,
         submissionMode: String,
         collector: CollectorSubmission = CollectorSubmission(),
@@ -155,7 +156,7 @@ class RemoteAdminActionRepository(
 
     override suspend fun createInvoiceEmailPreview(
         orderId: String,
-        recipientEmail: String,
+        recipients: InvoiceRecipients,
         lang: String,
         submissionMode: String,
         collector: CollectorSubmission,
@@ -164,7 +165,8 @@ class RemoteAdminActionRepository(
         val response = apiService.createInvoiceEmailPreview(
             body = InvoiceEmailPreviewRequestDto(
                 orderId = orderId,
-                email = recipientEmail.trim(),
+                email = recipients.to.trim(),
+                cc = recipients.cc.trim().takeIf { it.isNotEmpty() && !isCollector },
                 lang = if (lang == "en") "en" else "bm",
                 submissionMode = if (isCollector) "petronas_collector" else "standard",
                 collectorEligible = if (isCollector) collector.isConfirmed else null,

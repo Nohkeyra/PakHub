@@ -63,8 +63,11 @@ fun WawasanField(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     prefix: String? = null,
+    /** One short line under the field; a problem takes its place. */
+    hint: String? = null,
     problem: String? = null,
     isError: Boolean = problem != null,
+    isReadOnly: Boolean = false,
     minLines: Int = 1,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -94,7 +97,7 @@ fun WawasanField(
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
             prefix = prefix?.let { { Text(it + "\u00A0", style = textStyle) } },
-            supportingText = problem?.let { { Text(it) } },
+            supportingText = (problem ?: hint)?.let { { Text(it) } },
             colors = TextFieldDefaults.colors(
                 unfocusedLabelColor = WawasanTheme.colors.textMuted,
                 unfocusedPlaceholderColor = WawasanTheme.colors.textMuted,
@@ -119,6 +122,7 @@ fun WawasanField(
             value = value,
             onValueChange = onValueChange,
             modifier = fieldModifier,
+            readOnly = isReadOnly,
             textStyle = style,
             cursorBrush = cursor,
             interactionSource = source,

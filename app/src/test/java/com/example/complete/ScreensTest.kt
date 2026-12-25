@@ -73,6 +73,7 @@ import com.example.feature.billing.PricingScreen
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.dashboard.DashboardScreen
+import com.example.delivery.PlacePages
 import com.example.feature.delivery.TrackingPage
 import com.example.feature.delivery.ridden
 import com.example.feature.documents.RevisionsScreen
@@ -103,6 +104,7 @@ import com.example.ui.ConflictsUiState
 import com.example.ui.ConsolidatedUiState
 import com.example.ui.MenuAdminUiState
 import com.example.ui.MenuAdminViewModel
+import com.example.ui.PlaceSearch
 import com.example.ui.PricingUiState
 import com.example.ui.RevisionsUiState
 import com.example.ui.theme.AppThemeMode
@@ -129,6 +131,27 @@ import coil.ImageLoader
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
 import org.junit.Rule
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performScrollTo
+import com.example.data.remote.InvoiceEmailPreviewPayloadDto
+import com.example.domain.billing.FinanceAnswer
+import com.example.domain.billing.FinanceOffice
+import com.example.domain.billing.InvoiceRecipients
+import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BookingEventType
+import com.example.domain.booking.BookingMeal
+import com.example.feature.booking.BookingDetailsStep
+import com.example.feature.documents.AdminEmailPreviewDialog
+import com.example.ui.InvoiceEmailPreviewUiState
+import androidx.compose.foundation.layout.Arrangement
+import com.example.feature.documents.InvoiceRecipientFields
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -754,6 +777,109 @@ class ScreensTest {
         compose.onNodeWithText("Contoh Sdn Bhd").performTextInput("X")
         compose.onNodeWithTag("profile_save").performClick()
         assertEquals("Ahmad", saved?.name)
+    }
+
+    private fun office(answer: FinanceAnswer) = FinanceOffice("Contoh Sdn Bhd", "kewangan@example.com", answer)
+
+    @Test
+    fun financeAcceptedInProfile() = financeInProfile(AppThemeMode.DARK, FinanceAnswer.ACCEPTED, "15A-profil-kewangan-disahkan")
+
+    @Test
+    fun financeAcceptedInProfileLight() = financeInProfile(AppThemeMode.LIGHT, FinanceAnswer.ACCEPTED, "15A-profil-kewangan-disahkan-cerah")
+
+    @Test
+    fun financeWaitingInProfile() = financeInProfile(AppThemeMode.DARK, FinanceAnswer.WAITING, "15B-profil-kewangan-menunggu")
+
+    private fun financeInProfile(theme: AppThemeMode, answer: FinanceAnswer, picture: String) {
+        val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)
+        var saved: UserProfileRecord? = null
+        var again = 0
+        val stored = UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd", billingAddress = "Menara Contoh, Presint 2, 62100 Putrajaya", financeOffice = office(answer))
+        show(theme) { ProfileScreen(session, stored, true, AccountUiState(), true, true, { saved = it }, {}, {}, {}, onAskFinanceAgain = { again++ }) }
+        compose.onNodeWithTag("profile_finance_email").performScrollTo()
+        if (answer == FinanceAnswer.WAITING) compose.onNodeWithTag("profile_finance_again").performScrollTo().performClick()
+        assertEquals(if (answer == FinanceAnswer.WAITING) 1 else 0, again)
+        save(picture)
+        // The mark belongs to the saved address: another one has not been accepted by anyone.
+        compose.onNodeWithTag("profile_finance_email").performTextClearance()
+        compose.onNodeWithTag("profile_finance_email").performTextInput("kewangan@")
+        compose.onAllNodesWithText(if (answer == FinanceAnswer.WAITING) "Menunggu" else "Disahkan").assertCountEquals(0)
+        compose.onNodeWithTag("profile_save").assertIsNotEnabled()
+        compose.onNodeWithTag("profile_finance_email").performTextInput("contoh.com")
+        compose.onNodeWithTag("profile_save").performClick()
+        assertEquals("kewangan@contoh.com", saved?.financeOffice?.email)
+    }
+
+    @Test
+    fun financeEmptyInBooking() = financeInBooking(AppThemeMode.DARK, FinanceOffice(), "3P-butiran-kewangan-kosong")
+
+    @Test
+    fun financeAcceptedInBooking() = financeInBooking(AppThemeMode.DARK, office(FinanceAnswer.ACCEPTED), "3Q-butiran-kewangan-disahkan")
+
+    @Test
+    fun financeAcceptedInBookingLight() = financeInBooking(AppThemeMode.LIGHT, office(FinanceAnswer.ACCEPTED), "3Q-butiran-kewangan-disahkan-cerah")
+
+    @Test
+    fun financeWaitingInBooking() = financeInBooking(AppThemeMode.DARK, office(FinanceAnswer.WAITING), "3R-butiran-kewangan-menunggu")
+
+    private fun financeInBooking(theme: AppThemeMode, office: FinanceOffice, picture: String) {
+        val draft = BookingDraft(
+            eventType = BookingEventType.OFFICE, meals = listOf(BookingMeal.LUNCH), company = "Contoh Sdn Bhd", name = "Ahmad", phone = "012-345 6789",
+            email = "ahmad@example.com", date = "2027-01-06", location = "Putrajaya",
+        )
+        show(theme) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+                BookingDetailsStep(draft, emptyMap(), PlaceSearch(), false, {}, PlacePages.Nothing, financeOffice = office)
+            }
+        }
+        compose.onNodeWithTag("booking_finance_email").performScrollTo()
+        save(picture)
+    }
+
+    /** Who gets the invoice is on screen before it goes, both times: when it is billed and when it is sent again. */
+    @Test
+    fun financeEmailOnBilling() {
+        val priced = order.copy(prices = mapOf("breakfast" to 8.5, "lunch" to 15.0), financeEmail = "kewangan@example.com")
+        show { PricingScreen(priced, PricingUiState(), onSubmit = {}, onBack = {}) }
+        compose.onNodeWithTag("pricing_submit").performClick()
+        compose.onNodeWithText("Invois RW dikeluarkan dan dihantar ke kewangan@example.com, salinan ke ahmad@example.com.").assertExists()
+        saveDialog("10A-harga-emel-kewangan")
+    }
+
+    /** The fields stand outside their dialog: a text field in a dialog never comes to rest in this test. */
+    @Test
+    fun financeEmailInTheMailForm() {
+        var recipients by mutableStateOf(InvoiceRecipients("kewangan@example.com", "ahmad@example.com"))
+        var hasCopy by mutableStateOf(true)
+        show { Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) { InvoiceRecipientFields(recipients, hasCopy) { recipients = it } } }
+        save("29A-hantar-invois-penerima")
+        compose.onNodeWithTag("email_preview_copy_input").performTextClearance()
+        compose.onNodeWithTag("email_preview_copy_input").performTextInput("bos@example.com")
+        assertEquals(InvoiceRecipients("kewangan@example.com", "bos@example.com"), recipients)
+        hasCopy = false
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("email_preview_copy_input").assertCountEquals(0)
+    }
+
+    @Test
+    fun financeEmailBeforeSending() {
+        val billed = order.copy(status = OrderStatus.BILLED, officialInvoiceNo = "RW270001", financeEmail = "kewangan@example.com")
+        val preview = InvoiceEmailPreviewPayloadDto(
+            "p", "kewangan@example.com", "Invois RW270001 - Restoran Wawasan", "Salam, invois dilampirkan.", "Invoice_RW270001.pdf",
+            cc = "ahmad@example.com", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000,
+        )
+        show { AdminEmailPreviewDialog(InvoiceEmailPreviewUiState.ReadyToSend(billed, preview), "bm", { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}) }
+        compose.onNodeWithText("Salinan: ahmad@example.com").assertExists()
+        saveDialog("29B-hantar-invois-sedia")
+    }
+
+    private fun saveDialog(name: String) {
+        compose.waitForIdle()
+        val root = compose.onNode(isDialog()).fetchSemanticsNode().root as ViewRootForTest
+        compose.runOnUiThread {
+            val view = root.view.rootView
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }.keep(name)
+        }
     }
 
     @Test

@@ -15,6 +15,13 @@ data class MenuResponseDto(
 @JsonClass(generateAdapter = true)
 data class CoordinatesDto(val lat: Double, val lng: Double)
 
+/** Body of `POST /api/finance-email`. A blank [email] takes the saved one off. */
+@JsonClass(generateAdapter = true)
+data class FinanceEmailRequestDto(val email: String, val company: String, val lang: String, val resend: Boolean)
+
+@JsonClass(generateAdapter = true)
+data class FinanceEmailResponseDto(val financeEmail: String = "", val state: String = "")
+
 /** Body of `POST /api/orders`. The server sets the owner, status, prices and numbers itself. */
 @JsonClass(generateAdapter = true)
 data class CreateOrderRequestDto(

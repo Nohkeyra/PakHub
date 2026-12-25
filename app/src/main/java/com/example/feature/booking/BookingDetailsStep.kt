@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.Restaurant
+import com.example.domain.billing.FinanceOffice
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingField
@@ -73,6 +74,7 @@ fun BookingDetailsStep(
     places: PlaceActions,
     modifier: Modifier = Modifier,
     savedLocations: SavedLocationActions? = null,
+    financeOffice: FinanceOffice = FinanceOffice(),
 ) {
     val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -177,12 +179,23 @@ fun BookingDetailsStep(
             BookingTextField(
                 value = draft.email,
                 onValueChange = { text -> onEdit { it.copy(email = text) } },
-                label = stringResource(R.string.booking_email),
+                label = stringResource(if (draft.eventType == BookingEventType.OFFICE) R.string.booking_email_own else R.string.booking_email),
                 issue = issues[BookingField.EMAIL],
                 maxLength = 150,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.showsProblemOf(BookingField.EMAIL).testTag("booking_email"),
             )
+            // Asked once. Afterwards the profile holds it, and this only shows that office's answer.
+            if (draft.eventType == BookingEventType.OFFICE && financeOffice.fits(draft.company)) {
+                val isSaved = financeOffice.email.isNotBlank()
+                FinanceEmailField(
+                    value = financeOffice.email.ifBlank { draft.financeEmail },
+                    answer = financeOffice.answer,
+                    onValueChange = if (isSaved) null else { text -> onEdit { it.copy(financeEmail = text) } },
+                    issue = issues[BookingField.FINANCE_EMAIL],
+                    modifier = Modifier.showsProblemOf(BookingField.FINANCE_EMAIL).testTag("booking_finance_email"),
+                )
+            }
             BookingTextField(
                 value = draft.notes,
                 onValueChange = { text -> onEdit { it.copy(notes = text) } },

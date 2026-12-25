@@ -49,6 +49,7 @@ import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.failureText
 import com.example.core.designsystem.gleam
 import com.example.core.time.formatDay
+import com.example.domain.billing.FinanceEmail
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.OrderQuote
 import com.example.domain.billing.formatCents
@@ -174,13 +175,15 @@ fun PricingScreen(
     }
 
     if (confirming && quote != null) {
+        val recipients = FinanceEmail.recipientsOf(order)
         ConfirmDialog(
             title = formatCents(quote.totalCents),
             body = when {
                 consolidated -> stringResource(R.string.pricing_confirm_consolidated)
                 order.hasOwnInvoice -> stringResource(R.string.pricing_confirm_reprice, order.storedInvoiceNumber)
-                order.email.isBlank() -> stringResource(R.string.pricing_confirm_no_email)
-                else -> stringResource(R.string.pricing_confirm_bill, order.email)
+                recipients.to.isBlank() -> stringResource(R.string.pricing_confirm_no_email)
+                recipients.cc.isNotBlank() -> stringResource(R.string.pricing_confirm_bill_copy, recipients.to, recipients.cc)
+                else -> stringResource(R.string.pricing_confirm_bill, recipients.to)
             },
             confirm = stringResource(R.string.pricing_confirm),
             onConfirm = {

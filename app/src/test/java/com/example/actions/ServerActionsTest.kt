@@ -14,6 +14,7 @@ import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.isPdf
 import com.example.domain.model.AdminVerificationState
+import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.model.OrderRecord
 import com.example.feature.documents.PickedPdf
 import com.example.feature.documents.addPdfs
@@ -165,12 +166,12 @@ class ServerActionsTest {
         val answer = CompletableDeferred<AdminActionResult<InvoiceEmailPreviewPayloadDto>>()
         val actions = object : AdminActionRepository by unused() {
             override suspend fun createInvoiceEmailPreview(
-                orderId: String, recipientEmail: String, lang: String, submissionMode: String, collector: CollectorSubmission,
+                orderId: String, recipients: InvoiceRecipients, lang: String, submissionMode: String, collector: CollectorSubmission,
             ) =
                 answer.await()
         }
         val model = WorkspaceViewModel(unused(), unused(), unused(), actions, unused())
-        model.createInvoiceEmailPreview(OrderRecord(id = "a"), "ahmad@example.com", "bm", "standard")
+        model.createInvoiceEmailPreview(OrderRecord(id = "a"), InvoiceRecipients("ahmad@example.com"), "bm", "standard")
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(model.emailPreviewState.value is InvoiceEmailPreviewUiState.LoadingPreview)
         model.dismissEmailPreview()

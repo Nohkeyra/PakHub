@@ -92,7 +92,7 @@ object PlacePages {
         )
     }
 
-    private object Nothing : PlaceActions {
+    object Nothing : PlaceActions {
         override fun searchLocation(text: String) = Unit
         override fun pickLocation(suggestion: LocationSuggestionDto) = Unit
         override fun pickSavedLocation(location: SavedLocation) = Unit
