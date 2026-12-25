@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.domain.model.PickedPlace
 import com.example.domain.model.SavedLocation
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -39,6 +40,13 @@ data class BookingConfirmation(
 /** Why a booking was not sent. [said] is the server's own sentence, when it speaks the customer's language. */
 data class SubmitError(@StringRes val text: Int, val said: String? = null)
 
+/** What the search for a place has brought so far. */
+data class PlaceSearch(
+    val found: List<LocationSuggestionDto> = emptyList(),
+    val isBusy: Boolean = false,
+    val isFailed: Boolean = false,
+)
+
 data class BookingUiState(
     val step: Int = FIRST_STEP,
     val draft: BookingDraft = BookingDraft(),
@@ -46,9 +54,7 @@ data class BookingUiState(
     val menu: List<MenuDish> = emptyList(),
     val isMenuLoading: Boolean = true,
     val isMenuFallback: Boolean = false,
-    val locationSuggestions: List<LocationSuggestionDto> = emptyList(),
-    /** The pin on the map is kept, but no address was found for it. */
-    val isAddressMissing: Boolean = false,
+    val placeSearch: PlaceSearch = PlaceSearch(),
     val isSubmitting: Boolean = false,
     val hasUnconfirmedRequest: Boolean = false,
     /** Counts how often "next" or "send" was held up, so the form can show the first problem again. */
@@ -69,12 +75,22 @@ data class BookingUiState(
     }
 }
 
-interface BookingActions {
-    fun edit(change: (BookingDraft) -> BookingDraft)
-    fun toggleDish(dish: MenuDish)
+/** How the place of the event gets into the form. */
+interface PlaceActions {
+    /** Looks for places; the form stays as it is. */
     fun searchLocation(text: String)
     fun pickLocation(suggestion: LocationSuggestionDto)
     fun pickSavedLocation(location: SavedLocation)
+
+    /** Takes the words as they were typed, without a pin. */
+    fun typeLocation(text: String)
+    fun pickOnMap(place: PickedPlace)
+    suspend fun addressAt(latitude: Double, longitude: Double): String?
+}
+
+interface BookingActions : PlaceActions {
+    fun edit(change: (BookingDraft) -> BookingDraft)
+    fun toggleDish(dish: MenuDish)
     fun next()
     fun back()
     fun goTo(step: Int)
@@ -82,7 +98,6 @@ interface BookingActions {
     fun submit(lang: String)
     fun discardUnconfirmed()
     fun startNew()
-    fun pickOnMap(latitude: Double, longitude: Double)
     fun sendVerificationEmail()
     fun emailVerified()
 }
@@ -163,36 +178,38 @@ class BookingViewModel(
     }
 
     override fun searchLocation(text: String) {
-        edit { it.copy(location = text, latitude = null, longitude = null) }
         searchJob?.cancel()
-        _state.update { it.copy(locationSuggestions = emptyList(), isAddressMissing = false) }
-        if (text.trim().length < MIN_SEARCH_LENGTH) return
+        val asked = text.trim()
+        if (asked.length < MIN_SEARCH_LENGTH) {
+            _state.update { it.copy(placeSearch = PlaceSearch()) }
+            return
+        }
+        _state.update { it.copy(placeSearch = PlaceSearch(isBusy = true)) }
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
-            val found = repository.searchLocations(text.trim())
-            _state.update { it.copy(locationSuggestions = found) }
+            val found = repository.searchLocations(asked)
+            _state.update { it.copy(placeSearch = PlaceSearch(found.orEmpty(), isFailed = found == null)) }
         }
     }
 
-    override fun pickLocation(suggestion: LocationSuggestionDto) {
-        searchJob?.cancel()
-        edit {
-            it.copy(location = suggestion.displayName, latitude = suggestion.lat, longitude = suggestion.lng)
-        }
-        _state.update { it.copy(locationSuggestions = emptyList(), isAddressMissing = false) }
+    override fun typeLocation(text: String) = place { it.copy(location = text.trim(), latitude = null, longitude = null) }
+
+    override fun pickLocation(suggestion: LocationSuggestionDto) =
+        place { it.copy(location = suggestion.displayName, latitude = suggestion.lat, longitude = suggestion.lng) }
+
+    override fun pickSavedLocation(location: SavedLocation) = place {
+        it.copy(
+            location = location.address,
+            locationDetails = location.details,
+            latitude = location.latitude,
+            longitude = location.longitude,
+        )
     }
 
-    override fun pickSavedLocation(location: SavedLocation) {
+    private fun place(change: (BookingDraft) -> BookingDraft) {
         searchJob?.cancel()
-        edit {
-            it.copy(
-                location = location.address,
-                locationDetails = location.details,
-                latitude = location.latitude,
-                longitude = location.longitude,
-            )
-        }
-        _state.update { it.copy(locationSuggestions = emptyList(), isAddressMissing = false) }
+        _state.update { it.copy(placeSearch = PlaceSearch()) }
+        edit(change)
     }
 
     override fun next() {
@@ -215,7 +232,7 @@ class BookingViewModel(
                 step = step.coerceIn(BookingUiState.FIRST_STEP, BookingUiState.REVIEW_STEP),
                 issues = emptyMap(),
                 submitError = null,
-                locationSuggestions = emptyList(),
+                placeSearch = PlaceSearch(),
             )
         }
         persist()
@@ -290,16 +307,18 @@ class BookingViewModel(
     /** The address is proven: what the server refused can be sent again. */
     override fun emailVerified() = _state.update { it.copy(needsVerifiedEmail = false, verificationSent = false, submitError = null) }
 
-    override fun pickOnMap(latitude: Double, longitude: Double) {
-        searchJob?.cancel()
-        edit { it.copy(latitude = latitude, longitude = longitude) }
-        _state.update { it.copy(isAddressMissing = false) }
+    override fun pickOnMap(place: PickedPlace) {
+        val text = place.text ?: return
+        place { it.copy(location = text, latitude = place.point.latitude, longitude = place.point.longitude) }
+        if (!place.address.isNullOrBlank()) return
+        // The address was still on its way: it joins the name, unless the customer has changed the place meanwhile.
         searchJob = viewModelScope.launch {
-            val address = repository.addressAt(latitude, longitude)
-            if (address != null) edit { it.copy(location = address) }
-            _state.update { it.copy(isAddressMissing = address == null) }
+            val whole = place.copy(address = addressAt(place.point.latitude, place.point.longitude) ?: return@launch).text ?: return@launch
+            edit { if (it.location == text && it.latitude == place.point.latitude) it.copy(location = whole) else it }
         }
     }
+
+    override suspend fun addressAt(latitude: Double, longitude: Double) = repository.addressAt(latitude, longitude)
 
     override fun startNew() {
         val previous = _state.value

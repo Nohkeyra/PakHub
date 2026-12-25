@@ -271,8 +271,9 @@ def venue_map():
             break
         adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
         time.sleep(1)
+    picture("14-venue-form")
     tap("Pilih pada peta|Choose on the map")
-    find("Guna tempat ini|Use this place")
+    find("Hantar ke sini|Deliver here")
     time.sleep(SCENE_SECONDS)
     picture("14-venue-map")
     check_crash()
@@ -285,10 +286,31 @@ def venue_map():
         time.sleep(2)
     if any((n.get("text") or "") in ("Cuba lagi", "Retry") for n in nodes()):
         sys.exit("My location was not found")
+    # The distances show that the list is about this place.
+    find(r"\d+ m")
     time.sleep(SCENE_SECONDS)
     picture("14-venue-map-here")
+    tap(r"\d+ m")
+    time.sleep(SCENE_SECONDS)
+    picture("14-venue-map-chosen")
+    # A finger on the map: the list goes and the sign follows the middle.
+    adb("shell", "input", "swipe", "300", "900", "420", "780", "600")
+    find("Tunjuk senarai|Show the list")
+    time.sleep(SCENE_SECONDS)
+    picture("14-venue-map-large")
     check_crash()
-    # Close the map, then go back to the menu.
+    tap("Tunjuk senarai|Show the list")
+    find("Dekat dengan awak|Near you|Berdekatan|Close by")
+    tap("Hantar ke sini|Deliver here")
+    # The small map in the form has taken the place of the large one.
+    find("Ubah pada peta|Change on the map")
+    time.sleep(SCENE_SECONDS)
+    picture("14-venue-form-chosen")
+    check_crash()
+    tap("Lokasi|Location")
+    find("Majlis di mana\\?|Where is the event\\?")
+    picture("14-venue-sheet")
+    # Close the sheet, then go back to the menu.
     for _ in range(2):
         adb("shell", "input", "keyevent", "BACK")
         time.sleep(1.5)

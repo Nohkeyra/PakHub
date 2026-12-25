@@ -447,7 +447,9 @@ class BookingScreenTest {
         override fun submit(lang: String) { calls += "submit $lang" }
         override fun discardUnconfirmed() { calls += "discard" }
         override fun startNew() { calls += "new" }
-        override fun pickOnMap(latitude: Double, longitude: Double) { calls += "map" }
+        override fun pickOnMap(place: com.example.domain.model.PickedPlace) { calls += "map" }
+        override fun typeLocation(text: String) { calls += "typed $text" }
+        override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
         override fun sendVerificationEmail() { calls += "verify" }
         override fun emailVerified() { calls += "verified" }
     }

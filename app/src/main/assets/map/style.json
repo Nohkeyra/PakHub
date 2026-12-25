@@ -4,6 +4,13 @@
   "o": {
    "type": "vector",
    "url": "https://tiles.openfreemap.org/planet"
+  },
+  "chosen": {
+   "type": "geojson",
+   "data": {
+    "type": "FeatureCollection",
+    "features": []
+   }
   }
  },
  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
@@ -367,6 +374,19 @@
    }
   },
   {
+   "id": "chosen",
+   "type": "fill-extrusion",
+   "source": "chosen",
+   "paint": {
+    "fill-extrusion-color": "@fire",
+    "fill-extrusion-height": [
+     "get",
+     "height"
+    ],
+    "fill-extrusion-vertical-gradient": true
+   }
+  },
+  {
    "id": "places",
    "type": "symbol",
    "source": "o",
@@ -390,6 +410,37 @@
    },
    "paint": {
     "text-color": "@text",
+    "text-halo-color": "@halo",
+    "text-halo-width": 1.8
+   }
+  },
+  {
+   "id": "halls",
+   "type": "symbol",
+   "source": "o",
+   "source-layer": "poi",
+   "minzoom": 15,
+   "layout": {
+    "visibility": "none",
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 12,
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-color": "@hall",
     "text-halo-color": "@halo",
     "text-halo-width": 1.8
    }
