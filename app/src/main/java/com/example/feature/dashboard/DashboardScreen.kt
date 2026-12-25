@@ -44,6 +44,7 @@ import com.example.core.designsystem.BrandHeader
 import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.GoldPanel
+import com.example.core.designsystem.BigFigure
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.RollingText
@@ -219,12 +220,6 @@ private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecor
             }
         }
     }
-}
-
-@Composable
-private fun BigFigure(number: Int, unit: String) = Column {
-    RollingText(number.toString(), figure(FigureSize.HERO), HeritageInk)
-    Text(unit, style = MaterialTheme.typography.titleSmall, color = HeritageInk)
 }
 
 private class Todo(

@@ -165,7 +165,15 @@
     <string name="order_rejection_reason">Reason: %1$s</string>
     <string name="order_cancellation_charge">Cancellation cost to pay: %1$s</string>
     <string name="admin_cancel_order_title">Cancel this order?</string>
-    <string name="admin_cancel_request_title">The customer asks to cancel</string>
+    <string name="admin_cancel_question">What is your decision?</string>
+    <plurals name="admin_cancel_days_left">
+        <item quantity="one">day left</item>
+        <item quantity="other">days left</item>
+    </plurals>
+    <string name="admin_cancel_choose">Choose one first</string>
+    <string name="admin_cancel_type_charge">Type the charge</string>
+    <string name="admin_cancel_do">Cancel without a charge</string>
+    <string name="admin_cancel_do_charge">Cancel, charge %1$s</string>
     <string name="admin_cancel_request_answer">Answer the request</string>
     <string name="admin_cancel_without_charge">Cancel without a charge</string>
     <string name="admin_cancel_without_charge_hint">The ingredients have not been bought.</string>

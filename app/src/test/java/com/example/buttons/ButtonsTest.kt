@@ -13,6 +13,7 @@ import android.media.ImageReader
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,12 +31,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -59,7 +58,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsSelected
@@ -114,7 +112,7 @@ import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.booking.CompanyField
-import com.example.feature.documents.CancelOrderDialog
+import com.example.feature.documents.CancelOrderChoices
 import com.example.feature.documents.CollectorForm
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.inbox.InboxBell
@@ -893,11 +891,10 @@ class ButtonsTest {
         tab("documents")
         compose.onNodeWithTag("order_card_o1").performClick()
         press("Jawab permintaan batal")
-        sees("Pelanggan minta batal")
-        // The amount is typed in a dialog, which never comes to rest here; how it is read is in DomainTest.
-        compose.onNodeWithTag("cancel_without_charge").assertExists()
-        compose.onNodeWithTag("cancel_with_charge").assertExists()
-        compose.onNodeWithTag("cancel_keep_order").performClick()
+        sees("Apa keputusan anda?")
+        compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_keep_order").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("server o1 approved null"), calls)
     }
@@ -913,7 +910,8 @@ class ButtonsTest {
         compose.waitForIdle()
         sees("Batalkan tempahan ini?")
         compose.onAllNodesWithTag("cancel_keep_order").assertCountEquals(0)
-        compose.onNodeWithTag("cancel_without_charge").performClick()
+        compose.onNodeWithTag("cancel_without_charge").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("server o1 cancelled null"), calls)
     }
@@ -1022,51 +1020,25 @@ class ButtonsTest {
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun `pictures of the answer to a request to cancel, light on a small phone`() = cancelPictures(AppThemeMode.LIGHT, "cerah-kecil")
 
+    /** Drawn on a page: a sheet with a text field never comes to rest here. The charge is typed as the admin types it. */
     private fun cancelPictures(theme: AppThemeMode, suffix: String, textScale: Float = 1f) {
-        openCancelDialog(theme, textScale)
-        save("34-jawab-batal-$suffix", "cancel_without_charge")
-    }
-
-    @Test
-    fun `picture of the charge for a cancelled order, dark`() = chargePicture(AppThemeMode.DARK, "gelap")
-
-    @Test
-    fun `picture of the charge for a cancelled order, light`() = chargePicture(AppThemeMode.LIGHT, "cerah")
-
-    @Test
-    fun `picture of the charge for a cancelled order, dark with double text`() = chargePicture(AppThemeMode.DARK, "gelap-tulisan-200", 2f)
-
-    @Test
-    @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun `picture of the charge for a cancelled order, light on a small phone`() = chargePicture(AppThemeMode.LIGHT, "cerah-kecil")
-
-    /** The dialog with the amount never comes to rest here, so the clock and the window are moved by hand. */
-    private fun chargePicture(theme: AppThemeMode, suffix: String, textScale: Float = 1f) {
-        openCancelDialog(theme, textScale)
-        val press = compose.onNodeWithTag("cancel_with_charge").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        compose.mainClock.autoAdvance = false
-        compose.runOnUiThread { press() }
-        val looper = shadowOf(Looper.getMainLooper())
-        repeat(40) {
-            compose.runOnUiThread { Snapshot.sendApplyNotifications() }
-            compose.mainClock.advanceTimeByFrame()
-            repeat(5) { looper.runOneTask() }
-        }
-        val view = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
-        compose.runOnUiThread {
-            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }.keep("35-caj-batal-$suffix")
-        }
-    }
-
-    /** Opened after the page, as in the app: a dialog takes its text size from the page that is already there. */
-    private fun openCancelDialog(theme: AppThemeMode, textScale: Float) {
         Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, textScale)
         val order = invoiced.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
-        var isOpen by mutableStateOf(false)
-        compose.setContent { Themed(theme) { if (isOpen) CancelOrderDialog(order, {}, {}, {}) } }
-        compose.waitForIdle()
-        isOpen = true
-        compose.waitForIdle()
+        val given = mutableListOf<Long?>()
+        compose.setContent {
+            Themed(theme) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    CancelOrderChoices(order, "2099-01-03", english = false, onCancelOrder = { given += it }, onKeepOrder = {})
+                }
+            }
+        }
+        savePage("34-jawab-batal-$suffix")
+        compose.onNodeWithTag("cancel_with_charge").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_charge_amount").performTextInput("250")
+        savePage("35-caj-batal-$suffix")
+        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
+        assertEquals(listOf<Long?>(25_000L), given)
     }
 
     @Test

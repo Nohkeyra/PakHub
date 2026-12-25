@@ -160,7 +160,14 @@
     <string name="order_rejection_reason">Sebab ditolak: %1$s</string>
     <string name="order_cancellation_charge">Kos pembatalan perlu dibayar: %1$s</string>
     <string name="admin_cancel_order_title">Batalkan tempahan ini?</string>
-    <string name="admin_cancel_request_title">Pelanggan minta batal</string>
+    <string name="admin_cancel_question">Apa keputusan anda?</string>
+    <plurals name="admin_cancel_days_left">
+        <item quantity="other">hari lagi</item>
+    </plurals>
+    <string name="admin_cancel_choose">Pilih satu dahulu</string>
+    <string name="admin_cancel_type_charge">Taip jumlah caj</string>
+    <string name="admin_cancel_do">Batalkan tanpa caj</string>
+    <string name="admin_cancel_do_charge">Batalkan, caj %1$s</string>
     <string name="admin_cancel_request_answer">Jawab permintaan batal</string>
     <string name="admin_cancel_without_charge">Batal tanpa caj</string>
     <string name="admin_cancel_without_charge_hint">Bahan belum dibeli.</string>

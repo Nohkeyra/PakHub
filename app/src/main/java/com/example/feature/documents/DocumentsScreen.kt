@@ -329,8 +329,10 @@ fun DocumentsScreen(
     }
 
     endOrder?.let { order ->
-        CancelOrderDialog(
+        CancelOrderSheet(
             order = order,
+            today = today,
+            english = language == AppLanguage.ENGLISH,
             onCancelOrder = { charge -> extras.onCancelAsAdmin(order, charge) },
             onKeepOrder = { extras.onKeepAsAdmin(order) },
             onDismiss = { endOrder = null },
