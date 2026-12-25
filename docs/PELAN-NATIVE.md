@@ -12,7 +12,7 @@
 |---|---|
 | Log masuk Google | Siap, belum diuji di telefon |
 | Log masuk, daftar dan lupa kata laluan dengan e-mel | Siap |
-| Log masuk dengan kod 6 digit melalui e-mel, tanpa kata laluan; Google di atas, kata laluan di sebalik pautan, sama seperti Pu. Tetamu yang tekan hantar log masuk, kemudian terus kembali ke tempahannya. E-mel belum sah dan padam akaun tanpa kata laluan juga guna kod | Siap, belum dibina dan belum diuji di telefon; perlu server Pu dengan `/api/auth/email-code` |
+| Log masuk dengan kod 6 digit melalui e-mel, tanpa kata laluan; Google di atas, kata laluan di sebalik pautan, sama seperti Pu. Tetamu yang tekan hantar log masuk, kemudian terus kembali ke tempahannya. E-mel belum sah dan padam akaun tanpa kata laluan juga guna kod (1.27.0) | Siap, belum diuji di telefon; perlu server Pu dengan `/api/auth/email-code` |
 | Senarai order, PDF invois dan sebut harga | Siap |
 | Tukar status, tanda bayar, peringkat penghantaran | Siap |
 | E-mel dan WhatsApp invois, Payment Advice | Siap |
