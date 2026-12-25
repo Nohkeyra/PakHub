@@ -1,5 +1,7 @@
 # PakHub (`com.wawasan.hub`)
 
+**PakHub is the name of the repository only. The app and its APK are called Wawasan✘Order** (`Wawasan-Order.apk`), so nothing a user sees says PakHub.
+
 Native Android app of Restoran Wawasan: Kotlin and Jetpack Compose only, no WebView.
 Owner: Noh. He works from a Pixel 7. Reply in casual Malay, short and blunt.
 

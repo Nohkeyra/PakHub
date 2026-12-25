@@ -140,6 +140,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.26.0 | Kad terurai `2-hidangan-terurai*` (kad dan nama sahaja; bahan 3D dilihat dalam gambar emulator `16-dish-*`) | Noh, 24 Dis 2026 (contoh bergerak Nasi Lemak Ayam Goreng) |
 | 1.26.1 | Menu dan kad `2-menu*`, `2-hidangan-*`: hanya gambar Soto Ayam berubah (kini ada kacang) | Noh, 24 Dis 2026 (gambar daripada Noh sendiri) |
 | 1.26.2 | Buka dan tutup kad, Daging Masak Merah dalam 3D: gambar rujukan tidak berubah (gerakan dan bahan 3D dilihat dalam gambar emulator `16-dish-*`) | Noh, 25 Dis 2026 (contoh bergerak Daging Masak Merah) |
+| 1.26.2 | Tetapan `3A-*`, `3B-*`, `saiz/*-tetapan`: hanya "PakHub versi" menjadi "Wawasan✘Order versi" | Noh, 25 Dis 2026 ("PakHub tu nama pada repo je") |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
