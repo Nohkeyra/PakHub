@@ -33,6 +33,7 @@ import org.json.JSONObject
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.maps.Style
+import org.maplibre.geojson.FeatureCollection
 import org.maplibre.android.snapshotter.MapSnapshotter
 
 /** A small picture of the chosen place. Without the network the pin stands on plain ground. */
@@ -51,10 +52,13 @@ fun PlaceThumbnail(point: MapPoint, modifier: Modifier = Modifier) {
 
 private suspend fun takePicture(context: Context, point: MapPoint, colors: MapColors): Bitmap? {
     MapLibre.getInstance(context)
-    val camera = CameraPosition.Builder().target(point.onMap()).zoom(16.6).tilt(45.0).build()
+    val lit = LitBuildings[point]
+    val near = MapView3d(zoom = 16.6, tilt = 45.0, bearing = 0.0, height = SIDE.toDouble())
+    val zoom = if (lit == null) near.zoom else MapPlaces.zoomFor(point, lit, near, space = SIDE / 2.0).coerceAtLeast(FARTHEST)
+    val camera = CameraPosition.Builder().target(point.onMap()).zoom(zoom).tilt(near.tilt).build()
     val options = MapSnapshotter.Options(SIDE, SIDE)
         .withPixelRatio(context.resources.displayMetrics.density)
-        .withStyleBuilder(Style.Builder().fromJson(quietStyle(colors.style(context), LitBuildings[point])))
+        .withStyleBuilder(Style.Builder().fromJson(quietStyle(colors.style(context), lit)))
         .withCameraPosition(camera)
         .withLogo(false)
         .withAttribution(false)
@@ -70,8 +74,9 @@ internal fun quietStyle(style: String, lit: Building?): String {
     val json = JSONObject(style)
     val layers = json.getJSONArray("layers")
     json.put("layers", JSONArray((0 until layers.length()).map(layers::getJSONObject).filter { it.getString("type") != "symbol" }))
-    if (lit != null) json.getJSONObject("sources").getJSONObject(CHOSEN).put("data", JSONObject(lit.asFeature().toJson()))
+    if (lit != null) json.getJSONObject("sources").getJSONObject(CHOSEN).put("data", JSONObject(FeatureCollection.fromFeatures(lit.asFeatures()).toJson()))
     return json.toString()
 }
 
 private const val SIDE = 80
+private const val FARTHEST = 15.4

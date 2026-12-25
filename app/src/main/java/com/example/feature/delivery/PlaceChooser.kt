@@ -22,6 +22,9 @@ interface PlaceMap {
     fun buildingAt(point: MapPoint): Building?
     fun light(building: Building?)
     fun moveTo(point: MapPoint)
+
+    /** Steps back until all of a high building is seen under the sign. */
+    fun fit(point: MapPoint, building: Building)
 }
 
 /**
@@ -65,6 +68,11 @@ class PlaceChooser(
     var isNearPerson by mutableStateOf(false)
         private set
 
+    /** The building the sign stands on. */
+    var building by mutableStateOf<Building?>(null)
+        private set
+    private var fitted: MapPoint? = null
+
     private var address: String? = start?.address
     private var addressJob: Job? = null
     private var asked: MapPoint? = null
@@ -88,7 +96,11 @@ class PlaceChooser(
         if (!isList && fromList == null) point = middle
         val here = point ?: return
         val building = map.buildingAt(here)
-        map.light(building)
+        light(building)
+        if (isWhole && isList && building != null && fitted != here) {
+            fitted = here
+            map.fit(here, building)
+        }
         if (!isNamed && fromList == null && places != null) {
             val found = MapPlaces.nameAt(here, building, places)
             if (found != null) name = found
@@ -102,7 +114,7 @@ class PlaceChooser(
         isMoving = true
         point = null
         forgetPlace()
-        map.light(null)
+        light(null)
     }
 
     fun choose(place: NamedPlace) {
@@ -112,7 +124,7 @@ class PlaceChooser(
         point = place.point
         name = place.name
         isMoving = false
-        map.light(null)
+        light(null)
         map.moveTo(place.point)
     }
 
@@ -126,7 +138,7 @@ class PlaceChooser(
             isNamed = false
             name = null
             point = here
-            map.light(null)
+            light(null)
         }
         map.moveTo(here)
     }
@@ -149,7 +161,13 @@ class PlaceChooser(
         settled(isWhole = true)
     }
 
+    private fun light(building: Building?) {
+        this.building = building
+        map.light(building)
+    }
+
     private fun forgetPlace() {
+        fitted = null
         fromList = null
         address = null
         asked = null

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
@@ -123,27 +124,29 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
     override fun buildingAt(point: MapPoint): Building? {
         val source = tiles() ?: return null
         // One feature holds hundreds of houses of the same height, so each outline is looked at.
-        for (feature in source.querySourceFeatures(arrayOf("building"), null)) {
-            val height = max((feature.getNumberProperty("render_height") ?: LOW_HOUSE).toDouble(), LOW_HOUSE)
+        val parts = source.querySourceFeatures(arrayOf("building"), null).flatMap { feature ->
             val houses = when (val shape = feature.geometry()) {
                 is Polygon -> listOf(shape.coordinates())
                 is MultiPolygon -> shape.coordinates()
-                else -> continue
+                else -> emptyList()
             }
-            for (rings in houses) {
-                val outline = rings.firstOrNull()?.map { MapPoint(it.latitude(), it.longitude()) } ?: continue
-                val house = Building(outline, height)
-                if (with(MapPlaces) { house.contains(point) }) return house
+            // As the layer "buildings" of the style draws them.
+            val top = max((feature.getNumberProperty("render_height") ?: LOW_HOUSE).toDouble(), LOW_HOUSE)
+            val base = (feature.getNumberProperty("render_min_height") ?: 0).toDouble()
+            houses.mapNotNull { rings ->
+                val first = rings.firstOrNull()?.firstOrNull() ?: return@mapNotNull null
+                if (MapPlaces.meters(point, MapPoint(first.latitude(), first.longitude())) > AROUND_METERS) return@mapNotNull null
+                BuildingPart(rings.map { ring -> ring.map { MapPoint(it.latitude(), it.longitude()) } }, base, top)
             }
         }
-        return null
+        return MapPlaces.buildingAt(point, parts)
     }
 
     override fun light(building: Building?) {
         val style = sheet.style
         if (lit == building || style == null) return
         lit = building
-        style.show(CHOSEN, listOfNotNull(building?.asFeature()))
+        style.show(CHOSEN, building?.asFeatures().orEmpty())
     }
 
     /** New colours or a second try: the style is another one, with nothing on it. */
@@ -155,6 +158,24 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
         val map = sheet.map ?: return
         val zoom = max(map.cameraPosition.zoom, NEAR_ZOOM)
         map.animateCamera(CameraUpdateFactory.newLatLngZoom(point.onMap(), zoom))
+    }
+
+    override fun fit(point: MapPoint, building: Building) {
+        val map = sheet.map ?: return
+        val view = view3d() ?: return
+        val zoom = MapPlaces.zoomFor(point, building, view, space = view.height / 2 - SIGN_ROOM)
+        if (zoom < view.zoom) map.animateCamera(CameraUpdateFactory.newLatLngZoom(point.onMap(), zoom))
+    }
+
+    fun roofAbove(point: MapPoint, building: Building): Dp? {
+        moves
+        return view3d()?.let { MapPlaces.roofAbove(point, building, it).dp }
+    }
+
+    private fun view3d(): MapView3d? {
+        val view = sheet.view?.takeIf { it.height > 0 } ?: return null
+        val camera = sheet.map?.cameraPosition ?: return null
+        return MapView3d(camera.zoom, camera.tilt, camera.bearing, height = view.height / view.resources.displayMetrics.density.toDouble())
     }
 
     fun onScreen(point: MapPoint): Offset? {
@@ -169,25 +190,30 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
 
     private companion object {
         const val LOW_HOUSE = 8.0
+        const val AROUND_METERS = 500.0
+
+        /** For the board over the roof, in dp. */
+        const val SIGN_ROOM = 88.0
     }
 }
 
 internal const val CHOSEN = "chosen"
 
-/** A little larger than the house, so that its walls do not flicker through. */
-internal fun Building.asFeature(): Feature {
-    val middleLatitude = outline.sumOf { it.latitude } / outline.size
-    val middleLongitude = outline.sumOf { it.longitude } / outline.size
-    val ring = outline.map {
-        Point.fromLngLat(
-            middleLongitude + (it.longitude - middleLongitude) * WIDER,
-            middleLatitude + (it.latitude - middleLatitude) * WIDER,
-        )
+/** A little larger than the building, so that its walls do not flicker through. */
+internal fun Building.asFeatures(): List<Feature> = parts.map { part ->
+    val rings = part.rings.mapIndexed { index, ring ->
+        val middle = with(MapPlaces) { ring.middle() }
+        // A hole gets smaller where the outline gets larger.
+        ring.map { corner -> with(MapPlaces) { corner.moved(middle, if (index == 0) SKIN_METERS else -SKIN_METERS) } }
+            .map { Point.fromLngLat(it.longitude, it.latitude) }
     }
-    return Feature.fromGeometry(Polygon.fromLngLats(listOf(ring))).apply { addNumberProperty("height", height + 1.5) }
+    Feature.fromGeometry(Polygon.fromLngLats(rings)).apply {
+        addNumberProperty("base", part.base)
+        addNumberProperty("height", part.top + SKIN_METERS)
+    }
 }
 
-private const val WIDER = 1.015
+private const val SKIN_METERS = 0.6
 
 /** The buildings that were lit, for the small picture in the form. Forgotten when Android ends the app. */
 internal object LitBuildings {
@@ -239,6 +265,7 @@ fun PlacePickerDialog(
             isReady = sheet.map != null,
             here = rememberHere(findPlace, isQuietStart = opened.place == null, onFound = chooser::found),
             onScreen = map::onScreen,
+            roofAbove = map::roofAbove,
             onRetry = { sheet.tries++ },
             onConfirm = {
                 chooser.picked?.let {
@@ -307,6 +334,7 @@ internal fun PlacePickerPage(
     isReady: Boolean,
     here: Here,
     onScreen: (MapPoint) -> Offset?,
+    roofAbove: (MapPoint, Building) -> Dp?,
     onRetry: () -> Unit,
     onConfirm: () -> Unit,
     onSearch: () -> Unit,
@@ -336,7 +364,7 @@ internal fun PlacePickerPage(
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         map(Modifier.fillMaxSize())
                         if (chooser.isList) NearbyNumbers(chooser, onScreen)
-                        if (chooser.hasSign) EventSign(chooser, onRename = { isRenaming = true }, Modifier.align(Alignment.Center))
+                        if (chooser.hasSign) EventSign(chooser, roofAbove, onRename = { isRenaming = true }, Modifier.align(Alignment.Center))
                         RoundIconButton(
                             Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back), onClose,
                             Modifier.align(Alignment.TopStart).padding(16.dp).testTag("map_close"),
@@ -385,12 +413,14 @@ internal fun PlacePickerPage(
 
 /** A sign as at the entrance of an event, planted in the middle of the map. */
 @Composable
-private fun EventSign(chooser: PlaceChooser, onRename: () -> Unit, modifier: Modifier) {
+private fun EventSign(chooser: PlaceChooser, roofAbove: (MapPoint, Building) -> Dp?, onRename: () -> Unit, modifier: Modifier) {
     val colors = WawasanTheme.colors
     val isLarge = !chooser.isList
     // Lifted while the map moves, planted when it stands still.
     val lift by animateDpAsState(if (chooser.isMoving) 12.dp else 0.dp, label = "lift")
-    val pole = if (isLarge) 56.dp else 28.dp
+    // The board stands over the roof, so that the building is seen under it.
+    val roof = chooser.building?.let { building -> chooser.point?.let { roofAbove(it, building) } } ?: 0.dp
+    val pole = max(if (isLarge) 56.dp else 28.dp, roof + 8.dp)
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.offset(y = 4.dp).size(20.dp, 8.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape))
         Column(
@@ -428,14 +458,15 @@ private fun EventSign(chooser: PlaceChooser, onRename: () -> Unit, modifier: Mod
                 }
             }
             // The edge keeps it visible on a dark map.
-            Box(Modifier.size(8.dp, pole).background(colors.onAccentFill).border(1.5.dp, colors.accentFill))
+            Box(Modifier.weight(1f, fill = false).size(8.dp, pole).background(colors.onAccentFill).border(1.5.dp, colors.accentFill))
         }
     }
 }
 
-/** The lower edge stands where the middle would be. */
+/** The lower edge stands where the middle would be, and the upper edge stays on the map. */
 private fun Modifier.raised() = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val room = constraints.maxHeight / 2 - 8.dp.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = room.coerceAtLeast(0)))
     layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
 }
 

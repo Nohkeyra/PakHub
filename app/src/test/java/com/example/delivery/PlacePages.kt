@@ -47,6 +47,7 @@ object PlacePages {
         override fun buildingAt(point: MapPoint): Building? = null
         override fun light(building: Building?) = Unit
         override fun moveTo(point: MapPoint) = Unit
+        override fun fit(point: MapPoint, building: Building) = Unit
     }
 
     @Composable
@@ -61,6 +62,7 @@ object PlacePages {
                 val (east, north) = (it.longitude - hall.point.longitude) to (it.latitude - hall.point.latitude)
                 with(density) { Offset((206 + east * 110_000).toFloat().dp.toPx(), (180 - north * 110_000).toFloat().dp.toPx()) }
             },
+            roofAbove = { _, _ -> null },
             onRetry = { calls += "retry" }, onConfirm = { chooser.picked?.let(onConfirm) }, onSearch = { calls += "search" }, onClose = { calls += "close" },
         ) { modifier -> Box(modifier.background(ground)) }
     }

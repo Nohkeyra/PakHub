@@ -3,6 +3,8 @@ package com.example.delivery
 import com.example.data.repository.MapPoint
 import com.example.domain.model.PickedPlace
 import com.example.feature.delivery.Building
+import com.example.feature.delivery.BuildingPart
+import com.example.feature.delivery.MapView3d
 import com.example.feature.delivery.MapPlaces
 import com.example.feature.delivery.NamedPlace
 import com.example.feature.delivery.PlaceChooser
@@ -20,9 +22,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** The choice of a place, also without network, with late answers and with another press in between. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class) // for org.json
 class PlaceChooserTest {
     private val hall = NamedPlace("Dewan Seri", MapPoint(2.9200, 101.6800))
     private val office = NamedPlace("Pejabat Tanah", MapPoint(2.9210, 101.6800))
@@ -36,6 +41,8 @@ class PlaceChooserTest {
         override fun buildingAt(point: MapPoint) = building
         override fun light(building: Building?) { lit += building }
         override fun moveTo(point: MapPoint) { middle = point }
+        val fitted = mutableListOf<MapPoint>()
+        override fun fit(point: MapPoint, building: Building) { fitted += point }
     }
 
     private fun TestScope.chooser(map: PlaceMap, start: PickedPlace? = null, answer: suspend () -> String? = { null }) =
@@ -165,7 +172,7 @@ class PlaceChooserTest {
 
     @Test fun `a building names itself after the place inside it`() {
         val square = listOf(MapPoint(0.0, 0.0), MapPoint(0.0, 0.001), MapPoint(0.001, 0.001), MapPoint(0.001, 0.0))
-        val house = Building(square, 10.0)
+        val house = Building(listOf(BuildingPart(listOf(square), 0.0, 10.0)))
         val inside = NamedPlace("Dalam", MapPoint(0.0009, 0.0009))
         val beside = NamedPlace("Sebelah", MapPoint(0.0001, -0.0001))
         assertTrue(with(MapPlaces) { house.contains(MapPoint(0.0005, 0.0005)) })
@@ -173,6 +180,62 @@ class PlaceChooserTest {
         assertEquals("Dalam", MapPlaces.nameAt(MapPoint(0.0001, 0.0001), house, listOf(beside, inside)))
         assertEquals("Sebelah", MapPlaces.nameAt(MapPoint(0.0001, 0.0), null, listOf(beside, inside)))
         assertNull(MapPlaces.nameAt(MapPoint(0.0005, 0.0005), null, listOf(beside, inside)))
+    }
+
+    private fun box(west: Int, south: Int, side: Int, base: Double = 0.0, top: Double = 10.0): BuildingPart {
+        fun at(x: Int, y: Int) = MapPoint(y / 111_320.0, x / 111_320.0)
+        return BuildingPart(listOf(listOf(at(west, south), at(west + side, south), at(west + side, south + side), at(west, south + side), at(west, south))), base, top)
+    }
+
+    @Test fun `a building is all of its parts and none of its neighbours`() {
+        val hall = box(0, 0, 40)
+        val dome = box(10, 10, 10, base = 10.0, top = 25.0)
+        val tower = box(35, 35, 10, top = 60.0) // reaches out of the hall
+        val terrace = box(40, 0, 30) // shares the wall
+        val minaret = box(-14, 10, 6, top = 50.0)
+        val hut = box(-14, 30, 6, top = 8.0)
+        val found = MapPlaces.buildingAt(MapPoint(5 / 111_320.0, 5 / 111_320.0), listOf(terrace, tower, dome, hall, minaret, hut))!!
+        assertEquals(setOf(hall, dome, tower, minaret), found.parts.toSet())
+        assertEquals(10.0, found.parts.first { it == dome }.base, 0.0)
+        assertNull(MapPlaces.buildingAt(MapPoint(-0.001, 0.0), listOf(hall)))
+    }
+
+    @Test fun `all of Masjid Putra is found, across the edge of two map tiles`() {
+        val json = org.json.JSONArray(javaClass.getResource("/masjid_putra.json")!!.readText())
+        val parts = (0 until json.length()).map(json::getJSONObject).map { part ->
+            val rings = part.getJSONArray("rings")
+            BuildingPart(
+                (0 until rings.length()).map(rings::getJSONArray).map { ring ->
+                    (0 until ring.length()).map(ring::getJSONArray).map { MapPoint(it.getDouble(0), it.getDouble(1)) }
+                },
+                part.getDouble("base"), part.getDouble("top"),
+            )
+        }
+        val point = MapPoint(2.93577, 101.68895)
+        val whole = MapPlaces.buildingAt(point, parts)!!
+        // The minaret, the dome and the corner domes that hang in the air.
+        for (top in listOf(116.0, 65.0, 63.0, 60.0, 35.0, 19.0)) assertEquals("$top", parts.count { it.top == top }, whole.parts.count { it.top == top })
+        println("MASJID ${whole.parts.size} of ${parts.size}, farthest ${whole.parts.maxOf { part -> part.outline.maxOf { MapPlaces.meters(point, it) } }}")
+        // On a small map the board still fits over the minaret.
+        val view = MapView3d(16.6, 45.0, 0.0, 365.0)
+        assertTrue(MapPlaces.roofAbove(point, whole, view) > 95)
+        val zoom = MapPlaces.zoomFor(point, whole, view, space = 95.0)
+        println("ZOOM $zoom roof ${MapPlaces.roofAbove(point, whole, view)} then ${MapPlaces.roofAbove(point, whole, view.copy(zoom = zoom))}")
+        assertTrue(MapPlaces.roofAbove(point, whole, view.copy(zoom = zoom)) <= 95)
+    }
+
+    @Test fun `the map steps back once for a building, and not while the person moves it`() = runTest {
+        val map = FakeMap().apply { building = Building(listOf(box(0, 0, 10))) }
+        val choice = chooser(map)
+        choice.choose(hall)
+        repeat(3) { choice.settled(isWhole = true) }
+        assertEquals(listOf(hall.point), map.fitted)
+        assertNotNull(choice.building)
+        choice.dragged()
+        assertNull(choice.building)
+        choice.settled(isWhole = true)
+        assertEquals(1, map.fitted.size)
+        coroutineContext[kotlinx.coroutines.Job]!!.children.forEach { it.cancel() }
     }
 
     @Test fun `names, numbers and words`() {

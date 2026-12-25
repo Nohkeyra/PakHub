@@ -383,6 +383,10 @@
      "get",
      "height"
     ],
+    "fill-extrusion-base": [
+     "get",
+     "base"
+    ],
     "fill-extrusion-vertical-gradient": true
    }
   },
