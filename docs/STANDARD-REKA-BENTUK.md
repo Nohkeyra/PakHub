@@ -146,7 +146,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.31.0 | Semua yang disiapkan sebagai 1.28.0 hingga 1.30.0: batal dan caj `34-*`, `35*`; peti mesej dan loceng `32-*`, `33-*`, `saiz/*-mesej`; cadangan syarikat `36-*` (kod sahaja); PDF kolektor `37-*`; profil `15-*`, `saiz/*-profil`; Lagi `18-*`, `1C-*`; borang `3-butiran`, `7-kalendar`; butiran tempahan `21-*`, `22-*`, `25-*`, `26-*`, `29-*` hingga `31-*`; Utama `19-*`, `saiz/*-utama-*`. Bantuan kekal seperti 1.27.0 | Noh, 25 Dis 2026 ("Setuju") |
 | 1.31.0 | Menu dan kad `2-*`: Mee Kari tanpa kerang; tiada Laksa Johor dalam Sarapan, sama seperti Pu | Noh, 25 Dis 2026 ("Setuju") |
 | 1.31.0 | Hantar mesej: `1P-*` hingga `1U-*`, `saiz/*-hantar-mesej`; `23-tempahan-lagi-*` (satu baris baharu di atas). Diringkaskan selepas teguran Noh: satu ayat pendek, mesej lama terlipat. Saiz lain ialah skrin yang sama | Noh, 25 Dis 2026 ("Setuju", untuk versi ringkas) |
-| 1.32.0 | E-mel kewangan: `15A-*`, `15B-*`, `15-profil*`, `saiz/*-profil`; borang `3-butiran*`, `3P-*` hingga `3R-*`; `10A-harga-emel-kewangan`; butiran tempahan `22-*`; semak invois `29A-*`, `29B-*` | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu) |
+| 1.33.0 | E-mel kewangan: `15A-*`, `15B-*`, `15-profil*`, `saiz/*-profil`; borang `3-butiran*`, `3P-*` hingga `3R-*`; `10A-harga-emel-kewangan`; butiran tempahan `22-*`; semak invois `29A-*`, `29B-*` | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu) |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
