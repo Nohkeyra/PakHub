@@ -402,7 +402,7 @@ private fun MonthGrid(
                     } else {
                         val date = state.month.dateKey(day)
                         val bookings = state.sessions[date].orEmpty().values.sumOf { it.count }
-                        val label = stringResource(R.string.calendar_day_label, formatMalaysiaDate(date, null), bookings)
+                        val label = pluralStringResource(R.plurals.calendar_day_label, bookings, formatMalaysiaDate(date, null), bookings)
                         DayCell(
                             day = day,
                             label = label,

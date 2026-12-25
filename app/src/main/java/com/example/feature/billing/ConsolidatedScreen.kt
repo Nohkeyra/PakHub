@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -132,7 +133,7 @@ fun ConsolidatedScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                stringResource(R.string.consolidated_group, members.size, first.name),
+                                pluralStringResource(R.plurals.consolidated_group, members.size, members.size, first.name),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = WawasanTheme.colors.textMuted,
                             )
@@ -191,7 +192,7 @@ fun ConsolidatedScreen(
     if (confirming) {
         ConfirmDialog(
             title = stringResource(R.string.consolidated_confirm_title),
-            body = stringResource(R.string.consolidated_confirm_body, selected.size, formatCents(totalCents)),
+            body = pluralStringResource(R.plurals.consolidated_confirm_body, selected.size, selected.size, formatCents(totalCents)),
             confirm = stringResource(R.string.consolidated_issue),
             onConfirm = onIssue,
             onDismiss = { confirming = false },

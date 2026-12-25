@@ -34,13 +34,19 @@
     <string name="consolidated_title">Consolidated invoice</string>
     <string name="consolidated_subtitle">Same company, address, email and person</string>
     <string name="consolidated_empty">No order is waiting. Choose \"Consolidated\" when you set a price.</string>
-    <string name="consolidated_group">%1$d orders · %2$s</string>
+    <plurals name="consolidated_group">
+        <item quantity="one">%1$d order · %2$s</item>
+        <item quantity="other">%1$d orders · %2$s</item>
+    </plurals>
     <string name="consolidated_address">Billing address</string>
     <string name="consolidated_notes">Print the order notes</string>
     <string name="consolidated_preview">Preview %1$s</string>
     <string name="consolidated_issue">Issue invoice</string>
     <string name="consolidated_confirm_title">Issue this invoice?</string>
-    <string name="consolidated_confirm_body">%1$d orders, %2$s. The RW numbers cannot be taken back.</string>
+    <plurals name="consolidated_confirm_body">
+        <item quantity="one">%1$d order, %2$s. The RW number cannot be taken back.</item>
+        <item quantity="other">%1$d orders, %2$s. The RW numbers cannot be taken back.</item>
+    </plurals>
     <string name="consolidated_done">Issued: %1$s</string>
     <string name="menu_admin_title">Manage menu</string>
     <string name="menu_admin_subtitle">%1$d of %2$d available</string>
@@ -71,7 +77,10 @@
     <string name="calendar_note_hint">Write a note for this date</string>
     <string name="calendar_note_save">Save note</string>
     <string name="calendar_note_delete">Delete</string>
-    <string name="calendar_day_label">%1$s, %2$d bookings</string>
+    <plurals name="calendar_day_label">
+        <item quantity="one">%1$s, %2$d booking</item>
+        <item quantity="other">%1$s, %2$d bookings</item>
+    </plurals>
     <string name="profile_title">Profile</string>
     <string name="profile_save">Save</string>
     <string name="profile_saved">Saved.</string>

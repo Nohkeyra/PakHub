@@ -23,7 +23,7 @@
     <string name="language_ms">Bahasa Melayu</string>
 
     <!-- Auth Screen -->
-    <string name="auth_screen_heading">Log masuk ke Wawasan Hub</string>
+    <string name="auth_screen_heading">Log masuk ke akaun anda</string>
     <string name="auth_screen_subtitle">Log masuk untuk buat tempahan dan lihat dokumen anda.</string>
     <string name="auth_google_button">Teruskan dengan Google</string>
     <string name="auth_signing_in">Sedang log masuk…</string>
@@ -117,7 +117,9 @@
     <string name="clients_section_my_profile">Profil syarikat saya</string>
     <string name="clients_section_directory">Syarikat disimpan</string>
     <string name="clients_code_label">Kod PETRONAS</string>
-    <string name="clients_orders_count_format">%1$d tempahan</string>
+    <plurals name="clients_orders_count_format">
+        <item quantity="other">%1$d tempahan</item>
+    </plurals>
     <string name="clients_detail_delivery">Alamat penghantaran</string>
     <string name="clients_detail_billing">Alamat bil</string>
     <string name="clients_detail_contact">Pegawai utama</string>
