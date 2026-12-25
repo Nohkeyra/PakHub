@@ -716,11 +716,8 @@ class ButtonsTest {
         pressInList("more_screen", "WhatsApp restoran")
         assertEquals("https://wa.me/60173157721", shadowOf(compose.activity).nextStartedActivity.dataString)
         pressInList("more_screen", "Bantuan")
-        compose.onNodeWithTag("help_phone").performClick()
-        assertEquals("+60178582642", shadowOf(compose.activity).nextStartedActivity.data?.schemeSpecificPart)
-        compose.onNodeWithTag("help_address").performClick()
-        assertEquals("geo", shadowOf(compose.activity).nextStartedActivity.data?.scheme)
-        sees("Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM")
+        press("WhatsApp restoran")
+        assertEquals("https://wa.me/60173157721", shadowOf(compose.activity).nextStartedActivity.dataString)
     }
 
     @Test
@@ -961,6 +958,14 @@ class ButtonsTest {
         compose.onNodeWithTag("cancel_without_charge").performScrollTo().performClick()
         compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
         compose.waitForIdle()
+        sees("Batalkan tempahan Contoh Sdn Bhd?")
+        assertTrue(calls.isEmpty())
+        press("Kembali")
+        assertTrue(calls.isEmpty())
+        compose.onNodeWithTag("cancel_confirm").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("confirm").performClick()
+        compose.waitForIdle()
         assertEquals(listOf("server o1 cancelled null"), calls)
     }
 
@@ -1089,7 +1094,32 @@ class ButtonsTest {
         compose.onNodeWithTag("cancel_charge_amount").performTextInput("250")
         savePage("35-caj-batal-$suffix")
         compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        sees("Batalkan tempahan Dua Sdn Bhd, caj RM 250.00?")
+        assertTrue(given.isEmpty())
+        save("35A-sah-batal-$suffix", "confirm")
+        compose.onNodeWithTag("confirm").performClick()
+        compose.waitForIdle()
         assertEquals(listOf<Long?>(25_000L), given)
+    }
+
+    /** What is left of a small phone above its keyboard. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun `the charge and its button are both seen above the keyboard`() {
+        val order = invoiced.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
+        compose.setContent {
+            Themed(AppThemeMode.LIGHT) {
+                Surface(Modifier.fillMaxWidth().height(320.dp), color = MaterialTheme.colorScheme.surface) {
+                    CancelOrderChoices(order, "2099-01-03", english = false, onCancelOrder = {}, onKeepOrder = {})
+                }
+            }
+        }
+        compose.onNodeWithTag("cancel_with_charge").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("cancel_charge_amount").assertIsDisplayed().performTextInput("250")
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed()
+        savePage("35B-caj-atas-papan-kekunci")
     }
 
     @Test

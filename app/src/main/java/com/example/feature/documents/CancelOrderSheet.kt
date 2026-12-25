@@ -7,12 +7,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -44,8 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.BigFigure
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.ConfirmDialog
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
@@ -117,12 +126,27 @@ internal fun CancelOrderChoices(
     var amount by rememberSaveable(order.id) { mutableStateOf("") }
     val charge = OrderCancellation.parseCharge(amount)
     val isRequested = order.status == OrderStatus.CANCEL_REQUESTED
+    var isAsking by rememberSaveable(order.id) { mutableStateOf(false) }
 
+    if (isAsking) {
+        val sum = charge.takeIf { ending == Ending.WITH_CHARGE }
+        ConfirmDialog(
+            title = if (sum == null) {
+                stringResource(R.string.admin_cancel_sure, order.displayClientTitle)
+            } else {
+                stringResource(R.string.admin_cancel_sure_charge, order.displayClientTitle, formatCents(sum))
+            },
+            body = null,
+            confirm = stringResource(R.string.admin_cancel_yes),
+            onConfirm = { onCancelOrder(sum) },
+            onDismiss = { isAsking = false },
+            isDanger = true,
+            // "Batal" would read as the cancellation itself.
+            dismiss = stringResource(R.string.action_back),
+        )
+    }
     Column(modifier.fillMaxWidth()) {
-        Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        FadingScroll(Modifier.weight(1f, fill = false)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -176,8 +200,7 @@ internal fun CancelOrderChoices(
             Button(
                 onClick = {
                     when (ending) {
-                        Ending.WITHOUT_CHARGE -> onCancelOrder(null)
-                        Ending.WITH_CHARGE -> onCancelOrder(charge)
+                        Ending.WITHOUT_CHARGE, Ending.WITH_CHARGE -> isAsking = true
                         Ending.KEEP -> onKeepOrder()
                         null -> Unit
                     }
@@ -206,28 +229,53 @@ internal fun CancelOrderChoices(
     }
 }
 
+/** The choices; what goes on below the button fades out instead of being cut. */
+@Composable
+private fun FadingScroll(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = Box(modifier) {
+    val scroll = rememberScrollState()
+    Column(
+        Modifier.verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+    if (scroll.canScrollForward) {
+        val ground = MaterialTheme.colorScheme.surface
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(32.dp)
+                .background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))),
+        )
+    }
+}
+
 /** The amount, typed at once: the card around it is the edge of the field. */
 @Composable
 private fun ChargeField(amount: String, isWrong: Boolean, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
+    val view = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(Unit) { focus.requestFocus() }
-    WawasanField(
-        value = amount,
-        onValueChange = { onChange(it.take(MAX_AMOUNT_LENGTH)) },
-        label = stringResource(R.string.admin_cancel_charge_label),
-        prefix = "RM",
-        isError = isWrong,
-        textStyle = figure(FigureSize.MEDIUM),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        contentPadding = PaddingValues(vertical = 8.dp),
-        isFramed = false,
-        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("cancel_charge_amount"),
-    )
-    Text(
-        stringResource(R.string.admin_cancel_charge_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = WawasanTheme.colors.accentSoftContent,
-    )
+    // Chosen, and again with every step of the keyboard: the amount stays between the page and the button.
+    LaunchedEffect(keyboard) { view.bringIntoView() }
+    // The space below keeps the figure clear of the fade above the button.
+    Column(Modifier.bringIntoViewRequester(view).padding(bottom = 16.dp)) {
+        WawasanField(
+            value = amount,
+            onValueChange = { onChange(it.take(MAX_AMOUNT_LENGTH)) },
+            label = stringResource(R.string.admin_cancel_charge_label),
+            prefix = "RM",
+            isError = isWrong,
+            textStyle = figure(FigureSize.MEDIUM),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            contentPadding = PaddingValues(vertical = 8.dp),
+            isFramed = false,
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("cancel_charge_amount"),
+        )
+        Text(
+            stringResource(R.string.admin_cancel_charge_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = WawasanTheme.colors.accentSoftContent,
+        )
+    }
 }
 
 /** How close the event is and how big: most of the answer lies there. */
@@ -257,8 +305,9 @@ private fun EventPanel(order: OrderRecord, today: String, english: Boolean) = Go
         ) {
             Icon(Icons.Outlined.Schedule, contentDescription = null, Modifier.size(20.dp))
             // Each fact stays whole when the line is full: never "12:30" on one line and "PM" on the next.
-            val facts = listOf(day, formatTime(order.time), price).filter { it.isNotBlank() }.joinToString("\u00A0· ") { it.replace(' ', '\u00A0') }
-            Text(facts, style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                listOf(day, formatTime(order.time), price).filter { it.isNotBlank() }.forEach { Text(it, style = MaterialTheme.typography.titleSmall) }
+            }
         }
     }
 }
@@ -309,7 +358,7 @@ private fun EndingCard(
         }
         if (isSelected && more != null) {
             // In line with the words above.
-            Column(Modifier.padding(start = 68.dp, end = 12.dp, bottom = 16.dp), content = more)
+            Column(Modifier.padding(start = 68.dp, end = 12.dp), content = more)
         }
     }
 }
