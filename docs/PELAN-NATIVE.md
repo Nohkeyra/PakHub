@@ -38,6 +38,7 @@
 | Suis cerah/gelap di kanan atas setiap halaman (1.5.2) | Siap, belum diuji di telefon |
 | Lokasi tersimpan dalam Tempah langkah 3 dan Profil, senarai yang sama dengan web (1.6.0) | Siap, belum diuji di telefon |
 | Butang "Lokasi saya" pada peta tempahan, seperti Pu (1.26.2). Dulu tertinggal; Noh yang perasan (25 Dis 2026) | Siap, belum diuji di telefon |
+| Audit dengan app demo berdata rekaan di Revyl dan emulator (1.26.2, 25 Dis 2026). Dibetulkan: tab Lagi terpotong bila telefon melintang, nombor lama tidak diganti bila menaip, tempahan tanpa internet dikata "mungkin sampai", nama lama pada halaman log masuk, "1 orders", perkataan teknikal di Semakan server, tulisan TalkBack rosak dalam Inggeris | Siap. Log masuk Google, notifikasi, cap jari, GPS rider, widget dan bil sebenar tidak dapat diaudit begitu |
 | Tempah semula di Utama pelanggan; Dokumen ikut tarikh; angka menunggu pada ikon Dokumen (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Leret kad Dokumen: kanan WhatsApp, kiri bayaran, sentiasa minta sahkan (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
