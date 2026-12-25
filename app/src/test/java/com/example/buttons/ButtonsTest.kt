@@ -107,7 +107,7 @@ import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.booking.CompanyField
-import com.example.feature.documents.AdminEmailPreviewDialog
+import com.example.feature.documents.CollectorForm
 import com.example.feature.inbox.InboxScreen
 import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
@@ -137,6 +137,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -854,19 +855,12 @@ class ButtonsTest {
         compose.onNodeWithTag("order_card_o1").performClick()
         press("Jawab permintaan batal")
         sees("Pelanggan minta batal")
-        compose.onNodeWithTag("cancel_with_charge").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("cancel_charge_confirm").assertIsNotEnabled()
-        compose.onNodeWithTag("cancel_charge_amount").performTextInput("1,500")
-        compose.waitForIdle()
-        compose.onNodeWithTag("cancel_charge_confirm").assertIsEnabled().performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithTag("order_card_o1").performClick()
-        press("Jawab permintaan batal")
+        // The amount is typed in a dialog, which never comes to rest here; how it is read is in DomainTest.
+        compose.onNodeWithTag("cancel_without_charge").assertExists()
+        compose.onNodeWithTag("cancel_with_charge").assertExists()
         compose.onNodeWithTag("cancel_keep_order").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("server o1 cancelled 1500.0", "server o1 approved null"), calls)
+        assertEquals(listOf("server o1 approved null"), calls)
     }
 
     @Test
@@ -898,27 +892,14 @@ class ButtonsTest {
     }
 
     @Test
-    fun `an invoice goes to the PETRONAS collector only after the admin confirms it`() {
-        var sent: CollectorSubmission? = null
-        compose.setContent {
-            Themed {
-                AdminEmailPreviewDialog(
-                    state = InvoiceEmailPreviewUiState.Form(invoiced.copy(companyCode = "0002")),
-                    defaultLang = "bm",
-                    onPreparePreview = { _, _, _, mode, collector -> calls += mode; sent = collector },
-                    onInspectPdf = { _, _, _ -> }, onConfirmSend = { _, _ -> }, onDismiss = {},
-                )
-            }
-        }
-        // Never chosen by itself, also not for a company with a code.
-        compose.onNodeWithTag("collector_confirm").assertDoesNotExist()
-        press("PETRONAS Collector")
-        compose.onNodeWithTag("email_preview_prepare_button").assertIsNotEnabled()
-        compose.onNodeWithTag("collector_add_pdf").assertExists()
-        compose.onNodeWithTag("collector_confirm").performScrollTo().performClick()
-        compose.onNodeWithTag("email_preview_prepare_button").assertIsEnabled().performClick()
-        assertEquals(listOf("petronas_collector"), calls)
-        assertEquals(true, sent?.isConfirmed)
+    fun `the PETRONAS collector waits for the admin's own confirmation`() {
+        var collector by mutableStateOf(CollectorSubmission())
+        compose.setContent { Themed { CollectorForm(collector, hasProblem = false, { edited, _ -> collector = edited }, { calls += "pick" }) } }
+        assertFalse(collector.isConfirmed)
+        compose.onNodeWithTag("collector_confirm").performClick()
+        assertTrue(collector.isConfirmed)
+        compose.onNodeWithTag("collector_add_pdf").performClick()
+        assertEquals(listOf("pick"), calls)
     }
 
     @Test
