@@ -40,6 +40,12 @@ data class CalendarMonth(val year: Int, val month: Int) {
                 .dateKey(calendar.get(Calendar.DAY_OF_MONTH))
         }
 
+        fun dayAfter(dateKey: String): String {
+            val month = of(dateKey)
+            val day = dateKey.substring(8, 10).toInt()
+            return if (day < month.dayCount) month.dateKey(day + 1) else month.plus(1).dateKey(1)
+        }
+
         fun of(dateKey: String): CalendarMonth =
             CalendarMonth(dateKey.substring(0, 4).toInt(), dateKey.substring(5, 7).toInt())
     }

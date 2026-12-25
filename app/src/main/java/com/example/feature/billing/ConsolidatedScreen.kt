@@ -11,9 +11,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,19 +20,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.failureText
-import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.failureText
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
 import com.example.domain.model.OrderRecord
 import com.example.feature.booking.BookingTextField
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ConfirmDialog
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.ConsolidatedUiState
@@ -74,7 +74,7 @@ fun ConsolidatedScreen(
         } else {
             {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.error?.let { ToolMessage(failureText(it), isError = true) }
+                    state.error?.let { ErrorNotice(failureText(it)) }
                     if (state.previewed == null) {
                         BusyButton(
                             text = stringResource(R.string.consolidated_preview, formatCents(totalCents)),
@@ -133,7 +133,7 @@ fun ConsolidatedScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                stringResource(R.string.consolidated_group, members.size, first.name),
+                                pluralStringResource(R.plurals.consolidated_group, members.size, members.size, first.name),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = WawasanTheme.colors.textMuted,
                             )
@@ -167,14 +167,8 @@ fun ConsolidatedScreen(
                             minLines = 2,
                         )
                     }
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf(false to "Bahasa Melayu", true to "English").forEachIndexed { index, (mode, label) ->
-                            SegmentedButton(
-                                selected = english == mode,
-                                onClick = { english = mode; onSelectionChanged() },
-                                shape = SegmentedButtonDefaults.itemShape(index, 2),
-                            ) { Text(label) }
-                        }
+                    WawasanSegments(listOf(false, true), english, { english = it; onSelectionChanged() }, isOnCard = false) {
+                        if (it) "English" else "Bahasa Melayu"
                     }
                     Row(
                         modifier = Modifier
@@ -198,7 +192,7 @@ fun ConsolidatedScreen(
     if (confirming) {
         ConfirmDialog(
             title = stringResource(R.string.consolidated_confirm_title),
-            body = stringResource(R.string.consolidated_confirm_body, selected.size, formatCents(totalCents)),
+            body = pluralStringResource(R.plurals.consolidated_confirm_body, selected.size, selected.size, formatCents(totalCents)),
             confirm = stringResource(R.string.consolidated_issue),
             onConfirm = onIssue,
             onDismiss = { confirming = false },

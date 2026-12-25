@@ -1,7 +1,6 @@
 package com.example.data.repository
 
 import com.google.firebase.FirebaseNetworkException
-import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -47,22 +46,22 @@ enum class FailureKind {
 }
 
 /**
- * Turns an exception from a call into a failure. A timeout while connecting means nothing was
- * sent; any other break after connecting may have reached the server.
+ * Whether the request never left the phone. A connection that breaks is tried again by itself, and
+ * the earlier tries stand in `suppressed`: one of them may have reached the server.
  */
-fun failureOf(e: Exception): AdminActionResult.Failure {
-    val kind = when (e) {
-        is UnknownHostException, is ConnectException, is NoRouteToHostException,
-        is SSLHandshakeException, is FirebaseNetworkException,
-        -> FailureKind.OFFLINE
-        is SocketTimeoutException ->
-            if (e.message.orEmpty().contains("connect", ignoreCase = true)) FailureKind.OFFLINE else FailureKind.NO_ANSWER
-        is IOException -> FailureKind.NO_ANSWER
-        // An unreadable answer still came from the server, which may have done the work.
-        else -> FailureKind.NO_ANSWER
-    }
-    return AdminActionResult.Failure(e.javaClass.simpleName + ": " + e.message.orEmpty(), kind = kind)
+fun Throwable.neverLeft(): Boolean = suppressed.all { it.neverLeft() } && when (this) {
+    is UnknownHostException, is ConnectException, is NoRouteToHostException,
+    is SSLHandshakeException, is FirebaseNetworkException,
+    -> true
+    is SocketTimeoutException -> message.orEmpty().contains("connect", ignoreCase = true)
+    else -> false
 }
+
+/** Turns an exception from a call into a failure. An unreadable answer still came from the server, which may have done the work. */
+fun failureOf(e: Exception): AdminActionResult.Failure = AdminActionResult.Failure(
+    e.javaClass.simpleName + ": " + e.message.orEmpty(),
+    kind = if (e.neverLeft()) FailureKind.OFFLINE else FailureKind.NO_ANSWER,
+)
 
 /** For a call that changes something: no answer means it may already be done. */
 fun AdminActionResult.Failure.asChange(): AdminActionResult.Failure =

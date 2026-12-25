@@ -1,13 +1,13 @@
 package com.example.core.designsystem
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,13 @@ enum class ActionStep {
 /** How long a finished button stays, so the tick is seen before the screen moves on. */
 const val DONE_MILLIS = 1_000L
 
+/** Turns while something is on its way. [name] is what TalkBack says; leave it out where a text beside it already says so. */
+@Composable
+fun BusyMark(name: String? = null) = Box(if (name != null) Modifier.semantics { contentDescription = name } else Modifier) {
+    // Material's own ring is a thing by itself to TalkBack, so its button would stay without a name.
+    CircularProgressIndicator(Modifier.size(20.dp).clearAndSetSemantics {}, LocalContentColor.current, strokeWidth = 2.dp)
+}
+
 /** The words inside a button: what it does, that it is busy, and then that it is done. */
 @Composable
 fun ActionLabel(step: ActionStep, text: String, doneText: String, icon: ImageVector? = null) {
@@ -49,21 +58,21 @@ fun ActionLabel(step: ActionStep, text: String, doneText: String, icon: ImageVec
     AnimatedContent(
         targetState = step,
         transitionSpec = {
-            (fadeIn(tween(WawasanMotion.QUICK)) + scaleIn(spring(dampingRatio = 0.6f), initialScale = 0.8f))
-                .togetherWith(fadeOut(tween(WawasanMotion.QUICK / 2)))
+            (fadeIn(tween(WawasanMotion.QUICK)) + scaleIn(WawasanMotion.settle(), initialScale = 0.8f))
+                .togetherWith(fadeOut(tween(WawasanMotion.INSTANT)))
         },
         contentAlignment = Alignment.Center,
         label = "action",
     ) { shown ->
         when (shown) {
-            ActionStep.BUSY -> CircularProgressIndicator(Modifier.size(20.dp), LocalContentColor.current, strokeWidth = 2.dp)
+            ActionStep.BUSY -> BusyMark(text)
             else -> Row(
                 modifier = if (shown == ActionStep.DONE) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val mark = if (shown == ActionStep.DONE) Icons.Rounded.Check else icon
-                if (mark != null) Icon(mark, contentDescription = null, modifier = Modifier.size(18.dp))
+                if (mark != null) Icon(mark, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(if (shown == ActionStep.DONE) doneText else text)
             }
         }
@@ -72,8 +81,8 @@ fun ActionLabel(step: ActionStep, text: String, doneText: String, icon: ImageVec
 
 /** A button cannot be pressed while it is busy or done, but a done one must not look switched off. */
 @Composable
-fun doneButtonColors(step: ActionStep, isOutlined: Boolean = false): ButtonColors {
-    val usual = if (isOutlined) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors(
+fun doneButtonColors(step: ActionStep, isSoft: Boolean = false): ButtonColors {
+    val usual = if (isSoft) softButtonColors() else ButtonDefaults.buttonColors(
         containerColor = WawasanTheme.colors.accentFill,
         contentColor = WawasanTheme.colors.onAccentFill,
     )

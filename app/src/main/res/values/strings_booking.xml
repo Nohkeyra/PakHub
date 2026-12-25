@@ -29,8 +29,8 @@
     <string name="booking_pax_less">%1$s: one less</string>
     <string name="booking_pax_more">%1$s: one more</string>
     <string name="booking_menu_included">Steamed rice, drinking water and utensils are included.</string>
-    <string name="booking_menu_search">Find a dish or drink</string>
-    <string name="booking_menu_clear_search">Clear search</string>
+    <string name="booking_menu_search">Find a dish</string>
+    <string name="search_clear">Clear search</string>
     <string name="booking_menu_all">All</string>
     <string name="booking_menu_drinks">Drinks</string>
     <string name="booking_menu_fallback">Showing the menu saved in the app. Today\'s availability is not confirmed.</string>
@@ -67,6 +67,11 @@
     <string name="booking_notes">Notes (optional)</string>
     <string name="booking_notes_hint">e.g. 5 vegetarian boxes</string>
     <string name="booking_next_menu">Next: menu</string>
+    <string name="booking_next_details_short">Details</string>
+    <plurals name="booking_dishes">
+        <item quantity="one">%d dish</item>
+        <item quantity="other">%d dishes</item>
+    </plurals>
     <string name="booking_next_details">Next: details</string>
     <string name="booking_next_review">Next: check</string>
     <string name="booking_back">Back</string>
@@ -77,6 +82,7 @@
     <string name="booking_submit_failed">The booking was not sent. Your details are still here.</string>
     <string name="booking_unconfirmed_title">We did not get an answer</string>
     <string name="booking_unconfirmed_body">Your booking may or may not have arrived. Send it again: it will not be booked twice.</string>
+    <string name="booking_resend_failed">This try did not go through. Check the internet and try again.</string>
     <string name="booking_unconfirmed_retry">Send again</string>
     <string name="booking_unconfirmed_edit">Change this booking</string>
     <string name="booking_discard_title">Change this booking?</string>
@@ -117,19 +123,7 @@
     </plurals>
     <string name="booking_summary_event">Event</string>
     <string name="booking_summary_menu">Menu</string>
-    <string name="box_preview_open">See it in 3D</string>
-    <string name="box_preview_title">Order preview</string>
-    <string name="box_preview_close_box">Close the box</string>
-    <string name="box_preview_open_box">Open the box</string>
-    <string name="box_preview_close_bowl">Close the bowl</string>
-    <string name="box_preview_open_bowl">Open the bowl</string>
-    <string name="box_preview_hint">Turn it with a finger. Pinch to come closer.</string>
-    <string name="box_preview_description">Meal box with %1$s</string>
-    <string name="box_preview_description_bowl">Paper bowl with %1$s</string>
-    <string name="box_preview_all">All</string>
-    <string name="box_preview_description_table">Table with %1$s</string>
-    <string name="box_preview_unavailable">The 3D view cannot be shown on this phone.</string>
-    <string name="box_preview_no_picture">The picture of this dish cannot be shown right now.</string>
+    <string name="order_preview">Order preview</string>
     <string name="dish_choose">Add to order</string>
     <string name="dish_remove">Remove from order</string>
 </resources>

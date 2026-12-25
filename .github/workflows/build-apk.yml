@@ -11,6 +11,16 @@ on:
 permissions:
   contents: read
 
+# The repository has 2000 free minutes a month. Newer code on a pull request ends the older build.
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # The emulator takes twenty minutes: only for a version that goes to Noh, with this label on the pull
+  # request before the push, or started by hand.
+  FULL_TEST: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh') }}
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -122,6 +132,16 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleDaily --no-daemon --continue
 
+      # A screen that looks different from its approved picture: approved | now | what changed.
+      - name: Upload pictures of changed screens
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screens-changed
+          path: app/build/screens-changed
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
@@ -130,12 +150,28 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  # The finished APK on a real Android system. Pull requests only, to save Actions minutes.
+      # The rider's map needs an account, so the emulator sees it through a test of its own.
+      - name: Build the test of the rider's map
+        if: env.FULL_TEST == 'true'
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Upload the test of the rider's map
+        if: env.FULL_TEST == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: map-test
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  # The finished APK on a real Android system. Same condition as FULL_TEST, which a job cannot read.
   emulator:
     needs: build-apk
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
 
     steps:
       - name: Checkout repository
@@ -145,6 +181,12 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: pakhub-apk
+
+      - name: Download the test of the rider's map
+        uses: actions/download-artifact@v7
+        with:
+          name: map-test
+          path: map-test
 
       - name: Allow hardware acceleration
         run: |
@@ -160,8 +202,12 @@ jobs:
           target: google_apis
           profile: pixel_7
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tools/emulator_smoke.py app-daily.apk
+          # The other software renderer (swiftshader_indirect) draws the names on the map purple and leaves the pins out.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          # The crash reporter of the emulator can keep it from closing, until the job runs out of time.
+          script: |
+            python3 tools/emulator_smoke.py app-daily.apk map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
+            killall -INT crashpad_handler || true
 
       - name: Upload emulator pictures
         if: always()
@@ -170,3 +216,40 @@ jobs:
           name: emulator-pictures
           path: emulator-pictures
           retention-days: 7
+
+  # Puts a new version where the app looks for it: the public repository that holds only the APKs.
+  # A merge that leaves versionName as it is publishes nothing.
+  publish:
+    needs: build-apk
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: publish-apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download APK
+        uses: actions/download-artifact@v7
+        with:
+          name: pakhub-apk
+
+      # The token may write to that one repository and nothing else.
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ secrets.APK_REPO_TOKEN }}
+          GH_REPO: Nohkeyra/Wawasan-order
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret APK_REPO_TOKEN is not set, so phones do not get this version."
+            exit 1
+          fi
+          python3 tools/release_files.py app-daily.apk release
+          TAG="v$(jq -r .versionName release/version.json)"
+          # Asks for the list, so that a refused token is an error and not "no such version".
+          if gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags && grep -qxF "$TAG" tags; then
+            echo "::notice::$TAG is already out. Raise versionCode and versionName to publish."
+            exit 0
+          fi
+          gh release create "$TAG" release/Wawasan-Order.apk release/version.json --title "Wawasan✘Order ${TAG#v}" --notes-file release/notes.md --latest

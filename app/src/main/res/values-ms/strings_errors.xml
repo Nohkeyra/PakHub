@@ -14,6 +14,6 @@
     <string name="error_step_not_allowed">Order ini tak boleh ke peringkat itu dari peringkat sekarang.</string>
     <string name="error_total_mismatch">Jumlah tak sepadan dengan harga dan caj. Buka semula order dan semak harga.</string>
     <string name="error_preview_expired">Pratonton dah tamat tempoh. Sediakan semula.</string>
-    <string name="push_failed">Notifikasi tak dapat dihidupkan. %1$s</string>
-    <string name="admin_whatsapp_missing">WhatsApp tak dapat dibuka. Pastikan WhatsApp ada dalam telefon ini.</string>
+    <string name="push_failed">Notifikasi tidak dapat dihidupkan. %1$s</string>
+    <string name="admin_whatsapp_missing">WhatsApp tidak dapat dibuka. Pastikan WhatsApp ada dalam telefon ini.</string>
 </resources>

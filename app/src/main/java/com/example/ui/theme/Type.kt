@@ -5,128 +5,81 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-/** Brand heritage typeface preserved from the existing Restoran Wawasan identity. */
+/** Brand heritage typeface preserved from the existing Restoran Wawasan identity. It has one weight. */
 val UncialAntiquaFontFamily = FontFamily(
     Font(R.font.uncial_antiqua, FontWeight.Normal),
 )
 
-/** Clean humanist sans-serif paired for operational UI clarity. */
+/** The typeface of the app. Each weight is a file of its own, because Android 7 cannot read a variable font. */
 val PlusJakartaSansFontFamily = FontFamily(
-    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold),
+    Font(R.font.plus_jakarta_sans_extrabold, FontWeight.ExtraBold),
 )
 
-/** Monospace typeface reserved for technical endpoints, IDs, and RWyyxxxx format previews. */
+/** Monospace typeface reserved for RW and QT numbers and other codes. It has one weight. */
 val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Normal),
 )
 
+private fun sans(size: Int, line: Int, weight: FontWeight, spacing: Double = 0.0) = TextStyle(
+    fontFamily = PlusJakartaSansFontFamily,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = spacing.em,
+)
+
+private fun brand(size: Int, line: Int) = TextStyle(
+    fontFamily = UncialAntiquaFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+)
+
+/** The four sizes of a number: in a row, in a card, at the top of a sheet, and the one number of a page. */
+enum class FigureSize(val sp: TextUnit) {
+    SMALL(16.sp),
+    MEDIUM(24.sp),
+    LARGE(32.sp),
+    HERO(52.sp),
+}
+
+/** Every number that counts: a time, a day, a sum. The digits have one width, so nothing jumps when it changes. */
+fun figure(size: FigureSize): TextStyle = TextStyle(
+    fontFamily = PlusJakartaSansFontFamily,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = size.sp,
+    lineHeight = size.sp * 1.15f,
+    letterSpacing = (-0.03).em,
+    fontFeatureSettings = "tnum",
+)
+
+/** A code inside a sentence or a row: an RW or QT number, a company code. */
+fun TextStyle.asCode(): TextStyle = copy(fontFamily = JetBrainsMonoFontFamily)
+
+/** Titles have three steps: the page (headlineLarge, or headlineMedium below another page), the section (titleLarge) and the row (titleMedium). */
 val WawasanTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = UncialAntiquaFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = 0.sp,
-    ),
-    displayMedium = TextStyle(
-        fontFamily = UncialAntiquaFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = 0.sp,
-    ),
-    displaySmall = TextStyle(
-        fontFamily = UncialAntiquaFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 30.sp,
-        letterSpacing = 0.15.sp,
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    titleSmall = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.15.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.15.sp,
-    ),
-    bodySmall = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.25.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.4.sp,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = JetBrainsMonoFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.2.sp,
-    ),
+    displayLarge = brand(36, 44),
+    displayMedium = brand(28, 36),
+    displaySmall = brand(24, 32),
+    headlineLarge = sans(28, 36, FontWeight.Bold, -0.02),
+    headlineMedium = sans(24, 32, FontWeight.Bold, -0.015),
+    headlineSmall = sans(20, 28, FontWeight.Bold, -0.01),
+    titleLarge = sans(20, 28, FontWeight.Bold, -0.01),
+    titleMedium = sans(16, 24, FontWeight.SemiBold),
+    titleSmall = sans(14, 20, FontWeight.SemiBold),
+    bodyLarge = sans(16, 24, FontWeight.Medium),
+    bodyMedium = sans(14, 20, FontWeight.Medium),
+    bodySmall = sans(13, 18, FontWeight.Medium),
+    labelLarge = sans(15, 20, FontWeight.Bold),
+    labelMedium = sans(12, 16, FontWeight.SemiBold),
+    labelSmall = sans(11, 14, FontWeight.SemiBold),
 )

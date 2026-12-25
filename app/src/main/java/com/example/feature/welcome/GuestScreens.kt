@@ -4,24 +4,22 @@ import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +37,9 @@ import com.example.R
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.LanguageSwitch
 import com.example.core.designsystem.RoundIconButton
+import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.ThemeSwitch
+import com.example.core.designsystem.softButtonColors
 import com.example.feature.more.BusyButton
 import com.example.ui.theme.WawasanTheme
 
@@ -95,7 +95,7 @@ fun WelcomeScreen(
                 Image(
                     painter = painterResource(if (isDark) R.drawable.wawasan_neon_sign else R.drawable.wawasan_official_logo),
                     contentDescription = stringResource(R.string.brand_emblem_desc),
-                    modifier = Modifier.size(if (maxHeight < 500.dp) 150.dp else 260.dp).graphicsLayer { alpha = glow.value },
+                    modifier = Modifier.size(if (maxHeight < 500.dp) 148.dp else 260.dp).graphicsLayer { alpha = glow.value },
                 )
                 Text(
                     stringResource(R.string.app_name),
@@ -113,12 +113,9 @@ fun WelcomeScreen(
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BusyButton(stringResource(R.string.welcome_book), onClick = onBook, modifier = Modifier.testTag("welcome_book"))
-                OutlinedButton(
+                SoftButton(
                     onClick = onSignIn,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground,
-                    ),
+                    colors = softButtonColors(MaterialTheme.colorScheme.onBackground),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("welcome_sign_in"),
                 ) { Text(stringResource(R.string.welcome_sign_in)) }
             }

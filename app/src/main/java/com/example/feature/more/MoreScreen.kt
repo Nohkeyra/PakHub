@@ -1,6 +1,5 @@
 package com.example.feature.more
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,17 +18,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
-import com.example.core.designsystem.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,10 +33,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.BatikClothHeader
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.LastAtFoot
+import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanSectionHeader
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanTag
+import com.example.core.designsystem.softButtonColors
+import com.example.core.designsystem.storyFoot
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.ui.theme.WawasanTheme
@@ -64,29 +63,13 @@ fun MoreScreen(
     var showLogoutAllDialog by remember { mutableStateOf(false) }
 
     if (showLogoutAllDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutAllDialog = false },
-            title = { Text(text = stringResource(id = R.string.auth_sign_out_all_title)) },
-            text = { Text(text = stringResource(id = R.string.auth_sign_out_all_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showLogoutAllDialog = false
-                        onSignOutAllDevices()
-                    },
-                    modifier = Modifier.testTag("confirm_logout_all_button"),
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.action_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLogoutAllDialog = false }) {
-                    Text(text = stringResource(id = R.string.action_cancel))
-                }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.auth_sign_out_all_title),
+            body = stringResource(R.string.auth_sign_out_all_body),
+            confirm = stringResource(R.string.auth_sign_out),
+            onConfirm = onSignOutAllDevices,
+            onDismiss = { showLogoutAllDialog = false },
+            isDanger = true,
         )
     }
 
@@ -100,7 +83,7 @@ fun MoreScreen(
                 .widthIn(max = 760.dp)
                 .testTag("more_screen"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = LastAtFoot(16.dp),
         ) {
             item {
                 BatikClothHeader(stringResource(id = R.string.nav_more))
@@ -122,13 +105,13 @@ fun MoreScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = session.email,
                         style = MaterialTheme.typography.bodySmall,
                         color = WawasanTheme.colors.textMuted,
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -139,44 +122,25 @@ fun MoreScreen(
                             is AdminVerificationState.BackendUnreachable -> R.string.auth_role_unreachable
                             else -> R.string.auth_role_verifying
                         }
-                        WawasanStatusBadge(
+                        WawasanTag(
                             text = stringResource(id = roleTextRes),
-                            highlighted = session.adminState is AdminVerificationState.AdminVerified,
+                            isMarked = session.adminState is AdminVerificationState.AdminVerified,
                         )
                         if (!session.emailVerified) {
-                            WawasanStatusBadge(text = stringResource(R.string.auth_email_unverified))
+                            WawasanTag(text = stringResource(R.string.auth_email_unverified))
                         }
                     }
 
                     if (signOutAllError) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.auth_sign_out_all_failed),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TextButton(onClick = onDismissSignOutAllError) {
-                                    Text(text = stringResource(id = R.string.action_cancel))
-                                }
-                            }
-                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        ErrorNotice(
+                            stringResource(R.string.auth_sign_out_all_failed),
+                            onRetry = { onDismissSignOutAllError(); onSignOutAllDevices() },
+                        )
                     }
 
                     HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 10.dp),
+                        modifier = Modifier.padding(vertical = 12.dp),
                         color = WawasanTheme.colors.border,
                     )
 
@@ -185,7 +149,7 @@ fun MoreScreen(
                         if (session.adminState !is AdminVerificationState.NotAdmin &&
                             session.adminState !is AdminVerificationState.AdminVerified
                         ) {
-                            OutlinedButton(
+                            SoftButton(
                                 onClick = onReverifyRole,
                                 enabled = session.adminState !is AdminVerificationState.Verifying && !isSigningOut,
                                 modifier = Modifier
@@ -196,35 +160,29 @@ fun MoreScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Refresh,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Text(text = stringResource(id = R.string.settings_verify_role_button))
                             }
                         }
 
-                        Button(
+                        SoftButton(
                             onClick = onSignOutCurrentDevice,
                             enabled = !isSigningOut,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                            colors = softButtonColors(MaterialTheme.colorScheme.onSurface),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .testTag("settings_sign_out_button"),
                         ) {
                             if (isSigningOut) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
+                                BusyMark()
                             } else {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Logout,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                             Spacer(modifier = Modifier.size(8.dp))
@@ -232,13 +190,10 @@ fun MoreScreen(
                         }
 
                         if (session.adminState is AdminVerificationState.AdminVerified) {
-                            OutlinedButton(
+                            SoftButton(
                                 onClick = { showLogoutAllDialog = true },
                                 enabled = !isSigningOut,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error,
-                                ),
+                                colors = softButtonColors(MaterialTheme.colorScheme.error),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
@@ -247,7 +202,7 @@ fun MoreScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Devices,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.size(8.dp))
                                 Text(text = stringResource(id = R.string.auth_sign_out_all))
@@ -257,7 +212,7 @@ fun MoreScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+            storyFoot(16.dp)
         }
     }
 }

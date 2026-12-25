@@ -25,6 +25,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.SwitchRow
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -34,7 +35,6 @@ import com.example.core.permissions.PermissionSettings
 import com.example.data.repository.AdminActionResult
 import com.example.domain.model.CustomerNotice
 import com.example.feature.lock.AppLock
-import com.example.feature.more.ToolMessage
 import com.example.push.OrderNotifications
 import com.example.push.PushManager
 import com.example.ui.theme.WawasanTheme
@@ -94,7 +94,7 @@ fun PhoneNotifications(isAdmin: Boolean) {
                 PermissionNotice(stringResource(R.string.push_denied)) { PermissionSettings.openNotifications(context) }
                 Spacer(Modifier.height(12.dp))
             }
-            pushError?.let { ToolMessage(stringResource(R.string.push_failed, failureText(it)), isError = true) }
+            pushError?.let { ErrorNotice(stringResource(R.string.push_failed, failureText(it))) }
             if (pushOn && isAllowed) {
                 HorizontalDivider(color = WawasanTheme.colors.border)
                 ActionRow(stringResource(R.string.push_test), stringResource(R.string.push_test_send)) { OrderNotifications.showTest(context) }
@@ -152,6 +152,6 @@ fun CustomerNotices(muted: Set<CustomerNotice>, onChange: suspend (CustomerNotic
                 }
             }
         }
-        if (hasFailed) ToolMessage(stringResource(R.string.notice_failed), isError = true, modifier = Modifier.padding(bottom = 12.dp))
+        if (hasFailed) ErrorNotice(stringResource(R.string.notice_failed), modifier = Modifier.padding(bottom = 12.dp))
     }
 }

@@ -29,6 +29,8 @@ import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.DataStoreAppPreferencesRepository
 import com.example.core.preferences.TextSize
 import com.example.core.preferences.UiPreferences
+import com.example.data.repository.UpdateCheck
+import com.example.data.repository.UpdateState
 import com.example.feature.settings.AccountSettings
 import com.example.feature.settings.SettingsScreen
 import com.example.feature.settings.TemporaryFiles
@@ -140,6 +142,28 @@ class SettingsTest {
             compose.waitForIdle()
         }
         assertEquals(UiPreferences(AppThemeMode.LIGHT, AppLanguage.ENGLISH, TextSize.LARGEST, false, true, true), kept)
+    }
+
+    @Test
+    fun `the version row asks and answers`() {
+        var update by mutableStateOf(UpdateState())
+        var asked = 0
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme { SettingsScreen(UiPreferences(), {}, {}, update = update, onCheckUpdate = { asked++ }) }
+            }
+        }
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+        list.performScrollToNode(hasText("Semak"))
+        compose.onNode(hasText("Semak") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(1, asked)
+        update = UpdateState(check = UpdateCheck.LATEST)
+        compose.waitForIdle()
+        list.performScrollToNode(hasText("Ini versi terbaru", substring = true))
+        update = UpdateState(check = UpdateCheck.FAILED)
+        compose.waitForIdle()
+        list.performScrollToNode(hasText("Tidak dapat semak", substring = true))
     }
 
     @Test

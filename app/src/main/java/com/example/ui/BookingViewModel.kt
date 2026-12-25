@@ -42,6 +42,8 @@ data class BookingUiState(
     val isMenuLoading: Boolean = true,
     val isMenuFallback: Boolean = false,
     val locationSuggestions: List<LocationSuggestionDto> = emptyList(),
+    /** The pin on the map is kept, but no address was found for it. */
+    val isAddressMissing: Boolean = false,
     val isSubmitting: Boolean = false,
     val hasUnconfirmedRequest: Boolean = false,
     /** Null: no error. Blank: an error without a server message. */
@@ -155,7 +157,7 @@ class BookingViewModel(
     override fun searchLocation(text: String) {
         edit { it.copy(location = text, latitude = null, longitude = null) }
         searchJob?.cancel()
-        _state.update { it.copy(locationSuggestions = emptyList()) }
+        _state.update { it.copy(locationSuggestions = emptyList(), isAddressMissing = false) }
         if (text.trim().length < MIN_SEARCH_LENGTH) return
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
@@ -169,7 +171,7 @@ class BookingViewModel(
         edit {
             it.copy(location = suggestion.displayName, latitude = suggestion.lat, longitude = suggestion.lng)
         }
-        _state.update { it.copy(locationSuggestions = emptyList()) }
+        _state.update { it.copy(locationSuggestions = emptyList(), isAddressMissing = false) }
     }
 
     override fun pickSavedLocation(location: SavedLocation) {
@@ -182,7 +184,7 @@ class BookingViewModel(
                 longitude = location.longitude,
             )
         }
-        _state.update { it.copy(locationSuggestions = emptyList()) }
+        _state.update { it.copy(locationSuggestions = emptyList(), isAddressMissing = false) }
     }
 
     override fun next() {
@@ -294,9 +296,11 @@ class BookingViewModel(
     override fun pickOnMap(latitude: Double, longitude: Double) {
         searchJob?.cancel()
         edit { it.copy(latitude = latitude, longitude = longitude) }
+        _state.update { it.copy(isAddressMissing = false) }
         searchJob = viewModelScope.launch {
-            val address = repository.addressAt(latitude, longitude) ?: return@launch
-            edit { it.copy(location = address) }
+            val address = repository.addressAt(latitude, longitude)
+            if (address != null) edit { it.copy(location = address) }
+            _state.update { it.copy(isAddressMissing = address == null) }
         }
     }
 

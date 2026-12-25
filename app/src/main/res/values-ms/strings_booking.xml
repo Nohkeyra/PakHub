@@ -29,8 +29,8 @@
     <string name="booking_pax_less">%1$s: kurang satu</string>
     <string name="booking_pax_more">%1$s: tambah satu</string>
     <string name="booking_menu_included">Nasi putih, air minuman dan set hidangan disertakan.</string>
-    <string name="booking_menu_search">Cari hidangan atau minuman</string>
-    <string name="booking_menu_clear_search">Padam carian</string>
+    <string name="booking_menu_search">Cari hidangan</string>
+    <string name="search_clear">Padam carian</string>
     <string name="booking_menu_all">Semua</string>
     <string name="booking_menu_drinks">Minuman</string>
     <string name="booking_menu_fallback">Ini menu yang disimpan dalam app. Ketersediaan hari ini belum disahkan.</string>
@@ -67,6 +67,10 @@
     <string name="booking_notes">Nota (pilihan)</string>
     <string name="booking_notes_hint">Contoh: 5 kotak vegetarian</string>
     <string name="booking_next_menu">Seterusnya: menu</string>
+    <string name="booking_next_details_short">Butiran</string>
+    <plurals name="booking_dishes">
+        <item quantity="other">%d hidangan</item>
+    </plurals>
     <string name="booking_next_details">Seterusnya: butiran</string>
     <string name="booking_next_review">Seterusnya: semak</string>
     <string name="booking_back">Kembali</string>
@@ -77,6 +81,7 @@
     <string name="booking_submit_failed">Tempahan tidak dihantar. Butiran anda masih di sini.</string>
     <string name="booking_unconfirmed_title">Kami belum terima jawapan</string>
     <string name="booking_unconfirmed_body">Tempahan anda mungkin sudah sampai, mungkin belum. Hantar semula: ia tidak akan ditempah dua kali.</string>
+    <string name="booking_resend_failed">Kali ini tidak dapat dihantar. Semak internet dan cuba lagi.</string>
     <string name="booking_unconfirmed_retry">Hantar semula</string>
     <string name="booking_unconfirmed_edit">Ubah tempahan ini</string>
     <string name="booking_discard_title">Ubah tempahan ini?</string>
@@ -116,19 +121,7 @@
     </plurals>
     <string name="booking_summary_event">Majlis</string>
     <string name="booking_summary_menu">Menu</string>
-    <string name="box_preview_open">Lihat dalam 3D</string>
-    <string name="box_preview_title">Pratonton tempahan</string>
-    <string name="box_preview_close_box">Tutup kotak</string>
-    <string name="box_preview_open_box">Buka kotak</string>
-    <string name="box_preview_close_bowl">Tutup mangkuk</string>
-    <string name="box_preview_open_bowl">Buka mangkuk</string>
-    <string name="box_preview_hint">Pusing dengan jari. Cubit untuk dekat.</string>
-    <string name="box_preview_description">Set box berisi %1$s</string>
-    <string name="box_preview_description_bowl">Mangkuk kertas berisi %1$s</string>
-    <string name="box_preview_all">Semua</string>
-    <string name="box_preview_description_table">Meja dengan %1$s</string>
-    <string name="box_preview_unavailable">Paparan 3D tidak dapat ditunjukkan pada telefon ini.</string>
-    <string name="box_preview_no_picture">Gambar hidangan ini tidak dapat ditunjukkan sekarang.</string>
+    <string name="order_preview">Pratonton tempahan</string>
     <string name="dish_choose">Tambah dalam tempahan</string>
     <string name="dish_remove">Buang dari tempahan</string>
 </resources>

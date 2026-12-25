@@ -12,10 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.data.remote.InvoiceRevisionDto
 import com.example.domain.billing.formatCents
-import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.RevisionsUiState
@@ -37,10 +37,7 @@ fun RevisionsScreen(
         val revisions = state.revisions
         when {
             state.isLoading -> item { ToolMessage(stringResource(R.string.revisions_loading)) }
-            revisions == null -> {
-                item { ToolMessage(stringResource(R.string.revisions_error), isError = true) }
-                item { BusyButton(stringResource(R.string.action_retry), onClick = onRetry) }
-            }
+            revisions == null -> item { ErrorNotice(stringResource(R.string.revisions_error), onRetry = onRetry) }
             revisions.isEmpty() -> item { ToolMessage(stringResource(R.string.revisions_empty)) }
             else -> itemsIndexed(revisions, key = { _, revision -> revision.id }) { index, revision ->
                 RevisionRow(number = revisions.size - index, isLatest = index == 0, revision = revision) { onOpen(revision) }
@@ -53,7 +50,7 @@ fun RevisionsScreen(
 private fun RevisionRow(number: Int, isLatest: Boolean, revision: InvoiceRevisionDto, onOpen: () -> Unit) {
     WawasanSurfaceCard(onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(if (isLatest) R.string.revisions_latest else R.string.revisions_older, number),
                     style = MaterialTheme.typography.titleMedium,

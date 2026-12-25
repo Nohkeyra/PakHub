@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ElementTree
 PACKAGE = "com.wawasan.hub"
 PICTURES = "emulator-pictures"
 
-# Without a graphics chip the emulator needs this long to build the hall and draw it.
+# Without a graphics chip the emulator needs this long to draw a map.
 SCENE_SECONDS = 25
 
 def adb(*args, binary=False):
@@ -32,14 +32,29 @@ def nodes():
     return []
 
 
+def middle(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+    return (left + right) // 2, (top + bottom) // 2
+
+
+def close_other_app(screen):
+    """The emulator's own apps sometimes hang and their message covers ours. If ours hangs, that is a failure."""
+    message = next((label for label in screen if label.endswith("isn't responding")), None)
+    if message and "Close app" in screen:
+        check_crash()
+        print("CLOSED", message, flush=True)
+        x, y = middle(screen["Close app"])
+        adb("shell", "input", "tap", str(x), str(y))
+
+
 def find(pattern, wait=90):
     end = time.time() + wait
     while time.time() < end:
-        for node in nodes():
-            label = node.get("text") or node.get("content-desc") or ""
+        screen = [(node.get("text") or node.get("content-desc") or "", node) for node in nodes()]
+        for label, node in screen:
             if re.fullmatch(pattern, label):
-                left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
-                return (left + right) // 2, (top + bottom) // 2
+                return middle(node)
+        close_other_app(dict(screen))
         time.sleep(1)
     picture("not-found")
     print("SEEN", [n.get("text") or n.get("content-desc") for n in nodes() if n.get("text") or n.get("content-desc")])
@@ -53,12 +68,92 @@ def tap(pattern):
     time.sleep(1.5)
 
 
+def search(hint, word):
+    """Types in a search field. A busy emulator can lose keys on their way to the app, so this looks at what arrived.
+    That the app itself loses none is for `FastTypingTest`."""
+    tap(hint)
+    for _ in range(3):
+        adb("shell", "input", "text", word)
+        for _ in range(5):
+            shown = [node.get("text") or "" for node in nodes() if node.get("class") == "android.widget.EditText"]
+            if word in shown:
+                # Without a keyboard on the screen, Back would leave the page.
+                if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+                    adb("shell", "input", "keyevent", "BACK")
+                time.sleep(1)
+                return
+            time.sleep(1)
+        print("KEYS LOST", shown, flush=True)
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+        adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 20)
+    picture("not-found")
+    sys.exit(f"Could not type: {word}")
+
+
 def picture(name):
     os.makedirs(PICTURES, exist_ok=True)
     data = adb("exec-out", "screencap", "-p", binary=True)
     with open(f"{PICTURES}/{name}.png", "wb") as file:
         file.write(data)
     print("PICTURE", name, len(data), flush=True)
+
+
+def yellow_line(data, begin, width, height):
+    """How yellow the line of steps at the top of the menu is. It stands higher on an image without a status bar."""
+    column = (begin + (y * width + int(width * 0.12)) * 4 for y in range(int(height * 0.01), int(height * 0.095), 2))
+    return max(data[at] - data[at + 2] for at in column)
+
+
+def wait_for_parts(name, wait=90):
+    """Food floats high above the card, and nothing of the menu is left: its yellow line at the top is gone."""
+    start = time.time()
+    while time.time() < start + wait:
+        data = adb("exec-out", "screencap", binary=True)
+        width, height = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:8], "little")
+        begin = len(data) - width * height * 4
+        dots = [
+            data[at:at + 3]
+            for y in range(int(height * 0.08), int(height * 0.24), 12)
+            for at in range(begin + (y * width + int(width * 0.3)) * 4, begin + (y * width + int(width * 0.7)) * 4, 12 * 4)
+        ]
+        strong = sum(max(dot) > 110 and max(dot) - min(dot) > 70 for dot in dots) / len(dots)
+        if strong > 0.04 and yellow_line(data, begin, width, height) < 25:
+            print("PARTS", name, round(time.time() - start), "s", round(strong, 2), flush=True)
+            return
+        time.sleep(1)
+    picture("dish-not-apart")
+    print(adb("logcat", "-d", "-s", "Scene3D"))
+    sys.exit(f"The dish did not come apart: {name}")
+
+
+def dropped_keys():
+    """What Android itself says it threw away: it drops input that waited over ten seconds for a busy phone."""
+    return [line for line in adb("logcat", "-d", "-s", "InputDispatcher").splitlines() if "Dropp" in line or "dropp" in line]
+
+
+def close_dish(name, wait=25):
+    """Back closes the card: the yellow line of the menu shows again.
+
+    Once the card stayed. Back is pressed again only when Android says that it dropped the first; otherwise the app is at fault.
+    """
+    for _ in range(3):
+        before = len(dropped_keys())
+        adb("shell", "input", "keyevent", "BACK")
+        start = time.time()
+        while time.time() < start + wait:
+            data = adb("exec-out", "screencap", binary=True)
+            width, height = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:8], "little")
+            begin = len(data) - width * height * 4
+            if yellow_line(data, begin, width, height) > 110:
+                return
+            time.sleep(1)
+        dropped = dropped_keys()[before:]
+        print("BACK DID NOT CLOSE", name, dropped, flush=True)
+        if not dropped:
+            break
+    picture("dish-not-closed")
+    print(adb("logcat", "-d", "-t", "300"))
+    sys.exit(f"Back did not close the card: {name}")
 
 
 def check_crash():
@@ -72,6 +167,9 @@ def check_crash():
 
 def google_button():
     """Without an account nobody can sign in here, but Google's part of the app must at least start."""
+    if "com.google.android.gms" not in adb("shell", "pm", "list", "packages"):
+        print("NOT TESTED: Google sign-in, this image has no Google services", flush=True)
+        return
     tap("Log masuk|Sign in")
     tap("Continue with Google|Teruskan dengan Google")
     time.sleep(6)
@@ -92,8 +190,8 @@ def app_uid():
     return re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE)).group(1)
 
 
-def box_preview():
-    """The kraft box needs a real graphics system, so it can only be seen here."""
+def order_preview():
+    """The parts of a dish need a real graphics system, so they can only be seen here."""
     for _ in range(4):
         if any((n.get("text") or "") in ("Tengah hari", "Lunch") for n in nodes()):
             break
@@ -101,76 +199,140 @@ def box_preview():
         time.sleep(1)
     tap("Tengah hari|Lunch")
     tap("Seterusnya: menu|Next: menu")
-    tap("Cari hidangan.*|Find a dish.*")
-    adb("shell", "input", "text", "merah")
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1)
-    # The picture of the dish grows into its page.
+    search("Cari hidangan.*|Find a dish.*", "merah")
+    # The picture of the dish grows into its card.
     x, y = find("Ayam Masak Merah")
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
     find("Tambah dalam tempahan|Add to order")
     time.sleep(1)
     picture("12-dish")
-    tap("Kembali|Back")
-    tap("Ayam Masak Merah")
-    tap("Lihat dalam 3D|See it in 3D")
-    find("Tutup kotak|Close the box")
-    time.sleep(SCENE_SECONDS)
-    picture("5-box-open")
-    adb("shell", "input", "swipe", "300", "1500", "700", "1500", "300")
-    time.sleep(5)
-    picture("6-box-turned")
-    tap("Tutup kotak|Close the box")
-    time.sleep(12)
-    picture("7-box-closed")
-    # Away and back again: the carton must return.
+    tap("Tutup|Close")
+    dish_apart()
+    for word, name in (("campur", "Nasi Campur"), ("asam", "Asam Pedas")):
+        search("Cari hidangan.*|Find a dish.*", word)
+        tap(name)
+        tap("Padam carian|Clear search")
+    # It opens on the newest dish, apart by itself; the small plate below leads to the other.
+    tap("Pratonton tempahan|Order preview")
+    wait_for_parts("Asam Pedas")
+    time.sleep(8)
+    picture("5-preview")
+    check_crash()
+    adb("shell", "input", "swipe", "200", "1200", "950", "1200", "300")
+    time.sleep(1)
+    picture("5-preview-moving")
+    wait_for_parts("Nasi Campur")
+    time.sleep(8)
+    picture("5-preview-next")
+    # Away and back again: the dish must return.
     adb("shell", "input", "keyevent", "HOME")
     time.sleep(2)
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
-    time.sleep(4)
-    picture("8-box-again")
-    find("Buka kotak|Open the box")
-    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
-        print(adb("logcat", "-d", "-s", "KraftBox"))
-        sys.exit("The 3D box did not start")
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
-    # A dish with gravy comes in a paper bowl.
-    tap("merah")
-    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
-    adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 5)
-    adb("shell", "input", "text", "kambing")
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1)
-    tap("Kari Kambing")
-    tap("Lihat dalam 3D|See it in 3D")
-    find("Tutup mangkuk|Close the bowl")
-    time.sleep(SCENE_SECONDS)
-    picture("9-bowl-open")
-    tap("Tutup mangkuk|Close the bowl")
-    time.sleep(12)
-    picture("10-bowl-closed")
-    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
-        sys.exit("The 3D bowl did not start")
-    # Two dishes: the whole order stands on one table in the hall.
-    tap("Semua|All")
-    time.sleep(SCENE_SECONDS)
-    picture("13-table")
-    if "3D is not available" in adb("logcat", "-d", "-s", "KraftBox"):
-        sys.exit("The 3D table did not start")
+    wait_for_parts("Nasi Campur")
+    picture("5-preview-again")
+    if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
+        sys.exit("The preview did not come apart in 3D")
     check_crash()
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
+    close_dish("Nasi Campur")
+
+
+def dish_apart():
+    """A dish that comes apart in 3D by itself, a while after its card opens."""
+    # Again and again: the second of two once stayed whole.
+    for number, (word, name) in enumerate([  # The menu that is open is lunch.
+        ("asam", "Asam Pedas"),
+        ("kambing", "Kari Kambing"),
+        ("campur", "Nasi Campur"),
+        ("merah", "Daging Masak Merah"),
+    ]):
+        tap("Padam carian|Clear search")
+        search("Cari hidangan.*|Find a dish.*", word)
+        x, y = find(name)
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+        # Drawing the parts keeps an emulator without a graphics chip too busy to read the screen, so only pictures here.
+        wait_for_parts(name)
+        time.sleep(8)
+        picture(f"16-dish-apart-{number}")
+        if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
+            print(adb("logcat", "-d", "-s", "Scene3D"))
+            sys.exit("The dish did not come apart in 3D")
+        check_crash()
+        close_dish(name)
+        find("Seterusnya: butiran|Next: details|Butiran|Details")
+    tap("Padam carian|Clear search")
+    print(adb("logcat", "-d", "-s", "Scene3D"))
+
+
+def venue_map():
+    """The map of the finished APK, where a guest can reach it: the step after the menu."""
+    tap("Seterusnya: butiran|Next: details|Butiran|Details")
+    for _ in range(6):
+        if any((n.get("text") or "") in ("Pilih pada peta", "Choose on the map") for n in nodes()):
+            break
+        adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
+        time.sleep(1)
+    tap("Pilih pada peta|Choose on the map")
+    find("Guna tempat ini|Use this place")
+    time.sleep(SCENE_SECONDS)
+    picture("14-venue-map")
+    check_crash()
+    # My location: the map goes to where the phone says it is, here the Putra Mosque.
+    for permission in ("FINE", "COARSE"):
+        adb("shell", "pm", "grant", PACKAGE, f"android.permission.ACCESS_{permission}_LOCATION")
+    tap("Lokasi saya|My location")
+    for _ in range(4):
+        adb("emu", "geo", "fix", "101.6893", "2.9360")
+        time.sleep(2)
+    if any((n.get("text") or "") in ("Cuba lagi", "Retry") for n in nodes()):
+        sys.exit("My location was not found")
+    time.sleep(SCENE_SECONDS)
+    picture("14-venue-map-here")
+    check_crash()
+    # Close the map, then go back to the menu.
+    for _ in range(2):
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1.5)
+
+
+def rider_map(app, test):
+    """The rider's map with made-up places, drawn by a test because it needs an account."""
+    for apk in (app, test):
+        print(adb("install", "-r", apk))
+    # Uncompiled, the debug APK starts too slowly on an emulator without KVM and Android ends the test.
+    subprocess.run(["adb", "shell", "cmd", "package", "compile", "-m", "speed", "-f", PACKAGE], timeout=600)
+    answer = subprocess.run(
+        ["adb", "shell", "am", "instrument", "-w", f"{PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner"],
+        capture_output=True, text=True, timeout=300,
+    ).stdout
+    print(answer)
+    for theme in ("dark", "light"):
+        data = adb("exec-out", "run-as", PACKAGE, "cat", f"files/map-{theme}.png", binary=True)
+        with open(f"{PICTURES}/15-rider-map-{theme}.png", "wb") as file:
+            file.write(data)
+    if "OK (" not in answer:
+        print(adb("logcat", "-d", "-b", "crash")[-6000:], adb("logcat", "-d", "-s", "Mbgl")[-3000:])
+        sys.exit("The rider's map is not right")
+
+
+def opener():
+    """Opened by its icon, as people do. Android's picture and ours must lie on each other; the pictures show it."""
+    by_icon = ["-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", f"{PACKAGE}/com.example.MainActivity"]
+    adb("shell", "for i in 1 2 3 4 5 6 7 8; do screencap -p /sdcard/open$i.png; done & am start " + " ".join(by_icon) + "; wait")
+    os.makedirs(PICTURES, exist_ok=True)
+    for i in range(1, 9):
+        data = adb("exec-out", "cat", f"/sdcard/open{i}.png", binary=True)
+        with open(f"{PICTURES}/0-open-{i}.png", "wb") as file:
+            file.write(data)
 
 
 def main():
     print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
+    # Every run starts as a new guest: the app keeps the booking of an earlier run.
+    adb("shell", "pm", "clear", PACKAGE)
     # Other apps on a slow emulator may hang; their dialogs must not cover ours.
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     adb("logcat", "-c")
-    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/com.example.MainActivity")
+    opener()
     find("Lihat menu dan tempah|See the menu and book")
     time.sleep(3)
     picture("1-welcome")
@@ -178,9 +340,12 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
-    box_preview()
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
+    order_preview()
+    venue_map()
+    # From the menu to the first step, then out of the booking.
+    for _ in range(2):
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1.5)
 
     tap("Log masuk|Sign in")
     time.sleep(2)
@@ -219,6 +384,10 @@ def main():
     adb("shell", "input", "swipe", "540", "2000", "540", "600", "300")
     time.sleep(3)
     picture("9-app-name")
+    if len(sys.argv) == 4:
+        rider_map(*sys.argv[2:4])
+    else:
+        print("NOT TESTED: the map of the rider, which needs the debug and test APKs")
     print("EMULATOR OK")
 
 

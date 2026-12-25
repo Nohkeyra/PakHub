@@ -1,16 +1,5 @@
 package com.example.feature.documents
 
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.platform.LocalContext
-import android.content.Context
-import com.example.domain.calendar.CalendarMonth
-import com.example.domain.model.groupByPeriod
-import com.example.domain.model.OrderPeriod
-import com.example.core.designsystem.SwipeActions
-import com.example.core.designsystem.SwipeAction
-import com.example.core.designsystem.ThemeSwitch
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,26 +10,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
-import com.example.core.designsystem.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,34 +39,48 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.ConfirmDialog
 import com.example.core.designsystem.DONE_MILLIS
+import com.example.core.designsystem.DateBlock
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.LastAtFoot
+import com.example.core.designsystem.PageHeader
+import com.example.core.designsystem.RoundIconButton
+import com.example.core.designsystem.SkeletonCards
+import com.example.core.designsystem.StatusTone
+import com.example.core.designsystem.StatusWord
+import com.example.core.designsystem.SwipeAction
+import com.example.core.designsystem.SwipeActions
+import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.doneButtonColors
 import com.example.core.designsystem.seenThrough
-import com.example.core.designsystem.SkeletonCards
-import com.example.ui.AdminFeedbackMessage
-import kotlinx.coroutines.delay
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import com.example.core.designsystem.WawasanStatusBadge
-import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.storyFoot
 import com.example.core.localization.AppLanguage
+import com.example.core.time.rememberToday
 import com.example.domain.model.DocumentFilter
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
+import com.example.domain.model.OrderPeriod
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.domain.model.groupByPeriod
+import com.example.ui.AdminFeedbackMessage
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
+import com.example.ui.theme.figure
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +105,7 @@ fun DocumentsScreen(
     onFilterOpened: () -> Unit,
     onRetrySync: () -> Unit,
     modifier: Modifier = Modifier,
-    today: String = CalendarMonth.todayKey(),
+    today: String = rememberToday(),
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(DocumentFilter.ALL) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -177,12 +177,6 @@ fun DocumentsScreen(
     }
 
     val periods = remember(filteredOrders, today) { groupByPeriod(filteredOrders, today) }
-    val hints = LocalContext.current.let { remember(it) { it.getSharedPreferences("wawasan_hints", Context.MODE_PRIVATE) } }
-    var knowsSwipe by remember { mutableStateOf(hints.getBoolean("swipe", false)) }
-    val swiped = {
-        knowsSwipe = true
-        hints.edit().putBoolean("swipe", true).apply()
-    }
 
     val counts = remember(ordersState) {
         val all = (ordersState as? LiveDataState.Ready)?.data.orEmpty()
@@ -215,18 +209,10 @@ fun DocumentsScreen(
                 .widthIn(max = 760.dp)
                 .testTag("documents_list"),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = LastAtFoot(12.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(id = R.string.documents_title),
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ThemeSwitch()
-                }
+                PageHeader(stringResource(R.string.documents_title))
             }
 
             // The search bar lies over this row.
@@ -235,46 +221,9 @@ fun DocumentsScreen(
             when (ordersState) {
                 LiveDataState.Loading -> item { SkeletonCards(4) }
 
-                is LiveDataState.Error -> {
-                    item {
-                        WawasanSurfaceCard {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            id = if (ordersState.permissionDenied) {
-                                                R.string.documents_error_permission
-                                            } else {
-                                                R.string.documents_error_generic
-                                            },
-                                        ),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                                TextButton(
-                                    onClick = onRetrySync,
-                                    modifier = Modifier.testTag("documents_retry_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(modifier = Modifier.size(6.dp))
-                                    Text(text = stringResource(id = R.string.action_retry))
-                                }
-                            }
-                        }
-                    }
+                is LiveDataState.Error -> item {
+                    val text = if (ordersState.permissionDenied) R.string.documents_error_permission else R.string.documents_error_generic
+                    ErrorNotice(stringResource(text), onRetry = onRetrySync)
                 }
 
                 is LiveDataState.Ready -> {
@@ -308,16 +257,6 @@ fun DocumentsScreen(
                             }
                         }
                     } else {
-                        if (isAdmin && !knowsSwipe && filteredOrders.any { it.canTogglePayment }) {
-                            item(key = "swipe_hint") {
-                                Text(
-                                    text = stringResource(R.string.documents_swipe_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = WawasanTheme.colors.textMuted,
-                                    modifier = Modifier.animateItem(),
-                                )
-                            }
-                        }
                         periods.forEach { (period, orders) ->
                             item(key = period.name) {
                                 Text(
@@ -331,7 +270,6 @@ fun DocumentsScreen(
                                 SwipeActions(
                                     toRight = if (isAdmin && order.canEmailIssuedInvoice) {
                                         SwipeAction(Icons.Outlined.Chat, "WhatsApp") {
-                                            swiped()
                                             if (!isActionRunning) whatsappOrder = order
                                         }
                                     } else {
@@ -344,7 +282,6 @@ fun DocumentsScreen(
                                                 if (order.isPaid) R.string.documents_badge_unpaid else R.string.documents_badge_paid,
                                             ),
                                         ) {
-                                            swiped()
                                             if (!isActionRunning) {
                                                 pendingConfirm = PendingAdminConfirm.PaymentToggle(order, !order.isPaid)
                                             }
@@ -367,6 +304,7 @@ fun DocumentsScreen(
                     }
                 }
             }
+            storyFoot(16.dp)
         } }
         DocumentsBar(
             state = bar,
@@ -384,18 +322,14 @@ fun DocumentsScreen(
     }
 
     cancelOrder?.let { order ->
-        AlertDialog(
-            onDismissRequest = { cancelOrder = null },
-            title = { Text(stringResource(R.string.customer_cancel_title)) },
-            text = { Text(stringResource(R.string.customer_cancel_body, order.documentReferenceLabel)) },
-            confirmButton = {
-                TextButton(onClick = { cancelOrder = null; onRequestCancellation(order) }) {
-                    Text(stringResource(R.string.customer_action_cancel))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { cancelOrder = null }) { Text(stringResource(R.string.customer_cancel_keep)) }
-            },
+        ConfirmDialog(
+            title = stringResource(R.string.customer_cancel_title),
+            body = stringResource(R.string.customer_cancel_body, order.documentReferenceLabel),
+            confirm = stringResource(R.string.customer_action_cancel),
+            onConfirm = { onRequestCancellation(order) },
+            onDismiss = { cancelOrder = null },
+            isDanger = true,
+            dismiss = stringResource(R.string.customer_cancel_keep),
         )
     }
 
@@ -563,6 +497,7 @@ private sealed interface PendingAdminConfirm {
     data class PaymentToggle(val order: OrderRecord, val markPaid: Boolean) : PendingAdminConfirm
 }
 
+/** One order in a list: its day, who it is for, how it stands and what it costs. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OrderDocumentCard(
@@ -570,123 +505,57 @@ fun OrderDocumentCard(
     onClick: () -> Unit,
     onQuickPdf: ((OfficialPdfType) -> Unit)? = null,
     modifier: Modifier = Modifier,
-    footer: (@Composable () -> Unit)? = null,
 ) {
     WawasanSurfaceCard(
         onClick = onClick,
         modifier = modifier.testTag("order_card_${order.id}"),
         isLive = order.isOnTheWay,
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            DateBlock(order.eventDateKey)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = order.documentReferenceLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = if (order.hasIssuedInvoice) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        WawasanTheme.colors.textMuted
-                    },
+                    text = order.displayClientTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val pax = if (order.quantity > 0) " · " + stringResource(id = R.string.documents_detail_pax_format, order.quantity) else ""
+                Text(
+                    text = order.documentReferenceLabel + pax,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WawasanTheme.colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if ((order.totalAmount ?: 0.0) > 0.0) Text(
-                    text = order.displayTotalMyr,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Text(
-                text = order.displayClientTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val pax = if (order.quantity > 0) " · " + stringResource(id = R.string.documents_detail_pax_format, order.quantity) else ""
-                    Text(
-                        text = order.displayEventDate + pax,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WawasanTheme.colors.textMuted,
-                    )
-                    // The tracker in the footer already says where the order is.
-                    if (footer == null || order.hasIssuedInvoice) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (footer == null) {
-                                WawasanStatusBadge(
-                                    text = stringResource(id = order.status.labelResId()),
-                                    highlighted = order.status.isPositiveHighlight(),
-                                )
-                            }
-                            if (order.hasIssuedInvoice) {
-                                WawasanStatusBadge(
-                                    text = stringResource(
-                                        id = if (order.isPaid) R.string.documents_badge_paid else R.string.documents_badge_unpaid,
-                                    ),
-                                    highlighted = order.isPaid,
-                                )
-                            }
-                            if (order.invoiceBatchNo.isNotBlank()) {
-                                WawasanStatusBadge(text = stringResource(id = R.string.documents_badge_batch))
-                            }
-                        }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // A billed order says more with its payment.
+                    if (!order.hasIssuedInvoice || order.status != OrderStatus.BILLED) OrderStatusWord(order)
+                    if (order.hasIssuedInvoice) {
+                        StatusWord(
+                            stringResource(if (order.isPaid) R.string.documents_badge_paid else R.string.documents_badge_unpaid),
+                            if (order.isPaid) StatusTone.GOOD else StatusTone.WARNING,
+                        )
                     }
+                    if (order.invoiceBatchNo.isNotBlank()) StatusWord(stringResource(R.string.documents_badge_batch), StatusTone.QUIET)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if ((order.totalAmount ?: 0.0) > 0.0) {
+                    Text(order.displayTotalMyr, style = figure(FigureSize.SMALL), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 }
                 if (onQuickPdf != null) {
-                    val docType = if (order.hasIssuedInvoice) {
-                        OfficialPdfType.INVOICE
-                    } else {
-                        OfficialPdfType.QUOTATION
-                    }
-                    Surface(
-                        onClick = { onQuickPdf(docType) },
-                        shape = CircleShape,
-                        color = WawasanTheme.colors.accentSoft,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                    val isInvoice = order.hasIssuedInvoice
+                    RoundIconButton(
+                        icon = Icons.Outlined.PictureAsPdf,
+                        description = stringResource(if (isInvoice) R.string.documents_action_view_invoice else R.string.documents_action_view_quotation),
+                        onClick = { onQuickPdf(if (isInvoice) OfficialPdfType.INVOICE else OfficialPdfType.QUOTATION) },
                         modifier = Modifier.testTag("order_pdf_button_${order.id}"),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.PictureAsPdf,
-                                contentDescription = stringResource(
-                                    id = if (docType == OfficialPdfType.INVOICE) {
-                                        R.string.documents_action_view_invoice
-                                    } else {
-                                        R.string.documents_action_view_quotation
-                                    },
-                                ),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "PDF",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = WawasanTheme.colors.accentSoftContent,
-                            )
-                        }
-                    }
+                    )
                 }
             }
         }
-        footer?.invoke()
     }
 }

@@ -6,7 +6,9 @@ import com.example.core.config.BackendConfig
 import com.example.core.preferences.AppPreferencesRepository
 import com.example.core.preferences.DataStoreAppPreferencesRepository
 import com.example.data.local.BookingDraftStore
+import com.example.data.local.NoteDraftStore
 import com.example.data.local.PreferencesBookingDraftStore
+import com.example.data.local.PreferencesNoteDraftStore
 import com.example.data.remote.AuthTokenProvider
 import com.example.data.remote.FirebaseIdTokenInterceptor
 import com.example.data.remote.InMemoryAuthTokenProvider
@@ -15,6 +17,7 @@ import com.example.data.remote.ReadRetryInterceptor
 import com.example.data.remote.WawasanApiService
 import com.example.data.repository.AuthedCaller
 import com.example.data.repository.AdminActionRepository
+import com.example.data.repository.AppUpdates
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.BookingRepository
 import com.example.data.repository.ClientDirectoryRepository
@@ -25,13 +28,16 @@ import com.example.data.repository.IdempotencyKeys
 import com.example.data.repository.OrderRepository
 import com.example.data.repository.PdfDocumentRepository
 import com.example.data.repository.RouteRepository
+import com.example.data.repository.WeatherRepository
 import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
 import com.example.feature.delivery.RiderService
 import com.example.push.PushManager
 import com.squareup.moshi.Moshi
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionPool
@@ -51,15 +57,18 @@ interface AppContainer {
     val apiService: WawasanApiService
     val authRepository: AuthRepository
     val routeRepository: RouteRepository
+    val weatherRepository: WeatherRepository
     val orderRepository: OrderRepository
     val clientDirectoryRepository: ClientDirectoryRepository
     val pdfDocumentRepository: PdfDocumentRepository
     val adminActionRepository: AdminActionRepository
     val bookingRepository: BookingRepository
     val bookingDraftStore: BookingDraftStore
+    val noteDraftStore: NoteDraftStore
     val operationsApi: OperationsApi
     val authedCaller: AuthedCaller
     val idempotencyKeys: IdempotencyKeys
+    val appUpdates: AppUpdates
 
     /** The next person on this phone must not find this account's files, notifications or deliveries. */
     suspend fun leaveDevice()
@@ -118,7 +127,20 @@ class DefaultAppContainer(context: Context) : AppContainer {
         retrofit.create(WawasanApiService::class.java)
     }
 
+    // Lives as long as the app, so that turning the phone does not stop a download.
+    override val appUpdates by lazy {
+        // Without the interceptors of our own server: the sign-in token must never reach GitHub.
+        val client = okHttpClient.newBuilder().apply { interceptors().clear() }.build()
+        AppUpdates(appContext, client, moshi, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    }
+
     override val routeRepository by lazy { RouteRepository(apiService, okHttpClient, moshi) }
+
+    override val weatherRepository by lazy {
+        // Without the interceptors of our own server: the sign-in token must never reach the weather service.
+        val client = okHttpClient.newBuilder().apply { interceptors().clear() }.build()
+        WeatherRepository(client, moshi, userAgent = "PakHub/${BuildConfig.VERSION_NAME}")
+    }
 
     override val authRepository: AuthRepository by lazy {
         FirebaseWawasanAuthRepository(
@@ -165,6 +187,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val bookingDraftStore: BookingDraftStore by lazy {
         PreferencesBookingDraftStore(appContext, moshi)
     }
+
+    override val noteDraftStore: NoteDraftStore by lazy { PreferencesNoteDraftStore(appContext, moshi) }
 
     override val operationsApi: OperationsApi by lazy { retrofit.create(OperationsApi::class.java) }
 

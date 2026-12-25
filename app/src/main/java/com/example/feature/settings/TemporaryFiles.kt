@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 /** Pictures of dishes, map tiles and opened PDFs: everything the app can fetch again. */
 object TemporaryFiles {
     suspend fun size(context: Context): Long = withContext(Dispatchers.IO) {
-        context.cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+        context.cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() } + MapFiles.size(context)
     }
 
     /** Drafts, settings and the account are kept elsewhere and stay. */

@@ -1,10 +1,5 @@
 package com.example.feature.menuadmin
 
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.Icons
-import androidx.compose.ui.res.pluralStringResource
-import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,17 +30,21 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
-import com.example.core.designsystem.failureText
-import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.RowCardPadding
+import com.example.core.designsystem.WawasanChip
+import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanSwitch
+import com.example.core.designsystem.failureText
+import com.example.core.designsystem.flushStart
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
 import com.example.domain.booking.MenuDish
 import com.example.feature.booking.BookingTextField
 import com.example.feature.booking.categoryLabel
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ConfirmDialog
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.MenuAdminUiState
@@ -81,7 +80,7 @@ fun MenuAdminScreen(
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.error?.takeIf { state.editing == null }?.let { ToolMessage(failureText(it), isError = true) }
+                state.error?.takeIf { state.editing == null }?.let { ErrorNotice(failureText(it)) }
                 state.repaired?.let {
                     ToolMessage(
                         if (it == 0) stringResource(R.string.menu_admin_repaired_none)
@@ -97,18 +96,10 @@ fun MenuAdminScreen(
         },
     ) {
         item {
-            BookingTextField(
-                query, { query = it }, stringResource(R.string.booking_menu_search),
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-            )
+            WawasanSearch(query, { query = it }, stringResource(R.string.booking_menu_search))
         }
         if (state.isOffline && !state.isLoading) {
-            item {
-                Column {
-                    ToolMessage(stringResource(R.string.menu_admin_offline), isError = true)
-                    TextButton(modifier = Modifier.flushStart(), onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
-                }
-            }
+            item { ErrorNotice(stringResource(R.string.menu_admin_offline), onRetry = onRetry) }
         }
         items(shown, key = { it.id }) { dish ->
             WawasanSurfaceCard(onClick = if (canEdit) ({ onEdit(dish) }) else null, contentPadding = RowCardPadding) {
@@ -159,6 +150,7 @@ fun MenuAdminScreen(
             confirm = stringResource(R.string.menu_admin_delete),
             onConfirm = { onDelete(dish) },
             onDismiss = { deleting = null },
+            isDanger = true,
         )
     }
 }
@@ -222,7 +214,7 @@ internal class DishForm(dish: MenuDish) {
 internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Outside the scrolling part, so that it is seen wherever the form was left.
-        if (problem != null) ToolMessage(problem, isError = true)
+        if (problem != null) ErrorNotice(problem)
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -239,15 +231,16 @@ internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)
             CATEGORIES.chunked(2).forEach { pair ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { category ->
-                        FilterChip(
-                            selected = form.draft.category == category,
+                        WawasanChip(
+                            text = categoryLabel(category),
+                            isChosen = form.draft.category == category,
                             onClick = {
                                 form.draft = form.draft.copy(
                                     category = category,
                                     suitability = if (category == MenuDish.DRINKS) "breakfast_hitea" else null,
                                 )
                             },
-                            label = { Text(categoryLabel(category)) },
+                            isOnCard = true,
                         )
                     }
                 }
@@ -255,10 +248,11 @@ internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)
             if (form.draft.category == MenuDish.DRINKS) {
                 listOf("breakfast_hitea" to R.string.menu_admin_drink_morning, "lunch" to R.string.menu_admin_drink_lunch)
                     .forEach { (value, label) ->
-                        FilterChip(
-                            selected = form.draft.suitability == value,
+                        WawasanChip(
+                            text = stringResource(label),
+                            isChosen = form.draft.suitability == value,
                             onClick = { form.draft = form.draft.copy(suitability = value) },
-                            label = { Text(stringResource(label)) },
+                            isOnCard = true,
                         )
                     }
             }

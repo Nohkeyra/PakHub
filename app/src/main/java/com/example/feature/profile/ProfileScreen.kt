@@ -1,12 +1,10 @@
 package com.example.feature.profile
 
-import com.example.core.designsystem.flushStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,7 +22,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.announced
+import com.example.core.designsystem.flushStart
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.booking.BookingTextField
@@ -64,19 +66,20 @@ fun ProfileScreen(
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.message?.let { message ->
-                    val isError = message != AccountMessage.SAVED && message != AccountMessage.VERIFICATION_SENT
-                    ToolMessage(
-                        stringResource(
-                            when (message) {
-                                AccountMessage.SAVED -> R.string.profile_saved
-                                AccountMessage.VERIFICATION_SENT -> R.string.profile_verification_sent
-                                AccountMessage.PASSWORD_WRONG -> R.string.profile_wrong_password
-                                AccountMessage.ADMIN_PROTECTED -> R.string.profile_admin_protected
-                                AccountMessage.FAILED -> R.string.profile_failed
-                            },
-                        ),
-                        isError = isError,
+                    val text = stringResource(
+                        when (message) {
+                            AccountMessage.SAVED -> R.string.profile_saved
+                            AccountMessage.VERIFICATION_SENT -> R.string.profile_verification_sent
+                            AccountMessage.PASSWORD_WRONG -> R.string.profile_wrong_password
+                            AccountMessage.ADMIN_PROTECTED -> R.string.profile_admin_protected
+                            AccountMessage.FAILED -> R.string.profile_failed
+                        },
                     )
+                    if (message == AccountMessage.SAVED || message == AccountMessage.VERIFICATION_SENT) {
+                        ToolMessage(text, Modifier.announced())
+                    } else {
+                        ErrorNotice(text)
+                    }
                 }
                 BusyButton(
                     text = stringResource(R.string.profile_save),
@@ -99,7 +102,7 @@ fun ProfileScreen(
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BookingTextField(edited.name, { typed = typed.copy(name = it) }, stringResource(R.string.booking_name))
                 BookingTextField(
                     edited.contact, { typed = typed.copy(contact = it) }, stringResource(R.string.booking_phone),
@@ -133,13 +136,12 @@ fun ProfileScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.profile_delete_body))
                     if (usesPassword) {
-                        OutlinedTextField(
+                        WawasanField(
                             value = password,
                             onValueChange = { password = it },
-                            label = { Text(stringResource(R.string.email_auth_password)) },
+                            label = stringResource(R.string.email_auth_password),
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            singleLine = true,
                         )
                     }
                 }

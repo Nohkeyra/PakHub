@@ -20,8 +20,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,7 +31,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -56,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -105,6 +109,8 @@ import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.feature.documents.DocumentsScreen
 import com.example.feature.documents.OrderPage
 import com.example.feature.documents.OfficialPdfViewerOverlay
+import com.example.data.repository.MapPoint
+import com.example.domain.delivery.arrivesAt
 import com.example.feature.documents.OrderExtraActions
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.menuadmin.MenuAdminScreen
@@ -121,6 +127,9 @@ import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingActions
 import com.example.ui.BookingUiState
 import com.example.ui.CalendarViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.data.repository.RemoteCalendarServer
+import com.example.feature.calendar.NoteActions
 import com.example.ui.ConsolidatedViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
@@ -215,12 +224,14 @@ fun WawasanAppShell(
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
     var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
-    val orderActionError by orderActions.error.collectAsStateWithLifecycle()
+    val orderOutcome by orderActions.outcome.collectAsStateWithLifecycle()
+    val isOrderActionRunning by orderActions.isRunning.collectAsStateWithLifecycle()
 
-    LaunchedEffect(orderActionError) {
-        orderActionError?.let {
-            snackbarHostState.showSnackbar(ShownMessage(context.getString(failureTextRes(it)), isError = true))
-            orderActions.clearError()
+    LaunchedEffect(orderOutcome) {
+        orderOutcome?.let {
+            val text = context.getString(it.failure?.let(::failureTextRes) ?: it.done)
+            snackbarHostState.showSnackbar(ShownMessage(text, isError = it.failure != null))
+            orderActions.outcomeShown()
         }
     }
     LaunchedEffect(locationText) {
@@ -302,6 +313,8 @@ fun WawasanAppShell(
                 .background(MaterialTheme.colorScheme.background),
         ) {
             val useNavigationRail = maxWidth >= 600.dp
+            // A phone on its side is as low as 320 dp: the five pages come before the emblem.
+            val hasRoomForEmblem = maxHeight >= 480.dp
 
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
@@ -327,7 +340,6 @@ fun WawasanAppShell(
                 },
                 bottomBar = {
                     if (!useNavigationRail) {
-                        HorizontalDivider(color = WawasanTheme.colors.border)
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -377,39 +389,49 @@ fun WawasanAppShell(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .windowInsetsPadding(WindowInsets(0, 0, 0, 0)),
-                            header = {
-                                WawasanBrandEmblem(
-                                    size = 44.dp,
-                                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
-                                )
+                            header = if (hasRoomForEmblem) {
+                                {
+                                    WawasanBrandEmblem(
+                                        size = 44.dp,
+                                        modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
+                                    )
+                                }
+                            } else {
+                                null
                             },
                         ) {
-                            topLevelNavItems.forEach { item ->
-                                val selected = currentRoute == item.destination.route
-                                NavigationRailItem(
-                                    selected = selected,
-                                    onClick = { navigateToTopLevel(item.destination) },
-                                    modifier = Modifier.testTag(item.testTag).semantics {
-                                        if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
-                                    },
-                                    icon = {
-                                        NavIcon(item, selected, waiting)
-                                    },
-                                    label = {
-                                        Text(
-                                            text = stringResource(id = item.labelResId),
-                                            maxLines = 1,
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                    },
-                                    colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = WawasanTheme.colors.onAccentFill,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = WawasanTheme.colors.accentFill,
-                                        unselectedIconColor = WawasanTheme.colors.textMuted,
-                                        unselectedTextColor = WawasanTheme.colors.textMuted,
-                                    ),
-                                )
+                            Column(
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                topLevelNavItems.forEach { item ->
+                                    val selected = currentRoute == item.destination.route
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { navigateToTopLevel(item.destination) },
+                                        modifier = Modifier.testTag(item.testTag).semantics {
+                                            if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
+                                        },
+                                        icon = {
+                                            NavIcon(item, selected, waiting)
+                                        },
+                                        label = {
+                                            Text(
+                                                text = stringResource(id = item.labelResId),
+                                                maxLines = 1,
+                                                style = MaterialTheme.typography.labelMedium,
+                                            )
+                                        },
+                                        colors = NavigationRailItemDefaults.colors(
+                                            selectedIconColor = WawasanTheme.colors.onAccentFill,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = WawasanTheme.colors.accentFill,
+                                            unselectedIconColor = WawasanTheme.colors.textMuted,
+                                            unselectedTextColor = WawasanTheme.colors.textMuted,
+                                        ),
+                                    )
+                                }
                             }
                         }
                         VerticalDivider(color = WawasanTheme.colors.border)
@@ -443,7 +465,6 @@ fun WawasanAppShell(
                             }
                             LaunchedEffect(Unit) { conflicts.load() }
                             DashboardScreen(
-                                name = session.displayName,
                                 ordersState = ordersState,
                                 backendHealth = backendHealth,
                                 unreviewedAdviceCount = unreviewedAdviceCount,
@@ -488,7 +509,7 @@ fun WawasanAppShell(
                         composable(WawasanDestination.Documents.route) {
                             DocumentsScreen(
                                 isAdmin = isAdmin,
-                                isActionRunning = isActionRunning,
+                                isActionRunning = isActionRunning || isOrderActionRunning,
                                 actionFeedback = actionFeedback,
                                 ordersState = ordersState,
                                 language = language,
@@ -517,6 +538,18 @@ fun WawasanAppShell(
                                     onHideOwn = orderActions::hideOwn,
                                     onReject = orderActions::reject,
                                     onDeleteAsAdmin = orderActions::deleteAsAdmin,
+                                    weather = { order ->
+                                        order.arrivesAt?.takeIf(container.weatherRepository::knows)?.let { time ->
+                                            val latitude = order.latitude
+                                            val longitude = order.longitude
+                                            val place = if (latitude != null && longitude != null) {
+                                                MapPoint(latitude, longitude)
+                                            } else {
+                                                container.routeRepository.find(order.location)
+                                            }
+                                            place?.let { container.weatherRepository.at(it, time) }
+                                        }
+                                    },
                                 ),
                                 openOrderId = openOrderId,
                                 onOrderOpened = { openOrderId = null },
@@ -526,16 +559,32 @@ fun WawasanAppShell(
                             )
                         }
                         composable(WawasanDestination.Calendar.route) {
-                            val model: CalendarViewModel = viewModel { CalendarViewModel(container) }
+                            val model: CalendarViewModel = viewModel(key = "calendar_${session.uid}_$isAdmin") {
+                                CalendarViewModel(
+                                    session.uid, isAdmin, RemoteCalendarServer(container.operationsApi, container.authedCaller), container.noteDraftStore,
+                                )
+                            }
                             val state by model.state.collectAsStateWithLifecycle()
+                            LifecycleResumeEffect(model) {
+                                model.refresh()
+                                onPauseOrDispose { }
+                            }
                             CalendarScreen(
                                 state = state,
                                 orders = orders,
+                                ownNoteId = model.ownNoteId(state.selectedDate),
                                 english = english,
                                 onChangeMonth = model::changeMonth,
                                 onSelect = model::select,
-                                onSaveNote = model::saveNote,
-                                onDeleteNote = model::deleteNote,
+                                noteActions = NoteActions(
+                                    edit = model::edit,
+                                    save = model::save,
+                                    discard = model::discard,
+                                    delete = model::delete,
+                                    replaceTheirs = model::replaceTheirs,
+                                    keepTheirs = model::keepTheirs,
+                                    closeConflict = model::closeConflict,
+                                ),
                                 onBook = { date -> bookFrom { it.copy(date = date) } },
                                 onOpenOrder = openOrder,
                                 onRetry = model::load,
@@ -680,10 +729,13 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.Settings.route) {
                             val profile = profileState as? LiveDataState.Ready
+                            val update by container.appUpdates.state.collectAsStateWithLifecycle()
                             SettingsScreen(
                                 preferences = preferences,
                                 onChange = onChangePreferences,
                                 onBack = goBack,
+                                update = update,
+                                onCheckUpdate = container.appUpdates::check,
                                 account = AccountSettings(
                                     isAdmin = isAdmin,
                                     muted = if (isAdmin || profile == null) null else profile.data?.muted.orEmpty(),
@@ -767,12 +819,12 @@ private val tabRoutes = topLevelNavItems.map { it.destination.route }.toSet()
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabChange(): Boolean =
     initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
 
-private fun tabIn() = fadeIn(tween(220, delayMillis = 60)) +
-    scaleIn(tween(WawasanMotion.STANDARD, delayMillis = 60, easing = WawasanMotion.Emphasized), initialScale = 0.96f)
+private fun tabIn() = fadeIn(tween(WawasanMotion.QUICK, delayMillis = WawasanMotion.INSTANT)) +
+    scaleIn(tween(WawasanMotion.STANDARD, delayMillis = WawasanMotion.INSTANT, easing = WawasanMotion.Emphasized), initialScale = 0.96f)
 
-private fun tabOut() = fadeOut(tween(90))
+private fun tabOut() = fadeOut(tween(WawasanMotion.INSTANT))
 
-private fun toolIn(direction: Int) = fadeIn(tween(220)) +
+private fun toolIn(direction: Int) = fadeIn(tween(WawasanMotion.QUICK)) +
     slideInHorizontally(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)) { direction * it / 6 }
 
 private fun toolOut(direction: Int) = fadeOut(tween(WawasanMotion.QUICK)) +

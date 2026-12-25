@@ -1,18 +1,16 @@
 package com.example.feature.home
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -27,16 +25,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.designsystem.bleed
-import com.example.core.designsystem.lampLight
+import com.example.core.designsystem.plateShadow
 import com.example.core.designsystem.pressScale
 import com.example.domain.booking.MenuDish
 import com.example.feature.booking.dishImageModel
-import com.example.ui.theme.WawasanTheme
 
 /** Dishes that look good on their own, in the order they are shown. The menu decides which ones can be ordered. */
 private val SHOWN_FIRST = listOf(
@@ -55,12 +53,12 @@ fun temptingDishes(menu: List<MenuDish>): List<MenuDish> {
 fun TemptingDishes(menu: List<MenuDish>, english: Boolean, onPick: (MenuDish) -> Unit) {
     val dishes = remember(menu) { temptingDishes(menu) }
     if (dishes.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.home_craving),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
         )
         LazyRow(
             modifier = Modifier.bleed(20.dp).testTag("home_dishes"),
@@ -69,35 +67,33 @@ fun TemptingDishes(menu: List<MenuDish>, english: Boolean, onPick: (MenuDish) ->
         ) {
             items(dishes, key = { it.id }) { dish ->
                 val press = remember { MutableInteractionSource() }
-                Surface(
-                    onClick = { onPick(dish) },
-                    interactionSource = press,
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, WawasanTheme.colors.border),
-                    modifier = Modifier.pressScale(press).width(152.dp).testTag("home_dish_${dish.id}"),
-                ) {
-                    Column {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(120.dp).background(lampLight()),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AsyncImage(
-                                model = dishImageModel(dish.image),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxWidth().height(120.dp).padding(8.dp),
-                            )
-                        }
+                Box(Modifier.pressScale(press).width(148.dp), contentAlignment = Alignment.TopCenter) {
+                    Surface(
+                        onClick = { onPick(dish) },
+                        interactionSource = press,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.padding(top = 24.dp).fillMaxWidth().testTag("home_dish_${dish.id}"),
+                    ) {
                         Text(
                             dish.name(english),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
+                            textAlign = TextAlign.Center,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 40.dp).wrapContentHeight(),
+                            modifier = Modifier
+                                .padding(start = 12.dp, end = 12.dp, top = 100.dp, bottom = 16.dp)
+                                .heightIn(min = 44.dp)
+                                .wrapContentHeight(),
                         )
                     }
+                    AsyncImage(
+                        model = dishImageModel(dish.image),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(132.dp, 120.dp).plateShadow(),
+                    )
                 }
             }
         }

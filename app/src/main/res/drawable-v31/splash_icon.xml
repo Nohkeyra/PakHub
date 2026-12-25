@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon while Android opens the app. The circle is two thirds of the whole, so Android cuts nothing off and Opener.kt goes on from exactly this picture. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <inset
+            android:insetLeft="16.667%"
+            android:insetTop="16.667%"
+            android:insetRight="16.667%"
+            android:insetBottom="16.667%">
+            <shape android:shape="oval">
+                <solid android:color="@color/launcher_ground" />
+            </shape>
+        </inset>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

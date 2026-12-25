@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -42,7 +43,7 @@ fun Modifier.travellingLight(shape: Shape): Modifier {
     val place = rememberInfiniteTransition(label = "light").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4_000, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(WawasanMotion.AMBIENT, easing = LinearEasing), RepeatMode.Restart),
         label = "place",
     )
     return drawWithCache {
@@ -102,7 +103,7 @@ fun Modifier.gleam(isPlaying: Boolean, delayMillis: Int = 0): Modifier {
 fun Modifier.openingRings(): Modifier {
     val colour = WawasanTheme.colors.accentFill
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(WawasanMotion.GRAND, delayMillis = 160, easing = WawasanMotion.Emphasized)) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(WawasanMotion.GRAND, delayMillis = WawasanMotion.QUICK, easing = WawasanMotion.Emphasized)) }
     return drawBehind {
         listOf(0f, 0.25f).forEach { wait ->
             val open = ((progress.value - wait) / (1f - wait)).coerceIn(0f, 1f)
@@ -110,5 +111,25 @@ fun Modifier.openingRings(): Modifier {
                 drawCircle(colour.copy(alpha = 0.6f * (1f - open)), size.minDimension / 2 + 36.dp.toPx() * open, style = Stroke(2.dp.toPx()))
             }
         }
+    }
+}
+
+/** The shadow of a plate that stands out of its card. */
+fun Modifier.plateShadow(strength: Float = 0.42f): Modifier = drawBehind {
+    val wide = size.width * 0.5f
+    // Drawn as a circle and pressed flat, so its edge fades evenly.
+    scale(scaleX = 1f, scaleY = 0.34f, pivot = Offset(size.width / 2, size.height * 0.84f)) {
+        val middle = Offset(size.width / 2, size.height * 0.84f)
+        drawCircle(
+            Brush.radialGradient(
+                0f to Color.Black.copy(alpha = strength),
+                0.55f to Color.Black.copy(alpha = strength * 0.6f),
+                1f to Color.Transparent,
+                center = middle,
+                radius = wide,
+            ),
+            wide,
+            middle,
+        )
     }
 }

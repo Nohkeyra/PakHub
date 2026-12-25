@@ -3,20 +3,19 @@ package com.example.feature.billing
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,27 +24,42 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.failureText
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.EndsRow
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.GoldPanel
+import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.RollingText
+import com.example.core.designsystem.WawasanField
+import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.failureText
 import com.example.core.designsystem.gleam
+import com.example.core.time.formatDay
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.OrderQuote
 import com.example.domain.billing.formatCents
 import com.example.domain.model.OrderRecord
 import com.example.feature.more.BusyButton
-import com.example.feature.more.ConfirmDialog
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.PricingUiState
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.figure
 
 data class PricingInput(val quote: OrderQuote, val consolidated: Boolean, val rememberForClient: Boolean)
 
@@ -57,6 +71,7 @@ fun PricingScreen(
     onSubmit: (PricingInput) -> Unit,
     onBack: () -> Unit,
 ) {
+    val english = LocalConfiguration.current.locales[0].language == "en"
     val meals = OrderPricing.mealsOf(order)
     var prices by rememberSaveable(order.id) {
         mutableStateOf(meals.associateWith { meal -> order.prices[meal]?.let(::amountText).orEmpty() })
@@ -81,12 +96,12 @@ fun PricingScreen(
     )
 
     ToolScreen(
-        title = stringResource(R.string.pricing_title),
-        subtitle = "${order.displayClientTitle} · ${order.displayEventDate}",
+        title = stringResource(R.string.pricing_page_title),
+        subtitle = "${formatDay(order.eventDateKey, "d MMM", english)} · ${order.displayClientTitle}",
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.error?.let { ToolMessage(failureText(it), isError = true) }
+                state.error?.let { ErrorNotice(failureText(it)) }
                 BusyButton(
                     text = stringResource(if (consolidated) R.string.pricing_save_prices else R.string.pricing_bill),
                     enabled = quote != null,
@@ -100,54 +115,37 @@ fun PricingScreen(
             }
         },
     ) {
+        // An invoice number has just come back from the server.
+        item { TotalPanel(quote, Modifier.gleam(isPlaying = !state.savedInvoiceNo.isNullOrBlank())) }
         item {
-            WawasanSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    meals.forEach { meal ->
-                        val pax = OrderPricing.paxOf(order, meal)
-                        AmountRow(
-                            label = stringResource(mealLabel(meal)),
-                            hint = stringResource(R.string.pricing_per_pax, pax),
-                            value = prices[meal].orEmpty(),
-                            onChange = { text -> prices = prices + (meal to text) },
-                            tag = "price_$meal",
-                        )
-                    }
-                    if (!order.isPickup) {
-                        AmountRow(stringResource(R.string.pricing_delivery), "RM", delivery, { delivery = it }, "price_delivery")
-                    }
-                    if (order.preparationType == "buffet") {
-                        AmountRow(stringResource(R.string.pricing_service), "%", rate, { rate = it }, "price_service")
-                    }
+            AmountCard(stringResource(R.string.pricing_each)) {
+                meals.forEach { meal ->
+                    AmountRow(
+                        label = stringResource(mealLabel(meal)),
+                        hint = stringResource(R.string.pricing_per_pax, OrderPricing.paxOf(order, meal)),
+                        value = prices[meal].orEmpty(),
+                        onChange = { text -> prices = prices + (meal to text) },
+                        tag = "price_$meal",
+                    )
                 }
             }
         }
-        item {
-            // An invoice number has just come back from the server.
-            WawasanSurfaceCard(modifier = Modifier.gleam(isPlaying = !state.savedInvoiceNo.isNullOrBlank())) {
-                TotalRow(stringResource(R.string.pricing_food), quote?.foodCents)
-                if (quote != null && quote.serviceCents > 0) {
-                    TotalRow(stringResource(R.string.pricing_service), quote.serviceCents)
+        val hasService = order.preparationType == "buffet"
+        if (!order.isPickup || hasService) {
+            item {
+                AmountCard(stringResource(R.string.pricing_extra)) {
+                    if (!order.isPickup) {
+                        AmountRow(stringResource(R.string.pricing_delivery), "RM", delivery, { delivery = it }, "price_delivery")
+                    }
+                    if (hasService) AmountRow(stringResource(R.string.pricing_service), "%", rate, { rate = it }, "price_service")
                 }
-                if (quote != null && quote.deliveryCents > 0) {
-                    TotalRow(stringResource(R.string.pricing_delivery), quote.deliveryCents)
-                }
-                HorizontalDivider(color = WawasanTheme.colors.border)
-                TotalRow(stringResource(R.string.pricing_total), quote?.totalCents, isTotal = true)
             }
         }
         if (!order.hasOwnInvoice) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        listOf(false to R.string.pricing_mode_single, true to R.string.pricing_mode_consolidated)
-                            .forEachIndexed { index, (mode, label) ->
-                                SegmentedButton(
-                                    selected = consolidated == mode,
-                                    onClick = { chosenMode = mode },
-                                    shape = SegmentedButtonDefaults.itemShape(index, 2),
-                                ) { Text(stringResource(label)) }
-                            }
+                    WawasanSegments(listOf(false, true), consolidated, { chosenMode = it }, isOnCard = false) {
+                        stringResource(if (it) R.string.pricing_mode_consolidated else R.string.pricing_mode_single)
                     }
                     ToolMessage(
                         stringResource(
@@ -208,39 +206,67 @@ private fun amountText(value: Double): String =
 
 @Composable
 private fun AmountRow(label: String, hint: String, value: String, onChange: (String) -> Unit, tag: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    EndsRow {
         Column(modifier = Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
         }
-        OutlinedTextField(
+        WawasanField(
             value = value,
             onValueChange = { onChange(it.replace(',', '.').take(10)) },
             isError = value.isNotEmpty() && OrderPricing.parseHundredths(value) == null,
-            singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.width(120.dp).testTag(tag),
+            textStyle = figure(FigureSize.MEDIUM).copy(textAlign = TextAlign.End),
+            modifier = Modifier.width(144.dp).testTag(tag).semantics { contentDescription = "$label, $hint" },
         )
     }
 }
 
 @Composable
-private fun TotalRow(label: String, cents: Long?, isTotal: Boolean = false) {
-    val style = if (isTotal) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = style, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        RollingText(
-            text = cents?.let(::formatCents) ?: "—",
-            style = style.copy(fontFamily = JetBrainsMonoFontFamily),
-            color = if (isTotal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+private fun AmountCard(title: String, rows: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(top = 8.dp).semantics { heading() },
         )
+        WawasanSurfaceCard { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { rows() } }
     }
+}
+
+/** What the client will pay, and the parts it is made of. It follows every key that is pressed. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TotalPanel(quote: OrderQuote?, modifier: Modifier) {
+    GoldPanel(modifier = modifier, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)) {
+        Text(stringResource(R.string.pricing_total), style = MaterialTheme.typography.titleSmall, color = HeritageInk)
+        val total = quote?.totalCents?.let(::formatCents)
+        val amount = total?.removePrefix("RM")?.trim()
+        Row(
+            Modifier.clearAndSetSemantics {
+                this.testTag = "pricing_total"
+                contentDescription = total ?: "—"
+            },
+        ) {
+            if (amount == null) {
+                Text("—", style = figure(FigureSize.HERO), color = HeritageInk)
+            } else {
+                Text("RM", style = figure(FigureSize.MEDIUM), color = HeritageInk, modifier = Modifier.alignByBaseline().padding(end = 8.dp))
+                RollingText(amount.substringBefore('.'), figure(FigureSize.HERO), HeritageInk, Modifier.alignByBaseline())
+                Text("." + amount.substringAfter('.'), style = figure(FigureSize.MEDIUM), color = HeritageInk, modifier = Modifier.alignByBaseline())
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            Part(R.string.pricing_food, quote?.foodCents)
+            if (quote != null && quote.serviceCents > 0) Part(R.string.pricing_service_short, quote.serviceCents)
+            if (quote != null && quote.deliveryCents > 0) Part(R.string.pricing_delivery_short, quote.deliveryCents)
+        }
+    }
+}
+
+@Composable
+private fun Part(@StringRes label: Int, cents: Long?) = Column {
+    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = HeritageInk)
+    RollingText(cents?.let(::formatCents)?.removePrefix("RM")?.trim() ?: "—", figure(FigureSize.SMALL), HeritageInk)
 }

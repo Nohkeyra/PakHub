@@ -124,6 +124,22 @@ class BookingViewModelTest {
     }
 
     @Test
+    fun `an order that never left can be edited, but does not release an unconfirmed one`() {
+        val model = viewModel()
+        model.fill()
+        repository.answers += SubmitOrderResult.Rejected("", 0)
+        model.submit("bm")
+        assertEquals("", model.state.value.submitError)
+        assertFalse(model.state.value.hasUnconfirmedRequest)
+        repository.answers += SubmitOrderResult.Unconfirmed("timeout")
+        model.submit("bm")
+        repository.answers += SubmitOrderResult.Rejected("", 0)
+        model.submit("bm")
+        assertTrue(model.state.value.hasUnconfirmedRequest)
+        assertEquals("", model.state.value.submitError)
+    }
+
+    @Test
     fun `a new booking uses a new key`() {
         val model = viewModel()
         model.fill()

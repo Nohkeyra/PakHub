@@ -1,5 +1,12 @@
 package com.example.actions
 
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
@@ -58,10 +65,30 @@ class ServerActionsTest {
         assertEquals(FailureKind.OFFLINE, failureOf(SocketTimeoutException("connect timed out")).kind)
         assertEquals(FailureKind.NO_ANSWER, failureOf(SocketTimeoutException("timeout")).kind)
         assertEquals(FailureKind.NO_ANSWER, failureOf(IOException("unexpected end of stream")).kind)
+        // The first try broke after it was sent; only the second one found no connection.
+        val again = UnknownHostException("x").apply { addSuppressed(IOException("unexpected end of stream")) }
+        assertEquals(FailureKind.NO_ANSWER, failureOf(again).kind)
         assertEquals(FailureKind.SIGNED_OUT, AdminActionResult.Failure("x", 401).kind)
         assertEquals(FailureKind.CONFLICT, AdminActionResult.Failure("x", 409).kind)
         assertEquals(FailureKind.REJECTED, AdminActionResult.Failure("x", 400).kind)
         assertEquals(FailureKind.SERVER, AdminActionResult.Failure("x", 503).kind)
+    }
+
+    @Test
+    fun `real connections that break or wait are told apart`() {
+        val client = OkHttpClient.Builder().retryOnConnectionFailure(false).readTimeout(300, TimeUnit.MILLISECONDS).build()
+        fun post(port: Int) = client.newCall(Request.Builder().url("http://127.0.0.1:$port/").post("{}".toRequestBody()).build())
+        fun kindOf(port: Int) = failureOf(runCatching { post(port).execute() }.exceptionOrNull() as Exception).kind
+        fun server(answer: (Socket) -> Unit) = ServerSocket(0).also { server ->
+            thread(isDaemon = true) { runCatching { while (true) server.accept().let { answer(it) } } }
+        }
+        // Read by the server, but the answer comes after the phone gave up.
+        server { it.getInputStream().read(); Thread.sleep(800); it.close() }.use { assertEquals(FailureKind.NO_ANSWER, kindOf(it.localPort)) }
+        // Read by the server, then the line breaks.
+        server { it.getInputStream().read(); it.close() }.use { assertEquals(FailureKind.NO_ANSWER, kindOf(it.localPort)) }
+        // Nobody there, so nothing was sent.
+        val closed = ServerSocket(0).let { server -> server.localPort.also { server.close() } }
+        assertEquals(FailureKind.OFFLINE, kindOf(closed))
     }
 
     @Test

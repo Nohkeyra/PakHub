@@ -1,22 +1,17 @@
 package com.example.feature.auth
 
-import com.example.core.designsystem.flushStart
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.example.core.designsystem.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +38,12 @@ import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.EmailAuthInput
 import com.example.core.auth.EmailAuthMode
 import com.example.core.auth.EmailAuthResult
+import com.example.core.designsystem.BusyMark
+import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.WawasanField
+import com.example.core.designsystem.announced
+import com.example.core.designsystem.flushStart
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
 
@@ -103,7 +104,7 @@ fun EmailAuthForm(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (mode == EmailAuthMode.REGISTER) {
             AuthField(
                 name, { name = it }, R.string.booking_name, "email_auth_name", ContentType.PersonFullName,
@@ -127,32 +128,30 @@ fun EmailAuthForm(
             )
         }
         message?.let {
-            Text(
-                text = stringResource(it),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isError) MaterialTheme.colorScheme.error else WawasanTheme.colors.statusSuccess,
-                modifier = Modifier.testTag("email_auth_message"),
-            )
-        }
-        OutlinedButton(
-            onClick = ::submit,
-            enabled = !isBusy,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("email_auth_submit"),
-        ) {
-            if (isBusy) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            if (isError) {
+                ErrorNotice(stringResource(it), Modifier.testTag("email_auth_message"))
             } else {
                 Text(
-                    stringResource(
-                        when (mode) {
-                            EmailAuthMode.SIGN_IN -> R.string.email_auth_sign_in
-                            EmailAuthMode.REGISTER -> R.string.email_auth_register
-                            EmailAuthMode.RESET -> R.string.email_auth_reset
-                        },
-                    ),
+                    stringResource(it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WawasanTheme.colors.statusSuccess,
+                    modifier = Modifier.testTag("email_auth_message").announced(),
                 )
             }
+        }
+        SoftButton(
+            onClick = ::submit,
+            enabled = !isBusy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("email_auth_submit"),
+        ) {
+            val action = stringResource(
+                when (mode) {
+                    EmailAuthMode.SIGN_IN -> R.string.email_auth_sign_in
+                    EmailAuthMode.REGISTER -> R.string.email_auth_register
+                    EmailAuthMode.RESET -> R.string.email_auth_reset
+                },
+            )
+            if (isBusy) BusyMark(action) else Text(action)
         }
         if (mode == EmailAuthMode.SIGN_IN) {
             TextButton(modifier = Modifier.flushStart(), onClick = { switchTo(EmailAuthMode.RESET) }, enabled = !isBusy) {
@@ -190,11 +189,10 @@ private fun AuthField(
     isPassword: Boolean = false,
 ) {
     var isVisible by remember { mutableStateOf(false) }
-    OutlinedTextField(
+    WawasanField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        singleLine = true,
+        label = stringResource(label),
         keyboardOptions = keyboardOptions,
         visualTransformation = if (isPassword && !isVisible) PasswordVisualTransformation() else VisualTransformation.None,
         trailingIcon = if (isPassword) {
@@ -209,7 +207,6 @@ private fun AuthField(
         } else {
             null
         },
-        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().testTag(tag).semantics { contentType = autofill },
     )
 }

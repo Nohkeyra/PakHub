@@ -1,7 +1,6 @@
 package com.example.feature.auth
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,14 +19,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.rounded.AccountCircle
-import com.example.core.designsystem.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,12 +44,14 @@ import com.example.R
 import com.example.core.auth.EmailAuthHelper
 import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
+import com.example.core.designsystem.BusyMark
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.LanguageSwitch
 import com.example.core.designsystem.ThemeSwitch
 import com.example.core.designsystem.WawasanBrandEmblem
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.WawasanSurfaceCard
-import com.example.ui.theme.UncialAntiquaFontFamily
+import com.example.core.designsystem.WawasanTag
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
 
@@ -111,37 +108,32 @@ fun AuthScreen(
                 .padding(horizontal = 24.dp, vertical = 48.dp)
                 .testTag("auth_screen"),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             WawasanBrandEmblem(size = 156.dp)
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(id = R.string.app_name),
-                    style = MaterialTheme.typography.displayMedium.copy(
-                        fontFamily = UncialAntiquaFontFamily,
-                    ),
+                    style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                 )
-                WawasanStatusBadge(
-                    text = stringResource(id = R.string.brand_tagline),
-                    highlighted = true,
-                )
+                WawasanTag(stringResource(id = R.string.brand_tagline), isMarked = true)
             }
 
             WawasanSurfaceCard {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.auth_screen_heading),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                     )
@@ -153,36 +145,10 @@ fun AuthScreen(
                     )
 
                     AnimatedVisibility(visible = errorMessage != null) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                            border = BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
-                            ),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = errorMessage.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
+                        ErrorNotice(errorMessage.orEmpty())
                     }
 
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Button(
                         onClick = {
@@ -211,19 +177,14 @@ fun AuthScreen(
                             }
                         },
                         enabled = !isLoading,
-                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
                             .testTag("google_sign_in_button"),
                     ) {
                         if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                strokeWidth = 2.dp,
-                            )
-                            Spacer(modifier = Modifier.size(10.dp))
+                            BusyMark()
+                            Spacer(modifier = Modifier.size(12.dp))
                             Text(
                                 text = stringResource(id = R.string.auth_signing_in),
                                 style = MaterialTheme.typography.labelLarge,
@@ -234,7 +195,7 @@ fun AuthScreen(
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                             )
-                            Spacer(modifier = Modifier.size(10.dp))
+                            Spacer(modifier = Modifier.size(12.dp))
                             Text(
                                 text = stringResource(id = R.string.auth_google_button),
                                 style = MaterialTheme.typography.labelLarge,

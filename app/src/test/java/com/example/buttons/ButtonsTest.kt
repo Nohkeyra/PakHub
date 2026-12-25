@@ -1,74 +1,79 @@
 package com.example.buttons
 
-import android.os.Looper
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Chat
-import androidx.compose.material.icons.Icons
-import com.example.core.designsystem.SwipeActions
-import com.example.core.designsystem.SwipeAction
-import com.example.feature.profile.SavedLocationForm
-import com.example.feature.booking.BookingDetailsStep
-import com.example.feature.profile.SavedLocationsSection
-import com.example.feature.profile.SavedLocationActions
-import com.example.domain.model.SavedLocation
-import com.example.domain.booking.BookingDraft
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasStateDescription
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Offset
-import org.junit.Assert.assertNotEquals
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.onNodeWithText
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import androidx.compose.ui.platform.ViewRootForTest
-import java.io.File
-import android.content.Context
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.performScrollToIndex
 import android.graphics.HardwareRenderer
 import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
+import android.os.Looper
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.ShortcutManagerCompat
 import com.example.core.auth.findActivity
+import com.example.core.designsystem.SwipeAction
+import com.example.core.designsystem.SwipeActions
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
+import com.example.data.remote.CalendarNoteDto
+import com.example.data.local.NoteDraft
+import com.example.feature.calendar.NoteActions
+import com.example.ui.NoteConflict
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
@@ -76,9 +81,12 @@ import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
+import com.example.data.repository.WeatherRepository
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
+import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.MenuDish
+import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
@@ -86,33 +94,45 @@ import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.PdfViewerUiState
+import com.example.domain.model.SavedLocation
+import com.example.feature.booking.BookingDetailsStep
+import com.example.feature.calendar.CalendarScreen
+import com.example.feature.profile.SavedLocationActions
+import com.example.feature.profile.SavedLocationForm
+import com.example.feature.profile.SavedLocationsSection
 import com.example.feature.welcome.GuestArea
+import com.example.looks.assertReadable
+import com.example.looks.keep
 import com.example.navigation.AppPlace
 import com.example.navigation.AppShortcuts
 import com.example.navigation.WawasanAppShell
-import com.example.widget.RespondWidgetReceiver
-import com.example.widget.UpcomingOrdersWidgetReceiver
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
-import androidx.core.content.pm.ShortcutManagerCompat
-import org.robolectric.Shadows.shadowOf
-import com.example.ui.MenuAdminViewModel
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingViewModel
+import com.example.ui.CalendarUiState
 import com.example.ui.InvoiceEmailPreviewUiState
+import com.example.ui.MenuAdminViewModel
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import com.example.widget.RespondWidgetReceiver
+import com.example.widget.UpcomingOrdersWidgetReceiver
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import com.squareup.moshi.Moshi
+import java.lang.reflect.Proxy
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.lang.reflect.Proxy
 
 /**
  * Opens the real navigation with an offline server and presses the buttons one by one.
@@ -135,7 +155,7 @@ class ButtonsTest {
         contact = "0123456789", billingAddress = "Putrajaya", location = "Menara Contoh",
         eventDateRaw = "2099-01-06", time = "12:30", quantity = 60, meals = listOf("lunch"),
         preparationType = "meal_box", quoteNo = "QT990001", status = OrderStatus.PENDING, rawStatus = "pending",
-        menu = "Tengahari: Ayam",
+        menu = "Tengahari: Ayam", latitude = 2.93, longitude = 101.69,
     )
     private val invoiced = base.copy(
         id = "o2", to = "Dua Sdn Bhd", status = OrderStatus.BILLED, rawStatus = "billed",
@@ -209,9 +229,9 @@ class ButtonsTest {
             val view = root.view.rootView
             val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(Canvas(picture))
-            File("build/screens").mkdirs()
-            File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+                picture.keep(name)
         }
+        compose.assertReadable(name)
     }
 
     /** The profile and the guest pages ask Firebase who is signed in. */
@@ -328,7 +348,7 @@ class ButtonsTest {
         compose.onNodeWithTag("documents_search_input").performTextInput("RW990025")
         compose.waitForIdle()
         compose.onNodeWithTag("order_card_o25").assertIsDisplayed()
-        compose.onNode(hasContentDescription("Tutup") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Padam carian") and hasClickAction()).performClick()
         compose.waitForIdle()
         list.performScrollToIndex(0)
         compose.waitForIdle()
@@ -363,8 +383,7 @@ class ButtonsTest {
                 renderer.destroy()
             }
         }
-        File("build/screens").mkdirs()
-        File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        picture.keep(name)
     }
 
     // Robolectric never gets idle while a dialog with a text field is open, so the WhatsApp dialog
@@ -420,7 +439,7 @@ class ButtonsTest {
             Themed {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                     BookingDetailsStep(
-                        draft, emptyMap(), emptyList(), false, { draft = it(draft) }, {}, {}, { _, _ -> },
+                        draft, emptyMap(), emptyList(), false, false, { draft = it(draft) }, {}, {}, { _, _ -> },
                         savedLocations = actions,
                         onPickSaved = { draft = draft.copy(location = it.address, locationDetails = it.details) },
                     )
@@ -441,13 +460,18 @@ class ButtonsTest {
     fun `the form of a saved location changes and removes it`() {
         var location by mutableStateOf(SavedLocation(label = "", address = "Dewan Baru"))
         compose.setContent { Themed { SavedLocationForm(location, { location = it }, { calls += "remove" }) } }
-        compose.onAllNodes(button("Buang lokasi ini")).assertCountEquals(0)
+        compose.onAllNodes(button("Padam lokasi ini")).assertCountEquals(0)
         compose.onNodeWithTag("location_label").performTextInput("Dewan")
         compose.waitForIdle()
         assertEquals("Dewan", location.label)
         location = location.copy(id = "loc_1")
         compose.waitForIdle()
-        press("Buang lokasi ini")
+        press("Padam lokasi ini")
+        sees("Padam Dewan?")
+        press("Batal")
+        assertEquals(emptyList<String>(), calls)
+        press("Padam lokasi ini")
+        compose.onNodeWithTag("confirm").performClick()
         assertEquals(listOf("remove"), calls)
     }
 
@@ -463,7 +487,7 @@ class ButtonsTest {
             assertNotEquals(page, before, shownTheme)
         }
         listOf("dashboard", "booking", "documents", "calendar", "more").forEach { tab(it); switches(it) }
-        val tools = listOf("Profil", "Invois disatukan", "Payment advice", "Pelanggan", "Urus menu", "Semakan server")
+        val tools = listOf("Profil", "Invois disatukan", "Makluman bayaran", "Pelanggan", "Urus menu", "Semakan server")
         tools.forEach { tool ->
             tab("more")
             compose.onNodeWithTag("more_screen").performScrollToNode(button(tool))
@@ -472,6 +496,24 @@ class ButtonsTest {
             back()
         }
     }
+
+    private fun reachesEveryTab() {
+        openShell(isAdmin = true)
+        // A column without room squeezes its last child to nothing, so its height says whether it is there.
+        listOf("booking", "documents", "calendar", "more", "dashboard").forEach { name ->
+            compose.onNodeWithTag("nav_$name").also { runCatching { it.performScrollTo() } }.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            tab(name)
+            compose.onNodeWithTag("nav_$name").assertIsSelected()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w915dp-h412dp-land-xhdpi")
+    fun `a phone on its side reaches every page`() = reachesEveryTab()
+
+    @Test
+    @Config(qualifiers = "w640dp-h340dp-land-xhdpi")
+    fun `a small phone on its side reaches every page`() = reachesEveryTab()
 
     @Test
     fun `pictures of the documents in the dark theme`() = documentPictures(AppThemeMode.DARK, "gelap")
@@ -484,6 +526,7 @@ class ButtonsTest {
         tab("documents")
         save("20-dokumen-$suffix", "documents_list")
         compose.onNodeWithTag("order_card_o2").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("order_weather").fetchSemanticsNodes().isNotEmpty() }
         save("21-tempahan-$suffix", "sheet_open_invoice_pdf_button")
         compose.onNodeWithTag("order_details").performClick()
         save("22-tempahan-butiran-$suffix", "order_details")
@@ -717,7 +760,7 @@ class ButtonsTest {
         compose.waitForIdle()
         sees("RW990001")
         sees("Versi invois tidak dapat dimuatkan.")
-        press("Cuba semula")
+        press("Cuba lagi")
         back()
         compose.onNodeWithTag("documents_list").assertIsDisplayed()
     }
@@ -843,7 +886,7 @@ class ButtonsTest {
         compose.onNodeWithTag("booking_event_private").performScrollTo().performClick()
         compose.onNodeWithTag("booking_primary").performClick()
         compose.waitForIdle()
-        sees("1 hidangan dipilih")
+        compose.onNode(hasContentDescription("1 hidangan dipilih")).assertIsDisplayed()
     }
 
     @Test
@@ -860,21 +903,21 @@ class ButtonsTest {
         compose.onNodeWithTag("booking_menu_grid").performScrollToNode(androidx.compose.ui.test.hasTestTag("dish_ayam"))
         compose.onNodeWithTag("dish_ayam").performClick()
         compose.waitForIdle()
-        sees("1 hidangan dipilih")
+        compose.onNode(hasContentDescription("1 hidangan dipilih")).assertIsDisplayed()
         compose.onNodeWithTag("booking_preview").performClick()
         compose.waitForIdle()
-        sees("Pratonton tempahan")
-        // Without a graphics chip the box itself stays empty; the button must work all the same.
-        press("Tutup kotak")
-        press("Buka kotak")
-        sees("Tutup kotak")
-        compose.onNodeWithTag("box_stage").performClick()
+        compose.onNodeWithTag("order_preview").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Tutup").performClick()
         compose.waitForIdle()
-        sees("Buka kotak")
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .performSemanticsAction(SemanticsActions.Dismiss)
+        compose.onNodeWithTag("order_preview").assertDoesNotExist()
+        // The card of the preview takes the dish out of the order, as the one of the menu does.
+        compose.onNodeWithTag("booking_preview").performClick()
+        press("Buang dari tempahan")
         compose.waitForIdle()
-        compose.onNodeWithTag("box_stage").assertDoesNotExist()
+        compose.onNodeWithTag("order_preview").assertDoesNotExist()
+        compose.onNodeWithTag("booking_preview").assertDoesNotExist()
+        compose.onNodeWithTag("dish_ayam").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("booking_primary").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("booking_step_3").assertExists()
@@ -890,6 +933,78 @@ class ButtonsTest {
         compose.waitForIdle()
         press("Tempah tarikh ini")
         compose.onNodeWithTag("booking_step_1").assertExists()
+    }
+
+    @Test
+    fun `the buttons of a calendar note`() {
+        val date = "2099-01-06"
+        val mine = CalendarNoteDto("u_$date", date, "Admin", "Bawa meja")
+        val other = CalendarNoteDto("v_$date", date, "Pelanggan", "Pintu belakang")
+        var state by mutableStateOf(CalendarUiState(month = CalendarMonth(2099, 1), selectedDate = date))
+        val actions = NoteActions(
+            edit = { calls += "edit $it" },
+            save = { calls += "save" },
+            discard = { calls += "discard" },
+            delete = { calls += "delete ${it.id}" },
+            replaceTheirs = { calls += "mine ${it.mine}" },
+            keepTheirs = { calls += "theirs ${it.theirs}" },
+            closeConflict = { calls += "close" },
+        )
+        compose.setContent {
+            Themed { CalendarScreen(state, emptyList(), "u_$date", false, {}, {}, actions, {}, {}, { calls += "retry" }) }
+        }
+        fun see(tag: String) = compose.onNodeWithTag("calendar_screen").performScrollToNode(hasTestTag(tag))
+        see("note_save")
+        compose.onNodeWithTag("note_save").assertIsNotEnabled()
+        state = state.copy(notesError = AdminActionResult.Failure("offline", null))
+        compose.waitForIdle()
+        see("retry")
+        compose.onNodeWithTag("retry").performClick()
+        assertEquals("retry", calls.last())
+        // The own note stands in the field, where a change replaces it knowingly.
+        state = state.copy(notes = listOf(mine, other), notesError = null)
+        compose.waitForIdle()
+        see("note_save")
+        compose.onNodeWithTag("note_save").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("2 ")
+        assertTrue(calls.last().startsWith("edit ") && "Bawa meja" in calls.last())
+        press("Padam")
+        assertTrue(calls.none { it.startsWith("delete") })
+        compose.onNodeWithTag("confirm").performClick()
+        assertEquals("delete v_$date", calls.last())
+        // With a draft there is something to save or to take back, and that asks first.
+        state = state.copy(drafts = mapOf(date to NoteDraft("2 meja", "Bawa meja")))
+        compose.waitForIdle()
+        see("note_save")
+        compose.onNodeWithText("Belum disimpan").assertExists()
+        compose.onNodeWithTag("note_save").performScrollTo().performClick()
+        assertEquals("save", calls.last())
+        press("Buang perubahan")
+        assertEquals("save", calls.last())
+        compose.onNodeWithTag("confirm").performClick()
+        assertEquals("discard", calls.last())
+        // Someone else changed the note: both texts are there, and either can stay.
+        state = state.copy(conflict = NoteConflict(date, "3 kerusi", "2 meja"))
+        compose.waitForIdle()
+        compose.onNodeWithText("3 kerusi", substring = true).assertExists()
+        compose.onNodeWithTag("confirm").performClick()
+        assertEquals("mine 2 meja", calls.last())
+        press("Guna nota terkini")
+        assertEquals("theirs 3 kerusi", calls.last())
+    }
+
+    @Test
+    fun `an order action that fails says so, and TalkBack reads it`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        more("order_delete")
+        compose.waitForIdle()
+        compose.onNodeWithTag("confirm").performClick()
+        // The sheet is closed by now, so the only text that speaks up is the message itself.
+        val spoken = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        compose.waitUntil(5_000) { compose.onAllNodes(spoken).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasText("Tempahan dipadam")).assertCountEquals(0)
     }
 
     @Test
@@ -995,6 +1110,14 @@ class ButtonsTest {
             OperationsApi::class.java.classLoader,
             arrayOf(OperationsApi::class.java),
         ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
+
+        override val weatherRepository = WeatherRepository(
+            OkHttpClient.Builder().addInterceptor { chain ->
+                val sky = """{"properties":{"timeseries":[{"time":"2099-01-06T04:00:00Z","data":{"instant":{"details":{"air_temperature":28.7}},"next_1_hours":{"summary":{"symbol_code":"heavyrain"}}}}]}}"""
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK").body(sky.toResponseBody()).build()
+            }.build(),
+            Moshi.Builder().build(), "test", now = { 4_071_355_200_000 },
+        )
 
         override val bookingRepository: BookingRepository = object : BookingRepository {
             private val menu = listOf(MenuDish("ayam", nameBm = "Ayam", nameEn = "Chicken", category = "lunch", image = "/assets/dishes/cutouts/ayam_masak_merah.webp"))

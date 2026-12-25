@@ -1,13 +1,9 @@
 package com.example.widget
 
-import com.example.ui.theme.WawasanTheme
-import com.example.core.permissions.PermissionSettings
-import com.example.core.permissions.PermissionNotice
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import android.os.Build
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,13 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,15 +43,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.R
 import com.example.WawasanApplication
 import com.example.core.designsystem.Button
-import com.example.core.designsystem.OutlinedButton
+import com.example.core.designsystem.SoftButton
+import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSwitch
 import com.example.core.localization.LocalizedContent
+import com.example.core.permissions.PermissionNotice
+import com.example.core.permissions.PermissionSettings
 import com.example.ui.theme.RestoranWawasanTheme
+import com.example.ui.theme.WawasanSheetShape
+import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -198,7 +196,7 @@ internal fun WidgetSettings(
             onClick = {},
             interactionSource = null,
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = WawasanSheetShape,
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(
@@ -263,7 +261,7 @@ internal fun WidgetSettings(
                     Text(stringResource(R.string.widget_look_all), style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onCancel, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.widget_look_cancel)) }
+                    SoftButton(onCancel, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.widget_look_cancel)) }
                     Button({ onSave(isForAll) }, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.widget_look_save)) }
                 }
             }
@@ -275,22 +273,6 @@ internal fun WidgetSettings(
 private fun <T> Choice(@StringRes label: Int, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, (value, text) ->
-                SegmentedButton(
-                    selected = value == selected,
-                    onClick = { onSelect(value) },
-                    // The colour marks the choice; a tick would leave too little room for the words.
-                    icon = {},
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        inactiveContainerColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(text, maxLines = 1) }
-            }
-        }
+        WawasanSegments(options.map { it.first }, selected, onSelect) { choice -> options.first { it.first == choice }.second }
     }
 }

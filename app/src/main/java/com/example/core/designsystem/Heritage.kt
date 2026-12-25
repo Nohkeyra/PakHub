@@ -4,16 +4,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,53 +28,56 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.UncialAntiquaFontFamily
 
 /** Ink on the golden panel, the same in both themes. */
 val HeritageInk = Color(0xFF211A19)
 val HeritageCream = Color(0xFFFFF8EC)
-private val GoldTop = Color(0xFFFFB843)
-private val GoldBottom = Color(0xFFEE8E1C)
+internal val GoldTop = Color(0xFFFFB843)
+internal val GoldBottom = Color(0xFFEE8E1C)
+
+/** The far corner of the golden panel at night, like embers. Not for buttons or states: there red means danger. */
+internal val GoldEmber = Color(0xFFE85A22)
 private val Engraving = Color(0xFF4A2200)
 
 /**
- * The golden panel that opens a home screen, engraved with the restaurant's own Jawi
+ * The golden panel for the one thing that counts on a page, engraved with the restaurant's own Jawi
  * calligraphy. Ornament belongs here and in [BatikClothFoot], never behind lists or figures.
  * One gleam crosses it the first time it appears.
  */
 @Composable
-fun HeritageHero(
+fun GoldPanel(
     modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    contentPadding: PaddingValues = PaddingValues(24.dp),
     scrolled: () -> Float = { 0f },
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     var hasGleamed by rememberSaveable { mutableStateOf(false) }
     val gleam = remember { Animatable(if (hasGleamed) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!hasGleamed) {
-            gleam.animateTo(1f, tween(1_500, delayMillis = 350))
+            gleam.animateTo(1f, tween(WawasanMotion.LOOP, delayMillis = WawasanMotion.STANDARD))
             hasGleamed = true
         }
     }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(GoldTop, GoldBottom)))
+            .clip(shape)
+            .background(Brush.linearGradient(if (isDark) listOf(GoldTop, GoldBottom, GoldEmber) else listOf(GoldTop, GoldBottom)))
             .drawWithContent {
                 drawContent()
                 if (gleam.value > 0f && gleam.value < 1f) {
@@ -99,51 +102,26 @@ fun HeritageHero(
             modifier = Modifier
                 .matchParentSize()
                 .graphicsLayer {
-                    alpha = 0.34f
+                    alpha = 0.13f
                     scaleX = 1.12f
                     scaleY = 1.12f
                     translationY = scrolled() * 0.3f
-                    compositingStrategy = CompositingStrategy.Offscreen
-                }
-                .drawWithContent {
-                    drawContent()
-                    // The writing stays faint on the side where the text is read.
-                    drawRect(
-                        Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.2f), 0.75f to Color.Black),
-                        blendMode = BlendMode.DstIn,
-                    )
                 },
         )
-        Column(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            content = content,
-        )
-        ThemeSwitch(Modifier.align(Alignment.TopEnd).padding(12.dp))
+        Column(modifier = Modifier.fillMaxWidth().padding(contentPadding), content = content)
     }
-}
-
-@Composable
-fun HeritageWordmark() {
-    Text(
-        stringResource(R.string.app_name),
-        style = MaterialTheme.typography.headlineLarge.copy(fontFamily = UncialAntiquaFontFamily),
-        color = HeritageInk,
-        maxLines = 1,
-        modifier = Modifier.padding(end = 40.dp),
-    )
 }
 
 /**
  * The restaurant's batik cloth as a header, with its title on the shaded side.
- * The same shape as [HeritageHero]. The dark theme wears the navy cloth, the light theme the white one.
+ * The same shape as [GoldPanel]. The dark theme wears the navy cloth, the light theme the white one.
  */
 @Composable
 fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val ground = if (isDark) HeritageInk else HeritageCream
     Box(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(ground),
+        modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(ground),
         contentAlignment = Alignment.BottomStart,
     ) {
         Image(
@@ -161,21 +139,13 @@ fun BatikClothHeader(title: String, modifier: Modifier = Modifier) {
             title,
             style = MaterialTheme.typography.headlineLarge,
             color = if (isDark) HeritageCream else HeritageInk,
-            modifier = Modifier.heightIn(min = 88.dp).wrapContentHeight(Alignment.Bottom).padding(horizontal = 20.dp, vertical = 14.dp).semantics { heading() },
+            modifier = Modifier.heightIn(min = 88.dp).wrapContentHeight(Alignment.Bottom)
+                // Clear of the light switch in the corner.
+                .padding(start = 20.dp, end = 72.dp, top = 16.dp, bottom = 16.dp).semantics { heading() },
         )
         ThemeSwitch(Modifier.align(Alignment.TopEnd).padding(12.dp))
     }
 }
-
-/** A lamp over food: bright in the middle, quiet at the edges. */
-@Composable
-fun lampLight(): Brush = Brush.radialGradient(
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        listOf(Color(0xFF6B4E38), Color(0xFF241A16))
-    } else {
-        listOf(Color(0xFFFFF1DA), Color(0xFFDDBF97))
-    },
-)
 
 /** Batik cloth that rises from the foot of a screen and melts into its background. Buttons on it need a solid fill. */
 @Composable
@@ -194,10 +164,4 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
             drawRect(Brush.verticalGradient(0f to ground, 0.3f to ground.copy(alpha = 0.7f), 0.7f to ground.copy(alpha = 0.1f), 1f to ground.copy(alpha = 0.1f)))
         },
     )
-}
-
-/** The six-petal flower on its stem. Its stem runs off the end of a header, or stands alone above an empty list. */
-@Composable
-fun BatikFlower(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.batik_flower), contentDescription = null, modifier = modifier.size(110.dp, 62.dp))
 }

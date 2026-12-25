@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.OutlinedButton
+import com.example.core.designsystem.SoftButton
 import com.example.ui.theme.WawasanTheme
 
 /** The pages of Android where a permission can still be given after "Don't allow". */
@@ -60,6 +60,6 @@ object PermissionSettings {
 fun PermissionNotice(text: String, onOpen: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
-        OutlinedButton(onOpen, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.permission_open)) }
+        SoftButton(onOpen, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.permission_open)) }
     }
 }

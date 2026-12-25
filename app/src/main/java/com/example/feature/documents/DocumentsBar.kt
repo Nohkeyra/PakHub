@@ -2,58 +2,39 @@ package com.example.feature.documents
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.frostedGlass
 import com.example.domain.model.DocumentFilter
 import com.example.ui.theme.WawasanTheme
@@ -75,7 +56,7 @@ internal class DocumentsBarState(val list: LazyListState, density: Density) {
     private val edge = with(density) { EDGE.roundToPx() }
 
     /** The height of the empty row: that of the bar at rest. */
-    var rowHeight by mutableIntStateOf(with(density) { 116.dp.roundToPx() })
+    var rowHeight by mutableIntStateOf(with(density) { 112.dp.roundToPx() })
 
     /** Pixels from the top of the list to the bar. */
     val top: Int
@@ -133,74 +114,23 @@ internal fun DocumentsBar(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(modifier = Modifier.widthIn(max = 760.dp).padding(vertical = EDGE), verticalArrangement = Arrangement.spacedBy(12.dp - 8.dp * pinned.value)) {
-            SearchField(query, onQuery, minHeight = 56.dp - 8.dp * pinned.value, modifier = Modifier.padding(horizontal = 20.dp))
+            WawasanSearch(
+                query = query,
+                onQuery = onQuery,
+                hint = stringResource(R.string.documents_search_placeholder),
+                modifier = Modifier.padding(horizontal = 20.dp).testTag("documents_search_input"),
+                minHeight = 52.dp - 4.dp * pinned.value,
+            )
             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(FILTERS) { (option, label) ->
-                    val isSelected = filter == option
-                    FilterChip(
-                        selected = isSelected,
+                    WawasanChip(
+                        text = stringResource(label) + counts?.let { " ${it[option] ?: 0}" }.orEmpty(),
+                        isChosen = filter == option,
                         onClick = { onFilter(option) },
                         modifier = Modifier.testTag("documents_filter_${option.name.lowercase()}"),
-                        label = {
-                            Text(
-                                text = stringResource(label) + counts?.let { " (${it[option] ?: 0})" }.orEmpty(),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            selectedContainerColor = WawasanTheme.colors.accentSoft,
-                            selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = WawasanTheme.colors.border,
-                            selectedBorderColor = MaterialTheme.colorScheme.primary,
-                        ),
                     )
                 }
             }
         }
     }
-}
-
-/** Material's own field cannot be lower than 56 dp without cutting its letters. */
-@Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, minHeight: Dp, modifier: Modifier = Modifier) {
-    val source = remember { MutableInteractionSource() }
-    val isFocused by source.collectIsFocusedAsState()
-    val hint = stringResource(R.string.documents_search_placeholder)
-    val style = MaterialTheme.typography.bodyLarge
-    BasicTextField(
-        value = query,
-        onValueChange = onQuery,
-        singleLine = true,
-        textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        interactionSource = source,
-        modifier = modifier.fillMaxWidth().semantics { contentDescription = hint }.testTag("documents_search_input"),
-        decorationBox = { field ->
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surface,
-                border = if (isFocused) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, WawasanTheme.colors.border),
-            ) {
-                Row(modifier = Modifier.fillMaxWidth().heightIn(min = minHeight).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Search, contentDescription = null, tint = WawasanTheme.colors.textMuted)
-                    Box(modifier = Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
-                            Text(hint, style = style, color = WawasanTheme.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        field()
-                    }
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { onQuery("") }) {
-                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.documents_detail_close))
-                        }
-                    }
-                }
-            }
-        },
-    )
 }

@@ -23,6 +23,7 @@ import com.example.core.auth.EmailAuthResult
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.feature.auth.EmailAuthForm
+import com.example.looks.keep
 import com.example.ui.theme.RestoranWawasanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -32,7 +33,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -111,7 +111,6 @@ class EmailAuthFormTest {
         val view = compose.activity.window.decorView
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(picture))
-        File("build/screens").mkdirs()
-        File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        picture.keep(name)
     }
 }

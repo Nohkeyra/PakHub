@@ -3,6 +3,7 @@ package com.example.data.repository
 import com.example.data.remote.WawasanApiService
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
+import kotlin.math.ceil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -10,6 +11,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 data class MapPoint(val latitude: Double, val longitude: Double)
+
+/** [seconds] is the time on an empty road; null when the route service does not say. */
+data class Road(val points: List<MapPoint>, val seconds: Double?) {
+    /** What to tell a customer: with room for traffic, in whole minutes. */
+    val minutes: Int? get() = seconds?.let { ceil(it * TRAFFIC / 60).toInt().coerceAtLeast(1) }
+
+    private companion object {
+        const val TRAFFIC = 1.3
+    }
+}
 
 /** What the map of a delivery needs besides the rider: where the event is, and the road to it. */
 class RouteRepository(private val api: WawasanApiService, client: OkHttpClient, moshi: Moshi) {
@@ -31,15 +42,17 @@ class RouteRepository(private val api: WawasanApiService, client: OkHttpClient, 
             ?.also { found[text] = it }
     }
 
-    /** The road from [from] to [to], or null when the route service has no answer. */
-    suspend fun road(from: MapPoint, to: MapPoint): List<MapPoint>? = quietly {
+    /** The road from [from] to [to] and the time it takes, or null when the route service has no answer. */
+    suspend fun road(from: MapPoint, to: MapPoint): Road? = quietly {
         val url = "$ROUTES/${from.longitude},${from.latitude};${to.longitude},${to.latitude}?overview=full&geometries=geojson"
         val body = runInterruptible(Dispatchers.IO) {
             client.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
         }
-        body?.let(adapter::fromJson)?.routes?.firstOrNull()?.geometry?.coordinates
+        val route = body?.let(adapter::fromJson)?.routes?.firstOrNull()
+        route?.geometry?.coordinates
             ?.mapNotNull { if (it.size >= 2) point(it[1], it[0]) else null }
             ?.takeIf { it.size > 1 }
+            ?.let { Road(it, route.duration) }
     }
 
     private fun point(latitude: Double, longitude: Double) =
@@ -63,7 +76,7 @@ class RouteRepository(private val api: WawasanApiService, client: OkHttpClient, 
 data class RouteResponseDto(val routes: List<RouteDto> = emptyList())
 
 @JsonClass(generateAdapter = true)
-data class RouteDto(val geometry: RouteGeometryDto? = null)
+data class RouteDto(val geometry: RouteGeometryDto? = null, val duration: Double? = null)
 
 /** Each point is longitude, then latitude. */
 @JsonClass(generateAdapter = true)

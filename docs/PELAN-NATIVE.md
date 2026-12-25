@@ -32,44 +32,61 @@
 | Tetapan setiap widget (tekan lama, ikon pensel): gaya Pejal atau Kaca, kelegapan, baris kedua, waktu, samakan semua (1.8.0) | Siap, belum diuji di telefon |
 | Gaya widget Kaca kabur: kertas dinding dikaburkan di belakang tempahan (1.9.0). Tiada dalam Pu; Noh minta | Siap, belum diuji di telefon |
 | Batik, jawi, gerakan, kunci dan widget lebih selamat | Siap, belum diuji di telefon |
-| Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin, alas kotak. Bunga batik vektor di kepala skrin kekal. Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
+| Batik kain penuh: kepala "Lagi", skrin kunci, selamat datang, tempahan dihantar, hujung Utama admin. Bunga batik vektor dibuang atas permintaan Noh (1.23.1). Batik bunga raya yang malap dibuang; gantinya baris hidangan "Teringin yang mana?" di Utama pelanggan | Siap, belum diuji di telefon |
 | Kemasan reka bentuk 1.5.0: kontras tema cerah, satu gaya butang dan tajuk, jarak kad, pautan sebaris, satu format RM, satu perkataan setiap status | Siap, belum diuji di telefon |
 | Paparan diringkaskan 1.5.1: butiran tempahan satu baris satu maklumat, kad Dokumen, Urus menu, Lagi, kalendar dan langkah tempahan lebih rapat, sasaran jari kekal 48dp | Siap, belum diuji di telefon |
 | Suis cerah/gelap di kanan atas setiap halaman (1.5.2) | Siap, belum diuji di telefon |
 | Lokasi tersimpan dalam Tempah langkah 3 dan Profil, senarai yang sama dengan web (1.6.0) | Siap, belum diuji di telefon |
+| Butang "Lokasi saya" pada peta tempahan, seperti Pu (1.26.2). Dulu tertinggal; Noh yang perasan (25 Dis 2026) | Siap, belum diuji di telefon |
+| Audit dengan app demo berdata rekaan di Revyl dan emulator (1.26.2, 25 Dis 2026). Dibetulkan: tab Lagi terpotong bila telefon melintang, nombor lama tidak diganti bila menaip, tempahan tanpa internet dikata "mungkin sampai", nama lama pada halaman log masuk, "1 orders", perkataan teknikal di Semakan server, tulisan TalkBack rosak dalam Inggeris | Siap. Log masuk Google, notifikasi, cap jari, GPS rider, widget dan bil sebenar tidak dapat diaudit begitu |
 | Tempah semula di Utama pelanggan; Dokumen ikut tarikh; angka menunggu pada ikon Dokumen (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Leret kad Dokumen: kanan WhatsApp, kiri bayaran, sentiasa minta sahkan (admin) (1.6.0) | Siap, belum diuji di telefon |
 | Kad hidangan tunjuk gambar dan nama sahaja; tekan lama untuk keterangan (1.6.1) | Siap, belum diuji di telefon |
 | Skrin selamat datang | Siap, belum diuji di telefon |
 | APK lebih kecil: kod dan gambar yang tidak dipakai dibuang masa APK dibina (R8, 1.18.0). JSON dibaca oleh kod yang dijana sahaja; `ApiAdaptersTest` semak setiap jenis | Siap, belum diuji di telefon |
 | Audit setiap fail (1.18.0): admin kekal admin bila server lambat atau skrin berpusing; log keluar semua peranti kemas telefon hanya selepas server sahkan; padam akaun turut buang PDF, makluman dan kongsi lokasi; simpan profil tidak lagi tersangkut tanpa internet; pemapar PDF selamat bila halaman ditukar laju; Dokumen kekal di tempatnya bila kembali; notifikasi rider ikut bahasa app; masalah e-mel invois ditunjuk kepada admin seperti Pu | Siap, belum diuji di telefon |
-| App update | Belum dibina; tempat simpan APK belum diputuskan |
+| Kemas kini dalam app (1.22.0): tawaran versi baru bila app dibuka, sekali bagi setiap versi; "Semak" di Tetapan; muat turun disemak, kemudian pemasang Android dibuka; versi terlalu lama wajib dikemas kini. APK di repo awam `Nohkeyra/Wawasan-order` | Siap, belum diuji di telefon |
+| Halaman admin "Updates" Pu (terbit versi) | Tidak dibina: bina di `main` menerbitkan sendiri, nota versi dalam `release.json` |
+| Cuaca pada masa penghantaran, satu baris dalam helaian tempahan (1.22.0): 9 hari ke depan, hanya untuk penghantaran yang belum sampai. **Tiada di Pu.** Data MET Norway (`api.met.no`, percuma juga untuk perniagaan, tanpa kunci); koordinat dibundarkan ke kira-kira 1 km | Siap, belum diuji di telefon |
+| Peta 3D (1.22.0): bangunan naik ikut ketinggian, boleh pusing dan condong. Gelap = tona arang, jalan putih atau kelabu, rider kuning; cerah = krim, jalan putih, rider oren. **Sengaja lain dari Pu**, pilihan Noh (24 Dis 2026). Enjin MapLibre, data OpenFreeMap (percuma, tanpa kunci); warna di `OrderMap.kt`, bentuk di `assets/map/style.json`. Butang Lokasi saya dan peta dicuba dalam emulator dengan GPS tiruan (25 Dis 2026); GPS sebenar hanya telefon boleh mengesahkannya | Siap, belum diuji di telefon |
 | Konflik harga: harga yang server tolak kerana tempahan sudah berubah; di "Perlu tindakan" (1.13.0) | Siap, belum diuji di telefon |
 | Baiki gambar menu, cuba semula kerja gagal (1.13.0) | Siap, belum diuji di telefon |
 | Reset menu | Tidak dibina: Pu sendiri tiada fungsi ini |
 | Pilihan makluman pelanggan: status, bil, keputusan pembatalan (1.12.0) | Siap, belum diuji di telefon |
 | Bantuan: soalan lazim, terma, dasar privasi, lesen, WhatsApp restoran (1.12.0) | Siap, belum diuji di telefon |
 | Analitik penggunaan, dan bahagiannya dalam dasar privasi | Tidak dibina: PakHub tidak merekod cara app digunakan, jadi tiada apa yang perlu dimatikan |
-| Kotak kraft 3D dalam pratonton tempahan | Noh sahkan ok di telefon (1.5.1, atas alas batik) |
-| Mangkuk kertas 3D untuk hidangan berkuah; hanya bahagian kuah diambil daripada gambar, tanpa rim mangkuk seramik (1.14.0) | Siap, belum diuji di telefon |
+| Pratonton tempahan: satu kad bagi setiap hidangan, sama seperti kad menu; hidangan terurai bila berhenti dan bercantum bila mula bergerak; leret, atau tekan gambar kecil di bawah. Dalam Semak, tekan hidangan itu sendiri (1.26.2) | Siap, belum diuji di telefon |
+| Kotak kraft, mangkuk kertas, meja penuh dan dewan 3D (`KraftLunchBox3D` dalam Pu) | **Dibuang atas permintaan Noh (25 Dis 2026)**; diganti pratonton di atas. Kod lama ada dalam sejarah git sebelum 1.26.2 |
 | Tekan lama ikon app: admin Order menunggu, Kalendar, Tempah; pelanggan Tempah, Dokumen; tetamu Tempah (1.15.0) | Siap, belum diuji di telefon |
 | Pasang widget dari menu Lagi (1.15.0) | Siap, belum diuji di telefon |
 | Bar kemajuan penghantaran pada skrin kunci pelanggan: OTW, kemudian sampai (1.16.0) | Siap, belum diuji di telefon |
 | Delivered automatik pada 50 m, atau manual dengan butang; pilihan rider pada telefon itu (1.16.0). Tiada dalam Pu | Siap, belum diuji di telefon |
 | Butang admin bertukar jadi tanda siap selepas server sahkan; cahaya di tepi kad tempahan yang OTW; gelang dan kilau bila tempahan dihantar atau invois keluar (1.17.0) | Siap, belum diuji di telefon |
 | Dokumen: carian dan penapis melekat di atas bila skrol, kaca kabur pada Android 12+ (1.17.0) | Siap, belum diuji di telefon |
-| Kotak dan mangkuk 3D ikut condong telefon; berhenti bila animasi telefon ditutup (1.17.0) | Siap, belum diuji di telefon |
 | Lembaran tempahan: satu langkah seterusnya, ikon untuk yang selalu guna, selebihnya dalam "Lagi"; OTW pada hari lain minta sahkan dahulu (1.19.0). Semua fungsi lama kekal, disemak `ButtonsTest` | Siap, belum diuji di telefon |
 | Tekan lama hidangan: gambar membesar dari kad ke halamannya, dan boleh terus dipilih (1.19.0) | Siap, belum diuji di telefon |
 | Pustaka Android, Compose, Firebase, Glance dan log masuk Google dinaik taraf (1.19.0) | Siap, belum diuji di telefon |
-| Meja penuh 3D: dulang, periuk dan gelas untuk bufet, atau semua kotak dan mangkuk; pilihan "Semua" dalam pratonton (1.20.0) | Siap, belum diuji di telefon |
-| Dewan makan 3D di sekeliling meja dan kotak, kabur sedikit; dibina oleh `tools/hall` (1.20.0). Batik panjang merentang meja di bawah kotak juga (1.20.1) | Siap, belum diuji di telefon |
 | Hidangan yang dipilih terbang ke butang pratonton (1.20.0) | Siap, belum diuji di telefon |
 | Garis OTW bergerak pada bar kemajuan pelanggan, dengan ikon motor (1.20.0) | Siap, belum diuji di telefon |
-| Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya, peta oren gelap dalam tema gelap; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
+| Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
 | Tetapan dalam satu halaman, juga untuk tetamu (ikon gear di skrin selamat datang): tema, bahasa, saiz tulisan, notifikasi, kunci app, getaran, skrin kekal menyala, skrin penuh, uji notifikasi, kosongkan fail sementara. "Lagi" tinggal menu dan akaun (1.21.0) | Siap, belum diuji di telefon |
 | Ikon bahasa, tema dan Tetapan di skrin selamat datang, dan ikon bahasa dan tema di skrin log masuk (1.21.0) | Siap, belum diuji di telefon |
 | Apa yang ditaip tidak hilang (1.21.1): borang hidangan kekal terbuka sehingga server menyimpannya, dan menu semasa disemak bila jawapan tidak pasti supaya hidangan tidak masuk dua kali; Profil kekal bila telefon dipusing; Profil tidak boleh disimpan sebelum ia dimuatkan; halaman harga, penghantaran dan versi invois memberitahu bila order sudah tiada | Siap, belum diuji di telefon |
+| Rupa baru (1.23.0): Utama pelanggan dan admin, Menu, Semak tempahan (satu tiket), Dokumen, Kalendar, Penghantaran dan Harga; satu gaya kotak, cip, suis dan bar bawah untuk semua skrin (`core/designsystem`); tebal fon sebenar | Siap, belum diuji di telefon |
+| Kemasan 1.23.1: kepala halaman tanpa bunga; di hujung halaman, atas bar navigasi, lukisan kisah Noh dari hujung ke hujung (terima order, bungkus, hantar, sampai), satu warna dan pudar, selepas kandungan; "Tempahan menunggu" paling besar dalam "Perlu tindakan"; "Tempahan akan datang" di Utama pelanggan keluar hanya bila ada | Siap, belum diuji di telefon |
+| Fasa 1, interaksi (1.23.2): semua tindakan padam bertanya dahulu (`ConfirmDialog`, perkataan merah); semua ralat satu rupa dan dibaca TalkBack (`ErrorNotice`); padam, sorok, tolak dan ubah order memberitahu hasilnya; nota sendiri berada dalam kotak nota seperti Pu, kerana server simpan satu nota seorang sehari; pilihan segmen emas penuh; "Mohon batal" merah; "Payment advice" jadi "Makluman bayaran" | Siap, belum diuji di telefon |
+| Fasa 2, ukuran (1.23.3): semua jarak gandaan 4dp; angka empat saiz sahaja (`FigureSize`: 16, 24, 32, 52); tajuk tiga aras (halaman, bahagian, baris); kod satu gaya (`asCode()`). `DesignGridTest` menghalang nilai lain masuk semula | Siap, belum diuji di telefon |
+| Fasa 3, penjaga rupa (1.23.3): setiap skrin dibanding dengan gambar yang diluluskan (`app/src/test/screens`), dua tema; halaman utama juga pada telefon kecil, tablet, tulisan 150% dan 200% (`EveryScreenSizeTest`); setiap skrin diperiksa seperti TalkBack membacanya: nama, jenis kawalan, perkataan terpotong, saiz sentuh (`assertReadable`). Ini semakan automatik; TalkBack sebenar belum diuji dengan telinga di telefon | Siap, gambar diluluskan Noh 24 Dis 2026 |
+| Standard reka bentuk (1.23.3): `docs/STANDARD-REKA-BENTUK.md`, dijaga `StandardTest`; galeri semua komponen dalam semua keadaan (`standard-gelap.jpg`, `standard-cerah.jpg`); masa gerakan tujuh token (`WawasanMotion`); butang yang sibuk kini ada nama untuk TalkBack (`BusyMark`) | Siap |
+| Nota kalendar dilindungi (1.23.4): teks yang ditaip kekal di telefon sampai server mengesahkannya, walaupun app ditutup; nota terkini disemak sebelum simpan dan padam, dan pengguna memilih bila peranti lain sudah menukarnya; jawapan server yang hilang disemak semula. Lubang yang tinggal: dua peranti menulis dalam saat yang sama, hanya server boleh menutupnya | Siap, belum diuji di telefon |
+| Ikon app baharu (1.23.4): lukisan Noh, huruf R, P, W, U daripada nama kedai, hitam atas kuning, dengan warna-warni dalam ruang huruf; ikut warna tema Android 13 ke atas | Siap, belum diuji di telefon |
+| Pembuka (1.24.0): ikon dilukis semasa app dibuka dengan ikonnya, sekali sehari; sambung terus daripada gambar pembuka Android; sentuh untuk langkau; tiada bila datang dari notifikasi, widget atau tekan lama, dan bila animasi telefon ditutup. Pu tiada: ia ciri app native | Siap, belum diuji di telefon |
+| Panel bara (1.24.1): dalam tema gelap, panel emas dan tajuk widget berakhir dengan merah bara. Rupa sahaja, tiada fungsi berubah | Siap, belum diuji di telefon |
+| Utama admin (1.25.0): tempahan menunggu yang terdekat, status penghantaran untuk acara hari ini, jumlah belum dibayar lebih jelas. Tempahan yang belum diberi harga kekal tunjuk status asalnya. Tarikh "hari ini" dibaca semula bila app dibuka kembali | Siap, belum diuji di telefon |
+| Kad hidangan (1.25.1): tekan lama membuka kad sebesar isinya di atas menu, bukan satu halaman. Tutup dengan X, sentuh di luar atau butang kembali | Siap, belum diuji di telefon |
+| Kad terurai 3D (1.26.0): tujuh gambar (Nasi Lemak Ayam Goreng, Nasi Campur, Soto Ayam, Asam Pedas, Kari Kambing, Kuih-Muih, dan Daging Masak Merah sejak 1.26.2) terurai kepada bahannya bila kad dibuka, nama bahan di kiri dan kanan. Sejak 1.26.2 bahan bercantum semula bila kad ditutup (0.38 saat), kemudian hidangan terbang balik ke menu; tutup dua kali untuk terus tutup. Seret dan pusing dibuang atas cadangan Noh; ketik pada hidangan untuk cantum atau urai kekal. Kuah dan sos kekal dalam mangkuk atau pinggan. Hidangan lain ditambah berperingkat, 8 hingga 10 setiap versi. Bahan dan tempatnya dibuat oleh `tools/dish_pieces`; nama bahan perlu disahkan Noh. Sejak 1.26.1 enam gambar itu dan Daging Masak Merah ialah gambar baharu daripada Noh: Asam Pedas tanpa tomato, Soto dengan kacang, Daging Masak Merah dengan lada benggala. Gambar dimasukkan dengan `tools/dish_pieces/bring_in.py` | Siap, belum diuji di telefon |
+| Senget telefon pada kad hidangan lain: gambar bergerak lebih daripada kad (1.26.0). Tiada bila animasi telefon ditutup | Siap, belum diuji di telefon |
+| Anggaran minit rider sampai (1.23.0): masa jalan OSRM ditambah 30% untuk trafik, hanya bila rider berkongsi lokasi. **Tiada di Pu.** Pelanggan tiada butang telefon atau mesej kepada rider (pilihan Noh) | Siap, belum diuji di telefon |
 | Bunyi "thock" bila menekan, warna aksen admin | Tidak dibina: keputusan Noh, 24 Dis 2026 |
 | Segerak tempahan luar talian dalam Tetapan | Tidak dibina: PakHub tidak menyimpan tempahan yang belum dihantar; ia tinggal dalam draf sehingga server menjawab |
 | Mod pembangun | Tidak dibina: alat untuk membaiki halaman web. "Semakan server" kekal |
@@ -102,18 +119,18 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 
 `BookingPolicyTest` membandingkan peraturan tarikh dengan jawapan kod Pu untuk setiap hari 2026 dan 2027.
 
-## Izin Android (disemak 23 Dis 2026)
+## Izin Android (disemak 24 Dis 2026)
 
 | Izin | Untuk apa | Bila ditanya | Kalau ditolak |
 |---|---|---|---|
-| Internet, status rangkaian | Pelayan, Firestore, peta, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
+| Internet, status rangkaian | Pelayan, Firestore, peta, cuaca, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
-| Lokasi tepat dan anggaran | Kongsi lokasi rider | Bila rider mula berkongsi | Notis dan butang ke tetapan Android |
+| Lokasi tepat dan anggaran | Kongsi lokasi rider; butang "Lokasi saya" pada peta tempahan | Bila rider mula berkongsi, atau bila butang itu ditekan | Notis dan butang ke tetapan Android; peta masih boleh digerakkan sendiri |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
 | Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
+| Pasang app | Pasang versi baru PakHub | Android sendiri bertanya kali pertama | Versi lama terus dipakai |
 | Akses semua fail | Baca kertas dinding untuk widget Kaca kabur (Android 11+) | Hanya bila gaya itu dipilih | Widget guna gaya Kaca biasa |
 
 Firebase dan WorkManager menambah sendiri: terima mesej, jaga telefon berjaga sekejap, mula semula selepas but.
 Tidak perlu: kamera, galeri, kenalan, telefon, getar. Kongsi PDF dan CSV guna fail dalam app.
-Kemas kini dalam app nanti perlukan `REQUEST_INSTALL_PACKAGES`; belum ditambah.
-Google Play menyekat "Akses semua fail"; buang gaya Kaca kabur jika app masuk Play Store.
+Google Play menyekat "Akses semua fail" dan app yang memasang kemas kini sendiri; buang gaya Kaca kabur dan kemas kini dalam app jika app masuk Play Store.

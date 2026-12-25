@@ -1,0 +1,398 @@
+{
+ "version": 8,
+ "sources": {
+  "o": {
+   "type": "vector",
+   "url": "https://tiles.openfreemap.org/planet"
+  }
+ },
+ "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+ "light": {
+  "anchor": "viewport",
+  "color": "#FFFFFF",
+  "intensity": 0.35,
+  "position": [
+   1.3,
+   210,
+   35
+  ]
+ },
+ "layers": [
+  {
+   "id": "land",
+   "type": "background",
+   "paint": {
+    "background-color": "@land"
+   }
+  },
+  {
+   "id": "green",
+   "type": "fill",
+   "source": "o",
+   "source-layer": "landcover",
+   "filter": [
+    "in",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "literal",
+     [
+      "grass",
+      "wood"
+     ]
+    ]
+   ],
+   "paint": {
+    "fill-color": "@green"
+   }
+  },
+  {
+   "id": "park",
+   "type": "fill",
+   "source": "o",
+   "source-layer": "park",
+   "paint": {
+    "fill-color": "@green"
+   }
+  },
+  {
+   "id": "water",
+   "type": "fill",
+   "source": "o",
+   "source-layer": "water",
+   "paint": {
+    "fill-color": "@water"
+   }
+  },
+  {
+   "id": "path",
+   "type": "line",
+   "source": "o",
+   "source-layer": "transportation",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "path",
+       "track"
+      ]
+     ]
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "@path",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.18,
+     15,
+     0.75,
+     18,
+     3.9000000000000004
+    ]
+   }
+  },
+  {
+   "id": "small",
+   "type": "line",
+   "source": "o",
+   "source-layer": "transportation",
+   "minzoom": 13,
+   "filter": [
+    "all",
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "minor",
+       "service"
+      ]
+     ]
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "@small",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.96,
+     15,
+     4.0,
+     18,
+     20.8
+    ]
+   }
+  },
+  {
+   "id": "mid",
+   "type": "line",
+   "source": "o",
+   "source-layer": "transportation",
+   "minzoom": 0,
+   "filter": [
+    "all",
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "tertiary",
+       "secondary"
+      ]
+     ]
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "@mid",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     1.56,
+     15,
+     6.5,
+     18,
+     33.800000000000004
+    ]
+   }
+  },
+  {
+   "id": "big",
+   "type": "line",
+   "source": "o",
+   "source-layer": "transportation",
+   "minzoom": 0,
+   "filter": [
+    "all",
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "primary",
+       "trunk",
+       "motorway"
+      ]
+     ]
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ]
+   ],
+   "layout": {
+    "line-cap": "round",
+    "line-join": "round"
+   },
+   "paint": {
+    "line-color": "@big",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.5
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     2.04,
+     15,
+     8.5,
+     18,
+     44.2
+    ]
+   }
+  },
+  {
+   "id": "names",
+   "type": "symbol",
+   "source": "o",
+   "source-layer": "transportation_name",
+   "minzoom": 13,
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 13
+   },
+   "paint": {
+    "text-color": "@text",
+    "text-halo-color": "@halo",
+    "text-halo-width": 1.8
+   }
+  },
+  {
+   "id": "buildings",
+   "type": "fill-extrusion",
+   "source": "o",
+   "source-layer": "building",
+   "minzoom": 13,
+   "paint": {
+    "fill-extrusion-color": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "coalesce",
+      [
+       "get",
+       "render_height"
+      ],
+      8
+     ],
+     0,
+     "@low",
+     60,
+     "@high"
+    ],
+    "fill-extrusion-height": [
+     "max",
+     [
+      "coalesce",
+      [
+       "get",
+       "render_height"
+      ],
+      8
+     ],
+     8
+    ],
+    "fill-extrusion-base": [
+     "coalesce",
+     [
+      "get",
+      "render_min_height"
+     ],
+     0
+    ],
+    "fill-extrusion-opacity": 0.92,
+    "fill-extrusion-vertical-gradient": true
+   }
+  },
+  {
+   "id": "places",
+   "type": "symbol",
+   "source": "o",
+   "source-layer": "place",
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:latin"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Bold"
+    ],
+    "text-size": 15
+   },
+   "paint": {
+    "text-color": "@text",
+    "text-halo-color": "@halo",
+    "text-halo-width": 1.8
+   }
+  }
+ ]
+}

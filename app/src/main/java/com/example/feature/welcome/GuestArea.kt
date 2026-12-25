@@ -56,7 +56,11 @@ fun GuestArea(
                 onSignIn = { page = GuestPage.SIGN_IN },
             )
             GuestPage.SETTINGS -> Box(Modifier.safeDrawingPadding()) {
-                SettingsScreen(preferences, onChangePreferences, goBack, onHelp = { page = GuestPage.HELP })
+                val update by container.appUpdates.state.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    preferences, onChangePreferences, goBack,
+                    onHelp = { page = GuestPage.HELP }, update = update, onCheckUpdate = container.appUpdates::check,
+                )
             }
             GuestPage.HELP -> Box(Modifier.safeDrawingPadding()) { HelpScreen(goBack) }
             GuestPage.BOOKING -> {

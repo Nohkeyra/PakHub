@@ -1,22 +1,18 @@
 package com.example.feature.booking
 
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.combinedClickable
-import com.example.core.designsystem.flushEnd
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,27 +20,24 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,20 +48,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.example.R
-import com.example.core.designsystem.BatikFlower
+import com.example.core.designsystem.WawasanMotion
+import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.bleed
+import com.example.core.designsystem.flushEnd
+import com.example.core.designsystem.pressScale
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
@@ -76,7 +75,6 @@ import com.example.domain.booking.MenuDish
 import com.example.ui.theme.WawasanTheme
 
 private const val ALL = "all"
-private const val WEB_ASSET_HOST = "https://wawasanhub.vercel.app"
 
 @Composable
 fun BookingMenuStep(
@@ -111,48 +109,34 @@ fun BookingMenuStep(
     val selectedIds = remember(draft.dishes) { draft.dishes.map { it.id }.toSet() }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
+        columns = GridCells.Adaptive(minSize = 148.dp),
         modifier = modifier.fillMaxSize().testTag("booking_menu_grid"),
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         fullWidth("intro") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                WawasanSearch(
+                    query = query,
+                    onQuery = { query = it },
+                    hint = stringResource(R.string.booking_menu_search),
+                    modifier = Modifier.testTag("booking_menu_search"),
+                )
                 Text(
                     text = stringResource(R.string.booking_menu_included),
                     style = MaterialTheme.typography.bodyMedium,
                     color = WawasanTheme.colors.textMuted,
                 )
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().testTag("booking_menu_search"),
-                    placeholder = { Text(stringResource(R.string.booking_menu_search)) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Outlined.Close, stringResource(R.string.booking_menu_clear_search))
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                )
                 Row(
-                    modifier = Modifier.bleed(20.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.bleed(20.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).selectableGroup(),
                 ) {
                     (listOf(ALL) + categories).forEach { option ->
-                        FilterChip(
-                            selected = category == option || (option == ALL && category !in categories),
-                            onClick = { category = option },
-                            label = { Text(categoryLabel(option)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = WawasanTheme.colors.accentSoft,
-                                selectedLabelColor = WawasanTheme.colors.accentSoftContent,
-                            ),
+                        CategoryPlate(
+                            category = option,
+                            picture = remember(offered, option) { pictureOf(offered, option) },
+                            isChosen = category == option || (option == ALL && category !in categories),
+                            onChoose = { category = option },
                         )
                     }
                 }
@@ -176,9 +160,9 @@ fun BookingMenuStep(
                 fullWidth("header_$section") {
                     Text(
                         text = categoryLabel(section),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 12.dp),
+                        modifier = Modifier.padding(top = 12.dp).semantics { heading() },
                     )
                 }
                 items(dishes, key = { it.id }, contentType = { "dish" }) { dish ->
@@ -196,15 +180,12 @@ fun BookingMenuStep(
 
         if (shown.isEmpty()) {
             fullWidth("empty") {
-                Column(modifier = Modifier.padding(vertical = 24.dp)) {
-                    BatikFlower()
-                    Text(
-                        text = stringResource(R.string.booking_menu_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = WawasanTheme.colors.textMuted,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.booking_menu_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WawasanTheme.colors.textMuted,
+                    modifier = Modifier.padding(vertical = 24.dp),
+                )
             }
         }
 
@@ -235,6 +216,43 @@ fun categoryLabel(category: String): String = when (category) {
     else -> stringResource(R.string.booking_menu_all)
 }
 
+/** The picture that stands for a group. "All" takes the first dish, so a group takes its second one. */
+private fun pictureOf(offered: List<MenuDish>, category: String): String? {
+    val group = offered.filter { !it.image.isNullOrBlank() && (category == ALL || it.category == category) }
+    return (if (category == ALL) group.firstOrNull() else group.getOrNull(1) ?: group.firstOrNull())?.image
+}
+
+@Composable
+private fun CategoryPlate(category: String, picture: String?, isChosen: Boolean, onChoose: () -> Unit) {
+    val ground by animateColorAsState(
+        if (isChosen) WawasanTheme.colors.accentFill else MaterialTheme.colorScheme.surface,
+        tween(WawasanMotion.QUICK),
+        label = "category",
+    )
+    Column(
+        modifier = Modifier
+            .widthIn(min = 80.dp)
+            .clip(MaterialTheme.shapes.large)
+            .selectable(isChosen, role = Role.RadioButton, onClick = onChoose)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(modifier = Modifier.size(60.dp).background(ground, CircleShape), contentAlignment = Alignment.Center) {
+            DishPicture(picture, category, Modifier.size(48.dp))
+        }
+        Text(
+            categoryLabel(category),
+            style = MaterialTheme.typography.titleSmall,
+            color = if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+        )
+    }
+}
+
+/** How far a plate stands out above its card. */
+private val PLATE_RISE = 36.dp
+
 @Composable
 private fun DishCard(
     dish: MenuDish,
@@ -249,20 +267,21 @@ private fun DishCard(
         if (selected) WawasanTheme.colors.accentSoft else MaterialTheme.colorScheme.surface,
         label = "dishFill",
     )
-    val edge by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primary else WawasanTheme.colors.border,
-        label = "dishEdge",
-    )
+    val edge by animateColorAsState(if (selected) WawasanTheme.colors.accentFill else fill, label = "dishEdge")
     // The plate lifts when it is chosen.
-    val lift = animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = 0.5f), label = "dishLift")
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = fill,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, edge),
-    ) {
-        Column(
+    val lift = animateFloatAsState(if (selected) 1.06f else 1f, WawasanMotion.settle(), label = "dishLift")
+    val press = remember { MutableInteractionSource() }
+    Box(modifier = Modifier.pressScale(press), contentAlignment = Alignment.TopCenter) {
+        Box(
             modifier = Modifier
+                .padding(top = PLATE_RISE)
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.extraLarge)
+                .background(fill)
+                .border(2.dp, edge, MaterialTheme.shapes.extraLarge)
                 .combinedClickable(
+                    interactionSource = press,
+                    indication = LocalIndication.current,
                     role = Role.Checkbox,
                     onLongClickLabel = stringResource(R.string.booking_dish_details),
                     onLongClick = onDetails,
@@ -272,60 +291,46 @@ private fun DishCard(
                 }
                 .semantics { toggleableState = ToggleableState(selected) }
                 .testTag("dish_${dish.id}")
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 96.dp, bottom = 12.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                AsyncImage(
-                    model = dishImageModel(dish.image),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().height(96.dp).then(pictureModifier).graphicsLayer { scaleX = lift.value; scaleY = lift.value },
-                )
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = selected,
-                    modifier = Modifier.align(Alignment.TopEnd),
-                    enter = scaleIn(spring(dampingRatio = 0.5f)) + fadeIn(),
-                    exit = scaleOut() + fadeOut(),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .background(WawasanTheme.colors.accentFill, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = WawasanTheme.colors.onAccentFill,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
             Text(
                 text = dish.name(english),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.heightIn(min = 40.dp).wrapContentHeight(),
             )
         }
-    }
-}
-
-/** Uses the picture inside the app when there is one, otherwise the one on the website. */
-@Composable
-internal fun dishImageModel(path: String?): String? {
-    if (path.isNullOrBlank()) return null
-    if (path.startsWith("http")) return path
-    val assets = LocalContext.current.assets
-    val bundled = remember { assets.list("dishes/cutouts").orEmpty().toSet() }
-    val file = path.substringAfterLast('/')
-    return if (path.startsWith("/assets/dishes/cutouts/") && file in bundled) {
-        "file:///android_asset/dishes/cutouts/$file"
-    } else {
-        WEB_ASSET_HOST + "/" + path.trimStart('/')
+        DishPicture(
+            dish.image,
+            dish.category,
+            Modifier
+                .size(144.dp, 128.dp)
+                .graphicsLayer { scaleX = lift.value; scaleY = lift.value }
+                .then(pictureModifier),
+            sign = 44.dp,
+            shadow = 0.42f,
+        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = selected,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = PLATE_RISE + 12.dp, end = 12.dp),
+            enter = scaleIn(WawasanMotion.settle()) + fadeIn(),
+            exit = scaleOut() + fadeOut(),
+        ) {
+            Box(
+                modifier = Modifier.size(28.dp).background(WawasanTheme.colors.accentFill, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = WawasanTheme.colors.onAccentFill,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }

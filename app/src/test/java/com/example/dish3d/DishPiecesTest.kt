@@ -1,0 +1,120 @@
+package com.example.feature.dish3d
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.test.core.app.ApplicationProvider
+import com.example.core.scene3d.MeshBuilder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
+
+/** The dishes that come apart: files, solids and places. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DishPiecesTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val names = context.assets.list("dishes/pieces").orEmpty().filter { it.endsWith(".json") }.map { it.removeSuffix(".json") }
+    private val frame = DishFrame(412f, 860f, 206f, 340f, 526f, 220f, 0.97f, 185f)
+
+    @Test
+    fun `every dish of the menu that has parts finds them by its picture`() {
+        assertEquals(7, names.size)
+        val menu = context.assets.open("default_menu.json").bufferedReader().readText()
+        for (name in names) assertTrue(name, "/$name.webp" in menu)
+        assertEquals("soto_ayam", DishPieces.find(context.assets, "/assets/dishes/cutouts/soto_ayam.webp"))
+        assertNull(DishPieces.find(context.assets, "/assets/dishes/cutouts/mee_kari.webp"))
+        assertNull(DishPieces.find(context.assets, null))
+    }
+
+    @Test
+    fun `every part is a solid that can be drawn`() {
+        for (name in names) {
+            val dish = DishPieces.read(context.assets, name)
+            val bitmap = context.assets.open(DishPieces.sheet(name)).use { BitmapFactory.decodeStream(it) }
+            val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+            val sheet = Sheet(pixels, bitmap.width, bitmap.height)
+            val solids = dish.pieces.map { PieceMesh.of(it, sheet, dish.vessel.seenFrom) } + PieceMesh.vessel(dish.vessel)
+            for ((index, solid) in solids.withIndex()) {
+                val corners = solid.corners.size / MeshBuilder.STRIDE
+                assertTrue("$name $index has $corners corners", corners in 100..65_535)
+                assertTrue("$name $index", solid.order.size > 300 && solid.order.size % 3 == 0)
+                assertTrue("$name $index", solid.order.all { (it.toInt() and 0xffff) < corners })
+                assertTrue("$name $index", solid.corners.all { it.isFinite() })
+                val used = solid.order.map { it.toInt() and 0xffff }.distinct()
+                for (corner in used) {
+                    val k = corner * MeshBuilder.STRIDE
+                    val length = (3..5).map { solid.corners[k + it] }.sumOf { (it * it).toDouble() }
+                    assertEquals("$name $index", 1.0, length, 0.01)
+                    assertTrue("$name $index", solid.corners[k + 6] in 0f..1f && solid.corners[k + 7] in 0f..1f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a whole dish lies where its picture lies`() {
+        for (name in names) {
+            val dish = DishPieces.read(context.assets, name)
+            val motion = DishMotion(dish)
+            for (piece in dish.pieces.filter { it.kind != DishPieces.Kind.POOL }) {
+                val pose = motion.piece(piece, DishView(frame))
+                assertEquals(206 + (piece.x - 256) * 220 / 512, 206 + pose.at.x, 0.1f)
+                assertEquals(340 + (piece.y - 256) * 220 / 512, 430 - pose.at.y, 0.1f)
+                assertEquals(220 / 512f, pose.scale, 0.001f)
+            }
+        }
+    }
+
+    @Test
+    fun `apart every named part is on the screen, above the plate and on the side of its name`() {
+        for (name in names) {
+            val dish = DishPieces.read(context.assets, name)
+            val motion = DishMotion(dish)
+            val view = DishView(frame, open = 1f)
+            assertTrue(name, dish.labels.size in 4..7)
+            for (label in dish.labels) {
+                partName(label.name)
+                val (x, y) = motion.anchor(label.name, view)
+                assertTrue("$name ${label.name} at $x, $y", x in 60f..352f && y in 30f..560f)
+                assertTrue("$name ${label.name} at $x", if (label.isRight) x > 160 else x < 252)
+            }
+            for (side in listOf(true, false)) {
+                val heights = dish.labels.filter { it.isRight == side }.map { it.height }.sorted()
+                assertTrue("$name: names too close", heights.zipWithNext().all { (low, high) -> high - low >= 44 })
+            }
+        }
+    }
+
+    @Test
+    fun `soup never leaves its bowl`() {
+        for (name in names) {
+            val dish = DishPieces.read(context.assets, name)
+            assertEquals(name, dish.vessel.isBowl, dish.vessel.gravy != null)
+            val named = dish.pieces.mapNotNull { it.name }
+            val inBowl = dish.labels.map { it.name } - named.toSet()
+            assertEquals(name, if (dish.vessel.isBowl) 1 else 0, inBowl.size)
+        }
+    }
+
+    @Test
+    fun `sauce stays on its plate all the way`() {
+        val dish = DishPieces.read(context.assets, "daging_masak_merah")
+        val motion = DishMotion(dish)
+        val sauce = dish.pieces.single { it.kind == DishPieces.Kind.POOL }
+        for (step in 0..20) for (lean in listOf(-1f, 0f, 1f)) {
+            val view = DishView(frame, open = step / 20f, leanX = lean, leanY = -lean)
+            val plate = motion.vessel(view)
+            val pose = motion.piece(sauce, view)
+            assertEquals(plate.scale, pose.scale, 0f)
+            assertEquals(plate.turnX, pose.turnX, 0f)
+            assertEquals(plate.turnY, pose.turnY, 0f)
+            val away = listOf(pose.at.x - plate.at.x, pose.at.y - plate.at.y, pose.at.z - plate.at.z).maxOf { abs(it) }
+            assertTrue("$away from the plate at $step", away < dish.vessel.radius * plate.scale * 0.03f)
+        }
+    }
+}

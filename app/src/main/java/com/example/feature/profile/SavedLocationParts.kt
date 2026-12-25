@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.ConfirmDialog
 import com.example.core.designsystem.flushStart
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.model.SavedLocation
@@ -82,6 +83,7 @@ fun SavedLocationDialog(location: SavedLocation, actions: SavedLocationActions, 
 @Composable
 fun SavedLocationForm(location: SavedLocation, onChange: (SavedLocation) -> Unit, onRemove: () -> Unit) {
     val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+    var isRemoving by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BookingTextField(
             location.label, { onChange(location.copy(label = it)) }, stringResource(R.string.location_label),
@@ -98,9 +100,19 @@ fun SavedLocationForm(location: SavedLocation, onChange: (SavedLocation) -> Unit
             maxLength = BookingPolicy.MAX_LOCATION_DETAILS,
         )
         if (location.id.isNotBlank()) {
-            TextButton(modifier = Modifier.flushStart(), onClick = onRemove) {
+            TextButton(modifier = Modifier.flushStart(), onClick = { isRemoving = true }) {
                 Text(stringResource(R.string.location_remove), color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+    if (isRemoving) {
+        ConfirmDialog(
+            title = stringResource(R.string.location_remove_title, location.label),
+            body = stringResource(R.string.location_remove_body),
+            confirm = stringResource(R.string.location_remove),
+            onConfirm = onRemove,
+            onDismiss = { isRemoving = false },
+            isDanger = true,
+        )
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.billing.RejectionReason
+import com.example.domain.delivery.DeliveryWeather
 import com.example.domain.model.OrderRecord
 import com.example.feature.booking.BookingTextField
 import java.util.Locale
@@ -40,6 +41,8 @@ data class OrderExtraActions(
     val onHideOwn: (OrderRecord) -> Unit = {},
     val onReject: (OrderRecord, reasonCode: String) -> Unit = { _, _ -> },
     val onDeleteAsAdmin: (OrderRecord) -> Unit = {},
+    /** The weather when the food arrives, or null when nobody needs it or nobody knows. */
+    val weather: suspend (OrderRecord) -> DeliveryWeather? = { null },
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

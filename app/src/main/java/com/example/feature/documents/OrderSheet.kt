@@ -26,10 +26,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
@@ -45,10 +47,11 @@ import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.RequestQuote
+import androidx.compose.material.icons.outlined.Thunderstorm
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -59,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,24 +84,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanMotion
-import com.example.core.designsystem.WawasanStatusBadge
 import com.example.core.designsystem.doneButtonColors
 import com.example.core.dial
 import com.example.core.time.formatDay
 import com.example.domain.billing.OrderPricing
+import com.example.domain.delivery.DeliveryWeather
+import com.example.domain.delivery.Sky
+import com.example.domain.delivery.arrivesAt
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.OrderStep
 import com.example.domain.model.nextStep
 import com.example.feature.billing.mealLabel
 import com.example.feature.booking.formatTime
-import com.example.feature.more.ConfirmDialog
-import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.asCode
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
+import com.example.ui.theme.figure
 
 private enum class SheetPage { ORDER, MORE, STATUS }
 
@@ -337,7 +347,7 @@ internal fun OrderSheet(
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            (fadeIn(tween(WawasanMotion.QUICK, delayMillis = WawasanMotion.QUICK / 2)) togetherWith fadeOut(tween(WawasanMotion.QUICK / 2)))
+            (fadeIn(tween(WawasanMotion.QUICK, delayMillis = WawasanMotion.INSTANT)) togetherWith fadeOut(tween(WawasanMotion.INSTANT)))
                 .using(SizeTransform { _, _ -> tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized) })
         },
         contentAlignment = Alignment.TopStart,
@@ -352,16 +362,11 @@ internal fun OrderSheet(
         ) {
             when (shown) {
                 SheetPage.ORDER -> {
-                    OrderSummary(order, isAdmin, english, today, onEmailProblem = { dialog = SheetDialog.EMAIL })
+                    OrderSummary(order, isAdmin, english, today, extras.weather, onEmailProblem = { dialog = SheetDialog.EMAIL })
                     if (primary != null) PrimaryAction(primary, isEnabled = !(isActionRunning && primary.changesOrder))
                     QuickActions(quick, isActionRunning)
                     if (isPhoneMissing) {
-                        Text(
-                            stringResource(R.string.rider_no_app),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = 12.dp),
-                        )
+                        ErrorNotice(stringResource(R.string.rider_no_app), Modifier.padding(top = 12.dp))
                     }
                 }
                 SheetPage.MORE -> {
@@ -406,6 +411,7 @@ internal fun OrderSheet(
             confirm = stringResource(R.string.order_delete),
             onConfirm = { run { extras.onDeleteAsAdmin(order) } },
             onDismiss = close,
+            isDanger = true,
         )
         SheetDialog.EMAIL -> invoiceEmailProblem(order.invoiceDeliveryStatus)?.let { problem ->
             ConfirmDialog(
@@ -436,6 +442,7 @@ private fun OrderSummary(
     isAdmin: Boolean,
     english: Boolean,
     today: String,
+    findWeather: suspend (OrderRecord) -> DeliveryWeather?,
     onEmailProblem: () -> Unit,
 ) {
     var isOpen by rememberSaveable(order.id) { mutableStateOf(false) }
@@ -450,17 +457,14 @@ private fun OrderSummary(
             )
             Reference(order)
         }
-        WawasanStatusBadge(
-            text = stringResource(order.status.labelResId()),
-            highlighted = order.status.isPositiveHighlight(),
-        )
+        OrderStatusWord(order, Modifier.padding(top = 4.dp))
     }
 
     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val hasPrice = (order.totalAmount ?: 0.0) > 0.0
         Text(
             if (hasPrice) order.displayTotalMyr else stringResource(R.string.sheet_no_price),
-            style = if (hasPrice) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
+            style = if (hasPrice) figure(FigureSize.LARGE) else MaterialTheme.typography.titleMedium,
             color = if (hasPrice) MaterialTheme.colorScheme.onSurface else muted,
             modifier = Modifier.alignByBaseline(),
         )
@@ -486,6 +490,10 @@ private fun OrderSummary(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        val weather by produceState<DeliveryWeather?>(null, order.arrivesAt, order.location, order.latitude, order.longitude) {
+            value = findWeather(order)
+        }
+        weather?.let { WeatherLine(it) }
         val place = listOf(order.location, order.locationDetails).map { it.trim() }.filter { it.isNotBlank() }.joinToString(", ")
         val meals = order.meals.map { stringResource(mealLabel(it)) }.joinToString(", ")
         // The written menu already names its meals.
@@ -511,9 +519,9 @@ private fun OrderSummary(
             modifier = Modifier.padding(top = 16.dp).testTag("order_email_problem"),
         ) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons.Outlined.ErrorOutline, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(stringResource(problem.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -553,9 +561,9 @@ private fun OrderSummary(
     AnimatedVisibility(
         visible = isOpen,
         enter = fadeIn(tween(WawasanMotion.QUICK)) + expandVertically(tween(WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)),
-        exit = fadeOut(tween(WawasanMotion.QUICK / 2)) + shrinkVertically(tween(WawasanMotion.QUICK)),
+        exit = fadeOut(tween(WawasanMotion.INSTANT)) + shrinkVertically(tween(WawasanMotion.QUICK)),
     ) {
-        Column(Modifier.padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The number under the customer's name is not repeated here.
             val shownNumber = order.documentReferenceLabel
             DetailLine(R.string.documents_detail_invoice_no, order.issuedInvoiceNumber.takeIf { it != shownNumber }, mono = true)
@@ -570,9 +578,34 @@ private fun OrderSummary(
 }
 
 @Composable
+private fun WeatherLine(weather: DeliveryWeather) {
+    val (icon, name) = when (weather.sky) {
+        Sky.CLEAR -> Icons.Outlined.WbSunny to R.string.weather_clear
+        Sky.CLOUDY -> Icons.Outlined.Cloud to R.string.weather_cloudy
+        Sky.FOG -> Icons.Outlined.Cloud to R.string.weather_fog
+        Sky.LIGHT_RAIN -> Icons.Outlined.WaterDrop to R.string.weather_light_rain
+        Sky.RAIN -> Icons.Outlined.WaterDrop to R.string.weather_rain
+        Sky.HEAVY_RAIN -> Icons.Outlined.WaterDrop to R.string.weather_heavy_rain
+        Sky.THUNDER -> Icons.Outlined.Thunderstorm to R.string.weather_thunder
+    }
+    Row(
+        Modifier.testTag("order_weather"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = WawasanTheme.colors.textMuted, modifier = Modifier.size(20.dp))
+        Text(
+            listOfNotNull(stringResource(name), weather.temperature?.let { "$it°" }).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
 private fun Reference(order: OrderRecord) = Text(
     order.documentReferenceLabel,
-    style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+    style = MaterialTheme.typography.labelLarge.asCode(),
     color = MaterialTheme.colorScheme.primary,
 )
 
@@ -588,7 +621,7 @@ private fun DetailLine(label: Int, value: String?, mono: Boolean = false) {
         )
         Text(
             value,
-            style = MaterialTheme.typography.bodyMedium.let { if (mono) it.copy(fontFamily = JetBrainsMonoFontFamily) else it },
+            style = MaterialTheme.typography.bodyMedium.let { if (mono) it.asCode() else it },
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(0.62f).alignByBaseline(),
         )
@@ -626,10 +659,10 @@ private fun QuickActions(actions: List<SheetAction>, isActionRunning: Boolean) {
                     .clip(MaterialTheme.shapes.medium)
                     .clickable(enabled = isEnabled, role = Role.Button, onClick = action.onClick)
                     .alpha(if (isEnabled) 1f else DISABLED)
-                    .padding(vertical = 4.dp, horizontal = 2.dp)
+                    .padding(vertical = 4.dp, horizontal = 4.dp)
                     .testTag(action.tag),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Surface(
                     shape = CircleShape,
@@ -637,7 +670,7 @@ private fun QuickActions(actions: List<SheetAction>, isActionRunning: Boolean) {
                     contentColor = if (action.isDanger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 ) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        Icon(action.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Icon(action.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                     }
                 }
                 Text(
@@ -694,9 +727,9 @@ private fun ActionRow(action: SheetAction, isEnabled: Boolean) {
         CompositionLocalProvider(LocalContentColor provides if (action.isDanger) color else WawasanTheme.colors.textMuted) {
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 when (action.step) {
-                    ActionStep.BUSY -> CircularProgressIndicator(Modifier.size(20.dp), LocalContentColor.current, strokeWidth = 2.dp)
+                    ActionStep.BUSY -> BusyMark()
                     ActionStep.DONE -> Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
-                    ActionStep.READY -> Icon(action.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                    ActionStep.READY -> Icon(action.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
             }
         }

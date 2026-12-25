@@ -16,11 +16,14 @@ android {
     applicationId = "com.wawasan.hub"
     minSdk = 24
     targetSdk = 37
-    versionCode = 28
-    versionName = "1.21.1"
+    versionCode = 41
+    versionName = "1.26.2"
 
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")
+
+    // Every phone and the emulator; the map brings its own part for each.
+    ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -68,6 +71,10 @@ android {
       isShrinkResources = true
     }
   }
+  // The app speaks English and Malay. Without this the libraries bring every language, and Android
+  // answered "en" with Google's test language, full of invisible marks that TalkBack stumbles on.
+  androidResources { localeFilters += listOf("en", "ms") }
+
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
@@ -76,7 +83,20 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  // Packed into the APK: a third of the size to download.
+  packaging { jniLibs { useLegacyPackaging = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // -Pscreens=approve keeps the pictures of the screens as they are now. See Looks.kt.
+      all { test ->
+        providers.gradleProperty("screens").orNull?.let {
+          check(System.getenv("CI") == null) { "Pictures are approved by a person, never by the build." }
+          test.systemProperty("screens", it)
+        }
+      }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -118,7 +138,7 @@ dependencies {
   implementation(libs.firebase.auth)
   implementation(libs.firebase.messaging)
   implementation(libs.androidx.glance.appwidget)
-  implementation(libs.osmdroid)
+  implementation(libs.maplibre)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)

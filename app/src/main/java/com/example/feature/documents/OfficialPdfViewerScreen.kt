@@ -7,7 +7,6 @@ import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Refresh
-import com.example.core.designsystem.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,19 +61,20 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.BuildConfig
 import com.example.R
-import com.example.core.designsystem.WawasanStatusBadge
+import com.example.core.designsystem.Button
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.WawasanTag
 import com.example.domain.model.CachedPdfDocument
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.PdfErrorReason
 import com.example.domain.model.PdfViewerUiState
 import com.example.ui.theme.WawasanTheme
+import java.io.Closeable
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
-import java.io.Closeable
-import java.io.File
 
 @Composable
 fun OfficialPdfViewerOverlay(
@@ -141,7 +140,7 @@ fun OfficialPdfViewerOverlay(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     Text(
                         text = title,
@@ -169,11 +168,10 @@ fun OfficialPdfViewerOverlay(
                         onClick = { onSwitchLanguage(if (activeLang == "en") "bm" else "en") },
                         shape = CircleShape,
                         color = WawasanTheme.colors.accentSoft,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         modifier = Modifier.testTag("pdf_viewer_lang_toggle"),
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -270,7 +268,7 @@ fun OfficialPdfViewerOverlay(
                                     Icon(
                                         imageVector = Icons.Rounded.Refresh,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(20.dp),
                                     )
                                     Spacer(modifier = Modifier.size(8.dp))
                                     Text(text = stringResource(id = R.string.action_retry))
@@ -399,7 +397,7 @@ private fun NativePdfPageRenderer(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -415,15 +413,15 @@ private fun NativePdfPageRenderer(
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                WawasanStatusBadge(
+                WawasanTag(
                     text = stringResource(
                         id = R.string.pdf_viewer_page_format,
                         (currentPage + 1).coerceAtMost(pageCount.coerceAtLeast(1)),
                         pageCount.coerceAtLeast(1),
                     ),
-                    highlighted = true,
+                    isMarked = true,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = stringResource(id = R.string.pdf_viewer_zoom_hint),
                     style = MaterialTheme.typography.labelSmall,

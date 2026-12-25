@@ -6,10 +6,15 @@
     <string name="meal_dinner">Dinner</string>
     <string name="meal_other">Meal</string>
     <string name="pricing_title">Set price and bill</string>
+    <string name="pricing_page_title">Set the price</string>
     <string name="pricing_change">Change price</string>
     <string name="pricing_bill">Bill this order</string>
     <string name="pricing_save_prices">Save prices</string>
-    <string name="pricing_per_pax">RM per pax × %1$d</string>
+    <string name="pricing_per_pax">%1$d pax</string>
+    <string name="pricing_each">Per person</string>
+    <string name="pricing_extra">Extras</string>
+    <string name="pricing_service_short">Service</string>
+    <string name="pricing_delivery_short">Delivery</string>
     <string name="pricing_delivery">Delivery charge</string>
     <string name="pricing_service">Buffet service</string>
     <string name="pricing_food">Food</string>
@@ -29,13 +34,19 @@
     <string name="consolidated_title">Consolidated invoice</string>
     <string name="consolidated_subtitle">Same company, address, email and person</string>
     <string name="consolidated_empty">No order is waiting. Choose \"Consolidated\" when you set a price.</string>
-    <string name="consolidated_group">%1$d orders · %2$s</string>
+    <plurals name="consolidated_group">
+        <item quantity="one">%1$d order · %2$s</item>
+        <item quantity="other">%1$d orders · %2$s</item>
+    </plurals>
     <string name="consolidated_address">Billing address</string>
     <string name="consolidated_notes">Print the order notes</string>
     <string name="consolidated_preview">Preview %1$s</string>
     <string name="consolidated_issue">Issue invoice</string>
     <string name="consolidated_confirm_title">Issue this invoice?</string>
-    <string name="consolidated_confirm_body">%1$d orders, %2$s. The RW numbers cannot be taken back.</string>
+    <plurals name="consolidated_confirm_body">
+        <item quantity="one">%1$d order, %2$s. The RW number cannot be taken back.</item>
+        <item quantity="other">%1$d orders, %2$s. The RW numbers cannot be taken back.</item>
+    </plurals>
     <string name="consolidated_done">Issued: %1$s</string>
     <string name="menu_admin_title">Manage menu</string>
     <string name="menu_admin_subtitle">%1$d of %2$d available</string>
@@ -57,13 +68,19 @@
     <string name="calendar_previous">Previous month</string>
     <string name="calendar_next">Next month</string>
     <string name="calendar_no_booking">No bookings</string>
-    <string name="calendar_bookings">%1$d bookings · %2$d pax</string>
+    <plurals name="calendar_bookings">
+        <item quantity="one">%1$d booking · %2$d pax</item>
+        <item quantity="other">%1$d bookings · %2$d pax</item>
+    </plurals>
     <string name="calendar_book">Book this date</string>
     <string name="calendar_notes">Notes</string>
     <string name="calendar_note_hint">Write a note for this date</string>
     <string name="calendar_note_save">Save note</string>
     <string name="calendar_note_delete">Delete</string>
-    <string name="calendar_day_label">%1$s, %2$d bookings</string>
+    <plurals name="calendar_day_label">
+        <item quantity="one">%1$s, %2$d booking</item>
+        <item quantity="other">%1$s, %2$d bookings</item>
+    </plurals>
     <string name="profile_title">Profile</string>
     <string name="profile_save">Save</string>
     <string name="profile_saved">Saved.</string>
@@ -78,7 +95,6 @@
     <string name="profile_delete_body">This cannot be undone. The restaurant keeps issued invoices.</string>
     <string name="profile_delete_confirm">Delete for good</string>
     <string name="home_book_title">Halal catering for your event</string>
-    <string name="home_book_body">Choose the menu, date and place. We confirm the price.</string>
     <string name="home_book">Book now</string>
     <string name="home_craving">What are you craving?</string>
     <string name="home_upcoming">Upcoming orders</string>
@@ -103,7 +119,7 @@
     <string name="push_channel">Orders</string>
     <string name="lock_setting">App lock</string>
     <string name="lock_body">Ask for fingerprint, face or screen lock</string>
-    <string name="lock_title">Unlock Restoran Wawasan</string>
+    <string name="lock_title">Unlock</string>
     <string name="lock_open">Unlock</string>
     <string name="rider_start">Start sharing my location</string>
     <string name="rider_stop">Stop sharing</string>
@@ -116,6 +132,11 @@
     <string name="tracking_restaurant">Restoran Wawasan</string>
     <string name="tracking_venue">Venue</string>
     <string name="tracking_rider">Rider</string>
+    <string name="tracking_about">Arrives in about</string>
+    <plurals name="tracking_minutes">
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
+    </plurals>
     <string name="tracking_live">The rider is on the way.</string>
     <string name="tracking_waiting">The rider is not sharing a location now.</string>
     <string name="tracking_delivered">Delivered.</string>
@@ -125,9 +146,12 @@
     <string name="map_pick_again">Location pinned. Change it</string>
     <string name="map_pick_hint">Move the map until the pin is on the venue.</string>
     <string name="map_pick_confirm">Use this place</string>
+    <string name="map_here">My location</string>
+    <string name="map_here_not_allowed">Allow location for this app.</string>
+    <string name="map_here_not_found">Your location was not found. Move the map by hand or try again.</string>
     <string name="order_reorder">Order again</string>
     <string name="order_edit">Change time or notes</string>
-    <string name="order_hide">Remove from my list</string>
+    <string name="order_hide">Hide from my list</string>
     <string name="order_hide_body">The restaurant keeps its own record.</string>
     <string name="order_delete">Delete order</string>
     <string name="order_delete_body">%1$s disappears from the admin list. Billed orders stay in the records.</string>
@@ -142,10 +166,30 @@
     <string name="diagnostics_title">Server check</string>
     <string name="diagnostics_run">Check again</string>
     <string name="diagnostics_problem">Problem</string>
-    <string name="diagnostics_failed_jobs">%1$d failed jobs</string>
+    <string name="check_database">Orders and accounts</string>
+    <string name="check_email">Email</string>
+    <string name="check_pdf">PDF</string>
+    <string name="check_notifications">Notifications</string>
+    <string name="check_queues">Waiting work</string>
+    <string name="queue_invoice">Invoice email</string>
+    <string name="queue_booking">Booking news</string>
+    <string name="queue_waiting">waiting</string>
+    <string name="queue_running">running</string>
+    <string name="queue_failed">failed</string>
+    <string name="queue_uncertain">not certain</string>
+    <plurals name="diagnostics_failed_jobs">
+        <item quantity="one">%1$d failed job</item>
+        <item quantity="other">%1$d failed jobs</item>
+    </plurals>
     <string name="admin_home_todo">Needs action</string>
     <string name="admin_home_waiting">Orders waiting</string>
     <string name="admin_home_cancel_requests">%1$d asking to cancel</string>
+    <string name="admin_home_nearest">Nearest: %1$s</string>
+    <string name="admin_home_late">Past date: %1$s</string>
+    <string name="admin_home_day_today">today</string>
+    <string name="admin_home_day_tomorrow">tomorrow</string>
+    <string name="admin_home_on_the_way">On the way</string>
+    <string name="admin_home_not_sent">Not yet</string>
     <string name="admin_home_unpaid">Unpaid invoices</string>
     <string name="admin_home_advice">Payment advice to review</string>
     <string name="admin_home_all_done">All done. Nothing is waiting.</string>
@@ -154,14 +198,14 @@
     <string name="admin_home_next">Coming up</string>
     <string name="admin_home_calendar">Open calendar</string>
     <string name="admin_home_server_down">The server cannot be reached. The list may be out of date.</string>
-    <string name="settings_version">PakHub version %1$s</string>
+    <string name="settings_version">Wawasan✘Order version %1$s</string>
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_noon">Good day</string>
     <string name="greeting_afternoon">Good afternoon</string>
     <string name="greeting_evening">Good evening</string>
     <plurals name="admin_home_events_today">
-        <item quantity="one">event today\n%1$d pax</item>
-        <item quantity="other">events today\n%1$d pax</item>
+        <item quantity="one">event today</item>
+        <item quantity="other">events today</item>
     </plurals>
     <string name="location_saved_title">Saved locations</string>
     <string name="location_saved_empty">Save an office or hall here, then pick it with one press when you book.</string>
@@ -171,16 +215,15 @@
     <string name="location_label_hint">Office, Surau hall</string>
     <string name="location_save">Save</string>
     <string name="location_save_this">Save this location</string>
-    <string name="location_remove">Remove this location</string>
+    <string name="location_remove">Delete this location</string>
     <string name="location_message_saved">Location saved</string>
-    <string name="location_message_removed">Location removed</string>
+    <string name="location_message_removed">Location deleted</string>
     <string name="location_message_failed">The locations could not be changed. Check your internet and try again.</string>
     <string name="period_today">Today</string>
     <string name="period_this_week">This week</string>
     <string name="period_later">Later</string>
     <string name="period_past">Past</string>
     <string name="period_no_date">No date</string>
-    <string name="documents_swipe_hint">Swipe a card right for WhatsApp, left for payment.</string>
     <plurals name="nav_waiting">
         <item quantity="one">%d order waiting</item>
         <item quantity="other">%d orders waiting</item>
@@ -296,7 +339,7 @@
     <string name="conflicts_subtitle">These prices were not saved</string>
     <string name="conflicts_empty">No price conflicts.</string>
     <string name="conflicts_review">Open order</string>
-    <string name="conflicts_dismiss">Dismiss</string>
+    <string name="conflicts_dismiss">Remove</string>
     <string name="menu_admin_repair">Repair pictures</string>
     <string name="menu_admin_repaired_none">No picture needed repair.</string>
     <plurals name="menu_admin_repaired"><item quantity="one">%1$d picture repaired.</item><item quantity="other">%1$d pictures repaired.</item></plurals>
@@ -307,4 +350,45 @@
     <string name="job_checked">I have checked. This may be sent twice.</string>
     <string name="job_queued">Queued to run again. Not confirmed yet.</string>
     <string name="job_failed">Not queued. Check the list before trying again.</string>
+    <string name="map_credit">OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
+    <string name="update_title">Version %1$s</string>
+    <string name="update_get">Update (%1$s)</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_failed">The update did not go through. Check your internet and try again.</string>
+    <string name="update_check">Check</string>
+    <string name="update_latest">This is the latest version</string>
+    <string name="update_check_failed">Could not check. Try again.</string>
+    <string name="update_available">Version %1$s is ready</string>
+
+    <!-- The weather when the food arrives -->
+    <string name="weather_clear">Clear</string>
+    <string name="weather_cloudy">Cloudy</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_light_rain">Light rain</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_heavy_rain">Heavy rain</string>
+    <string name="weather_thunder">Thunderstorm</string>
+    <string name="calendar_note_unsaved">Not saved yet</string>
+    <string name="calendar_note_discard">Discard changes</string>
+    <string name="calendar_note_discard_title">Discard what you typed?</string>
+    <string name="calendar_note_conflict_title">This note has changed</string>
+    <string name="calendar_note_conflict_both">Latest note:\n%1$s\n\nYour note:\n%2$s</string>
+    <string name="calendar_note_conflict_mine">Replace with mine</string>
+    <string name="calendar_note_conflict_theirs">Use the latest</string>
+    <string name="calendar_note_uncertain">Not sure whether the note was saved. Your text is still here. Save it again in a moment.</string>
+    <string name="calendar_note_changed">This note was just changed. Read it before you delete it.</string>
+    <string name="calendar_note_deleted">Note deleted</string>
+    <string name="calendar_note_saved">Note saved</string>
+    <string name="calendar_note_delete_title">Delete this note?</string>
+    <string name="conflicts_dismiss_title">Remove this record?</string>
+    <string name="conflicts_dismiss_body">The prices that were not saved will be gone.</string>
+    <string name="location_remove_title">Delete %1$s?</string>
+    <string name="location_remove_body">Past orders keep their address.</string>
+    <string name="order_done_updated">Order updated</string>
+    <string name="order_done_hidden">Hidden from your list</string>
+    <string name="order_done_rejected">Order rejected</string>
+    <string name="order_done_deleted">Order deleted</string>
+    <string name="map_address_missing">No address found for this place. Type it above.</string>
 </resources>

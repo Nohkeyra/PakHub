@@ -1,59 +1,68 @@
 package com.example.complete
 
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.example.R
-import com.example.core.localization.localized
-import com.example.feature.menuadmin.DishForm
-import com.example.feature.menuadmin.DishFields
-import com.example.ui.MenuAdminViewModel
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import com.example.data.repository.AdminActionResult
+import com.example.data.repository.FailureKind
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import android.content.Context
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.onAllNodesWithText
-import com.example.data.remote.FailedJobDto
-import com.example.data.remote.PriceConflictDto
-import com.example.domain.model.CustomerNotice
-import com.example.feature.conflicts.ConflictsScreen
-import com.example.feature.settings.CustomerNotices
-import com.example.feature.more.WidgetPicker
-import com.example.feature.help.HelpScreen
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import com.example.data.remote.InvoiceRevisionDto
-import com.example.feature.documents.RevisionsScreen
-import com.example.feature.more.FailedJobs
-import com.example.feature.more.RetryFields
-import com.example.feature.more.JobRetry
-import com.example.ui.ConflictsUiState
-import com.example.ui.RevisionsUiState
+import androidx.test.core.app.ApplicationProvider
+import com.example.R
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
+import com.example.core.localization.localized
+import com.example.core.preferences.TextSize
+import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
+import com.example.data.local.NoteDraft
+import com.example.feature.calendar.NoteActions
+import com.example.ui.NoteConflict
+import com.example.data.remote.FailedJobDto
+import com.example.data.remote.InvoiceRevisionDto
+import com.example.data.remote.PriceConflictDto
 import com.example.data.remote.SessionCountDto
+import com.example.data.repository.AppRelease
+import com.example.data.repository.ReleaseNotes
+import com.example.data.repository.Road
+import com.example.data.repository.UpdateState
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
+import com.example.domain.model.CustomerNotice
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
@@ -62,33 +71,54 @@ import com.example.feature.billing.ConsolidatedScreen
 import com.example.feature.billing.PricingInput
 import com.example.feature.billing.PricingScreen
 import com.example.feature.calendar.CalendarScreen
+import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.dashboard.DashboardScreen
+import com.example.feature.delivery.TrackingPage
+import com.example.feature.delivery.ridden
+import com.example.feature.documents.RevisionsScreen
+import com.example.feature.help.HelpScreen
 import com.example.feature.home.CustomerHomeScreen
-import com.example.core.preferences.TextSize
-import com.example.core.preferences.UiPreferences
+import com.example.feature.lock.LockScreen
+import com.example.feature.menuadmin.DishFields
+import com.example.feature.menuadmin.DishForm
+import com.example.feature.menuadmin.MenuAdminScreen
+import com.example.feature.more.FailedJobs
+import com.example.feature.more.JobRetry
 import com.example.feature.more.MoreMenu
 import com.example.feature.more.MoreScreen
-import com.example.feature.settings.AccountSettings
-import com.example.feature.settings.SettingsScreen
-import com.example.feature.lock.LockScreen
-import com.example.feature.menuadmin.MenuAdminScreen
+import com.example.feature.more.RetryFields
+import com.example.feature.more.WidgetPicker
 import com.example.feature.profile.ProfileScreen
+import com.example.feature.settings.AccountSettings
+import com.example.feature.settings.CustomerNotices
+import com.example.feature.settings.SettingsScreen
+import com.example.feature.update.UpdateOffer
 import com.example.feature.welcome.WelcomeScreen
+import com.example.looks.assertReadable
+import com.example.looks.keep
+import com.example.looks.waitForFiles
 import com.example.ui.AccountUiState
 import com.example.ui.CalendarUiState
+import com.example.ui.ConflictsUiState
 import com.example.ui.ConsolidatedUiState
 import com.example.ui.MenuAdminUiState
+import com.example.ui.MenuAdminViewModel
 import com.example.ui.PricingUiState
+import com.example.ui.RevisionsUiState
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
+import java.io.File
 import org.junit.Assert.assertEquals
+import coil.Coil
+import coil.ImageLoader
+import kotlinx.coroutines.Dispatchers
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** Draws every new screen, saves a picture in `build/screens` and presses its main button. */
 @RunWith(RobolectricTestRunner::class)
@@ -98,6 +128,11 @@ class ScreensTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun drawImagesImmediately() {
+        Coil.setImageLoader(ImageLoader.Builder(compose.activity).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build())
+    }
 
     private val order = OrderRecord(
         id = "a", to = "Contoh Sdn Bhd", name = "Ahmad", email = "ahmad@example.com", billingAddress = "Putrajaya",
@@ -181,7 +216,7 @@ class ScreensTest {
         compose.onNodeWithText("Terma").performClick()
         compose.onNodeWithText("Invois & Pembayaran").assertExists()
         compose.onNodeWithText("Lesen").performClick()
-        compose.onNodeWithText("osmdroid").assertExists()
+        compose.onNodeWithText("MapLibre Native").assertExists()
     }
 
     /** Every question has its answer, in both languages. */
@@ -245,7 +280,9 @@ class ScreensTest {
         compose.onAllNodesWithText("18.50", substring = true).assertCountEquals(2)
         // An order that is no longer in the list cannot be opened, only dismissed.
         compose.onNodeWithText("Buka tempahan").performClick()
-        compose.onAllNodesWithText("Tutup")[1].performClick()
+        compose.onAllNodesWithText("Buang")[1].performClick()
+        assertEquals(listOf("open ${order.id}"), calls)
+        compose.onNodeWithTag("confirm").performClick()
         assertEquals(listOf("open ${order.id}", "dismiss c2"), calls)
     }
 
@@ -306,14 +343,39 @@ class ScreensTest {
             month = CalendarMonth(2027, 1),
             selectedDate = "2027-01-06",
             sessions = mapOf("2027-01-06" to mapOf("lunch" to SessionCountDto(2, 160))),
-            notes = listOf(CalendarNoteDto("n", "2027-01-06", "Admin", "Bawa meja tambahan")),
+            notes = listOf(CalendarNoteDto("admin_2027-01-06", "2027-01-06", "Admin", "Bawa meja tambahan")),
         )
         show {
-            CalendarScreen(state, listOf(order), false, {}, {}, {}, {}, { booked = it }, {}, {}, today = "2027-01-04")
+            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), { booked = it }, {}, {}, today = "2027-01-04")
         }
         save("13-kalendar")
         compose.onNodeWithText("Tempah tarikh ini").performClick()
         assertEquals("2027-01-06", booked)
+    }
+
+    @Test
+    fun calendarNotes() = calendarNotes(AppThemeMode.DARK, "")
+
+    @Test
+    fun calendarNotesLight() = calendarNotes(AppThemeMode.LIGHT, "-cerah")
+
+    private fun calendarNotes(theme: AppThemeMode, end: String) {
+        val changed = CalendarUiState(
+            month = CalendarMonth(2027, 1),
+            selectedDate = "2027-01-07",
+            notes = listOf(CalendarNoteDto("admin_2027-01-07", "2027-01-07", "Admin", "Bawa meja")),
+            drafts = mapOf("2027-01-07" to NoteDraft("Bawa meja dan 2 pemanas", "Bawa meja")),
+            failures = mapOf("2027-01-07" to AdminActionResult.Failure("x", kind = FailureKind.UNCERTAIN)),
+        )
+        var state by mutableStateOf(changed)
+        show(theme) { CalendarScreen(state, emptyList(), "admin_2027-01-07", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04") }
+        compose.onNodeWithTag("calendar_screen").performScrollToNode(hasTestTag("note_save"))
+        save("13A-nota-belum-simpan$end")
+        state = changed.copy(failures = emptyMap(), conflict = NoteConflict("2027-01-07", "Bawa meja bulat, 8 unit", "Bawa meja dan 2 pemanas"))
+        compose.waitForIdle()
+        // A question stands in a window of its own.
+        compose.onNode(isDialog()).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false).keep("13B-nota-berubah$end")
+        compose.assertReadable("13B-nota-berubah$end")
     }
 
     @Test
@@ -329,16 +391,16 @@ class ScreensTest {
         assertEquals(listOf("1", "2"), day.today.map { it.id })
         assertEquals(listOf("3", "4"), day.next.map { it.id })
         assertEquals(240_000L, day.unpaidCents)
+        assertEquals("1", day.nearestWaiting?.id)
         assertEquals(3, day.waiting.size)
         show {
             DashboardScreen(
-                "Noh",
                 LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false,
                 {}, {}, {}, {}, {}, {}, today = "2026-12-23", conflictCount = 1,
             )
         }
         save("17-utama-admin")
-        compose.onNodeWithTag("dashboard_list").performScrollToIndex(8)
+        compose.onNodeWithTag("dashboard_list").performScrollToIndex(6)
         save("19-utama-admin-bawah")
     }
 
@@ -362,7 +424,8 @@ class ScreensTest {
 
     @Test
     fun settings() {
-        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}) }
+        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") }
+        compose.waitForFiles()
         save("3A-tetapan")
     }
 
@@ -371,7 +434,8 @@ class ScreensTest {
         ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("wawasan_device", Context.MODE_PRIVATE)
             .edit().putBoolean("push_enabled", true).commit()
         val account = AccountSettings(isAdmin = false, muted = emptySet(), onNotice = { _, _ -> true })
-        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, account) }
+        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, account, version = "1.0") }
+        compose.waitForFiles()
         save("3C-tetapan-pelanggan")
     }
 
@@ -381,10 +445,11 @@ class ScreensTest {
         compose.setContent {
             LocalizedContent(chosen.language, chosen.textSize.scale) {
                 RestoranWawasanTheme(chosen.themeMode, onToggleTheme = {}) {
-                    Surface(color = MaterialTheme.colorScheme.background) { SettingsScreen(chosen, {}, {}, onHelp = {}) }
+                    Surface(color = MaterialTheme.colorScheme.background) { SettingsScreen(chosen, {}, {}, onHelp = {}, version = "1.0") }
                 }
             }
         }
+        compose.waitForFiles()
         save("3B-tetapan-cerah-tulisan-besar")
     }
 
@@ -424,8 +489,28 @@ class ScreensTest {
         var asked = 0
         show { LockScreen(onUnlock = { asked++ }) }
         save("1D-kunci")
-        compose.onNodeWithText("Buka kunci").performClick()
+        compose.onNode(hasText("Buka kunci") and hasClickAction()).performClick()
         assertEquals(2, asked)
+    }
+
+    @Test fun adminDay() = adminDay(AppThemeMode.DARK, "")
+
+    @Test fun adminDayInLight() = adminDay(AppThemeMode.LIGHT, "-cerah")
+
+    /** One delivered, one on the road, one still to go, one that has no price yet; and an order for tomorrow that waits. */
+    private fun adminDay(theme: AppThemeMode, end: String) {
+        val today = order.copy(eventDateRaw = "2026-12-23", status = OrderStatus.BILLED, isDelivery = true)
+        val orders = listOf(
+            today.copy(id = "1", time = "08:30", quantity = 40, to = "Syarikat Satu Sdn Bhd", location = "Presint 2, Putrajaya", officialInvoiceNo = "RW260001", totalAmount = 2400.0, deliveryStage = "delivered"),
+            today.copy(id = "2", time = "12:30", quantity = 120, location = "Dewan Utama", deliveryStage = "on_the_way"),
+            today.copy(id = "3", time = "15:30", quantity = 45, to = "Syarikat Dua Sdn Bhd", location = "Bilik Mesyuarat 2"),
+            order.copy(id = "4", eventDateRaw = "2026-12-24", quantity = 60, status = OrderStatus.PENDING),
+            order.copy(id = "5", eventDateRaw = "2027-01-20", quantity = 30, status = OrderStatus.CANCEL_REQUESTED),
+        )
+        show(theme) {
+            DashboardScreen(LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 2, false, {}, {}, {}, {}, {}, {}, today = "2026-12-23")
+        }
+        save("17A-utama-admin-hari-ini$end")
     }
 
     @Test
@@ -442,7 +527,7 @@ class ScreensTest {
                 RestoranWawasanTheme(AppThemeMode.LIGHT) {
                     Surface(color = MaterialTheme.colorScheme.background) {
                         DashboardScreen(
-                            "Noh", LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 0, true,
+                            LiveDataState.Ready(orders), BackendHealthState.Healthy(true), 0, true,
                             {}, {}, {}, {}, {}, {}, today = "2026-12-23",
                         )
                     }
@@ -459,7 +544,7 @@ class ScreensTest {
                 com.example.core.designsystem.SkeletonCards(1)
                 CustomerHomeScreen(
                     "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.BILLED, deliveryStage = "on_the_way"))),
-                    {}, {}, {}, {}, {}, today = "2026-12-22",
+                    {}, {}, {}, {}, {}, today = "2026-12-22", hour = 15,
                 )
             }
         }
@@ -475,6 +560,62 @@ class ScreensTest {
         compose.onNodeWithTag("pricing_submit").assertIsNotEnabled()
         compose.onNodeWithText("Sudah dibil: RW270001").assertExists()
         compose.runOnUiThread { picture("10-harga-siap") }
+    }
+
+    @Test
+    fun calendarLight() {
+        val state = CalendarUiState(
+            month = CalendarMonth(2027, 1),
+            selectedDate = "2027-01-06",
+            sessions = mapOf(
+                "2027-01-06" to mapOf("lunch" to SessionCountDto(2, 160), "hi_tea" to SessionCountDto(1, 30)),
+                "2027-01-13" to mapOf("lunch" to SessionCountDto(4, 300)),
+            ),
+        )
+        show(AppThemeMode.LIGHT) {
+            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04")
+        }
+        save("13-kalendar-cerah")
+    }
+
+    @Test
+    fun pricingLight() {
+        val priced = order.copy(prices = mapOf("breakfast" to 8.5, "lunch" to 15.0), deliveryCharge = 50.0)
+        show(AppThemeMode.LIGHT) { PricingScreen(priced, PricingUiState(), onSubmit = {}, onBack = {}) }
+        save("10-harga-cerah")
+    }
+
+    @Test
+    fun tracking() = tracking(AppThemeMode.DARK, "1N-jejak")
+
+    @Test
+    fun trackingLight() = tracking(AppThemeMode.LIGHT, "1O-jejak-cerah")
+
+    private fun tracking(theme: AppThemeMode, picture: String) {
+        val moving = order.copy(
+            status = OrderStatus.BILLED, officialInvoiceNo = "RW270001", deliveryStage = "on_the_way", location = "Dewan Utama, Presint 5",
+        )
+        var isBack = false
+        show(theme) {
+            TrackingPage(moving, 12, 0.6f, "", null, { isBack = true }, map = { Box(it.background(Color.Gray)) }) {}
+        }
+        compose.onNodeWithText("12").assertExists()
+        compose.onNodeWithText("minit").assertExists()
+        save(picture)
+        compose.onNodeWithContentDescription("Kembali").performClick()
+        assertEquals(true, isBack)
+    }
+
+    /** The rider stands where the road says, and in the middle while nobody can tell. */
+    @Test
+    fun wayOfTheRider() {
+        assertEquals(0.75f, ridden(300.0, 1_200.0))
+        assertEquals(0f, ridden(1_500.0, 1_200.0))
+        assertEquals(0.5f, ridden(null, 1_200.0))
+        assertEquals(0.5f, ridden(300.0, null))
+        assertEquals(13, Road(emptyList(), 600.0).minutes)
+        assertEquals(1, Road(emptyList(), 0.0).minutes)
+        assertEquals(null, Road(emptyList(), null).minutes)
     }
 
     /** Words for developers must not reach the people who use the app. */
@@ -493,19 +634,17 @@ class ScreensTest {
         show {
             CustomerHomeScreen(
                 "Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.APPROVED))),
-                {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22",
+                {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22", hour = 15,
             )
         }
-        Thread.sleep(700) // The plates are read from the APK on another thread.
         save("14-utama")
     }
 
     @Test
     fun homeLight() {
         show(AppThemeMode.LIGHT) {
-            CustomerHomeScreen("Ahmad", LiveDataState.Ready(emptyList()), {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22")
+            CustomerHomeScreen("Ahmad", LiveDataState.Ready(emptyList()), {}, {}, {}, {}, {}, menu = DISHES, today = "2026-12-22", hour = 15)
         }
-        Thread.sleep(700) // The plates are read from the APK on another thread.
         save("1G-utama-pelanggan-cerah")
     }
 
@@ -597,6 +736,33 @@ class ScreensTest {
         save("1F-selamat-datang-cerah")
     }
 
+    @Test
+    fun `update offer`() {
+        val notes = ReleaseNotes(ms = listOf("Kemas kini terus dalam app", "Nama jalan pada peta rider lebih besar"))
+        val release = AppRelease(99, "1.23.0", sha256 = "", size = 12_400_000, notes = notes)
+        var state by mutableStateOf(UpdateState(release))
+        var theme by mutableStateOf(AppThemeMode.DARK)
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(theme) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        UpdateOffer(state, AppLanguage.BAHASA_MELAYU, onUpdate = {}, onLater = {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Versi 1.23.0").assertExists()
+        plainWords()
+        save("40-kemas-kini-gelap")
+        state = state.copy(progress = 0.4f)
+        theme = AppThemeMode.LIGHT
+        compose.onNodeWithText("Batal").assertExists()
+        save("40-kemas-kini-cerah")
+        state = UpdateState(release, hasFailed = true)
+        compose.onNodeWithText("Kemas kini tak berjaya. Semak internet dan cuba lagi.").assertExists()
+        plainWords()
+    }
+
     private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {
         LocalizedContent(AppLanguage.BAHASA_MELAYU) {
             RestoranWawasanTheme(theme, onToggleTheme = {}) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
@@ -606,14 +772,14 @@ class ScreensTest {
     private fun save(name: String) {
         compose.waitForIdle()
         compose.runOnUiThread { picture(name) }
+        compose.assertReadable(name)
     }
 
     private fun picture(name: String) {
         val view = compose.activity.window.decorView
         val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(picture))
-        File("build/screens").mkdirs()
-        File("build/screens/$name.jpg").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+        picture.keep(name)
     }
 
     private companion object {

@@ -69,13 +69,13 @@ internal class DishFlights {
 internal fun DishesInTheAir(flights: DishFlights) {
     val density = LocalDensity.current
     val rise = with(density) { 56.dp.toPx() }
-    val buttonMiddle = with(density) { 48.dp.toPx() }
+    val stackMiddle = with(density) { 44.dp.toPx() }
     Box(Modifier.fillMaxSize()) {
         flights.inTheAir.forEach { flight ->
             key(flight) {
                 val progress = remember { Animatable(0f) }
                 LaunchedEffect(Unit) {
-                    progress.animateTo(1f, tween(FLIGHT_MS, easing = FastOutSlowInEasing))
+                    progress.animateTo(1f, tween(WawasanMotion.LARGE, easing = FastOutSlowInEasing))
                     flights.land(flight)
                 }
                 AsyncImage(
@@ -87,7 +87,7 @@ internal fun DishesInTheAir(flights: DishFlights) {
                         .graphicsLayer {
                             val part = progress.value
                             val start = flight.start.center
-                            val end = flights.goal()?.let { Offset(it.right - buttonMiddle, it.center.y) } ?: start
+                            val end = flights.goal()?.let { Offset(it.left + stackMiddle, it.center.y) } ?: start
                             // Up first, then down in a curve, as something that is thrown.
                             val top = Offset((start.x + end.x) / 2, minOf(start.y, end.y) - rise)
                             val back = 1 - part
@@ -111,7 +111,7 @@ internal fun Modifier.nodsOnLanding(flights: DishFlights): Modifier {
     val landed = flights.landed.intValue
     LaunchedEffect(landed) {
         if (landed == 0) return@LaunchedEffect
-        scale.animateTo(1.12f, tween(WawasanMotion.QUICK / 2))
+        scale.animateTo(1.12f, tween(WawasanMotion.INSTANT))
         scale.animateTo(1f, tween(WawasanMotion.QUICK))
     }
     return graphicsLayer {
@@ -120,4 +120,3 @@ internal fun Modifier.nodsOnLanding(flights: DishFlights): Modifier {
     }
 }
 
-private const val FLIGHT_MS = 520

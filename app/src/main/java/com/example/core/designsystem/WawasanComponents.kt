@@ -1,18 +1,20 @@
 package com.example.core.designsystem
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -22,8 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -32,7 +34,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.time.formatDay
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.FigureSize
+import com.example.ui.theme.figure
 
 @Composable
 fun WawasanBrandEmblem(
@@ -56,7 +61,6 @@ fun WawasanSurfaceCard(
     isLive: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val border = BorderStroke(1.dp, WawasanTheme.colors.border)
     val light = if (isLive) Modifier.travellingLight(MaterialTheme.shapes.large) else Modifier
     if (onClick != null) {
         val source = remember { MutableInteractionSource() }
@@ -66,8 +70,6 @@ fun WawasanSurfaceCard(
             modifier = modifier.fillMaxWidth().pressScale(source).then(light),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            border = border,
-            tonalElevation = 1.dp,
         ) {
             Column(
                 modifier = Modifier.padding(contentPadding),
@@ -79,8 +81,6 @@ fun WawasanSurfaceCard(
             modifier = modifier.fillMaxWidth().then(light),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            border = border,
-            tonalElevation = 1.dp,
         ) {
             Column(
                 modifier = Modifier.padding(contentPadding),
@@ -90,55 +90,67 @@ fun WawasanSurfaceCard(
     }
 }
 
-@Composable
-fun WawasanStatusBadge(
-    text: String,
-    icon: ImageVector? = null,
-    modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
-) {
-    val containerColor = if (highlighted) {
-        WawasanTheme.colors.accentSoft
-    } else {
-        WawasanTheme.colors.surfaceElevated
-    }
-    val contentColor = if (highlighted) {
-        WawasanTheme.colors.accentSoftContent
-    } else {
-        WawasanTheme.colors.textMuted
-    }
-    val borderColor = if (highlighted) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-    } else {
-        WawasanTheme.colors.border
-    }
+/** What a status asks of the reader. The word beside the dot says the same, so colour is never alone. */
+enum class StatusTone { QUIET, GOOD, ACTIVE, WARNING, URGENT }
 
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+/** The state of an order or a bill: a dot and a word, without a frame. */
+@Composable
+fun StatusWord(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
+    val color = when (tone) {
+        StatusTone.QUIET -> WawasanTheme.colors.textMuted
+        StatusTone.GOOD -> WawasanTheme.colors.statusSuccess
+        StatusTone.ACTIVE -> MaterialTheme.colorScheme.primary
+        StatusTone.WARNING -> WawasanTheme.colors.statusWarning
+        StatusTone.URGENT -> MaterialTheme.colorScheme.error
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(8.dp).background(color, CircleShape))
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A short fact that belongs to a title: a company code, a page number, a role. */
+@Composable
+fun WawasanTag(text: String, modifier: Modifier = Modifier, isMarked: Boolean = false) {
+    val colors = WawasanTheme.colors
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (isMarked) colors.accentSoftContent else colors.textMuted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .background(if (isMarked) colors.accentSoft else colors.surfaceElevated, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
+}
+
+/** The day of an order as a leaf of a calendar. Without a date it shows a dash. */
+@Composable
+fun DateBlock(dateKey: String, modifier: Modifier = Modifier) {
+    val english = LocalConfiguration.current.locales[0].language == "en"
+    Column(
+        modifier = modifier
+            .width(56.dp)
+            .background(WawasanTheme.colors.surfaceElevated, MaterialTheme.shapes.medium)
+            .heightIn(min = 56.dp)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Text(
+            if (dateKey.isBlank()) "–" else formatDay(dateKey, "d", english),
+            style = figure(FigureSize.MEDIUM),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (dateKey.isNotBlank()) {
+            Text(formatDay(dateKey, "MMM", english), style = MaterialTheme.typography.labelMedium, color = WawasanTheme.colors.textMuted)
         }
     }
 }
