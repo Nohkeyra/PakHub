@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Verified
@@ -30,6 +32,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,6 +51,8 @@ import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
+import com.example.ui.theme.WawasanLit
+import com.example.ui.theme.WawasanLitLine
 import com.example.ui.theme.WawasanTheme
 
 /** The first problem on a step; [count] grows each time "next" is pressed without it being solved. */
@@ -170,8 +177,8 @@ fun BookingTextField(
 }
 
 /**
- * The finance office of the customer's department, with its answer in the same box: a green lit
- * edge, a tick and "Disahkan" once it accepted. The same box in the booking and in the profile.
+ * The finance office of the customer's department, with its answer in the same box, a box like any
+ * other: only the tick beside "Disahkan" is lit. The same box in the booking and in the profile.
  * Without [onValueChange] it only shows the saved address.
  */
 @Composable
@@ -196,7 +203,6 @@ fun FinanceEmailField(
         },
     ),
     problem = issue?.let { issueMessage(it) },
-    lit = if (answer == FinanceAnswer.ACCEPTED) WawasanTheme.colors.statusSuccess else null,
     isReadOnly = onValueChange == null,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
 )
@@ -219,9 +225,24 @@ private fun FinanceMark(mark: Mark, modifier: Modifier = Modifier) {
         else -> WawasanTheme.colors.textMuted
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(mark.icon, contentDescription = null, tint = colour, modifier = Modifier.size(20.dp))
+        if (mark.isGood) LitTick() else Icon(mark.icon, contentDescription = null, tint = colour, modifier = Modifier.size(20.dp))
         Text(stringResource(mark.word), style = MaterialTheme.typography.labelLarge, color = colour)
     }
+}
+
+/** Fluorescent green with its own soft light. The dark line keeps it clear on a pale field. */
+@Composable
+private fun LitTick() = Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier.size(20.dp).drawBehind {
+        val light = size.minDimension * 0.9f
+        drawCircle(Brush.radialGradient(0.4f to WawasanLit.copy(alpha = 0.6f), 0.7f to WawasanLit.copy(alpha = 0.2f), 1f to Color.Transparent, center = center, radius = light), light)
+        // Seen through the tick that is cut out of the icon.
+        drawCircle(WawasanLitLine, size.minDimension * 0.3f)
+    },
+) {
+    Icon(Icons.Filled.Verified, contentDescription = null, tint = WawasanLitLine, modifier = Modifier.size(20.dp))
+    Icon(Icons.Filled.Verified, contentDescription = null, tint = WawasanLit, modifier = Modifier.size(16.dp))
 }
 
 /** The small "Disahkan" beside an address the office accepted, in the admin's order. */
