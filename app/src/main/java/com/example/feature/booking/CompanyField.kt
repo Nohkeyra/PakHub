@@ -42,7 +42,7 @@ fun CompanyField(
     val matches = remember(value) {
         val saved = SAVED_COMPANIES.filter { it.contains(value.trim(), ignoreCase = true) }
             .map { Triple(it, it.substringBefore(", "), it.substringAfter(", ", "")) }
-        val petronas = PetronasCompanies.search(value).map { Triple(it.name, it.name, "PETRONAS ${it.code}") }
+        val petronas = PetronasCompanies.search(value).map { Triple(it.name, it.name, it.code) }
         (saved + petronas).take(MOST_SUGGESTIONS)
     }
     val candidates = remember(value) { PetronasCompanies.candidates(value) }
@@ -72,7 +72,7 @@ fun CompanyField(
                     color = WawasanTheme.colors.textMuted,
                 )
                 SuggestionList(
-                    candidates.map { it.name to "PETRONAS ${it.code}" },
+                    candidates.map { it.name to it.code },
                     onPick = { onConfirm(PetronasCompanies.confirm(value, candidates[it])) },
                     modifier = Modifier.testTag("company_candidates"),
                 )

@@ -174,6 +174,9 @@
     <string name="admin_cancel_type_charge">Type the charge</string>
     <string name="admin_cancel_do">Cancel without a charge</string>
     <string name="admin_cancel_do_charge">Cancel, charge %1$s</string>
+    <string name="admin_cancel_sure">Cancel the order of %1$s?</string>
+    <string name="admin_cancel_sure_charge">Cancel the order of %1$s, charge %2$s?</string>
+    <string name="admin_cancel_yes">Yes, cancel it</string>
     <string name="admin_cancel_request_answer">Answer the request</string>
     <string name="admin_cancel_without_charge">Cancel without a charge</string>
     <string name="admin_cancel_without_charge_hint">Nothing bought yet</string>
@@ -352,7 +355,6 @@
     <string name="help_privacy">Privacy</string>
     <string name="help_licences">Licences</string>
     <string name="help_whatsapp">WhatsApp the restaurant</string>
-    <string name="help_hours">Monday to Friday, 7:00 AM to 3:00 PM</string>
     <string name="inbox_title">Messages</string>
     <string name="inbox_new">New</string>
     <string name="inbox_empty">No messages yet. News about your orders is kept here.</string>

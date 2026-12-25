@@ -168,6 +168,9 @@
     <string name="admin_cancel_type_charge">Taip jumlah caj</string>
     <string name="admin_cancel_do">Batalkan tanpa caj</string>
     <string name="admin_cancel_do_charge">Batalkan, caj %1$s</string>
+    <string name="admin_cancel_sure">Batalkan tempahan %1$s?</string>
+    <string name="admin_cancel_sure_charge">Batalkan tempahan %1$s, caj %2$s?</string>
+    <string name="admin_cancel_yes">Ya, batalkan</string>
     <string name="admin_cancel_request_answer">Jawab permintaan batal</string>
     <string name="admin_cancel_without_charge">Batal tanpa caj</string>
     <string name="admin_cancel_without_charge_hint">Bahan belum dibeli</string>
@@ -343,7 +346,6 @@
     <string name="help_privacy">Privasi</string>
     <string name="help_licences">Lesen</string>
     <string name="help_whatsapp">WhatsApp restoran</string>
-    <string name="help_hours">Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM</string>
     <string name="inbox_title">Mesej</string>
     <string name="inbox_new">Baharu</string>
     <string name="inbox_empty">Belum ada mesej. Berita tentang tempahan anda disimpan di sini.</string>
