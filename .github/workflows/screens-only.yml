@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest --tests "*ScreensTest.financeEmail*" --no-daemon --continue
+          ./gradlew :app:testDebugUnitTest --tests "*ScreensTest.financeEmail*" --tests "*ButtonsTest.pictures of the documents*" --no-daemon --continue
 
       - name: Print pictures
         if: always()
