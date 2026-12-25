@@ -30,5 +30,7 @@ private fun OrderRecord.customerStep(): OrderStep? = when {
     isOnTheWay -> OrderStep.TRACK
     isStopped -> OrderStep.REORDER
     hasIssuedInvoice -> OrderStep.OPEN_INVOICE
+    // Approved, but the prices or the invoice are still to come.
+    status == OrderStatus.APPROVED && effectiveDeliveryStage.isBlank() -> OrderStep.REMIND
     else -> null
 }

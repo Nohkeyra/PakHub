@@ -9,6 +9,7 @@ import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.SendQuotationRequestDto
 import com.example.data.remote.WawasanApiService
 import com.example.domain.booking.MenuDish
+import com.example.domain.booking.billingAddressToKeep
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.squareup.moshi.Moshi
@@ -48,6 +49,8 @@ interface BookingRepository {
     /** The address of a point picked on the map, or null when it could not be found. */
     suspend fun addressAt(latitude: Double, longitude: Double): String?
     suspend fun sendVerificationEmail(): Boolean
+    /** Keeps the billing address of a sent order in the profile. Best effort: the order itself is already in. */
+    suspend fun rememberBillingAddress(company: String, address: String)
     suspend fun requestCancellation(orderId: String): AdminActionResult<Unit>
     suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit>
 }
@@ -163,6 +166,21 @@ class RemoteBookingRepository(
         false
     }
 
+    override suspend fun rememberBillingAddress(company: String, address: String) {
+        if (address.isBlank()) return
+        try {
+            writeOwnProfile { stored ->
+                billingAddressToKeep(company, address, stored.getString("to").orEmpty(), stored.getString("billingAddress").orEmpty())
+                    ?.takeIf { stored.exists() }
+                    ?.let { mapOf("billingAddress" to it) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The customer types it once more next time.
+        }
+    }
+
     override suspend fun requestCancellation(orderId: String): AdminActionResult<Unit> =
         customerAction { bearer -> apiService.cancelOwnOrder(CustomerOrderActionRequestDto(orderId), bearer) }
 
@@ -178,7 +196,8 @@ class RemoteBookingRepository(
                 if (response.isSuccessful) {
                     AdminActionResult.Success(Unit)
                 } else {
-                    AdminActionResult.Failure(errorMessage(parseError(response)), response.code())
+                    val error = parseError(response)
+                    AdminActionResult.Failure(errorMessage(error), response.code(), code = error?.code)
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -3,10 +3,11 @@ package com.example.domain.booking
 import com.example.domain.model.OrderRecord
 
 /**
- * Starts a new booking from an old order. Only dishes whose exact name is still on the menu
- * are restored; the date is left empty because it must be chosen again.
+ * Starts a new booking from an old order. The date and the notes were about the old day, so they
+ * are left empty.
  */
 object Reorder {
+    private const val OTHER = "menu lain"
     private val SECTION_CATEGORY = mapOf(
         "sarapan" to "breakfast",
         "tengahari" to "lunch",
@@ -19,6 +20,7 @@ object Reorder {
         val meals = BookingMeal.entries.filter { meal ->
             order.meals.any { it == meal.apiKey || (meal == BookingMeal.HI_TEA && it in setOf("tea_break", "hi_tea_break")) }
         }
+        val (dishes, customMenu) = menuFrom(order, menu)
         val isPrivate = order.to.isBlank() || order.to == BookingPolicy.PRIVATE_EVENT_NAME
         return BookingDraft(
             eventType = if (isPrivate) BookingEventType.PRIVATE else BookingEventType.OFFICE,
@@ -27,8 +29,8 @@ object Reorder {
             pax = order.quantity.coerceIn(1, BookingPolicy.MAX_PAX),
             paxByMeal = meals.associateWith { order.paxByMeal[it.apiKey] ?: order.quantity }
                 .takeIf { order.paxByMeal.isNotEmpty() && meals.size > 1 },
-            dishes = dishesFrom(order.menu, menu),
-            customMenu = order.customMenu,
+            dishes = dishes,
+            customMenu = customMenu,
             company = if (isPrivate) "" else order.to,
             department = order.department,
             attn = order.attn,
@@ -45,16 +47,33 @@ object Reorder {
         )
     }
 
-    private fun dishesFrom(menuText: String, menu: List<MenuDish>): List<MenuDish> =
-        menuText.split(" | ").flatMap { section ->
+    /**
+     * The dishes still on the menu, and as text what is not: the restaurant may still cook it, and
+     * the customer sees what would be missing.
+     */
+    private fun menuFrom(order: OrderRecord, menu: List<MenuDish>): Pair<List<MenuDish>, String> {
+        val dishes = mutableListOf<MenuDish>()
+        val asked = mutableListOf<String>()
+        val missing = mutableListOf<String>()
+        order.menu.split("|").map { it.trim() }.filterNot { it.isBlank() || BookingPolicy.isEmptyMenuTitle(it) }.forEach { section ->
             val label = section.substringBefore(": ", "").trim().lowercase()
-            if (label !in SECTION_CATEGORY) return@flatMap emptyList()
-            val category = SECTION_CATEGORY[label]
-            section.substringAfter(": ").split(", ").mapNotNull { name ->
-                menu.firstOrNull { dish ->
-                    dish.available && (category == null || dish.category == category) &&
-                        (dish.nameBm.equals(name.trim(), true) || dish.nameEn.equals(name.trim(), true))
+            when (label) {
+                OTHER -> asked += section.substringAfter(": ").trim()
+                in SECTION_CATEGORY -> {
+                    val category = SECTION_CATEGORY[label]
+                    section.substringAfter(": ").split(", ").map { it.trim() }.filter { it.isNotBlank() }.forEach { name ->
+                        val dish = menu.firstOrNull {
+                            it.available && (category == null || it.category == category) &&
+                                (it.nameBm.equals(name, true) || it.nameEn.equals(name, true))
+                        }
+                        if (dish != null) dishes += dish else missing += name
+                    }
                 }
+                else -> missing += section
             }
-        }.distinctBy { it.id }
+        }
+        if (asked.isEmpty()) asked += order.customMenu.trim()
+        val text = (asked + missing).filterNot { it.isBlank() || BookingPolicy.isEmptyMenuTitle(it) }.distinctBy { it.lowercase() }
+        return dishes.distinctBy { it.id } to text.joinToString(", ")
+    }
 }

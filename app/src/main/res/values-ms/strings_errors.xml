@@ -12,6 +12,8 @@
     <string name="error_payment_needs_invoice">Hanya order yang ada invois boleh ditanda dibayar atau belum bayar.</string>
     <string name="error_needs_invoice_number">Order ini belum ada nombor invois. Bil order dulu.</string>
     <string name="error_step_not_allowed">Order ini tak boleh ke peringkat itu dari peringkat sekarang.</string>
+    <string name="error_cancel_on_the_way">Makanan sudah dalam perjalanan. Telefon restoran.</string>
+    <string name="error_reminded_already">Restoran sudah diingatkan. Anda boleh ingatkan sekali lagi selepas 3 jam.</string>
     <string name="error_total_mismatch">Jumlah tak sepadan dengan harga dan caj. Buka semula order dan semak harga.</string>
     <string name="error_preview_expired">Pratonton dah tamat tempoh. Sediakan semula.</string>
     <string name="push_failed">Notifikasi tidak dapat dihidupkan. %1$s</string>

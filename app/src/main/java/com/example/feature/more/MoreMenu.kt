@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
 import com.example.R
+import com.example.core.chatWithRestaurant
+import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.LinkRow
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
@@ -38,6 +40,7 @@ fun MoreMenu(
 ) {
     val context = LocalContext.current
     val canAddWidgets = remember { WidgetPinning.isAvailable(context) }
+    var hasNoApp by remember { mutableStateOf(false) }
     var isPickingWidget by remember { mutableStateOf(false) }
     if (isPickingWidget) WidgetPickerSheet(onDismiss = { isPickingWidget = false })
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
@@ -55,12 +58,14 @@ fun MoreMenu(
                 add(R.string.more_widgets to { if (isAdmin) isPickingWidget = true else WidgetPinning.request(context, HomeWidget.UPCOMING) })
             }
             add(R.string.settings_title to onSettings)
+            if (!isAdmin) add(R.string.help_whatsapp to { hasNoApp = !context.chatWithRestaurant() })
             add(R.string.help_title to onHelp)
         }
         rows.forEachIndexed { index, (label, onClick) ->
             if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
             LinkRow(stringResource(label), onClick)
         }
+        if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
     }
 }
 

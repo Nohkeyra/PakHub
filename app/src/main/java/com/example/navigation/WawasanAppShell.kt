@@ -7,6 +7,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
 import com.example.feature.conflicts.ConflictsScreen
+import com.example.feature.inbox.InboxBell
+import com.example.feature.inbox.InboxScreen
+import com.example.feature.documents.OrderMessageActions
+import com.example.feature.documents.OrderMessageScreen
 import com.example.feature.documents.RevisionsScreen
 import com.example.feature.help.HelpScreen
 import com.example.feature.profile.SavedLocationActions
@@ -120,6 +124,7 @@ import com.example.feature.more.MoreMenu
 import com.example.feature.more.shareOrdersCsv
 import com.example.feature.profile.ProfileScreen
 import com.example.core.preferences.UiPreferences
+import com.example.data.repository.CollectorSubmission
 import com.example.feature.more.MoreScreen
 import com.example.feature.settings.AccountSettings
 import com.example.feature.settings.SettingsScreen
@@ -132,6 +137,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.data.repository.RemoteCalendarServer
 import com.example.feature.calendar.NoteActions
 import com.example.ui.ConsolidatedViewModel
+import com.example.ui.InboxViewModel
+import com.example.ui.OrderMessageViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
@@ -181,7 +188,7 @@ fun WawasanAppShell(
     onTogglePaymentStatus: (OrderRecord, Boolean) -> Unit,
     onUpdateDeliveryStage: (OrderRecord, String) -> Unit,
     onOpenEmailComposer: (OrderRecord) -> Unit,
-    onPrepareEmailPreview: (OrderRecord, String, String, String) -> Unit,
+    onPrepareEmailPreview: (OrderRecord, String, String, String, CollectorSubmission) -> Unit,
     onInspectEmailPreviewPdf: (OrderRecord, InvoiceEmailPreviewPayloadDto, String) -> Unit,
     onConfirmSendEmail: (OrderRecord, InvoiceEmailPreviewPayloadDto) -> Unit,
     onDismissEmailPreview: () -> Unit,
@@ -222,6 +229,13 @@ fun WawasanAppShell(
     }
     val conflicts: ConflictsViewModel = viewModel(key = "conflicts_${session.uid}") { ConflictsViewModel(container) }
     val conflictsState by conflicts.state.collectAsStateWithLifecycle()
+    val inbox: InboxViewModel = viewModel(key = "inbox_${session.uid}") {
+        InboxViewModel(
+            fetch = { lang -> container.authedCaller.call { container.operationsApi.inbox(lang, it) } },
+            sendRead = { container.authedCaller.call { container.operationsApi.markInboxRead(it) } },
+        )
+    }
+    val inboxState by inbox.state.collectAsStateWithLifecycle()
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
     var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
@@ -289,6 +303,11 @@ fun WawasanAppShell(
             AppPlace.WAITING -> {
                 openFilter = DocumentFilter.PENDING
                 navigateToTopLevel(WawasanDestination.Documents)
+            }
+            AppPlace.INBOX -> if (navController.currentDestination?.route == WawasanDestination.Inbox.route) {
+                inbox.open(defaultPdfLang)
+            } else {
+                navController.navigate(WawasanDestination.Inbox.route)
             }
         }
         onRequestedPlaceOpened()
@@ -449,6 +468,11 @@ fun WawasanAppShell(
                     ) {
                         composable(WawasanDestination.Dashboard.route) {
                             if (!isAdmin) {
+                                val lang = if (english) "en" else "bm"
+                                LifecycleResumeEffect(inbox, lang) {
+                                    inbox.load(lang)
+                                    onPauseOrDispose { }
+                                }
                                 CustomerHomeScreen(
                                     name = session.displayName,
                                     ordersState = ordersState,
@@ -461,6 +485,7 @@ fun WawasanAppShell(
                                     english = english,
                                     onPickDish = { dish -> bookFrom { it.with(dish) } },
                                     onReorder = reorder,
+                                    inboxBell = { InboxBell(inboxState.unread) { openTool(WawasanDestination.Inbox) } },
                                 )
                                 return@composable
                             }
@@ -482,6 +507,11 @@ fun WawasanAppShell(
                                 conflictCount = conflictsState.conflicts.size,
                                 onConflicts = { openTool(WawasanDestination.Conflicts) },
                             )
+                        }
+                        composable(WawasanDestination.Inbox.route) {
+                            val lang = if (english) "en" else "bm"
+                            LaunchedEffect(lang) { inbox.open(lang) }
+                            InboxScreen(inboxState, orders, openOrder, onRetry = { inbox.open(lang) }, onBack = goBack)
                         }
                         composable(WawasanDestination.Conflicts.route) {
                             ConflictsScreen(conflictsState, orders, openOrder, conflicts::dismiss, goBack)
@@ -537,9 +567,16 @@ fun WawasanAppShell(
                                             launchSingleTop = true
                                         }
                                     },
+                                    onMessage = {
+                                        navController.navigate("${WawasanDestination.ROUTE_MESSAGE}/${it.id}") {
+                                            launchSingleTop = true
+                                        }
+                                    },
                                     onEditOwn = orderActions::updateOwn,
                                     onHideOwn = orderActions::hideOwn,
                                     onReject = orderActions::reject,
+                                    onCancelAsAdmin = orderActions::cancelAsAdmin,
+                                    onKeepAsAdmin = orderActions::keepAsAdmin,
                                     onDeleteAsAdmin = orderActions::deleteAsAdmin,
                                     weather = { order ->
                                         order.arrivesAt?.takeIf(container.weatherRepository::knows)?.let { time ->
@@ -662,6 +699,34 @@ fun WawasanAppShell(
                                 )
                             }
                         }
+                        composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            OrderPage(
+                                id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
+                                orders = ordersState,
+                                title = stringResource(R.string.message_title),
+                                onRetry = onRetryFirestoreSync,
+                                onBack = goBack,
+                            ) { order ->
+                                if (!isAdmin) return@OrderPage
+                                val model: OrderMessageViewModel = viewModel {
+                                    OrderMessageViewModel(
+                                        orderId = order.id,
+                                        drafts = container.messageDrafts,
+                                        fetch = { container.authedCaller.call { container.operationsApi.orderMessages(order.id, it) } },
+                                        post = { body ->
+                                            container.authedCaller.call { container.operationsApi.sendOrderMessage(order.id, body, it) }
+                                        },
+                                    )
+                                }
+                                val state by model.state.collectAsStateWithLifecycle()
+                                OrderMessageScreen(
+                                    order = order,
+                                    state = state,
+                                    actions = OrderMessageActions(model::write, model::check, model::edit, model::send, model::another, model::load),
+                                    onBack = goBack,
+                                )
+                            }
+                        }
                         composable(WawasanDestination.Consolidated.route) {
                             val model: ConsolidatedViewModel = viewModel {
                                 ConsolidatedViewModel(container, File(context.cacheDir, "pdfs"))
@@ -723,7 +788,7 @@ fun WawasanAppShell(
                                 state = accountState,
                                 usesPassword = model.usesPassword,
                                 canDelete = session.adminState is AdminVerificationState.NotAdmin,
-                                onSave = { model.save((profileState as? LiveDataState.Ready)?.data, it) },
+                                onSave = model::save,
                                 onVerify = { codeFor = CodeUse.VERIFY },
                                 onDelete = { password ->
                                     if (model.usesCode) {

@@ -3,11 +3,21 @@ package com.example.complete
 import com.example.domain.model.nextStep
 import com.example.domain.model.OrderStep
 import com.example.domain.billing.OrderPricing
+import com.example.data.remote.CreateOrderRequestDto
+import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BookingEventType
+import com.example.domain.booking.BookingField
+import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
+import com.example.domain.booking.BookingPolicy
+import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.Reorder
 import com.example.domain.calendar.CalendarMonth
+import com.example.domain.model.CancelBlock
+import com.example.domain.model.OrderCancellation
 import com.example.domain.model.OrderRecord
+import com.example.domain.model.cancelBlock
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.ordersToCsv
 import com.example.widget.upcomingOrders
@@ -86,19 +96,21 @@ class DomainTest {
     }
 
     @Test
-    fun `reorder restores exact dishes and leaves the date empty`() {
+    fun `reorder restores exact dishes, keeps the others as a request and leaves the date and notes empty`() {
         val menu = listOf(
             MenuDish("l1", nameBm = "Laksa Johor", category = "breakfast"),
             MenuDish("l2", nameBm = "Laksa Johor", category = "hi tea"),
             MenuDish("x", nameBm = "Ayam", category = "lunch", available = false),
         )
         val draft = Reorder.draftFrom(
-            order.copy(meals = listOf("breakfast", "lunch"), menu = "Sarapan: Laksa Johor, Tiada Lagi | Tengahari: Ayam"),
+            order.copy(meals = listOf("breakfast", "lunch"), menu = "Sarapan: Laksa Johor, Tiada Lagi | Tengahari: Ayam | Menu Lain: Kuih", customMenu = "Kuih", notes = "Lama"),
             menu,
         )
         assertEquals(listOf("l1"), draft.dishes.map { it.id })
         assertEquals(listOf(BookingMeal.BREAKFAST, BookingMeal.LUNCH), draft.meals)
-        assertEquals("", draft.date)
+        assertEquals("Kuih, Tiada Lagi, Ayam", draft.customMenu)
+        assertEquals("", draft.date + draft.notes)
+        assertEquals("", Reorder.draftFrom(order.copy(menu = "Set Box Makanan & Minuman", customMenu = "Set Box Makanan dan Minuman"), menu).customMenu)
     }
 
     @Test
@@ -135,6 +147,50 @@ class DomainTest {
         assertEquals(listOf("early", "a"), shown.map { it.id })
     }
 
+    /** The same cases as `orderCancellation.test.ts` in Pu. */
+    @Test
+    fun `a customer asks to cancel in the app until ten hours before the event`() {
+        val start = BookingPolicy.eventMillis("2027-01-05", "12:30")!!
+        val hour = 3_600_000L
+        val booked = order.copy(time = "12:30")
+        assertNull(booked.cancelBlock(start - 10 * hour))
+        assertEquals(CancelBlock.TOO_LATE, booked.cancelBlock(start - 10 * hour + 1))
+        assertEquals(CancelBlock.TOO_LATE, booked.cancelBlock(start + hour))
+        // Without a readable time the event starts with its day.
+        assertEquals(CancelBlock.TOO_LATE, booked.copy(time = "petang").cancelBlock(BookingPolicy.eventMillis("2027-01-05", "00:00")!! - hour))
+        assertEquals(CancelBlock.ON_THE_WAY, booked.copy(deliveryStage = "on_the_way").cancelBlock(start - 48 * hour))
+        listOf(OrderStatus.CANCEL_REQUESTED, OrderStatus.REJECTED, OrderStatus.CANCELLED, OrderStatus.COMPLETED).forEach {
+            assertEquals(CancelBlock.STATUS, booked.copy(status = it).cancelBlock(start - 48 * hour))
+        }
+    }
+
+    @Test
+    fun `a cancellation charge is read exactly or not at all`() {
+        assertEquals(15_000L, OrderCancellation.parseCharge("150"))
+        assertEquals(150_050L, OrderCancellation.parseCharge(" 1,500.50 "))
+        listOf("", "0", "-5", "1,5", "1.234", "RM5", "1,50", "10000000").forEach { assertNull(it, OrderCancellation.parseCharge(it)) }
+    }
+
+    @Test
+    fun `collecting the food needs no address and sends none`() {
+        val collected = BookingDraft(
+            eventType = BookingEventType.PRIVATE, meals = listOf(BookingMeal.LUNCH), name = "Ali", phone = "0123456789",
+            email = "ali@example.com", date = "2027-01-05", delivery = DeliveryMethod.PICKUP,
+        )
+        val now = BookingPolicy.eventMillis("2027-01-01", "12:00")!!
+        assertEquals(emptyMap<BookingField, BookingIssue>(), BookingPolicy.validateDetails(collected, now))
+        assertEquals(
+            BookingIssue.LOCATION_REQUIRED,
+            BookingPolicy.validateDetails(collected.copy(delivery = DeliveryMethod.DELIVERY), now)[BookingField.LOCATION],
+        )
+        val request = CreateOrderRequestDto.from(
+            collected.copy(location = "Alamat lama", locationDetails = "Aras 2", latitude = 2.9, longitude = 101.7), "uid", "bm", "key",
+        )
+        assertEquals("pickup", request.delivery)
+        assertEquals("", request.location + request.locationDetails)
+        assertNull(request.locationCoordinates)
+    }
+
     @Test
     fun `the order sheet offers the step that comes next`() {
         val new = OrderRecord(id = "o", status = OrderStatus.PENDING)
@@ -149,6 +205,7 @@ class DomainTest {
             there to (OrderStep.MARK_PAID to OrderStep.OPEN_INVOICE),
             there.copy(paymentStatus = "paid") to (null to OrderStep.OPEN_INVOICE),
             billed.copy(status = OrderStatus.CANCEL_REQUESTED, billedAt = "2026-12-01") to (OrderStep.DECIDE to OrderStep.OPEN_INVOICE),
+            new.copy(status = OrderStatus.APPROVED) to (OrderStep.PRICE to OrderStep.REMIND),
             new.copy(status = OrderStatus.REJECTED) to (null to OrderStep.REORDER),
             new.copy(status = OrderStatus.CANCELLED) to (null to OrderStep.REORDER),
         )

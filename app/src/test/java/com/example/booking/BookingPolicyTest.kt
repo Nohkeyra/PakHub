@@ -8,8 +8,13 @@ import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.MenuDish
+import com.example.domain.booking.PetronasCompanies
+import com.example.domain.booking.SAVED_COMPANIES
 import com.example.domain.booking.ServingStyle
+import com.example.domain.booking.billingAddressToKeep
+import com.example.domain.booking.withCompany
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -117,5 +122,63 @@ class BookingPolicyTest {
             BookingPolicy.menuText(draft.copy(dishes = dishes, customMenu = "Kuih")),
         )
         assertEquals("Set Box Makanan & Minuman", BookingPolicy.menuText(draft))
+    }
+
+    @Test
+    fun `a buffet without dishes is called a buffet, and the stand-in is never sent as a request`() {
+        // Drafts saved by an older version still hold the stand-in text.
+        val buffet = draft.copy(servingStyle = ServingStyle.BUFFET, customMenu = "Set Box Makanan dan Minuman", dishes = emptyList())
+        assertEquals("Bufet", BookingPolicy.menuText(buffet))
+        assertEquals("", CreateOrderRequestDto.from(buffet, "uid", "bm", "key").customMenu)
+        assertEquals("Kuih", CreateOrderRequestDto.from(buffet.copy(customMenu = "Kuih"), "uid", "bm", "key").customMenu)
+    }
+
+    @Test
+    fun `bookings end with the last day that has its holidays`() {
+        val now = BookingPolicy.eventMillis("2027-12-01", "12:00")!!
+        val many = draft.copy(pax = 80, time = "12:00")
+        assertFalse(BookingField.DATE in BookingPolicy.validateDetails(many.copy(date = "2027-12-31"), now))
+        assertEquals(BookingIssue.DATE_TOO_FAR, BookingPolicy.validateDetails(many.copy(date = "2028-01-03"), now)[BookingField.DATE])
+    }
+
+    /** The same answers as `petronasAutofill.ts` in Pu. */
+    @Test
+    fun `a PETRONAS code needs the exact legal name, anything close is asked about`() {
+        assertEquals(135, PetronasCompanies.ALL.size)
+        assertEquals("0003", PetronasCompanies.codeOf("PETRONAS Carigali Sdn Bhd"))
+        assertEquals("0003", PetronasCompanies.codeOf("Petronas Carigali Sendirian Berhad, KLCC"))
+        fun asked(name: String) = PetronasCompanies.candidates(name).map { it.code }
+        listOf("Petronas Carigali", "KLCC Projects Services Sdn Bhd", "0001", "Putrajaya Holdings Sdn Bhd").forEach {
+            assertEquals(it, "", PetronasCompanies.codeOf(it))
+        }
+        assertEquals(listOf("0003", "0006", "0002", "0009"), asked("Petronas Carigali"))
+        assertEquals(listOf("0518", "0030", "0121", "0353"), asked("KLCC Projects Services Sdn Bhd"))
+        assertEquals(listOf("0002", "0003", "0009", "0012"), asked("Petronas Dagangan"))
+        assertEquals(listOf("0001"), asked("0001"))
+        listOf("PETRONAS Carigali Sdn Bhd", "Putrajaya Holdings Sdn Bhd", "Putrajaya Homes Sdn Bhd", "Contoh Sdn Bhd", "").forEach {
+            assertEquals(it, emptyList<String>(), asked(it))
+        }
+        val chosen = PetronasCompanies.confirm("KLCC Projects Services Sdn Bhd, Level 32", PetronasCompanies.candidates("KLCC Projects Services Sdn Bhd").first())
+        assertEquals("KLCC PROJEKS SERVICES SDN. BHD., Level 32", chosen)
+        assertEquals("0518", PetronasCompanies.codeOf(chosen))
+    }
+
+    @Test
+    fun `a saved company brings its billing address, a typed address stays`() {
+        val holdings = SAVED_COMPANIES[1]
+        val picked = draft.copy(billingAddress = "").withCompany(holdings)
+        assertEquals("Menara PjH, Precint 2, No. 2, Jalan Tun Abdul Razak, 62100 Putrajaya", picked.billingAddress)
+        assertEquals("", picked.withCompany("Contoh Sdn Bhd").billingAddress)
+        val typed = picked.copy(billingAddress = "Peti surat 1", isBillingAddressTyped = true)
+        assertEquals("Peti surat 1", typed.withCompany(SAVED_COMPANIES[0]).billingAddress)
+    }
+
+    @Test
+    fun `the profile keeps only a new address of its own company`() {
+        assertEquals("KL", billingAddressToKeep("Contoh  Sdn Bhd", " KL ", "CONTOH SDN BHD", ""))
+        assertEquals("KL", billingAddressToKeep("Contoh Sdn Bhd", "KL", "", "Lama"))
+        assertNull(billingAddressToKeep("Contoh Sdn Bhd", "KL", "Lain Sdn Bhd", ""))
+        assertNull(billingAddressToKeep("Contoh Sdn Bhd", "KL", "Contoh Sdn Bhd", "KL"))
+        assertNull(billingAddressToKeep("Contoh Sdn Bhd", " ", "Contoh Sdn Bhd", ""))
     }
 }

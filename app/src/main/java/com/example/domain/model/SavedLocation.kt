@@ -8,6 +8,8 @@ data class SavedLocation(
     val details: String = "",
     val latitude: Double? = null,
     val longitude: Double? = null,
+    /** The one offered first. Stored as `isDefault`, as in Pu. */
+    val isMain: Boolean = false,
 ) {
     companion object {
         fun listFrom(raw: Any?): List<SavedLocation> = (raw as? List<*>).orEmpty().mapNotNull { entry ->
@@ -23,15 +25,19 @@ data class SavedLocation(
                 details = text("details"),
                 latitude = (pin?.get("lat") as? Number)?.toDouble(),
                 longitude = (pin?.get("lng") as? Number)?.toDouble(),
+                isMain = map["isDefault"] == true,
             )
-        }
+        }.sortedByDescending { it.isMain }
 
         /**
          * Changes or adds one entry of the stored list. The other entries, and fields of this one
          * that only the web app knows, stay as they are.
          */
         fun put(raw: Any?, location: SavedLocation, newId: String): List<Any?> {
-            val stored = (raw as? List<*>).orEmpty()
+            // Only one address is the main one.
+            val stored = (raw as? List<*>).orEmpty().map { entry ->
+                if (location.isMain && entry is Map<*, *> && entry["isDefault"] == true) entry + ("isDefault" to false) else entry
+            }
             val index = stored.indexOfFirst { location.id.isNotBlank() && (it as? Map<*, *>)?.get("id") == location.id }
             val old = (stored.getOrNull(index) as? Map<*, *>).orEmpty()
             val entry = old.toMutableMap<Any?, Any?>()
@@ -40,6 +46,7 @@ data class SavedLocation(
             entry["address"] = location.address.trim()
             entry.remove("details")
             location.details.trim().takeIf { it.isNotBlank() }?.let { entry["details"] = it }
+            if (location.isMain) entry["isDefault"] = true else if (old["isDefault"] == true) entry["isDefault"] = false
             // A pin belongs to the address it was set for.
             if (old["address"] != entry["address"]) entry.remove("coordinates")
             return if (index >= 0) stored.toMutableList().also { it[index] = entry } else stored + entry

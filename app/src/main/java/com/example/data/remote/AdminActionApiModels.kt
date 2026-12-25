@@ -6,6 +6,8 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = true)
 data class UpdateOrderStatusRequestDto(
     @Json(name = "status") val status: String,
+    /** In ringgit, and only with `cancelled`. Left out when there is none. */
+    @Json(name = "cancellationCharge") val cancellationCharge: Double? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -48,6 +50,15 @@ data class InvoiceEmailPreviewRequestDto(
     @Json(name = "email") val email: String,
     @Json(name = "lang") val lang: String,
     @Json(name = "submissionMode") val submissionMode: String,
+    /** The admin confirmed that this invoice goes to PETRONAS Email Collector; the server refuses it otherwise. */
+    @Json(name = "collectorEligible") val collectorEligible: Boolean? = null,
+    @Json(name = "supportingFiles") val supportingFiles: List<SupportingFileDto>? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class SupportingFileDto(
+    @Json(name = "filename") val filename: String,
+    @Json(name = "contentBase64") val contentBase64: String,
 )
 
 @JsonClass(generateAdapter = true)

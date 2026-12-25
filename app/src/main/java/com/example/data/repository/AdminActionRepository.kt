@@ -1,12 +1,14 @@
 package com.example.data.repository
 
 import android.content.Context
+import android.util.Base64
 import com.example.data.remote.AuthTokenProvider
 import com.example.data.remote.GenericApiErrorDto
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.data.remote.InvoiceEmailPreviewRequestDto
 import com.example.data.remote.SendInvoiceRequestDto
 import com.example.data.remote.SendInvoiceWhatsappRequestDto
+import com.example.data.remote.SupportingFileDto
 import com.example.data.remote.UpdateDeliveryStageRequestDto
 import com.example.data.remote.UpdateOrderStatusRequestDto
 import com.example.data.remote.UpdatePaymentStatusRequestDto
@@ -26,7 +28,8 @@ import retrofit2.Response
 import java.io.File
 
 interface AdminActionRepository {
-    suspend fun updateOrderStatus(orderId: String, newStatus: String): AdminActionResult<Unit>
+    /** [cancellationCharge] is in ringgit and goes only with `cancelled`. */
+    suspend fun updateOrderStatus(orderId: String, newStatus: String, cancellationCharge: Double? = null): AdminActionResult<Unit>
     suspend fun updatePaymentStatus(orderId: String, paid: Boolean): AdminActionResult<String>
     suspend fun updateDeliveryStage(orderId: String, stage: String): AdminActionResult<String>
     suspend fun createInvoiceEmailPreview(
@@ -34,6 +37,7 @@ interface AdminActionRepository {
         recipientEmail: String,
         lang: String,
         submissionMode: String,
+        collector: CollectorSubmission = CollectorSubmission(),
     ): AdminActionResult<InvoiceEmailPreviewPayloadDto>
 
     suspend fun downloadEmailPreviewPdf(
@@ -56,6 +60,11 @@ interface AdminActionRepository {
     suspend fun markPaymentAdviceReviewed(id: String): AdminActionResult<Boolean>
 }
 
+/** What the PETRONAS Email Collector needs beyond the invoice: the admin's own confirmation, and papers in their order. */
+data class CollectorSubmission(val isConfirmed: Boolean = false, val files: List<SupportingPdf> = emptyList())
+
+class SupportingPdf(val name: String, val bytes: ByteArray)
+
 sealed interface AdminActionResult<out T> {
     data class Success<T>(val value: T) : AdminActionResult<T>
 
@@ -67,6 +76,8 @@ sealed interface AdminActionResult<out T> {
         val message: String,
         val httpCode: Int? = null,
         val kind: FailureKind = FailureKind.forHttp(httpCode),
+        /** The server's name for this refusal, such as `CANCEL_TOO_LATE`. */
+        val code: String? = null,
     ) : AdminActionResult<Nothing>
 }
 
@@ -87,11 +98,11 @@ class RemoteAdminActionRepository(
     private val cacheDir = File(appContext.cacheDir, "pdfs")
     private val errorAdapter by lazy { moshi.adapter(GenericApiErrorDto::class.java) }
 
-    override suspend fun updateOrderStatus(orderId: String, newStatus: String): AdminActionResult<Unit> =
-        change("status|$orderId|$newStatus") { bearer, key ->
+    override suspend fun updateOrderStatus(orderId: String, newStatus: String, cancellationCharge: Double?): AdminActionResult<Unit> =
+        change("status|$orderId|$newStatus|$cancellationCharge") { bearer, key ->
             val response = apiService.updateOrderStatus(
                 orderId = orderId,
-                body = UpdateOrderStatusRequestDto(status = newStatus),
+                body = UpdateOrderStatusRequestDto(status = newStatus, cancellationCharge = cancellationCharge),
                 bearerAuthorization = bearer,
                 idempotencyKey = key,
             )
@@ -147,13 +158,18 @@ class RemoteAdminActionRepository(
         recipientEmail: String,
         lang: String,
         submissionMode: String,
+        collector: CollectorSubmission,
     ): AdminActionResult<InvoiceEmailPreviewPayloadDto> = withAuth { bearer ->
+        val isCollector = submissionMode == "petronas_collector"
         val response = apiService.createInvoiceEmailPreview(
             body = InvoiceEmailPreviewRequestDto(
                 orderId = orderId,
                 email = recipientEmail.trim(),
                 lang = if (lang == "en") "en" else "bm",
-                submissionMode = if (submissionMode == "petronas_collector") "petronas_collector" else "standard",
+                submissionMode = if (isCollector) "petronas_collector" else "standard",
+                collectorEligible = if (isCollector) collector.isConfirmed else null,
+                supportingFiles = collector.files.takeIf { isCollector && it.isNotEmpty() }
+                    ?.map { SupportingFileDto(it.name, Base64.encodeToString(it.bytes, Base64.NO_WRAP)) },
             ),
             bearerAuthorization = bearer,
         )
