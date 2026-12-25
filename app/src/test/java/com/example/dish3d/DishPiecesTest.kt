@@ -23,7 +23,7 @@ class DishPiecesTest {
 
     @Test
     fun `every dish of the menu that has parts finds them by its picture`() {
-        assertEquals(6, names.size)
+        assertEquals(7, names.size)
         val menu = context.assets.open("default_menu.json").bufferedReader().readText()
         for (name in names) assertTrue(name, "/$name.webp" in menu)
         assertEquals("soto_ayam", DishPieces.find(context.assets, "/assets/dishes/cutouts/soto_ayam.webp"))
@@ -61,7 +61,7 @@ class DishPiecesTest {
         for (name in names) {
             val dish = DishPieces.read(context.assets, name)
             val motion = DishMotion(dish)
-            for (piece in dish.pieces) {
+            for (piece in dish.pieces.filter { it.kind != DishPieces.Kind.POOL }) {
                 val pose = motion.piece(piece, DishView(frame))
                 assertEquals(206 + (piece.x - 256) * 220 / 512, 206 + pose.at.x, 0.1f)
                 assertEquals(340 + (piece.y - 256) * 220 / 512, 430 - pose.at.y, 0.1f)
@@ -102,9 +102,19 @@ class DishPiecesTest {
     }
 
     @Test
-    fun `turning ends at the front`() {
-        assertEquals(0f, DishMotion.nearestFront(3f))
-        assertTrue(abs(DishMotion.nearestFront(4f) - 6.283f) < 0.01f)
-        assertTrue(abs(DishMotion.nearestFront(-7f) + 6.283f) < 0.01f)
+    fun `sauce stays on its plate all the way`() {
+        val dish = DishPieces.read(context.assets, "daging_masak_merah")
+        val motion = DishMotion(dish)
+        val sauce = dish.pieces.single { it.kind == DishPieces.Kind.POOL }
+        for (step in 0..20) for (lean in listOf(-1f, 0f, 1f)) {
+            val view = DishView(frame, open = step / 20f, leanX = lean, leanY = -lean)
+            val plate = motion.vessel(view)
+            val pose = motion.piece(sauce, view)
+            assertEquals(plate.scale, pose.scale, 0f)
+            assertEquals(plate.turnX, pose.turnX, 0f)
+            assertEquals(plate.turnY, pose.turnY, 0f)
+            val away = listOf(pose.at.x - plate.at.x, pose.at.y - plate.at.y, pose.at.z - plate.at.z).maxOf { abs(it) }
+            assertTrue("$away from the plate at $step", away < dish.vessel.radius * plate.scale * 0.03f)
+        }
     }
 }

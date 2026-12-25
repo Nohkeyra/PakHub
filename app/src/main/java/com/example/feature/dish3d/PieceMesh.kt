@@ -41,7 +41,7 @@ internal object PieceMesh {
     fun of(piece: Piece, sheet: Sheet, seenFrom: Float): Solid = when (piece.kind) {
         Kind.DOME -> dome(piece.width / 2)
         Kind.BOX -> box(piece.box, piece.cut!!, sheet)
-        Kind.LEAF -> cutOut(piece, piece.cut!!, sheet, lying = seenFrom)
+        Kind.LEAF, Kind.POOL -> cutOut(piece, piece.cut!!, sheet, lying = seenFrom)
         else -> cutOut(piece, piece.cut!!, sheet, lying = null)
     }
 
@@ -72,7 +72,7 @@ internal object PieceMesh {
                 if (opacity[index] >= HALF) {
                     val v = inwards[index]
                     z = when (piece.kind) {
-                        Kind.DISC, Kind.LEAF -> min(1f, v / 0.12f) * piece.thickness / 2
+                        Kind.DISC, Kind.LEAF, Kind.POOL -> min(1f, v / 0.12f) * piece.thickness / 2
                         Kind.HALF -> if (side > 0) min(1f, v / 0.1f) * piece.thickness * 0.12f else round(v) * piece.thickness
                         else -> round(v) * piece.thickness / 2
                     }

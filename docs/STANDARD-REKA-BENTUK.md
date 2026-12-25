@@ -15,7 +15,7 @@ Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/s
 - Satu panel emas untuk perkara terpenting dan satu butang emas utama bagi setiap halaman. Dalam tema gelap, panel emas berakhir dengan merah bara di sudut kanan bawah (`GoldEmber`), dan tajuk widget ikut sama (`widget_header_dark`). Pada butang dan status, merah bermaksud bahaya.
 - Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona. Hidangan timbul keluar dari kadnya, angka tebal (`figure()`).
 - Satu gambar, satu nama dan satu ayat ialah kad terapung (`DishPopUp`), bukan satu skrin.
-- Enam hidangan terurai 3D di atas kad itu (`feature/dish3d`): kad turun, bahan naik berpusing, nama muncul bila semuanya diam. Hidangan baharu ditambah dalam `tools/dish_pieces/recipes.py`, bukan dalam kod app.
+- Tujuh hidangan terurai 3D di atas kad itu (`feature/dish3d`): kad turun, bahan naik, nama muncul bila semuanya diam. Bila ditutup, bahan bercantum dahulu dan hidangan kembali ke menu. Tiada pusing atau seret dengan jari; hidangan hanya condong mengikut telefon. Hidangan baharu ditambah dalam `tools/dish_pieces/recipes.py`, bukan dalam kod app.
 - Peta 3D: arang dalam tema gelap, krim dalam tema cerah, jalan putih; kuning atau jingga hanya untuk rider.
 - 3D dipakai di tempat ia ada kerja: kotak, mangkuk dan meja dalam pratonton tempahan. Kabur rendah; kamera, cahaya dan bayang ikut logik.
 
@@ -139,6 +139,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.25.1 | Kad hidangan `2-hidangan-*`, `saiz/*-hidangan` | Noh, 25 Dis 2026 (gambar contoh) |
 | 1.26.0 | Kad terurai `2-hidangan-terurai*` (kad dan nama sahaja; bahan 3D dilihat dalam gambar emulator `16-dish-*`) | Noh, 24 Dis 2026 (contoh bergerak Nasi Lemak Ayam Goreng) |
 | 1.26.1 | Menu dan kad `2-menu*`, `2-hidangan-*`: hanya gambar Soto Ayam berubah (kini ada kacang) | Noh, 24 Dis 2026 (gambar daripada Noh sendiri) |
+| 1.26.2 | Buka dan tutup kad, Daging Masak Merah dalam 3D: gambar rujukan tidak berubah (gerakan dan bahan 3D dilihat dalam gambar emulator `16-dish-*`) | Noh, 25 Dis 2026 (contoh bergerak Daging Masak Merah) |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

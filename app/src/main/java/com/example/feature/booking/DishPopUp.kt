@@ -70,7 +70,7 @@ import com.example.feature.dish3d.DishNames
 import com.example.feature.dish3d.DishPieces
 import com.example.feature.dish3d.DishScene
 import com.example.feature.dish3d.DishView
-import com.example.feature.dish3d.moveDish
+import com.example.feature.dish3d.detectEveryTap
 import com.example.feature.dish3d.partName
 import com.example.feature.dish3d.rememberDishApart
 import com.example.ui.theme.WawasanTheme
@@ -90,13 +90,17 @@ internal fun DishPopUp(
     pictureModifier: Modifier,
     apart: DishApart = rememberDishApart(dish.id),
 ) {
-    BackHandler(onBack = onClose)
+    // Whole again first: it then flies back to its place on the menu.
+    val close = { apart.close(onClose) }
+    BackHandler(onBack = close)
     val assets = LocalContext.current.assets
     val pieces = remember(dish.image) { DishPieces.find(assets, dish.image)?.let { DishPieces.read(assets, it) } }
     val instant = rememberInstant()
     val lean by rememberLean(isStill = instant)
     var cardHeight by remember(dish.id) { mutableIntStateOf(0) }
     val name = dish.name(english)
+    var isShownChosen by remember(dish.id) { mutableStateOf(isChosen) }
+    if (!apart.isClosing) isShownChosen = isChosen
     var isPictureMissing by remember(dish.id) { mutableStateOf(false) }
     val words: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -117,8 +121,9 @@ internal fun DishPopUp(
                 )
             }
             val button = Modifier.padding(top = 24.dp).fillMaxWidth().heightIn(min = 52.dp).testTag("dish_choose")
-            val press = { onToggle(); onClose() }
-            if (isChosen) {
+            // Chosen at once, so a phone turned meanwhile forgets nothing; a second tap does not undo it.
+            val press = { if (!apart.isClosing) { onToggle(); close() } }
+            if (isShownChosen) {
                 SoftButton(onClick = press, modifier = button) { Text(stringResource(R.string.dish_remove), textAlign = TextAlign.Center) }
             } else {
                 Button(onClick = press, modifier = button) { Text(stringResource(R.string.dish_choose), textAlign = TextAlign.Center) }
@@ -160,7 +165,7 @@ internal fun DishPopUp(
         val around = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f)
         // Nothing of the menu shines through behind the names of the parts.
         val stage = MaterialTheme.colorScheme.background
-        fun view() = DishView(frame!!, apart.open, apart.turn, lean.x, lean.y, instant)
+        fun view() = DishView(frame!!, apart.open, lean.x, lean.y, instant)
 
         LaunchedEffect(apart.isReady, frame != null) {
             // The dish has just grown out of the menu; let the eye arrive first.
@@ -176,15 +181,14 @@ internal fun DishPopUp(
                         Modifier.pointerInput(onClose) { detectTapGestures { onClose() } }
                     } else {
                         Modifier.pointerInput(onClose, frame, apart) {
-                            moveDish(apart) { at, isTaken ->
+                            detectEveryTap { at, isTaken ->
                                 // The lower half of the plate lies over the card, which takes taps for itself.
                                 val plateY = mix(frame.plateY, frame.openY, smooth(apart.open / 0.6f))
                                 val isOnDish = (at - Offset(frame.plateX, plateY)).getDistance() < frame.picture / 2
                                 when {
                                     isOnDish && apart.isReady -> apart.toggle()
                                     isOnDish || isTaken -> Unit
-                                    apart.isWanted -> apart.toggle()
-                                    else -> onClose()
+                                    else -> close()
                                 }
                             }
                         }
@@ -234,7 +238,7 @@ internal fun DishPopUp(
                     val size = Modifier.size(plate * 1.2f, if (isPictureMissing) 112.dp else plate)
                     if (frame == null) picture(size.keepTaps()) else picture(size.partsOf(name, pieces!!, apart))
                 }
-                IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(top = rise + 8.dp, end = 8.dp)) {
+                IconButton(onClick = close, modifier = Modifier.align(Alignment.TopEnd).padding(top = rise + 8.dp, end = 8.dp)) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.documents_detail_close), tint = WawasanTheme.colors.textMuted)
                 }
             }

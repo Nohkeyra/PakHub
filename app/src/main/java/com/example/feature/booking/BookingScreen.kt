@@ -177,7 +177,10 @@ private fun BookingWizard(
 
 private fun pictureKey(dish: MenuDish) = "picture-${dish.id}"
 
-private val GrowPicture = BoundsTransform { _, _ -> tween(WawasanMotion.LARGE, easing = WawasanMotion.Emphasized) }
+/** Back to the menu it goes faster than it came. */
+private val GrowPicture = BoundsTransform { from, to ->
+    tween(if (to.width > from.width) WawasanMotion.LARGE else WawasanMotion.STANDARD, easing = WawasanMotion.Emphasized)
+}
 
 @Composable
 private fun WizardStep(

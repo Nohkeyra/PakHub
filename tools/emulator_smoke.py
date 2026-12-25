@@ -291,7 +291,7 @@ def dish_apart():
         ("asam", "Asam Pedas"),
         ("kambing", "Kari Kambing"),
         ("campur", "Nasi Campur"),
-        ("asam", "Asam Pedas"),
+        ("merah", "Daging Masak Merah"),
     ]):
         tap("Padam carian|Clear search")
         search("Cari hidangan.*|Find a dish.*", word)
@@ -301,8 +301,6 @@ def dish_apart():
         wait_for_parts(name)
         time.sleep(8)
         picture(f"16-dish-apart-{number}")
-        adb("shell", "input", "swipe", "300", "700", "520", "700", "300")
-        picture(f"16-dish-turned-{number}")
         if "3D is not available" in adb("logcat", "-d", "-s", "Scene3D"):
             print(adb("logcat", "-d", "-s", "Scene3D"))
             sys.exit("The dish did not come apart in 3D")

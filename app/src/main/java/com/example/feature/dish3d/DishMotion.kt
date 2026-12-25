@@ -7,7 +7,6 @@ import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -26,7 +25,6 @@ internal data class DishFrame(
 internal data class DishView(
     val frame: DishFrame,
     val open: Float = 0f,
-    val turn: Float = 0f,
     val leanX: Float = 0f,
     val leanY: Float = 0f,
     /** The phone has animations switched off. */
@@ -57,7 +55,7 @@ internal class DishMotion(private val dish: DishPieces) {
             vesselX(view) + LEAN * view.frame.unit * view.leanX, vesselY(view, tipped) - LEAN * view.frame.unit * view.leanY, 0f,
         )
         return Pose(
-            away, mix(seenFrom, OPEN_ANGLE, tipped) + 0.08f * view.leanY, view.turn + 0.1f * view.leanX * tipped, 0f,
+            away, mix(seenFrom, OPEN_ANGLE, tipped) + 0.08f * view.leanY, 0.1f * view.leanX * tipped, 0f,
             scale(view, mix(1f, PLATE_SCALE, tipped)), 1f, isStanding = true,
         )
     }
@@ -79,6 +77,7 @@ internal class DishMotion(private val dish: DishPieces) {
 
     /** [seconds] keeps small parts slowly tumbling. */
     fun piece(piece: Piece, view: DishView, seconds: Float = 0f): Pose {
+        if (piece.kind == Kind.POOL) return pool(view)
         val frame = view.frame
         val place = piece.place
         val whole = frame.picture / DishPieces.PICTURE
@@ -90,7 +89,7 @@ internal class DishMotion(private val dish: DishPieces) {
 
         val fromX = frame.plateX - frame.width / 2 + (piece.x - DishPieces.PICTURE / 2) * whole
         val fromY = frame.height / 2 - (frame.plateY + (piece.y - DishPieces.PICTURE / 2) * whole)
-        val angle = place.angle + view.turn - (1 - share) * SPIRAL
+        val angle = place.angle - (1 - share) * SPIRAL
         val toX = frame.plateX - frame.width / 2 + sin(angle) * place.radius * frame.unit
         val toY = frame.height / 2 - frame.openY + place.height * frame.unit
         // On the plate whatever lies nearer the front of it is nearer the eye.
@@ -107,7 +106,7 @@ internal class DishMotion(private val dish: DishPieces) {
         if (isStanding) {
             val spin = if (piece.kind == Kind.BOX) piece.turn + (place.tiltY + swing * 1.2f) * out else place.tiltY * out
             return Pose(
-                at, mix(seenFrom, OPEN_ANGLE, out) + place.tiltX * out + 0.08f * view.leanY, spin + view.turn * out + 0.2f * view.leanX * out,
+                at, mix(seenFrom, OPEN_ANGLE, out) + place.tiltX * out + 0.08f * view.leanY, spin + 0.2f * view.leanX * out,
                 place.tiltZ * out, scale, thin, isStanding = true,
             )
         }
@@ -119,6 +118,15 @@ internal class DishMotion(private val dish: DishPieces) {
             place.tiltX * out + (if (piece.isTumbling) spin * out else swing * 0.5f) + 0.12f * view.leanY * out,
             place.tiltY * out + face * out + (if (piece.isTumbling) spin * out else swing * -0.7f) + 0.2f * view.leanX * out,
             place.tiltZ * out, scale, thin, isStanding = false,
+        )
+    }
+
+    /** Sauce is not a solid: it lies on the plate and goes where the plate goes. */
+    private fun pool(view: DishView): Pose = vessel(view).let { plate ->
+        val down = POOL_DEPTH * vessel.radius * plate.scale
+        Pose(
+            plate.at + Vec3(0f, -cos(plate.turnX) * down, -sin(plate.turnX) * down),
+            plate.turnX, plate.turnY, plate.turnZ, plate.scale, 1f, isStanding = true,
         )
     }
 
@@ -137,7 +145,7 @@ internal class DishMotion(private val dish: DishPieces) {
     }
 
     companion object {
-        /** From here the names can be read: apart, and turned back to the front. */
+        /** From here the names can be read. */
         const val APART = 0.97f
 
         /** The plate seen by someone who sits at the table. */
@@ -146,6 +154,9 @@ internal class DishMotion(private val dish: DishPieces) {
 
         /** Size of the picture in the drawing that the places were made for, against its dots. */
         private const val PIECE = 220f / 512f
+
+        /** How deep sauce lies below the rim, against half the width of the plate. */
+        private const val POOL_DEPTH = 0.022f
         private const val SPIRAL = 3.4f
 
         /** How many units the dish moves when the phone leans; the card moves less, so the dish is nearer. */
@@ -159,9 +170,6 @@ internal class DishMotion(private val dish: DishPieces) {
 
         /** Anything at z = 0 is as large on the screen as it says. */
         fun eyeDistance(frame: DishFrame) = max(frame.height, frame.width) * 1.2f
-
-        /** The nearest turn at which the parts stand as they were placed. */
-        fun nearestFront(turn: Float): Float = (turn / (2 * PI.toFloat())).roundToInt() * 2 * PI.toFloat()
 
         fun smooth(v: Float) = v.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 

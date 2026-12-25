@@ -182,20 +182,12 @@ class BookingScreenTest {
         compose.waitForIdle()
         assertEquals(1f, apart.open)
         picture(name)
-        // A finger that goes down puts the dish together, and one that goes up takes it apart.
+        // A finger that slides over it does nothing.
         compose.onNodeWithTag("dish_details").performTouchInput { swipe(Offset(centerX, 200f), Offset(centerX, 1_000f), 300) }
         compose.waitForIdle()
-        assertEquals(0f, apart.open)
-        compose.onNodeWithTag("dish_details").performTouchInput { swipe(Offset(centerX, 1_000f), Offset(centerX, 200f), 300) }
-        compose.waitForIdle()
         assertEquals(1f, apart.open)
-        // Sideways it turns, and comes back to the front.
-        compose.onNodeWithTag("dish_details").performTouchInput { swipe(Offset(100f, 400f), Offset(700f, 400f), 300) }
-        compose.waitForIdle()
-        assertEquals(1f, apart.open)
-        assertTrue(apart.isAtRest)
-        // A tap puts it together. Only then a tap beside the card closes the card.
-        compose.onNodeWithTag("dish_details").performTouchInput { click(Offset(centerX, 60f)) }
+        // A tap on the dish puts it together, and the card stays.
+        compose.onNodeWithTag("dish_parts").performTouchInput { click(Offset(centerX, height * 0.8f)) }
         compose.waitForIdle()
         assertEquals(0f, apart.open)
         assertEquals(emptyList<String>(), calls)
@@ -203,11 +195,32 @@ class BookingScreenTest {
         compose.onNodeWithTag("dish_parts").performTouchInput { click(Offset(centerX, height * 0.8f)) }
         compose.waitForIdle()
         assertEquals(1f, apart.open)
-        // The button works under the parts.
-        compose.onNodeWithTag("dish_choose").performTouchInput { click() }
+        // The button works under the parts. The dish is whole before the card closes, and a second tap does not undo the choice.
+        compose.mainClock.autoAdvance = false
+        repeat(2) { compose.onNodeWithTag("dish_choose").performTouchInput { click() } }
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("choose"), calls)
+        assertTrue(apart.open in 0.01f..0.99f)
+        compose.mainClock.advanceTimeBy(600)
         assertEquals(listOf("choose", "close"), calls)
-        // Android took the graphics chip away: the picture and the plain card come back.
+        assertEquals(0f, apart.open)
+        // Someone in a hurry closes twice: the second time it goes at once.
+        calls.clear()
+        compose.runOnIdle { apart.show(true) }
+        compose.mainClock.advanceTimeBy(3_000)
+        repeat(2) { compose.onNodeWithTag("dish_details").performTouchInput { click(Offset(centerX, 20f)) } }
+        assertEquals(listOf("close"), calls)
+        // The graphics chip goes while the card is closing: it closes all the same.
+        calls.clear()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.runOnIdle { apart.show(true) }
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.runOnIdle { apart.close { calls += "close" } }
+        assertEquals(emptyList<String>(), calls)
         compose.runOnIdle { apart.giveUp() }
+        assertEquals(listOf("close"), calls)
+        compose.mainClock.autoAdvance = true
+        // Android took the graphics chip away: the picture and the plain card come back.
         compose.waitForIdle()
         compose.onNodeWithTag("dish_scene").assertDoesNotExist()
         calls.clear()

@@ -14,19 +14,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerInputScope
-import com.example.core.designsystem.WawasanMotion
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** How far a dish is taken apart and turned, by the finger or by itself. The last thing asked always wins. */
+/** How far a dish is taken apart. The last thing asked always wins, but a card that closes goes on closing. */
 @Stable
 internal class DishApart(private val scope: CoroutineScope) {
     private val opening = Animatable(0f)
-    private val turning = Animatable(0f)
     private var move: Job? = null
-    private var spin: Job? = null
+    private var close: (() -> Unit)? by mutableStateOf(null)
 
     /** The scene has been drawn once, so the picture may leave. */
     var isReady by mutableStateOf(false)
@@ -44,10 +42,12 @@ internal class DishApart(private val scope: CoroutineScope) {
         private set
 
     val open get() = opening.value
-    val turn get() = turning.value
 
-    /** Everything stands where it was placed, so the names fit. */
-    val isAtRest get() = open >= DishMotion.APART && abs(turn - DishMotion.nearestFront(turn)) < 0.12f
+    /** Everything is where it was placed, so the names fit. */
+    val isAtRest get() = isWanted && open >= DishMotion.APART
+
+    /** The card has been told to close and waits for the dish to be whole. */
+    val isClosing get() = close != null
 
     /** Whatever was apart is whole again, so the picture on the card comes back. */
     fun giveUp() {
@@ -56,6 +56,7 @@ internal class DishApart(private val scope: CoroutineScope) {
         isWanted = false
         move?.cancel()
         move = scope.launch { opening.snapTo(0f) }
+        finish()
     }
 
     fun toggle() {
@@ -64,41 +65,38 @@ internal class DishApart(private val scope: CoroutineScope) {
     }
 
     fun show(apart: Boolean) {
-        if (!isReady) return
+        if (!isReady || isClosing) return
+        moveTo(apart) {}
+    }
+
+    /** The parts go back on the plate, then [then] closes the card. Asked a second time it closes at once. */
+    fun close(then: () -> Unit) {
+        isTouched = true
+        val isAsked = isClosing
+        close = then
+        if (isAsked || open == 0f) finish() else moveTo(false, ::finish)
+    }
+
+    private fun moveTo(apart: Boolean, then: () -> Unit) {
         isWanted = apart
         move?.cancel()
         move = scope.launch {
             val left = abs((if (apart) 1f else 0f) - opening.value)
             opening.animateTo(if (apart) 1f else 0f, tween(((if (apart) OPEN_MS else CLOSE_MS) * left).toInt(), easing = LinearEasing))
+            then()
         }
     }
 
-    /** The finger holds the dish at [open]. */
-    fun hold(open: Float) {
-        if (!isReady) return
-        isTouched = true
-        move?.cancel()
-        move = scope.launch { opening.snapTo(open.coerceIn(0f, 1f)) }
-    }
-
-    /** The finger left: it goes to the nearer end. */
-    fun release() = show(opening.value > 0.5f)
-
-    fun turnBy(radians: Float) {
-        isTouched = true
-        spin?.cancel()
-        val to = turning.value + radians
-        spin = scope.launch { turning.snapTo(to) }
-    }
-
-    fun turnBack() {
-        spin?.cancel()
-        spin = scope.launch { turning.animateTo(DishMotion.nearestFront(turning.value), tween(WawasanMotion.GRAND, easing = WawasanMotion.Emphasized)) }
+    private fun finish() = close.let { then ->
+        close = null
+        then?.invoke()
     }
 
     private companion object {
-        const val OPEN_MS = 1_700
-        const val CLOSE_MS = 1_100
+        const val OPEN_MS = 1_400
+
+        /** Seen every time a card closes, so it must never keep anyone waiting. */
+        const val CLOSE_MS = 380
     }
 }
 
@@ -108,35 +106,16 @@ internal fun rememberDishApart(key: Any): DishApart {
     return remember(key) { DishApart(scope) }
 }
 
-/** Up and down takes the dish apart and puts it together, sideways turns it, a tap is for [onTap]. */
-internal suspend fun PointerInputScope.moveDish(apart: DishApart, onTap: (at: Offset, isTaken: Boolean) -> Unit) = awaitEachGesture {
-    // A stroke may begin anywhere, on the card too; a tap may already be taken by a button or by the card.
+/** A tap anywhere, also on what takes taps for itself: a button or the card. Then it [isTaken]. */
+internal suspend fun PointerInputScope.detectEveryTap(onTap: (at: Offset, isTaken: Boolean) -> Unit) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
     val isTaken = down.isConsumed
-    val start = apart.open
-    val travel = TRAVEL * density
-    val slop = viewConfiguration.touchSlop
-    var isUpright: Boolean? = null
-    var last = down.position
     while (true) {
         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-        val moved = change.position - down.position
-        if (isUpright == null && moved.getDistance() > slop) isUpright = abs(moved.y) >= abs(moved.x)
-        when (isUpright) {
-            true -> apart.hold(start - moved.y / travel)
-            false -> if (apart.open > 0f) apart.turnBy((change.position.x - last.x) / (TURN * density))
-            null -> Unit
-        }
-        last = change.position
-        if (isUpright != null) change.consume()
+        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
         if (!change.pressed) {
-            if (isUpright == null) onTap(change.position, isTaken)
+            onTap(change.position, isTaken)
             break
         }
     }
-    if (isUpright == true) apart.release() else if (isUpright == false) apart.turnBack()
 }
-
-/** So many dp of the finger take the dish fully apart, and so many turn it by one radian. */
-private const val TRAVEL = 320
-private const val TURN = 70

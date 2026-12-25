@@ -14,7 +14,7 @@ internal class DishPieces(
     val pieces: List<Piece>,
     val labels: List<Label>,
 ) {
-    enum class Kind { PUFF, HALF, DISC, LEAF, DOME, BOX }
+    enum class Kind { PUFF, HALF, DISC, LEAF, POOL, DOME, BOX }
 
     /** The plate or bowl: an oval in the picture, round in fact. */
     class Vessel(

@@ -200,6 +200,18 @@ def leaf(dish, shape):
     return dish.finish(colours.clip(0, 255), mask)
 
 
+def pool(dish, shape):
+    """Sauce on a plate, without the food in it. Its piece comes last, so that only sauce is left to weave from."""
+    mask = dish.outline(shape)
+    good = (shrink(mask, 15) > 0) & (grow(dish.taken, 9) == 0)
+    ground = np.tile(dish.weave(good, 512, shape["patch"], contrast=0.8, level=48), (N // 512, N // 512, 1))
+    # Calm like sauce, with the shine of the lamp on its few waves.
+    ground = cv2.GaussianBlur(ground, (0, 0), 3.2).astype(float)
+    waves = cv2.GaussianBlur(np.random.default_rng(5).normal(size=(N, N)), (0, 0), 26)
+    shine = np.clip(waves / waves.std() - 1.5, 0, 1)[..., None] ** 1.5
+    return dish.finish(ground * (1 - 0.35 * shine) + np.array([255, 214, 180]) * 0.35 * shine, smooth(mask, 22))
+
+
 def make(name):
     recipe = DISHES[name]
     dish = Dish(name, recipe)
@@ -227,7 +239,7 @@ def make(name):
                 x, y = piece["at"]
                 entry["home"] = [round(x / ZOOM - w / 2, 1), round(y / ZOOM - h / 2, 1), w, h]
             else:
-                picture, (x, y, w, h) = leaf(dish, piece) if kind == "leaf" else dish.cut(piece)
+                picture, (x, y, w, h) = {"leaf": leaf, "pool": pool}[kind](dish, piece) if kind in ("leaf", "pool") else dish.cut(piece)
                 pictures[f"p{index}"] = scaled(picture, piece.get("detail", 1 / 3 if kind == "leaf" else 2 / 3))
                 entry["sheet"] = f"p{index}"
                 entry["home"] = [round(v / ZOOM, 1) for v in (x, y, w, h)]
