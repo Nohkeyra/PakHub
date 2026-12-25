@@ -34,12 +34,13 @@ fun ToolScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    reference: String? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.fillMaxSize().widthIn(max = 760.dp)) {
-            PageHeader(title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp), subtitle, onBack)
+            PageHeader(title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp), subtitle, onBack, reference = reference)
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
