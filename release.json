@@ -2,7 +2,7 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Company orders can name a finance email: invoices go there, with a copy to you. The same address as on the web",
+      "Fill in your finance office's email once. We ask them, and once they accept, invoices go there with a copy to you",
       "The restaurant can write to you about an order: a notification, kept under the bell, answered on WhatsApp",
       "A bell on the first page keeps the news about your orders, the same as on the web",
       "Ask to cancel in the app until 10 hours before the event; the restaurant answers",
@@ -11,7 +11,7 @@
       "WhatsApp the restaurant from More"
     ],
     "ms": [
-      "Tempahan pejabat boleh isi e-mel kewangan: invois dihantar ke sana, salinan kepada anda. E-mel yang sama seperti di web",
+      "Isi e-mel kewangan syarikat sekali sahaja. Kami minta pengesahan mereka, kemudian invois dihantar ke sana dengan salinan kepada anda",
       "Restoran boleh menulis kepada anda tentang tempahan: datang sebagai notifikasi, disimpan pada loceng, dibalas di WhatsApp",
       "Loceng di halaman utama menyimpan berita tentang tempahan anda, sama seperti di web",
       "Minta batal dalam app sehingga 10 jam sebelum majlis; restoran akan menjawabnya",

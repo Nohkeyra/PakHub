@@ -38,8 +38,6 @@ object Reorder {
             name = order.name,
             phone = order.contact,
             email = order.email,
-            financeEmail = if (isPrivate) "" else order.financeEmail,
-            financeEmailCompany = if (isPrivate) "" else order.to,
             time = order.time.ifBlank { "12:00" },
             location = order.location,
             locationDetails = order.locationDetails,

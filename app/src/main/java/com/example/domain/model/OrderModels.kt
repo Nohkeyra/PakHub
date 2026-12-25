@@ -1,5 +1,6 @@
 package com.example.domain.model
 
+import com.example.domain.billing.FinanceOffice
 import com.example.domain.billing.formatCents
 import kotlin.math.roundToLong
 import java.text.SimpleDateFormat
@@ -65,7 +66,7 @@ data class OrderRecord(
     val name: String = "",
     val contact: String = "",
     val email: String = "",
-    /** The finance office the customer named for this order; invoices go there. */
+    /** The finance office that accepted this order's invoice; the server never puts another one here. */
     val financeEmail: String = "",
     val billingAddress: String = "",
     val location: String = "",
@@ -308,8 +309,8 @@ data class UserProfileRecord(
     val department: String = "",
     val division: String = "",
     val billingAddress: String = "",
-    /** The same value as in Pu: typed in one app, it is there in the other. */
-    val financeEmail: String = "",
+    /** The same one as in Pu: filled in once in one app, it is there in the other. */
+    val financeOffice: FinanceOffice = FinanceOffice(),
     /** The head of the customer's company, "Attn" on the invoice. The customer is the person in charge. */
     val attn: String = "",
     val savedLocations: List<SavedLocation> = emptyList(),

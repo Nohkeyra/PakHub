@@ -4,13 +4,13 @@ import android.content.Context
 import com.example.data.remote.AuthTokenProvider
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.CustomerOrderActionRequestDto
+import com.example.data.remote.FinanceEmailRequestDto
 import com.example.data.remote.GenericApiErrorDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.SendQuotationRequestDto
 import com.example.data.remote.WawasanApiService
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.billingAddressToKeep
-import com.example.domain.booking.financeEmailToKeep
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.squareup.moshi.Moshi
@@ -51,7 +51,10 @@ interface BookingRepository {
     suspend fun addressAt(latitude: Double, longitude: Double): String?
     suspend fun sendVerificationEmail(): Boolean
     /** Keeps the billing address of a sent order in the profile. Best effort: the order itself is already in. */
-    suspend fun rememberBillingDetails(company: String, address: String, financeEmail: String)
+    suspend fun rememberBillingAddress(company: String, address: String)
+
+    /** The server keeps the address in the profile and asks that office once; blank takes it off. */
+    suspend fun saveFinanceEmail(email: String, company: String, lang: String, isResend: Boolean = false): AdminActionResult<Unit>
     suspend fun requestCancellation(orderId: String): AdminActionResult<Unit>
     suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit>
 }
@@ -167,17 +170,13 @@ class RemoteBookingRepository(
         false
     }
 
-    override suspend fun rememberBillingDetails(company: String, address: String, financeEmail: String) {
-        if (address.isBlank() && financeEmail.isBlank()) return
+    override suspend fun rememberBillingAddress(company: String, address: String) {
+        if (address.isBlank()) return
         try {
             writeOwnProfile { stored ->
-                val own = stored.getString("to").orEmpty()
-                buildMap<String, Any> {
-                    billingAddressToKeep(company, address, own, stored.getString("billingAddress").orEmpty())
-                        ?.let { put("billingAddress", it) }
-                    financeEmailToKeep(company, financeEmail, own, stored.getString("financeEmail").orEmpty())
-                        ?.let { put("financeEmail", it) }
-                }.takeIf { it.isNotEmpty() && stored.exists() }
+                billingAddressToKeep(company, address, stored.getString("to").orEmpty(), stored.getString("billingAddress").orEmpty())
+                    ?.takeIf { stored.exists() }
+                    ?.let { mapOf("billingAddress" to it) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -191,6 +190,9 @@ class RemoteBookingRepository(
 
     override suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit> =
         customerAction { bearer -> apiService.pokeOwnOrder(CustomerOrderActionRequestDto(orderId), bearer) }
+
+    override suspend fun saveFinanceEmail(email: String, company: String, lang: String, isResend: Boolean): AdminActionResult<Unit> =
+        customerAction { bearer -> apiService.saveFinanceEmail(FinanceEmailRequestDto(email.trim(), company.trim(), lang, isResend), bearer) }
 
     private suspend fun customerAction(call: suspend (String) -> Response<*>): AdminActionResult<Unit> =
         withContext(Dispatchers.IO) {

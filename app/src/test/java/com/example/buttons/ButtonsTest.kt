@@ -182,7 +182,7 @@ class ButtonsTest {
         menu = "Tengahari: Ayam", latitude = 2.93, longitude = 101.69,
     )
     private val invoiced = base.copy(
-        id = "o2", to = "Dua Sdn Bhd", status = OrderStatus.BILLED, rawStatus = "billed",
+        id = "o2", to = "Dua Sdn Bhd", email = "ahmad@example.com", financeEmail = "kewangan@example.com", status = OrderStatus.BILLED, rawStatus = "billed",
         officialInvoiceNo = "RW990001", totalAmount = 900.0, billedAt = "2098-12-01",
     )
 
@@ -475,7 +475,7 @@ class ButtonsTest {
         }
         sees("Nama anda (PIC)")
         sees("Attn: nama ketua atau boss (pilihan)")
-        sees("Invois dihantar ke sini, salinan kepada anda.")
+        sees("Kami e-mel mereka sekali untuk minta pengesahan.")
         compose.onNodeWithTag("booking_finance_email").performScrollTo().performTextInput("kewangan@example.com")
         assertEquals("kewangan@example.com", draft.financeEmail)
         draft = draft.copy(eventType = BookingEventType.PRIVATE)
@@ -1477,7 +1477,8 @@ class ButtonsTest {
             override suspend fun searchLocations(query: String) = emptyList<LocationSuggestionDto>()
             override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
             override suspend fun sendVerificationEmail() = false
-            override suspend fun rememberBillingDetails(company: String, address: String, financeEmail: String) = Unit
+            override suspend fun rememberBillingAddress(company: String, address: String) = Unit
+            override suspend fun saveFinanceEmail(email: String, company: String, lang: String, isResend: Boolean) = AdminActionResult.Success(Unit)
             override suspend fun requestCancellation(orderId: String) = AdminActionResult.Success(Unit)
             override suspend fun remindRestaurant(orderId: String) = AdminActionResult.Success(Unit)
         }

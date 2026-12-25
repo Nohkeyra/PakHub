@@ -12,12 +12,15 @@ import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.repository.BookingRepository
 import com.example.data.repository.SubmitOrderResult
+import com.example.domain.billing.FinanceAnswer
+import com.example.domain.billing.FinanceEmail
+import com.example.domain.billing.FinanceOffice
+import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.MenuDish
-import com.example.domain.booking.sameCompany
 import com.example.domain.model.UserProfileRecord
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -61,7 +64,20 @@ data class BookingUiState(
     val verificationSent: Boolean = false,
     val verificationFailed: Boolean = false,
     val confirmation: BookingConfirmation? = null,
+    /** From the profile: once it names a finance office, the form shows it and asks nothing. */
+    val financeOffice: FinanceOffice = FinanceOffice(),
 ) {
+    /** What was typed in the finance field, or blank when the form does not show that field. */
+    fun typedFinanceEmail(of: BookingDraft = draft): String =
+        if (of.eventType == BookingEventType.OFFICE && financeOffice.email.isBlank() && financeOffice.fits(of.company)) of.financeEmail else ""
+
+    /** The finance office this order's invoice goes to. Only one that accepted counts. */
+    fun invoiceTo(): String = financeOffice.email.takeIf {
+        draft.eventType == BookingEventType.OFFICE && financeOffice.answer == FinanceAnswer.ACCEPTED && financeOffice.fits(draft.company)
+    }.orEmpty()
+
+    fun financeEmailToAsk(): String = FinanceEmail.normalize(typedFinanceEmail())
+
     companion object {
         const val FIRST_STEP = 1
         const val MENU_STEP = 2
@@ -126,17 +142,13 @@ class BookingViewModel(
 
     /** Fills only empty fields, so a profile that arrives late never overwrites typing. */
     fun prefill(profile: UserProfileRecord?, accountName: String, accountEmail: String) {
+        // The office's answer is news from the server, also while an order waits.
+        if (profile != null) _state.update { it.copy(financeOffice = profile.financeOffice) }
         if (unconfirmedRequest != null) return
         _state.update { current ->
             val draft = current.draft
-            // The kept address belongs to the profile's own company only.
-            val financeEmail = profile?.takeIf {
-                draft.financeEmail.isBlank() && sameCompany(draft.company.ifBlank { it.company }, it.company)
-            }?.financeEmail.orEmpty()
             current.copy(
                 draft = draft.copy(
-                    financeEmail = draft.financeEmail.ifBlank { financeEmail },
-                    financeEmailCompany = if (financeEmail.isBlank()) draft.financeEmailCompany else profile?.company.orEmpty(),
                     name = draft.name.ifBlank { profile?.name.orEmpty().ifBlank { accountName } },
                     email = draft.email.ifBlank { profile?.email.orEmpty().ifBlank { accountEmail } },
                     phone = draft.phone.ifBlank { profile?.contact.orEmpty() },
@@ -321,9 +333,8 @@ class BookingViewModel(
                 company = previous.draft.company,
                 department = previous.draft.department,
                 billingAddress = previous.draft.billingAddress,
-                financeEmail = previous.draft.financeEmail,
-                financeEmailCompany = previous.draft.company,
             ),
+            financeOffice = previous.financeOffice,
             menu = previous.menu,
             isMenuLoading = previous.isMenuLoading,
             isMenuFallback = previous.isMenuFallback,
@@ -331,6 +342,7 @@ class BookingViewModel(
     }
 
     private suspend fun onOrderSaved(request: CreateOrderRequestDto, result: SubmitOrderResult.Success) {
+        val financeEmail = _state.value.financeEmailToAsk()
         unconfirmedRequest = null
         draftStore.clear(uid)
         _state.update {
@@ -353,7 +365,9 @@ class BookingViewModel(
             )
         }
         // The next booking fills it in by itself, here and on the web.
-        repository.rememberBillingDetails(request.to, request.billingAddress, request.financeEmail)
+        repository.rememberBillingAddress(request.to, request.billingAddress)
+        // Best effort too: the order is in, and the profile offers the field again.
+        if (financeEmail.isNotBlank()) repository.saveFinanceEmail(financeEmail, request.to, request.lang)
     }
 
     private fun showProblems(issues: Map<BookingField, BookingIssue>) =
@@ -397,7 +411,7 @@ class BookingViewModel(
 
     private fun issuesFor(step: Int, draft: BookingDraft): Map<BookingField, BookingIssue> = when (step) {
         BookingUiState.FIRST_STEP -> BookingPolicy.validateEvent(draft)
-        BookingUiState.DETAILS_STEP -> BookingPolicy.validateDetails(draft, now())
+        BookingUiState.DETAILS_STEP -> BookingPolicy.validateDetails(draft.copy(financeEmail = _state.value.typedFinanceEmail(draft)), now())
         else -> emptyMap()
     }
 

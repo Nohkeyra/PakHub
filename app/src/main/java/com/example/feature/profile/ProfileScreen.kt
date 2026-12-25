@@ -29,7 +29,9 @@ import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.announced
 import com.example.core.designsystem.flushStart
 import com.example.domain.billing.FinanceEmail
+import com.example.domain.billing.FinanceOffice
 import com.example.domain.booking.BookingIssue
+import com.example.domain.booking.sameCompany
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.booking.BookingTextField
@@ -55,6 +57,7 @@ fun ProfileScreen(
     onDelete: (password: String) -> Unit,
     onBack: () -> Unit,
     savedLocations: SavedLocationActions? = null,
+    onAskFinanceAgain: (FinanceOffice) -> Unit = {},
 ) {
     val fields = (stored ?: UserProfileRecord(uid = session.uid, name = session.displayName, email = session.email))
         .copy(savedLocations = emptyList(), muted = emptySet())
@@ -64,7 +67,8 @@ fun ProfileScreen(
     LaunchedEffect(fields) { if (!typed.changes(fields)) typed = ProfileTyping() }
     // Said only after the field is left, not at the first letter.
     var isTypingFinanceEmail by remember { mutableStateOf(false) }
-    val isFinanceEmailWrong = FinanceEmail.isInvalid(edited.financeEmail)
+    val office = edited.financeOffice
+    val isFinanceEmailWrong = FinanceEmail.isInvalid(office.email)
     var isDeleting by rememberSaveable { mutableStateOf(false) }
 
     ToolScreen(
@@ -81,9 +85,15 @@ fun ProfileScreen(
                             AccountMessage.PASSWORD_WRONG -> R.string.profile_wrong_password
                             AccountMessage.ADMIN_PROTECTED -> R.string.profile_admin_protected
                             AccountMessage.FAILED -> R.string.profile_failed
+                            AccountMessage.FINANCE_ASKED -> R.string.finance_asked
+                            AccountMessage.FINANCE_OWN -> R.string.finance_problem_own
+                            AccountMessage.FINANCE_NO_COMPANY -> R.string.finance_problem_company
+                            AccountMessage.FINANCE_DECLINED -> R.string.finance_problem_declined
+                            AccountMessage.FINANCE_TOO_MANY -> R.string.finance_problem_many
+                            AccountMessage.FINANCE_FAILED -> R.string.finance_problem_unavailable
                         },
                     )
-                    if (message == AccountMessage.SAVED || message == AccountMessage.VERIFICATION_SENT) {
+                    if (message in GOOD_NEWS) {
                         ToolMessage(text, Modifier.announced())
                     } else {
                         ErrorNotice(text)
@@ -125,10 +135,18 @@ fun ProfileScreen(
                     stringResource(R.string.booking_billing_address), maxLength = 1000, minLines = 3,
                 )
                 FinanceEmailField(
-                    edited.financeEmail, { typed = typed.copy(financeEmail = it) },
+                    office.email, office.answer,
+                    onValueChange = { typed = typed.copy(financeEmail = it) },
                     issue = BookingIssue.FINANCE_EMAIL_INVALID.takeIf { isFinanceEmailWrong && !isTypingFinanceEmail },
                     modifier = Modifier.testTag("profile_finance_email").onFocusChanged { isTypingFinanceEmail = it.hasFocus },
                 )
+                if (office == fields.financeOffice && office.canAskAgain(System.currentTimeMillis())) {
+                    TextButton(
+                        modifier = Modifier.flushStart().testTag("profile_finance_again"),
+                        onClick = { onAskFinanceAgain(office) },
+                        enabled = !state.isBusy,
+                    ) { Text(stringResource(R.string.finance_again)) }
+                }
             }
         }
         if (savedLocations != null) item { SavedLocationsSection(savedLocations) }
@@ -173,6 +191,8 @@ fun ProfileScreen(
     }
 }
 
+private val GOOD_NEWS = setOf(AccountMessage.SAVED, AccountMessage.VERIFICATION_SENT, AccountMessage.FINANCE_ASKED)
+
 /** What the customer typed over the stored profile; null where nothing was. */
 private data class ProfileTyping(
     val name: String? = null,
@@ -190,14 +210,22 @@ private data class ProfileTyping(
         department = department ?: stored.department,
         billingAddress = billingAddress ?: stored.billingAddress,
         attn = attn ?: stored.attn,
-        financeEmail = financeEmail ?: stored.financeEmail,
+        // The answer belongs to the saved address and company: typing another one takes the mark away.
+        financeOffice = stored.financeOffice.let { kept ->
+            val email = financeEmail ?: kept.email
+            when {
+                FinanceEmail.normalize(email) != kept.email -> FinanceOffice(company ?: stored.company, email)
+                kept.email.isNotBlank() && company != null && !sameCompany(company, kept.company) -> FinanceOffice(company, email)
+                else -> kept.copy(email = email)
+            }
+        },
     )
 
     /** The server keeps the texts without the spaces around them. */
     fun changes(stored: UserProfileRecord) = listOf(
         name to stored.name, contact to stored.contact, company to stored.company,
         department to stored.department, billingAddress to stored.billingAddress, attn to stored.attn,
-        financeEmail to stored.financeEmail,
+        financeEmail to stored.financeOffice.email,
     ).any { (typed, kept) -> typed != null && typed.trim() != kept.trim() }
 
     companion object {

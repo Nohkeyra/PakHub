@@ -15,7 +15,6 @@ import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.Reorder
-import com.example.domain.booking.withCompany
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.CancelBlock
 import com.example.domain.model.OrderCancellation
@@ -133,13 +132,6 @@ class DomainTest {
         assertEquals("fin@example.com", FinanceEmail.withBatch(held, listOf(held, named)).financeEmail)
         assertEquals("", FinanceEmail.withBatch(held, listOf(held, named, named.copy(id = "c", financeEmail = "lain@example.com"))).financeEmail)
         assertEquals("", FinanceEmail.withBatch(order, listOf(named)).financeEmail)
-    }
-
-    @Test
-    fun `reorder keeps the finance e-mail with its company`() {
-        val draft = Reorder.draftFrom(order.copy(financeEmail = "fin@example.com"), emptyList())
-        assertEquals("fin@example.com", draft.financeEmail)
-        assertEquals("", draft.withCompany("Lain Sdn Bhd").financeEmail)
     }
 
     @Test

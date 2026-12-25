@@ -99,6 +99,13 @@ interface WawasanApiService {
         @Header("Authorization") bearerAuthorization: String,
     ): Response<CustomerOrderActionResponseDto>
 
+    /** Keeps the finance office of the signed-in customer and mails it one request to accept. */
+    @POST("api/finance-email")
+    suspend fun saveFinanceEmail(
+        @Body body: FinanceEmailRequestDto,
+        @Header("Authorization") bearerAuthorization: String,
+    ): Response<FinanceEmailResponseDto>
+
     // --- Phase 3: Server-Authorized Admin Actions ---
 
     @PATCH("api/admin/orders/{orderId}/status")

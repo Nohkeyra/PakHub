@@ -56,6 +56,7 @@ import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.bleed
 import com.example.core.designsystem.flushStart
 import com.example.data.remote.LocationSuggestionDto
+import com.example.domain.billing.FinanceOffice
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingField
@@ -88,6 +89,7 @@ fun BookingDetailsStep(
     modifier: Modifier = Modifier,
     savedLocations: SavedLocationActions? = null,
     onPickSaved: (SavedLocation) -> Unit = {},
+    financeOffice: FinanceOffice = FinanceOffice(),
 ) {
     val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -198,10 +200,13 @@ fun BookingDetailsStep(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.showsProblemOf(BookingField.EMAIL).testTag("booking_email"),
             )
-            if (draft.eventType == BookingEventType.OFFICE) {
+            // Asked once. Afterwards the profile holds it, and this only shows that office's answer.
+            if (draft.eventType == BookingEventType.OFFICE && financeOffice.fits(draft.company)) {
+                val isSaved = financeOffice.email.isNotBlank()
                 FinanceEmailField(
-                    value = draft.financeEmail,
-                    onValueChange = { text -> onEdit { it.copy(financeEmail = text, financeEmailCompany = "") } },
+                    value = financeOffice.email.ifBlank { draft.financeEmail },
+                    answer = financeOffice.answer,
+                    onValueChange = if (isSaved) null else { text -> onEdit { it.copy(financeEmail = text) } },
                     issue = issues[BookingField.FINANCE_EMAIL],
                     modifier = Modifier.showsProblemOf(BookingField.FINANCE_EMAIL).testTag("booking_finance_email"),
                 )

@@ -1,6 +1,8 @@
 package com.example.booking
 
 import com.example.data.remote.CreateOrderRequestDto
+import com.example.domain.billing.FinanceAnswer
+import com.example.domain.billing.FinanceOffice
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingField
@@ -12,7 +14,6 @@ import com.example.domain.booking.PetronasCompanies
 import com.example.domain.booking.SAVED_COMPANIES
 import com.example.domain.booking.ServingStyle
 import com.example.domain.booking.billingAddressToKeep
-import com.example.domain.booking.financeEmailToKeep
 import com.example.domain.booking.withCompany
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -192,17 +193,27 @@ class BookingPolicyTest {
             assertEquals(it, BookingIssue.FINANCE_EMAIL_INVALID, issue(it))
             assertNull(it, issue(it, BookingEventType.PRIVATE))
         }
-        val typed = draft.copy(company = "Contoh Sdn Bhd", financeEmail = " Kewangan@Example.com ")
-        assertEquals("kewangan@example.com", CreateOrderRequestDto.from(typed.copy(eventType = BookingEventType.OFFICE), "u", "bm", "k").financeEmail)
-        assertEquals("", CreateOrderRequestDto.from(typed, "u", "bm", "k").financeEmail)
     }
 
+    /** The same answers as `financeEmailApproval.test.ts` in Pu. */
     @Test
-    fun `the profile keeps only a new finance e-mail of its own company`() {
-        assertEquals("a@example.com", financeEmailToKeep("Contoh  Sdn Bhd", " A@example.com ", "CONTOH SDN BHD", ""))
-        assertEquals("a@example.com", financeEmailToKeep("Contoh Sdn Bhd", "a@example.com", "", "lama@example.com"))
-        assertNull(financeEmailToKeep("Contoh Sdn Bhd", "a@example.com", "Lain Sdn Bhd", ""))
-        assertNull(financeEmailToKeep("Contoh Sdn Bhd", "a@example.com", "Contoh Sdn Bhd", "a@example.com"))
-        assertNull(financeEmailToKeep("Contoh Sdn Bhd", "", "Contoh Sdn Bhd", "a@example.com"))
+    fun `the answer of a finance office counts only for its own address and company`() {
+        val now = 1_800_000_000_000L
+        val day = 24 * 60 * 60 * 1000L
+        fun office(status: Any?, at: Any? = now, email: String = "fin@example.com", company: String = "CONTOH  sdn bhd", nowMs: Long = now) =
+            FinanceOffice.from("Contoh Sdn Bhd", "Fin@example.com", mapOf("email" to email, "company" to company, "status" to status, "requestedAtMs" to at), nowMs)
+        assertEquals(FinanceAnswer.ACCEPTED, office("accepted").answer)
+        assertEquals("fin@example.com", office("accepted").email)
+        listOf(office("accepted", email = "lain@example.com"), office("accepted", company = "Lain Sdn Bhd"), office("unsent"), office(5), office("ACCEPTED"))
+            .forEach { assertEquals(FinanceAnswer.UNANSWERED, it.answer); assertTrue(it.canAskAgain(now)) }
+        assertEquals(FinanceAnswer.WAITING, office("waiting", nowMs = now + 14 * day - 1).answer)
+        assertEquals(FinanceAnswer.UNANSWERED, office("waiting", nowMs = now + 14 * day).answer)
+        assertFalse(office("waiting").canAskAgain(now + 599_999))
+        assertTrue(office("waiting").canAskAgain(now + 600_000))
+        listOf("accepted", "declined").forEach { assertFalse(it, office(it).canAskAgain(now + 100 * day)) }
+        assertEquals(FinanceAnswer.NONE, FinanceOffice.from("Contoh", "bukan emel", mapOf("status" to "accepted"), now).answer)
+        assertEquals(FinanceAnswer.UNANSWERED, FinanceOffice.from("Contoh", "fin@example.com", "accepted", now).answer)
+        assertTrue(office("accepted").fits("contoh sdn bhd"))
+        assertFalse(office("accepted").fits("Lain Sdn Bhd"))
     }
 }

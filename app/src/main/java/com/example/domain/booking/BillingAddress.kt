@@ -1,6 +1,5 @@
 package com.example.domain.booking
 
-import com.example.domain.billing.FinanceEmail
 import java.util.Locale
 
 /** The address of a saved company ("Name, address"), or blank when it has none. */
@@ -19,9 +18,7 @@ fun BookingDraft.withCompany(name: String): BookingDraft {
         last.isNotBlank() && last == billingAddress.trim() -> ""
         else -> billingAddress
     }
-    // A finance address filled in for one company never receives another company's invoice.
-    val isOtherCompany = financeEmailCompany.isNotBlank() && !sameCompany(name, financeEmailCompany)
-    return copy(company = name, billingAddress = address, financeEmail = if (isOtherCompany) "" else financeEmail)
+    return copy(company = name, billingAddress = address)
 }
 
 private fun companyKey(company: String) = company.trim().replace(Regex("\\s+"), " ").uppercase(Locale.ROOT)
@@ -36,11 +33,4 @@ fun billingAddressToKeep(orderCompany: String, orderAddress: String, profileComp
     val address = orderAddress.trim()
     val isOwn = profileCompany.isBlank() || sameCompany(profileCompany, orderCompany)
     return address.takeIf { it.isNotBlank() && isOwn && it != profileAddress.trim() }
-}
-
-/** The finance address of a sent order when the profile should keep it, by the same rule. */
-fun financeEmailToKeep(orderCompany: String, orderEmail: String, profileCompany: String, profileEmail: String): String? {
-    val email = FinanceEmail.normalize(orderEmail)
-    val isOwn = profileCompany.isBlank() || sameCompany(profileCompany, orderCompany)
-    return email.takeIf { it.isNotBlank() && isOwn && it != FinanceEmail.normalize(profileEmail) }
 }

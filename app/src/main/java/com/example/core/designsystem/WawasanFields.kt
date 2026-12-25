@@ -37,6 +37,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +72,9 @@ fun WawasanField(
     hint: String? = null,
     problem: String? = null,
     isError: Boolean = problem != null,
+    /** A lit edge around the box, for something confirmed. Always with a word or an icon beside it. */
+    lit: Color? = null,
+    isReadOnly: Boolean = false,
     minLines: Int = 1,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -110,7 +118,7 @@ fun WawasanField(
                 TextFieldDefaults.contentPaddingWithLabel()
             },
             container = {
-                if (isFramed) Box(Modifier.fieldGround(source, MaterialTheme.shapes.medium, WawasanTheme.colors.surfaceElevated, isError))
+                if (isFramed) Box(Modifier.fieldGround(source, MaterialTheme.shapes.medium, WawasanTheme.colors.surfaceElevated, isError, lit.takeIf { !isError }))
             },
         )
     }
@@ -121,6 +129,7 @@ fun WawasanField(
             value = value,
             onValueChange = onValueChange,
             modifier = fieldModifier,
+            readOnly = isReadOnly,
             textStyle = style,
             cursorBrush = cursor,
             interactionSource = source,
@@ -169,19 +178,30 @@ private fun FigureInput(
 
 /** The ground of a field. The outline comes and goes without moving the words. */
 @Composable
-private fun Modifier.fieldGround(source: MutableInteractionSource, shape: Shape, ground: Color, isError: Boolean): Modifier {
+private fun Modifier.fieldGround(source: MutableInteractionSource, shape: Shape, ground: Color, isError: Boolean, lit: Color? = null): Modifier {
     val isFocused by source.collectIsFocusedAsState()
     val edge by animateColorAsState(
         when {
             isError -> MaterialTheme.colorScheme.error
+            lit != null -> lit
             isFocused -> MaterialTheme.colorScheme.primary
             else -> ground
         },
         tween(WawasanMotion.QUICK),
         label = "edge",
     )
-    return background(ground, shape).border(2.dp, edge, shape)
+    val glow = if (lit == null) Modifier else Modifier.drawBehind { drawGlow(lit, shape.createOutline(size, layoutDirection, this)) }
+    return this.then(glow).background(ground, shape).border(2.dp, edge, shape)
 }
+
+/** Rings that fade outwards: light, where Android's own shadow cannot take a colour on old phones. */
+private fun DrawScope.drawGlow(colour: Color, outline: Outline) {
+    for (step in GLOW_STEPS downTo 1) {
+        drawOutline(outline, colour.copy(alpha = 0.10f), style = Stroke(width = (step * 4).dp.toPx()))
+    }
+}
+
+private const val GLOW_STEPS = 3
 
 /** The search of a list. Material's own field cannot be lower than 56 dp without cutting its letters. */
 @Composable

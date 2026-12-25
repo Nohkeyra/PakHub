@@ -4,6 +4,7 @@ import com.example.domain.model.CustomerNotice
 import com.example.domain.model.SavedLocation
 import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.UserProfileRecord
+import com.example.domain.billing.FinanceOffice
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -113,7 +114,12 @@ class FirestoreClientDirectoryRepository(
                             department = (data["department"] as? String)?.trim().orEmpty(),
                             division = (data["division"] as? String)?.trim().orEmpty(),
                             billingAddress = (data["billingAddress"] as? String)?.trim().orEmpty(),
-                            financeEmail = (data["financeEmail"] as? String)?.trim().orEmpty(),
+                            financeOffice = FinanceOffice.from(
+                                company = (data["to"] as? String)?.trim().orEmpty(),
+                                email = data["financeEmail"],
+                                approval = data["financeEmailApproval"],
+                                nowMs = System.currentTimeMillis(),
+                            ),
                             savedLocations = SavedLocation.listFrom(data["savedLocations"]),
                             muted = CustomerNotice.entries.filter { data[it.field] == false }.toSet(),
                         ),

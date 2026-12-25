@@ -12,7 +12,9 @@ import com.example.data.repository.asChange
 import com.example.data.repository.writeOwnProfile
 import com.example.di.AppContainer
 import com.example.domain.billing.FinanceEmail
+import com.example.domain.billing.FinanceOffice
 import com.example.domain.booking.PetronasCompanies
+import com.example.domain.booking.sameCompany
 import com.example.domain.model.CustomerNotice
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
@@ -30,7 +32,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-enum class AccountMessage { SAVED, VERIFICATION_SENT, PASSWORD_WRONG, ADMIN_PROTECTED, FAILED }
+enum class AccountMessage {
+    SAVED, VERIFICATION_SENT, PASSWORD_WRONG, ADMIN_PROTECTED, FAILED,
+
+    /** The finance office was sent its one request. */
+    FINANCE_ASKED,
+
+    /** The rest of the profile is saved, the finance e-mail is not; one reason each. */
+    FINANCE_OWN, FINANCE_NO_COMPANY, FINANCE_DECLINED, FINANCE_TOO_MANY, FINANCE_FAILED,
+}
+
+private fun financeProblem(code: String?) = when (code) {
+    "OWN_EMAIL" -> AccountMessage.FINANCE_OWN
+    "NO_COMPANY" -> AccountMessage.FINANCE_NO_COMPANY
+    "DECLINED" -> AccountMessage.FINANCE_DECLINED
+    "TOO_MANY" -> AccountMessage.FINANCE_TOO_MANY
+    else -> AccountMessage.FINANCE_FAILED
+}
 
 enum class LocationMessage { SAVED, REMOVED, FAILED }
 
@@ -55,7 +73,8 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
     val usesCode: Boolean
         get() = Firebase.auth.currentUser?.providerData.orEmpty().none { it.providerId == EmailAuthProvider.PROVIDER_ID || it.providerId == GoogleAuthProvider.PROVIDER_ID }
 
-    fun save(edited: UserProfileRecord) = launchBusy {
+    /** [stored] is the profile the screen was opened on; [lang] is the language of the request mail. */
+    fun save(edited: UserProfileRecord, stored: UserProfileRecord?, lang: String) = launchBusy {
         val fields = mapOf<String, Any>(
             "name" to edited.name.trim(),
             "contact" to edited.contact.trim(),
@@ -67,13 +86,26 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
             "division" to edited.department.trim(),
             "billingAddress" to edited.billingAddress.trim(),
         )
-        // Written only when it changed, so an old value the rule would refuse never blocks the rest.
-        writeOwnProfile { stored ->
-            val financeEmail = FinanceEmail.normalize(edited.financeEmail)
-            if (financeEmail == stored.getString("financeEmail").orEmpty()) fields else fields + ("financeEmail" to financeEmail)
-        }
-        _state.update { it.copy(message = AccountMessage.SAVED) }
+        writeOwnProfile { fields }
+        // The finance office is the server's to keep: a new address, or the same one for another company, is asked there.
+        val email = FinanceEmail.normalize(edited.financeOffice.email)
+        val old = stored?.financeOffice ?: FinanceOffice()
+        val isSame = email == old.email && (email.isBlank() || sameCompany(edited.company, old.company))
+        val message = if (isSame) AccountMessage.SAVED else askFinance(email, edited.company, lang, isResend = false)
+        _state.update { it.copy(message = message) }
     }
+
+    /** "Hantar semula": the same request once more, when the office has not answered. */
+    fun askFinanceAgain(office: FinanceOffice, lang: String) = launchBusy {
+        val message = askFinance(office.email, office.company, lang, isResend = true)
+        _state.update { it.copy(message = message) }
+    }
+
+    private suspend fun askFinance(email: String, company: String, lang: String, isResend: Boolean): AccountMessage =
+        when (val result = container.bookingRepository.saveFinanceEmail(email, company, lang, isResend)) {
+            is AdminActionResult.Success -> if (email.isBlank()) AccountMessage.SAVED else AccountMessage.FINANCE_ASKED
+            is AdminActionResult.Failure -> financeProblem(result.code)
+        }
 
     fun saveLocation(location: SavedLocation) = changeLocations(LocationMessage.SAVED) {
         SavedLocation.put(it, location, newId = "loc_${System.currentTimeMillis()}")

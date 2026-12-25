@@ -70,7 +70,6 @@
     <string name="booking_email">Email for the invoice</string>
     <string name="booking_email_own">Your email</string>
     <string name="booking_finance_email">Finance email (optional)</string>
-    <string name="booking_finance_email_hint">Invoices go here, with a copy to you.</string>
     <string name="booking_summary_invoice_to">Invoice to %1$s</string>
     <string name="booking_notes">Notes (optional)</string>
     <string name="booking_notes_hint">e.g. 5 vegetarian boxes</string>
@@ -141,4 +140,20 @@
     <string name="order_preview">Order preview</string>
     <string name="dish_choose">Add to order</string>
     <string name="dish_remove">Remove from order</string>
+    <string name="finance_accepted">Confirmed</string>
+    <string name="finance_waiting">Waiting</string>
+    <string name="finance_unanswered">Not confirmed</string>
+    <string name="finance_declined">Declined</string>
+    <string name="finance_hint_none">We email them once to ask for their yes.</string>
+    <string name="finance_hint_accepted">Invoices go here, with a copy to you.</string>
+    <string name="finance_hint_waiting">They have not confirmed yet. Until then, invoices go to you.</string>
+    <string name="finance_hint_declined">Invoices go to you. Use another finance email in your profile.</string>
+    <string name="finance_again">Send again</string>
+    <string name="finance_asked">Request sent to the finance office</string>
+    <string name="finance_problem_own">This is your own sign-in email. Invoices already go there.</string>
+    <string name="finance_problem_company">Choose your company first, then fill in the finance email.</string>
+    <string name="finance_problem_declined">This office declined. Use another finance email.</string>
+    <string name="finance_problem_many">Too many requests today. Try again tomorrow.</string>
+    <string name="finance_problem_unavailable">The finance email is not saved yet. Try again.</string>
+    <string name="booking_finance_email_saved">Finance email</string>
 </resources>

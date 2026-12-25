@@ -789,7 +789,8 @@ fun WawasanAppShell(
                                 state = accountState,
                                 usesPassword = model.usesPassword,
                                 canDelete = session.adminState is AdminVerificationState.NotAdmin,
-                                onSave = model::save,
+                                onSave = { model.save(it, (profileState as? LiveDataState.Ready)?.data, defaultPdfLang) },
+                                onAskFinanceAgain = { model.askFinanceAgain(it, defaultPdfLang) },
                                 onVerify = { codeFor = CodeUse.VERIFY },
                                 onDelete = { password ->
                                     if (model.usesCode) {

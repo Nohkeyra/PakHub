@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,10 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.announced
+import com.example.domain.billing.FinanceAnswer
 import com.example.domain.billing.FinanceEmail
 import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingIssue
@@ -60,7 +66,6 @@ fun Modifier.showsProblemOf(field: BookingField): Modifier {
 fun FormSection(
     title: String,
     modifier: Modifier = Modifier,
-    hint: String? = null,
     issue: BookingIssue? = null,
     content: @Composable () -> Unit,
 ) {
@@ -144,7 +149,6 @@ fun BookingTextField(
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
-    hint: String? = null,
     issue: BookingIssue? = null,
     maxLength: Int = 200,
     minLines: Int = 1,
@@ -158,26 +162,70 @@ fun BookingTextField(
         label = label,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
-        hint = hint,
         problem = issue?.let { issueMessage(it) },
         minLines = minLines,
         keyboardOptions = keyboardOptions,
     )
 }
 
-/** Where the invoices of the customer's department go. The same field in the booking and in the profile. */
+/**
+ * The finance office of the customer's department, with its answer in the same box: a green lit
+ * edge, a tick and "Disahkan" once it accepted. The same box in the booking and in the profile.
+ * Without [onValueChange] it only shows the saved address.
+ */
 @Composable
-fun FinanceEmailField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, issue: BookingIssue? = null) =
-    BookingTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = stringResource(R.string.booking_finance_email),
-        hint = stringResource(R.string.booking_finance_email_hint),
-        issue = issue,
-        maxLength = FinanceEmail.MAX_LENGTH,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-        modifier = modifier,
-    )
+fun FinanceEmailField(
+    value: String,
+    answer: FinanceAnswer,
+    modifier: Modifier = Modifier,
+    onValueChange: ((String) -> Unit)? = null,
+    issue: BookingIssue? = null,
+) = WawasanField(
+    value = value,
+    onValueChange = { if (onValueChange != null && it.length <= FinanceEmail.MAX_LENGTH) onValueChange(it) },
+    modifier = modifier.fillMaxWidth(),
+    label = stringResource(if (onValueChange == null) R.string.booking_finance_email_saved else R.string.booking_finance_email),
+    trailingIcon = answer.mark()?.let { { FinanceMark(it, Modifier.padding(end = 16.dp)) } },
+    hint = stringResource(
+        when (answer) {
+            FinanceAnswer.NONE -> R.string.finance_hint_none
+            FinanceAnswer.ACCEPTED -> R.string.finance_hint_accepted
+            FinanceAnswer.WAITING, FinanceAnswer.UNANSWERED -> R.string.finance_hint_waiting
+            FinanceAnswer.DECLINED -> R.string.finance_hint_declined
+        },
+    ),
+    problem = issue?.let { issueMessage(it) },
+    lit = if (answer == FinanceAnswer.ACCEPTED) WawasanTheme.colors.statusSuccess else null,
+    isReadOnly = onValueChange == null,
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+)
+
+private class Mark(val icon: ImageVector, val word: Int, val isGood: Boolean = false, val isBad: Boolean = false)
+
+private fun FinanceAnswer.mark(): Mark? = when (this) {
+    FinanceAnswer.NONE -> null
+    FinanceAnswer.ACCEPTED -> Mark(Icons.Outlined.Verified, R.string.finance_accepted, isGood = true)
+    FinanceAnswer.WAITING -> Mark(Icons.Outlined.Schedule, R.string.finance_waiting)
+    FinanceAnswer.UNANSWERED -> Mark(Icons.Outlined.Schedule, R.string.finance_unanswered)
+    FinanceAnswer.DECLINED -> Mark(Icons.Outlined.Block, R.string.finance_declined, isBad = true)
+}
+
+@Composable
+private fun FinanceMark(mark: Mark, modifier: Modifier = Modifier) {
+    val colour = when {
+        mark.isGood -> WawasanTheme.colors.statusSuccess
+        mark.isBad -> MaterialTheme.colorScheme.error
+        else -> WawasanTheme.colors.textMuted
+    }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(mark.icon, contentDescription = null, tint = colour, modifier = Modifier.size(18.dp))
+        Text(stringResource(mark.word), style = MaterialTheme.typography.labelLarge, color = colour)
+    }
+}
+
+/** The small "Disahkan" beside an address the office accepted, in the admin's order. */
+@Composable
+fun FinanceAccepted(modifier: Modifier = Modifier) = FinanceMark(Mark(Icons.Outlined.Verified, R.string.finance_accepted, isGood = true), modifier)
 
 /** Suggestions directly under a text field, so the keyboard stays open. */
 @Composable

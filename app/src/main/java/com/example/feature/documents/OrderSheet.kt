@@ -108,6 +108,7 @@ import com.example.domain.model.cancelBlock
 import com.example.domain.model.formatMyr
 import com.example.domain.model.nextStep
 import com.example.feature.billing.mealLabel
+import com.example.feature.booking.FinanceAccepted
 import com.example.feature.booking.formatTime
 import com.example.ui.theme.asCode
 import com.example.ui.theme.WawasanTheme
@@ -606,7 +607,7 @@ private fun OrderSummary(
             DetailLine(R.string.documents_detail_contact, order.name)
             DetailLine(R.string.documents_detail_phone, order.contact, mono = true)
             DetailLine(R.string.documents_detail_email, order.email)
-            DetailLine(R.string.documents_detail_finance_email, order.financeEmail)
+            DetailLine(R.string.documents_detail_finance_email, order.financeEmail, mark = { FinanceAccepted() })
             DetailLine(R.string.documents_detail_billing_address, order.billingAddress)
         }
     }
@@ -657,7 +658,7 @@ internal fun Reference(order: OrderRecord) = Text(
 )
 
 @Composable
-private fun DetailLine(label: Int, value: String?, mono: Boolean = false) {
+private fun DetailLine(label: Int, value: String?, mono: Boolean = false, mark: (@Composable () -> Unit)? = null) {
     if (value.isNullOrBlank()) return
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -666,12 +667,14 @@ private fun DetailLine(label: Int, value: String?, mono: Boolean = false) {
             color = WawasanTheme.colors.textMuted,
             modifier = Modifier.weight(0.38f).alignByBaseline(),
         )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium.let { if (mono) it.asCode() else it },
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.62f).alignByBaseline(),
-        )
+        Column(Modifier.weight(0.62f).alignByBaseline(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium.let { if (mono) it.asCode() else it },
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            mark?.invoke()
+        }
     }
 }
 

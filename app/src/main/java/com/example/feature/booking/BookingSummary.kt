@@ -77,12 +77,14 @@ internal fun BookingSummary(
     english: Boolean,
     onEditStep: ((Int) -> Unit)?,
     onPreview: ((MenuDish) -> Unit)? = null,
+    /** The finance office that accepted, or blank. */
+    invoiceTo: String = "",
 ) {
     val ground = MaterialTheme.colorScheme.surface
     Column {
         Column(Modifier.clip(TicketShape(isTop = true)).background(ground)) {
             TicketHead(draft, english)
-            Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 12.dp)) { Facts(draft, onEditStep) }
+            Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 12.dp)) { Facts(draft, invoiceTo, onEditStep) }
         }
         Box(Modifier.fillMaxWidth().background(ground, TicketShape(isTop = false))) {
             Cut()
@@ -123,7 +125,7 @@ private fun Figure(number: String, unit: String) = Row(
 }
 
 @Composable
-private fun Facts(draft: BookingDraft, onEditStep: ((Int) -> Unit)?) {
+private fun Facts(draft: BookingDraft, invoiceTo: String, onEditStep: ((Int) -> Unit)?) {
     val isOffice = draft.eventType == BookingEventType.OFFICE
     val meals = draft.meals.map { meal ->
         val label = stringResource(meal.labelRes())
@@ -161,11 +163,7 @@ private fun Facts(draft: BookingDraft, onEditStep: ((Int) -> Unit)?) {
             if (isOffice) draft.department else "",
             listOf(draft.name.takeIf { company.isNotBlank() }.orEmpty(), draft.phone).filter { it.isNotBlank() }.joinToString(" · "),
             draft.email,
-            if (isOffice && draft.financeEmail.isNotBlank()) {
-                stringResource(R.string.booking_summary_invoice_to, draft.financeEmail.trim())
-            } else {
-                ""
-            },
+            if (invoiceTo.isNotBlank()) stringResource(R.string.booking_summary_invoice_to, invoiceTo) else "",
             if (isOffice) draft.billingAddress else "",
         ),
         editLabel = stringResource(R.string.booking_contact_section),

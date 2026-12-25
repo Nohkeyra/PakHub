@@ -139,6 +139,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performScrollTo
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
+import com.example.domain.billing.FinanceAnswer
+import com.example.domain.billing.FinanceOffice
 import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
@@ -775,41 +777,57 @@ class ScreensTest {
         assertEquals("Ahmad", saved?.name)
     }
 
-    @Test
-    fun financeEmailInProfile() = financeEmailInProfile(AppThemeMode.DARK, "15A-profil-emel-kewangan")
+    private fun office(answer: FinanceAnswer) = FinanceOffice("Contoh Sdn Bhd", "kewangan@example.com", answer)
 
     @Test
-    fun financeEmailInProfileLight() = financeEmailInProfile(AppThemeMode.LIGHT, "15A-profil-emel-kewangan-cerah")
+    fun financeAcceptedInProfile() = financeInProfile(AppThemeMode.DARK, FinanceAnswer.ACCEPTED, "15A-profil-kewangan-disahkan")
 
-    private fun financeEmailInProfile(theme: AppThemeMode, picture: String) {
+    @Test
+    fun financeAcceptedInProfileLight() = financeInProfile(AppThemeMode.LIGHT, FinanceAnswer.ACCEPTED, "15A-profil-kewangan-disahkan-cerah")
+
+    @Test
+    fun financeWaitingInProfile() = financeInProfile(AppThemeMode.DARK, FinanceAnswer.WAITING, "15B-profil-kewangan-menunggu")
+
+    private fun financeInProfile(theme: AppThemeMode, answer: FinanceAnswer, picture: String) {
         val session = AuthenticatedSession("u", "Ahmad", "ahmad@example.com", emailVerified = true, photoUrl = null)
         var saved: UserProfileRecord? = null
-        val stored = UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd", billingAddress = "Menara Contoh, Presint 2, 62100 Putrajaya", financeEmail = "kewangan@example.com")
-        show(theme) { ProfileScreen(session, stored, true, AccountUiState(), true, true, { saved = it }, {}, {}, {}) }
+        var again = 0
+        val stored = UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd", billingAddress = "Menara Contoh, Presint 2, 62100 Putrajaya", financeOffice = office(answer))
+        show(theme) { ProfileScreen(session, stored, true, AccountUiState(), true, true, { saved = it }, {}, {}, {}, onAskFinanceAgain = { again++ }) }
         compose.onNodeWithTag("profile_finance_email").performScrollTo()
+        if (answer == FinanceAnswer.WAITING) compose.onNodeWithTag("profile_finance_again").performScrollTo().performClick()
+        assertEquals(if (answer == FinanceAnswer.WAITING) 1 else 0, again)
         save(picture)
+        // The mark belongs to the saved address: another one has not been accepted by anyone.
         compose.onNodeWithTag("profile_finance_email").performTextClearance()
         compose.onNodeWithTag("profile_finance_email").performTextInput("kewangan@")
+        compose.onAllNodesWithText(if (answer == FinanceAnswer.WAITING) "Menunggu" else "Disahkan").assertCountEquals(0)
         compose.onNodeWithTag("profile_save").assertIsNotEnabled()
         compose.onNodeWithTag("profile_finance_email").performTextInput("contoh.com")
         compose.onNodeWithTag("profile_save").performClick()
-        assertEquals("kewangan@contoh.com", saved?.financeEmail)
+        assertEquals("kewangan@contoh.com", saved?.financeOffice?.email)
     }
 
     @Test
-    fun financeEmailInBooking() = financeEmailInBooking(AppThemeMode.DARK, "3F-butiran-emel-kewangan")
+    fun financeEmptyInBooking() = financeInBooking(AppThemeMode.DARK, FinanceOffice(), "3P-butiran-kewangan-kosong")
 
     @Test
-    fun financeEmailInBookingLight() = financeEmailInBooking(AppThemeMode.LIGHT, "3F-butiran-emel-kewangan-cerah")
+    fun financeAcceptedInBooking() = financeInBooking(AppThemeMode.DARK, office(FinanceAnswer.ACCEPTED), "3Q-butiran-kewangan-disahkan")
 
-    private fun financeEmailInBooking(theme: AppThemeMode, picture: String) {
+    @Test
+    fun financeAcceptedInBookingLight() = financeInBooking(AppThemeMode.LIGHT, office(FinanceAnswer.ACCEPTED), "3Q-butiran-kewangan-disahkan-cerah")
+
+    @Test
+    fun financeWaitingInBooking() = financeInBooking(AppThemeMode.DARK, office(FinanceAnswer.WAITING), "3R-butiran-kewangan-menunggu")
+
+    private fun financeInBooking(theme: AppThemeMode, office: FinanceOffice, picture: String) {
         val draft = BookingDraft(
             eventType = BookingEventType.OFFICE, meals = listOf(BookingMeal.LUNCH), company = "Contoh Sdn Bhd", name = "Ahmad", phone = "012-345 6789",
-            email = "ahmad@example.com", financeEmail = "kewangan@example.com", date = "2027-01-06", location = "Putrajaya",
+            email = "ahmad@example.com", date = "2027-01-06", location = "Putrajaya",
         )
         show(theme) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                BookingDetailsStep(draft, emptyMap(), emptyList(), false, false, {}, {}, {}, { _, _ -> })
+                BookingDetailsStep(draft, emptyMap(), emptyList(), false, false, {}, {}, {}, { _, _ -> }, financeOffice = office)
             }
         }
         compose.onNodeWithTag("booking_finance_email").performScrollTo()
