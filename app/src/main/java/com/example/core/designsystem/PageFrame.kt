@@ -18,11 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.WawasanSheetShape
 import com.example.ui.theme.WawasanTheme
@@ -64,13 +64,14 @@ fun PageHeader(
 fun BrandHeader(line: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(modifier = Modifier.weight(1f)) {
-            // The name is never cut: on a narrow phone it becomes smaller.
+            // The name is never cut: on a narrow phone, or with large text beside the bell, it becomes smaller.
             val lettering = MaterialTheme.typography.displaySmall
+            val smallest = with(LocalDensity.current) { 14.dp.toSp() }
             BasicText(
                 stringResource(R.string.app_name),
                 style = lettering.copy(color = MaterialTheme.colorScheme.onBackground),
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = lettering.fontSize),
+                autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = lettering.fontSize),
                 modifier = Modifier.semantics { heading() },
             )
             Text(line, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
