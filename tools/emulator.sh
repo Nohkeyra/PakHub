@@ -20,7 +20,8 @@ fi
 
 if [ ! -d "$home/sdk/$image" ] || [ ! -x "$home/sdk/emulator/emulator" ] || [ ! -x "$adb" ]; then
   mkdir -p "$home/sdk"
-  yes | "${ANDROID_HOME:-/opt/android}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$home/sdk" \
+  # `yes` is cut off when the installer is done, which is no failure.
+  (yes || true) | "${ANDROID_HOME:-/opt/android}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$home/sdk" \
     emulator platform-tools "${image//\//;}" > "$home/install.log" 2>&1 || { tail -20 "$home/install.log"; exit 1; }
 fi
 

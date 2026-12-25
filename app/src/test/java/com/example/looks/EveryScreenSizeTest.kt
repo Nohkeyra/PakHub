@@ -62,6 +62,7 @@ import com.example.ui.InboxUiState
 import com.example.ui.MenuAdminUiState
 import com.example.ui.PricingUiState
 import com.example.ui.theme.AppThemeMode
+import com.example.delivery.PlacePages
 import com.example.ui.theme.RestoranWawasanTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
@@ -188,6 +189,9 @@ class EveryScreenSizeTest {
             )
         },
         "mesej" to { InboxScreen(InboxUiState(messages, unread = 1), listOf(order), {}, {}, {}) },
+        "peta-senarai" to { PlacePages.List() },
+        "peta-besar" to { PlacePages.Large() },
+        "majlis-di-mana" to { PlacePages.Sheet() },
         "kunci" to { LockScreen(onUnlock = {}) },
         "selamat-datang" to { WelcomeScreen({}, {}, {}, {}) },
     )

@@ -1,6 +1,5 @@
 package com.example.buttons
 
-import androidx.compose.ui.test.onNodeWithText
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -39,10 +38,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -55,13 +56,12 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
@@ -80,15 +80,12 @@ import com.example.core.designsystem.SwipeActions
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
-import com.example.data.remote.CalendarNoteDto
 import com.example.data.local.NoteDraft
-import com.example.feature.calendar.NoteActions
-import com.example.ui.NoteConflict
-import com.example.ui.InboxUiState
+import com.example.data.remote.CalendarNoteDto
 import com.example.data.remote.CreateOrderRequestDto
+import com.example.data.remote.InboxMessageDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
-import com.example.data.remote.InboxMessageDto
 import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
@@ -110,10 +107,13 @@ import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.PdfViewerUiState
+import com.example.domain.model.PickedPlace
 import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
-import com.example.feature.calendar.CalendarScreen
 import com.example.feature.booking.CompanyField
+import com.example.feature.booking.PlaceChoices
+import com.example.feature.calendar.CalendarScreen
+import com.example.feature.calendar.NoteActions
 import com.example.feature.documents.CancelOrderChoices
 import com.example.feature.documents.CollectorForm
 import com.example.feature.home.CustomerHomeScreen
@@ -131,8 +131,12 @@ import com.example.navigation.WawasanAppShell
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingViewModel
 import com.example.ui.CalendarUiState
+import com.example.ui.InboxUiState
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
+import com.example.ui.NoteConflict
+import com.example.ui.PlaceActions
+import com.example.ui.PlaceSearch
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
 import com.example.widget.RespondWidgetReceiver
@@ -147,8 +151,8 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -469,7 +473,7 @@ class ButtonsTest {
         compose.setContent {
             Themed {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                    BookingDetailsStep(draft, emptyMap(), emptyList(), false, false, { draft = it(draft) }, {}, {}, { _, _ -> })
+                    BookingDetailsStep(draft, emptyMap(), PlaceSearch(), false, { draft = it(draft) }, Places { draft = it(draft) })
                 }
             }
         }
@@ -481,30 +485,72 @@ class ButtonsTest {
         compose.onAllNodes(hasText("Nama anda (PIC)")).assertCountEquals(0)
     }
 
+    /** The real changes of the form, without a server. */
+    private inner class Places(val edit: ((BookingDraft) -> BookingDraft) -> Unit) : PlaceActions {
+        override fun searchLocation(text: String) { calls += "search $text" }
+        override fun pickLocation(suggestion: LocationSuggestionDto) = edit { it.copy(location = suggestion.displayName, latitude = suggestion.lat, longitude = suggestion.lng) }
+        override fun pickSavedLocation(location: SavedLocation) = edit { it.copy(location = location.address, locationDetails = location.details) }
+        override fun typeLocation(text: String) = edit { it.copy(location = text, latitude = null, longitude = null) }
+        override fun pickOnMap(place: PickedPlace) = edit { it.copy(location = place.text.orEmpty(), latitude = place.point.latitude, longitude = place.point.longitude) }
+        override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
+    }
+
     @Test
-    fun `a saved location fills the address`() {
-        val office = SavedLocation("loc_1", "Pejabat", "Menara Contoh", "Aras 3")
-        val actions = SavedLocationActions(listOf(office), {}, {})
+    fun `the map strip opens the map and shrinks once a place has a pin`() {
         var draft by mutableStateOf(BookingDraft(location = "Dewan Baru"))
+        val actions = SavedLocationActions(emptyList(), {}, {})
         compose.setContent {
             Themed {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                    BookingDetailsStep(
-                        draft, emptyMap(), emptyList(), false, false, { draft = it(draft) }, {}, {}, { _, _ -> },
-                        savedLocations = actions,
-                        onPickSaved = { draft = draft.copy(location = it.address, locationDetails = it.details) },
-                    )
+                    BookingDetailsStep(draft, emptyMap(), PlaceSearch(), false, { draft = it(draft) }, Places { draft = it(draft) }, savedLocations = actions)
                     SavedLocationsSection(actions)
                 }
             }
         }
         button("Simpan lokasi ini").let { compose.onNode(it).assertExists() }
         button("Tambah lokasi").let { compose.onNode(it).assertExists() }
-        compose.onNodeWithTag("saved_location_loc_1").performScrollTo().performClick()
+        compose.onAllNodesWithTag("map_change").assertCountEquals(0)
+        compose.onNodeWithTag("map_pick").performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals("Menara Contoh", draft.location)
-        assertEquals("Aras 3", draft.locationDetails)
-        compose.onAllNodesWithTag("location_save_this").assertCountEquals(0)
+        compose.onNodeWithTag("map_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("map_close").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("map_confirm").assertCountEquals(0)
+        assertEquals("Dewan Baru", draft.location)
+        draft = draft.copy(latitude = 2.9, longitude = 101.6)
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("map_pick").assertCountEquals(0)
+        compose.onNodeWithTag("map_change").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("map_confirm").assertExists()
+    }
+
+    // Robolectric never gets idle while a sheet with a text field is open, so its content is pressed without the sheet.
+    @Test
+    fun `a place comes from the saved ones, from the search or from the words typed`() {
+        val office = SavedLocation("loc_1", "Pejabat", "Menara Contoh", "Aras 3")
+        val found = LocationSuggestionDto(title = "Dewan Seri", displayName = "Dewan Seri, Presint 16", lat = 2.9, lng = 101.6)
+        var draft by mutableStateOf(BookingDraft())
+        var search by mutableStateOf(PlaceSearch())
+        compose.setContent {
+            Themed { PlaceChoices("", search, listOf(office), Places { draft = it(draft) }, onMap = { calls += "map" }, onDone = { calls += "done" }) }
+        }
+        compose.onNodeWithTag("saved_location_loc_1").performClick()
+        assertEquals("Menara Contoh" to "Aras 3", draft.location to draft.locationDetails)
+        compose.onNodeWithTag("place_map").performClick()
+        compose.onNodeWithTag("place_search").performTextInput("Dewan Seri")
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("saved_location_loc_1").assertCountEquals(0)
+        search = PlaceSearch(isFailed = true)
+        compose.waitForIdle()
+        compose.onNodeWithTag("retry").performClick()
+        compose.onNodeWithTag("place_typed").performClick()
+        assertEquals("Dewan Seri", draft.location)
+        search = PlaceSearch(listOf(found))
+        compose.waitForIdle()
+        compose.onNode(hasText("Dewan Seri").and(hasClickAction()).and(hasSetTextAction().not())).performClick()
+        assertEquals(2.9, draft.latitude!!, 0.0)
+        assertEquals(listOf("done", "map", "search Dewan Seri", "search Dewan Seri", "done", "done"), calls)
     }
 
     @Test

@@ -45,7 +45,8 @@ interface BookingRepository {
 
     /** Returns the address the quotation went to, or null when it was not sent. */
     suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String): String?
-    suspend fun searchLocations(query: String): List<LocationSuggestionDto>
+    /** Null when the server did not answer. */
+    suspend fun searchLocations(query: String): List<LocationSuggestionDto>?
 
     /** The address of a point picked on the map, or null when it could not be found. */
     suspend fun addressAt(latitude: Double, longitude: Double): String?
@@ -137,14 +138,14 @@ class RemoteBookingRepository(
             }
         }
 
-    override suspend fun searchLocations(query: String): List<LocationSuggestionDto> =
+    override suspend fun searchLocations(query: String): List<LocationSuggestionDto>? =
         withContext(Dispatchers.IO) {
             try {
-                apiService.searchLocations(query).body()?.suggestions.orEmpty()
+                apiService.searchLocations(query).body()?.suggestions
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                emptyList()
+                null
             }
         }
 

@@ -21,7 +21,7 @@ import com.example.R
 import com.example.data.repository.MapPoint
 import com.example.feature.delivery.CurrentPlace
 import com.example.feature.delivery.CurrentPlace.Answer
-import com.example.feature.delivery.MapPickerDialog
+import com.example.feature.delivery.PlacePickerDialog
 import com.example.ui.theme.RestoranWawasanTheme
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
@@ -48,7 +48,7 @@ class CurrentPlaceTest {
     private fun allow() = shadowOf(app).grantPermissions(*CurrentPlace.permissions)
 
     private fun show(answer: suspend (Context) -> Answer) = compose.setContent {
-        RestoranWawasanTheme { MapPickerDialog(null, null, { _, _ -> }, {}, findPlace = answer) }
+        RestoranWawasanTheme { PlacePickerDialog(null, { _, _ -> null }, {}, {}, {}, findPlace = answer) }
     }
 
     private fun text(id: Int) = compose.onNodeWithText(compose.activity.getString(id))
@@ -56,12 +56,14 @@ class CurrentPlaceTest {
     @Test fun `no answer in time can be tried again`() {
         allow()
         var asked = 0
-        show { asked++; if (asked == 1) Answer.NotFound else Answer.Found(MapPoint(2.9, 101.6)) }
+        show { asked++; if (asked < 3) Answer.NotFound else Answer.Found(MapPoint(2.9, 101.6)) }
+        // The map asks by itself when it opens, and says nothing if that fails.
+        text(R.string.map_here_not_found).assertDoesNotExist()
         compose.onNodeWithTag("map_here").performClick()
         text(R.string.map_here_not_found).assertExists()
         compose.onNodeWithTag("retry").performClick()
         text(R.string.map_here_not_found).assertDoesNotExist()
-        assertEquals(2, asked)
+        assertEquals(3, asked)
     }
 
     @Test fun `location switched off is said`() {
@@ -89,7 +91,7 @@ class CurrentPlaceTest {
         compose.setContent {
             RestoranWawasanTheme {
                 if (isOpen) {
-                    MapPickerDialog(null, null, { _, _ -> }, {}, findPlace = {
+                    PlacePickerDialog(null, { _, _ -> null }, {}, {}, {}, findPlace = {
                         try { awaitCancellation() } finally { isStopped = true }
                     })
                 }

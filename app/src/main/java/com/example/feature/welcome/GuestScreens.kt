@@ -71,6 +71,7 @@ fun WelcomeScreen(
     // Sideways or with large text the content is taller than the screen, so it scrolls.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val maxHeight = maxHeight
+        val isLow = maxHeight < 500.dp
         // On a phone held sideways the texts would lie on the pattern.
         if (maxHeight >= 600.dp) BatikClothFoot(Modifier.align(Alignment.BottomCenter).height(maxHeight * 0.33f))
         Column(
@@ -95,7 +96,7 @@ fun WelcomeScreen(
                 Image(
                     painter = painterResource(if (isDark) R.drawable.wawasan_neon_sign else R.drawable.wawasan_official_logo),
                     contentDescription = stringResource(R.string.brand_emblem_desc),
-                    modifier = Modifier.size(if (maxHeight < 500.dp) 148.dp else 260.dp).graphicsLayer { alpha = glow.value },
+                    modifier = Modifier.size(if (isLow) 128.dp else 260.dp).graphicsLayer { alpha = glow.value },
                 )
                 Text(
                     stringResource(R.string.app_name),
@@ -111,7 +112,7 @@ fun WelcomeScreen(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(top = if (isLow) 16.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BusyButton(stringResource(R.string.welcome_book), onClick = onBook, modifier = Modifier.testTag("welcome_book"))
                 SoftButton(
                     onClick = onSignIn,

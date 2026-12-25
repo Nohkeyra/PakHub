@@ -4,24 +4,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.LocalShipping
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -51,11 +46,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.Restaurant
-import com.example.core.designsystem.ErrorNotice
-import com.example.core.designsystem.WawasanChip
-import com.example.core.designsystem.bleed
-import com.example.core.designsystem.flushStart
-import com.example.data.remote.LocationSuggestionDto
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingField
@@ -63,11 +53,10 @@ import com.example.domain.booking.BookingIssue
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.DeliveryMethod
 import com.example.domain.booking.withCompany
-import com.example.domain.model.SavedLocation
 import com.example.domain.model.formatMalaysiaDate
-import com.example.feature.delivery.MapPickerDialog
 import com.example.feature.profile.SavedLocationActions
-import com.example.feature.profile.SavedLocationDialog
+import com.example.ui.PlaceActions
+import com.example.ui.PlaceSearch
 import com.example.ui.theme.WawasanTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -78,16 +67,12 @@ import java.util.TimeZone
 fun BookingDetailsStep(
     draft: BookingDraft,
     issues: Map<BookingField, BookingIssue>,
-    locationSuggestions: List<LocationSuggestionDto>,
-    isAddressMissing: Boolean,
+    placeSearch: PlaceSearch,
     english: Boolean,
     onEdit: ((BookingDraft) -> BookingDraft) -> Unit,
-    onSearchLocation: (String) -> Unit,
-    onPickLocation: (LocationSuggestionDto) -> Unit,
-    onPickOnMap: (Double, Double) -> Unit,
+    places: PlaceActions,
     modifier: Modifier = Modifier,
     savedLocations: SavedLocationActions? = null,
-    onPickSaved: (SavedLocation) -> Unit = {},
 ) {
     val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -127,7 +112,7 @@ fun BookingDetailsStep(
                 )
             }
             if (draft.isDelivery) {
-                DeliveryPlace(draft, issues, locationSuggestions, isAddressMissing, onEdit, onSearchLocation, onPickLocation, onPickOnMap, savedLocations, onPickSaved)
+                DeliveryPlace(draft, issues[BookingField.LOCATION], placeSearch, onEdit, places, savedLocations)
             } else {
                 Text(
                     Restaurant.ADDRESS,
@@ -211,100 +196,6 @@ fun BookingDetailsStep(
     }
 }
 
-/** Where the food goes. Not asked of a customer who collects it. */
-@Composable
-private fun DeliveryPlace(
-    draft: BookingDraft,
-    issues: Map<BookingField, BookingIssue>,
-    locationSuggestions: List<LocationSuggestionDto>,
-    isAddressMissing: Boolean,
-    onEdit: ((BookingDraft) -> BookingDraft) -> Unit,
-    onSearchLocation: (String) -> Unit,
-    onPickLocation: (LocationSuggestionDto) -> Unit,
-    onPickOnMap: (Double, Double) -> Unit,
-    savedLocations: SavedLocationActions?,
-    onPickSaved: (SavedLocation) -> Unit,
-) {
-    val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-    val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-    val saved = savedLocations?.locations.orEmpty()
-    if (saved.isNotEmpty()) SavedLocationChips(saved, draft, onPickSaved)
-    BookingTextField(
-        value = draft.location,
-        onValueChange = onSearchLocation,
-        label = stringResource(R.string.booking_location),
-        placeholder = stringResource(R.string.booking_location_hint),
-        issue = issues[BookingField.LOCATION],
-        maxLength = 500,
-        keyboardOptions = words,
-        modifier = Modifier.showsProblemOf(BookingField.LOCATION).testTag("booking_location"),
-    )
-    SuggestionList(
-        items = locationSuggestions.map { it.title.ifBlank { it.displayName } to it.subtitle },
-        onPick = { onPickLocation(locationSuggestions[it]) },
-    )
-    var showMap by rememberSaveable { mutableStateOf(false) }
-    TextButton(modifier = Modifier.flushStart(), onClick = { showMap = true }) {
-        Text(stringResource(if (draft.latitude == null) R.string.map_pick else R.string.map_pick_again))
-    }
-    if (isAddressMissing) ErrorNotice(stringResource(R.string.map_address_missing))
-    if (showMap) {
-        MapPickerDialog(
-            latitude = draft.latitude,
-            longitude = draft.longitude,
-            onPick = { latitude, longitude -> showMap = false; onPickOnMap(latitude, longitude) },
-            onDismiss = { showMap = false },
-        )
-    }
-    BookingTextField(
-        value = draft.locationDetails,
-        onValueChange = { text -> onEdit { it.copy(locationDetails = text) } },
-        label = stringResource(R.string.booking_location_details),
-        placeholder = stringResource(R.string.booking_location_details_hint),
-        maxLength = BookingPolicy.MAX_LOCATION_DETAILS,
-        keyboardOptions = sentences,
-    )
-    if (savedLocations != null && draft.location.isNotBlank() && saved.none { it.address == draft.location.trim() }) {
-        var isSaving by rememberSaveable { mutableStateOf(false) }
-        TextButton(modifier = Modifier.flushStart().testTag("location_save_this"), onClick = { isSaving = true }) {
-            Text(stringResource(R.string.location_save_this))
-        }
-        if (isSaving) {
-            val location = remember {
-                SavedLocation(label = "", address = draft.location.trim(), details = draft.locationDetails.trim())
-            }
-            SavedLocationDialog(location, savedLocations, onDismiss = { isSaving = false })
-        }
-    }
-}
-
-@Composable
-private fun SavedLocationChips(saved: List<SavedLocation>, draft: BookingDraft, onPick: (SavedLocation) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(R.string.location_saved_title),
-            style = MaterialTheme.typography.bodySmall,
-            color = WawasanTheme.colors.textMuted,
-        )
-        LazyRow(
-            modifier = Modifier.bleed(20.dp).selectableGroup(),
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(saved, key = { it.id }) { location ->
-                val isSelected = draft.location == location.address && draft.locationDetails == location.details
-                WawasanChip(
-                    text = location.label,
-                    isChosen = isSelected,
-                    onClick = { onPick(location) },
-                    icon = if (isSelected) Icons.Rounded.Check else Icons.Outlined.Place,
-                    modifier = Modifier.testTag("saved_location_${location.id}"),
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateTimeFields(
@@ -314,6 +205,8 @@ private fun DateTimeFields(
 ) {
     var showDate by rememberSaveable { mutableStateOf(false) }
     var showTime by rememberSaveable { mutableStateOf(false) }
+    // Said as soon as the day is chosen, not only when the customer wants to go on.
+    val dateIssue = issues[BookingField.DATE] ?: BookingIssue.RESTRICTED_DAY_MINIMUM.takeIf { BookingPolicy.isTooFewFor(draft.date, draft.quantity) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PickerField(
@@ -324,7 +217,7 @@ private fun DateTimeFields(
                 formatMalaysiaDate(draft.date, null)
             },
             icon = Icons.Outlined.CalendarMonth,
-            isError = BookingField.DATE in issues,
+            isError = dateIssue != null,
             onClick = { showDate = true },
             modifier = Modifier.weight(1f).showsProblemOf(BookingField.DATE).testTag("booking_date"),
         )
@@ -337,7 +230,7 @@ private fun DateTimeFields(
             modifier = Modifier.weight(1f).showsProblemOf(BookingField.TIME).testTag("booking_time"),
         )
     }
-    issues[BookingField.DATE]?.let { IssueText(it) }
+    dateIssue?.let { IssueText(it) }
     issues[BookingField.TIME]?.let { IssueText(it) }
 
     if (showDate) {

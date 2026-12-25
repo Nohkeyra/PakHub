@@ -143,9 +143,24 @@
     <string name="tracking_navigate">Open directions</string>
     <string name="tracking_no_maps">No map app found.</string>
     <string name="map_pick">Choose on the map</string>
-    <string name="map_pick_again">Location pinned. Change it</string>
-    <string name="map_pick_hint">Move the map until the pin is on the venue.</string>
-    <string name="map_pick_confirm">Use this place</string>
+    <string name="map_pick_confirm">Deliver here</string>
+    <string name="map_near_you">Near you</string>
+    <string name="map_near">Close by</string>
+    <string name="map_near_wait">Looking for places close by</string>
+    <string name="map_near_none">No named place close by. Move the map to the venue.</string>
+    <string name="map_meters">%1$d m</string>
+    <string name="map_list">Show the list</string>
+    <string name="map_search">Search for a place</string>
+    <string name="map_rename">Name of the place</string>
+    <string name="map_name">Name</string>
+    <string name="map_name_wait">…</string>
+    <string name="map_name_none">Write the name</string>
+    <string name="map_missing">The map did not load. Check the internet and try again.</string>
+    <string name="place_title">Where is the event?</string>
+    <string name="place_search_hint">Find a place</string>
+    <string name="place_use_typed">Use “%1$s”</string>
+    <string name="place_search_failed">The search got no answer. Check the internet and try again.</string>
+    <string name="place_change_on_map">Change on the map</string>
     <string name="map_here">My location</string>
     <string name="map_here_not_allowed">Allow location for this app.</string>
     <string name="map_here_not_found">Your location was not found. Move the map by hand or try again.</string>
@@ -412,6 +427,7 @@
     <string name="job_queued">Queued to run again. Not confirmed yet.</string>
     <string name="job_failed">Not queued. Check the list before trying again.</string>
     <string name="map_credit">OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
+    <string name="map_credit_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="update_title">Version %1$s</string>
     <string name="update_get">Update (%1$s)</string>
     <string name="update_install">Install</string>
@@ -453,5 +469,4 @@
     <string name="order_done_cancelled">Order cancelled</string>
     <string name="order_done_kept">The order goes ahead as before</string>
     <string name="order_done_deleted">Order deleted</string>
-    <string name="map_address_missing">No address found for this place. Type it above.</string>
 </resources>
