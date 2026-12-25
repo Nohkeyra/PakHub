@@ -92,6 +92,7 @@ import com.example.data.repository.WeatherRepository
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
 import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminVerificationState
@@ -438,6 +439,24 @@ class ButtonsTest {
         compose.onNodeWithTag("booking_step_1").assertExists()
         assertEquals("Menara Contoh", lastDraft?.location)
         assertEquals("", lastDraft?.date)
+    }
+
+    @Test
+    fun `a company order asks for the person in charge and the boss, a private one for a name`() {
+        var draft by mutableStateOf(BookingDraft(eventType = BookingEventType.OFFICE))
+        compose.setContent {
+            Themed {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+                    BookingDetailsStep(draft, emptyMap(), emptyList(), false, false, { draft = it(draft) }, {}, {}, { _, _ -> })
+                }
+            }
+        }
+        sees("Nama anda (PIC)")
+        sees("Attn: nama ketua atau boss (pilihan)")
+        draft = draft.copy(eventType = BookingEventType.PRIVATE)
+        compose.waitForIdle()
+        sees("Nama penuh")
+        compose.onAllNodes(hasText("Nama anda (PIC)")).assertCountEquals(0)
     }
 
     @Test
