@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -200,7 +201,7 @@ fun AdminEmailPreviewDialog(
                         if (state.isReminder && state is InvoiceEmailPreviewUiState.ReadyToSend) {
                             TextButton(
                                 onClick = { isChangingRecipients = true },
-                                modifier = Modifier.testTag("payment_reminder_change_recipient"),
+                                modifier = Modifier.offset(x = (-12).dp).testTag("payment_reminder_change_recipient"),
                             ) {
                                 Text(text = stringResource(id = R.string.payment_reminder_change_recipient))
                             }
