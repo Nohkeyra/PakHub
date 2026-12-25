@@ -189,6 +189,7 @@ fun WawasanAppShell(
     onTogglePaymentStatus: (OrderRecord, Boolean) -> Unit,
     onUpdateDeliveryStage: (OrderRecord, String) -> Unit,
     onOpenEmailComposer: (OrderRecord) -> Unit,
+    onOpenPaymentReminder: (OrderRecord, lang: String) -> Unit,
     onPrepareEmailPreview: (OrderRecord, InvoiceRecipients, String, String, CollectorSubmission) -> Unit,
     onInspectEmailPreviewPdf: (OrderRecord, InvoiceEmailPreviewPayloadDto, String) -> Unit,
     onConfirmSendEmail: (OrderRecord, InvoiceEmailPreviewPayloadDto) -> Unit,
@@ -568,6 +569,7 @@ fun WawasanAppShell(
                                             launchSingleTop = true
                                         }
                                     },
+                                    onRemindPayment = { onOpenPaymentReminder(it, defaultPdfLang) },
                                     onMessage = {
                                         navController.navigate("${WawasanDestination.ROUTE_MESSAGE}/${it.id}") {
                                             launchSingleTop = true

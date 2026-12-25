@@ -235,6 +235,14 @@
     <string name="admin_home_unpaid">Unpaid invoices</string>
     <string name="admin_home_advice">Payment advice to review</string>
     <string name="admin_home_email_problem">Invoice e-mail not sent</string>
+    <string name="admin_home_reminder">Unpaid for over 30 days</string>
+    <string name="order_reminder_send">Unpaid for %1$d days. Send a reminder</string>
+    <string name="order_reminder_sent">Unpaid for %1$d days. Reminder sent</string>
+    <string name="order_reminder_failed">The payment reminder was not sent. Send it again</string>
+    <string name="order_reminder_uncertain">The payment reminder may not have arrived</string>
+    <string name="payment_reminder_title">Payment reminder</string>
+    <string name="payment_reminder_confirm">Send reminder</string>
+    <string name="payment_reminder_change_recipient">Change recipients</string>
     <string name="admin_home_all_done">All done. Nothing is waiting.</string>
     <string name="admin_home_today">Today</string>
     <string name="admin_home_today_empty">No events today.</string>

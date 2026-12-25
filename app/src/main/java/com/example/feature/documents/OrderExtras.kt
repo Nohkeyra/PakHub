@@ -40,6 +40,8 @@ data class OrderExtraActions(
     val onReorder: (OrderRecord) -> Unit = {},
     val onTrack: (OrderRecord) -> Unit = {},
     val onRevisions: (OrderRecord) -> Unit = {},
+    /** The admin reads and sends the reminder of an invoice unpaid for 30 days. */
+    val onRemindPayment: (OrderRecord) -> Unit = {},
     /** The admin writes to the customer of this order. */
     val onMessage: (OrderRecord) -> Unit = {},
     val onEditOwn: (OrderRecord, time: String, notes: String) -> Unit = { _, _, _ -> },

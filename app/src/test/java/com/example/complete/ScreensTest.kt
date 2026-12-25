@@ -631,6 +631,24 @@ class ScreensTest {
         save("17A-utama-admin-hari-ini$end")
     }
 
+    /** An invoice unpaid for 30 days waits on the first page. */
+    @Test
+    fun adminDayWithReminder() {
+        val issued = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.ROOT)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(System.currentTimeMillis() - 33 * 86_400_000L))
+        val late = order.copy(
+            id = "1", eventDateRaw = "2026-11-23", to = "Syarikat Satu Sdn Bhd", status = OrderStatus.COMPLETED,
+            officialInvoiceNo = "RW260001", totalAmount = 900.0, billedAt = issued, billedAtRaw = issued,
+        )
+        val opened = mutableListOf<String>()
+        show {
+            DashboardScreen(LiveDataState.Ready(listOf(late)), BackendHealthState.Healthy(true), 0, false, { opened += it.id }, {}, {}, {}, {}, {}, today = "2026-12-23")
+        }
+        save("17B-utama-admin-ingatan")
+        compose.onNodeWithText("Belum bayar lebih 30 hari").performClick()
+        assertEquals(listOf("1"), opened)
+    }
+
     @Test
     fun lockLight() {
         show(AppThemeMode.LIGHT) { LockScreen(onUnlock = {}) }
@@ -871,6 +889,30 @@ class ScreensTest {
         show { AdminEmailPreviewDialog(InvoiceEmailPreviewUiState.ReadyToSend(billed, preview), "bm", { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}) }
         compose.onNodeWithText("Salinan: ahmad@example.com").assertExists()
         saveDialog("29B-hantar-invois-sedia")
+    }
+
+    /** A reminder opens prepared: who gets it, what it says, and one button. */
+    @Test
+    fun paymentReminderBeforeSending() {
+        val billed = order.copy(status = OrderStatus.COMPLETED, officialInvoiceNo = "RW270001", financeEmail = "kewangan@example.com")
+        val preview = InvoiceEmailPreviewPayloadDto(
+            "p", "kewangan@example.com", "[Restoran Wawasan] Ingatan bayaran: Invois RW270001",
+            "Salam hormat Contoh Sdn Bhd,\n\nRekod kami menunjukkan invois di bawah, bertarikh 24/11/2026, belum dibayar. " +
+                "Invois dilampirkan semula bersama butiran bank untuk memudahkan urusan tuan/puan. Abaikan emel ini jika bayaran telah dibuat.\n\n" +
+                "No. invois: RW270001\nJumlah belum dibayar: RM 900.00",
+            "Invoice_RW270001.pdf", cc = "ahmad@example.com", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000,
+        )
+        var sent = 0
+        show {
+            AdminEmailPreviewDialog(
+                InvoiceEmailPreviewUiState.ReadyToSend(billed, preview, isReminder = true), "bm",
+                { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> sent++ }, {},
+            )
+        }
+        saveDialog("29D-ingatan-bayaran-sedia")
+        compose.onNodeWithText("Hantar ingatan").performClick()
+        assertEquals(1, sent)
+        compose.onNodeWithText("PETRONAS Collector").assertDoesNotExist()
     }
 
     private fun saveDialog(name: String) {

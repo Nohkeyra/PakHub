@@ -59,6 +59,7 @@ import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.riseIn
 import com.example.core.time.formatDay
 import com.example.core.time.rememberToday
+import com.example.domain.billing.PaymentReminder
 import com.example.domain.billing.formatCents
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
@@ -270,6 +271,10 @@ private fun Todos(
         // One opened and sent again leaves the list, so the next press opens the next one.
         Todo(stringResource(R.string.admin_home_email_problem), null, day.emailProblems.size) {
             day.emailProblems.firstOrNull()?.let(onOpenOrder)
+        },
+        // The one that has waited longest opens first; after its reminder it leaves the list.
+        Todo(stringResource(R.string.admin_home_reminder), null, day.reminders.size) {
+            day.reminders.maxByOrNull { PaymentReminder.dueDays(it) }?.let(onOpenOrder)
         },
         Todo(
             stringResource(R.string.admin_home_unpaid),

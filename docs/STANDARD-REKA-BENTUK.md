@@ -151,6 +151,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.32.0 | Pilih tempat majlis: `41-peta-*`, `42-majlis-*`, `3-butiran` (jalur peta), `saiz/*-peta-*`, `saiz/*-majlis-di-mana`; seluruh bangunan menyala dan papan nama di atas bumbung (dilihat dalam gambar emulator `14-venue-*`). `1-majlis` tanpa notis 60 pax; `7-kalendar` hanya borang di belakangnya berubah | Noh, 25 Dis 2026 ("Setuju", gambar emulator dua tema) |
 | 1.33.0 | Kuih ikut pcs: `2-menu-kuih*`, `4-semak-kuih`, `saiz/*-menu-kuih`. Tajuk langkah 1 borang menjadi "Order" dalam dua bahasa: `1-majlis` | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "Order dua-dua") |
 | 1.34.0 | E-mel kewangan: `15A-*`, `15B-*`, `15-profil*`, `saiz/*-profil`; borang `3-butiran*`, `3P-*` hingga `3R-*`; `10A-harga-emel-kewangan`; butiran tempahan `22-*`; semak invois `29A-*`, `29B-*`. Kotak biasa dalam semua keadaan; hanya ikon "Disahkan" menyala hijau neon | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "kekalkan icon menyala sahaja") |
+| 1.35.0 | Ingatan bayaran 30 hari: `17B-*`, `29C-*`, `29D-*` | Noh, 25 Dis 2026 ("Ya keluarkan dengan ayat itu sekali", helaian gambar). Fail rujukan belum disimpan, jadi larian memberi amaran |
 
 ## 9. Sebelum ciri baharu dianggap siap
 

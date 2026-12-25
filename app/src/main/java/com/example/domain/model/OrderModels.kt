@@ -97,6 +97,11 @@ data class OrderRecord(
     val paymentStatus: String = "",
     val billedAt: String = "",
     val invoiceDeliveryStatus: String = "",
+    /** When the consolidated invoice was issued; blank on an invoice of its own. */
+    val invoiceIssuedAt: String = "",
+    /** The last payment reminder: queued, delivered, failed or uncertain. Only the server writes it. */
+    val paymentReminderStatus: String = "",
+    val paymentReminderAt: String = "",
     val deliveryStage: String = "",
     val deliveryStageAt: String = "",
     val deletedByAdmin: Boolean = false,

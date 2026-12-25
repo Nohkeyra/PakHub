@@ -71,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -96,6 +97,7 @@ import com.example.core.designsystem.doneButtonColors
 import com.example.core.dial
 import com.example.core.time.formatDay
 import com.example.domain.billing.OrderPricing
+import com.example.domain.billing.PaymentReminder
 import com.example.domain.billing.RejectionReason
 import com.example.domain.delivery.DeliveryWeather
 import com.example.domain.delivery.Sky
@@ -378,7 +380,11 @@ internal fun OrderSheet(
         ) {
             when (shown) {
                 SheetPage.ORDER -> {
-                    OrderSummary(order, isAdmin, english, today, extras.weather, onEmailProblem = { dialog = SheetDialog.EMAIL })
+                    OrderSummary(
+                        order, isAdmin, english, today, extras.weather,
+                        onEmailProblem = { dialog = SheetDialog.EMAIL },
+                        onRemindPayment = { run { extras.onRemindPayment(order) } },
+                    )
                     if (primary != null) PrimaryAction(primary, isEnabled = !(isActionRunning && primary.changesOrder))
                     QuickActions(quick, isActionRunning)
                     if (isPhoneMissing) {
@@ -460,6 +466,7 @@ private fun OrderSummary(
     today: String,
     findWeather: suspend (OrderRecord) -> DeliveryWeather?,
     onEmailProblem: () -> Unit,
+    onRemindPayment: () -> Unit,
 ) {
     var isOpen by rememberSaveable(order.id) { mutableStateOf(false) }
     val muted = WawasanTheme.colors.textMuted
@@ -543,26 +550,33 @@ private fun OrderSummary(
 
     val problem = invoiceEmailProblem(order.invoiceDeliveryStatus)
     if (isAdmin && problem != null) {
-        Surface(
+        NoticeRow(
+            icon = Icons.Outlined.ErrorOutline,
+            text = stringResource(problem.title),
+            tint = MaterialTheme.colorScheme.error,
+            isEnabled = order.canEmailIssuedInvoice,
+            tag = "order_email_problem",
             onClick = onEmailProblem,
-            enabled = order.canEmailIssuedInvoice,
-            shape = MaterialTheme.shapes.medium,
-            color = WawasanTheme.colors.surfaceElevated,
-            contentColor = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(top = 16.dp).testTag("order_email_problem"),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(Icons.Outlined.ErrorOutline, contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(problem.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                if (order.canEmailIssuedInvoice) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
+        )
+    }
+
+    val unpaidDays = if (isAdmin) PaymentReminder.dueDays(order) else 0
+    if (unpaidDays > 0) {
+        val canSend = PaymentReminder.canSend(order)
+        val isFailed = order.paymentReminderStatus == "failed"
+        NoticeRow(
+            icon = if (isFailed) Icons.Outlined.ErrorOutline else Icons.Outlined.NotificationsNone,
+            text = when {
+                isFailed -> stringResource(R.string.order_reminder_failed)
+                canSend -> stringResource(R.string.order_reminder_send, unpaidDays)
+                order.paymentReminderStatus == "uncertain" -> stringResource(R.string.order_reminder_uncertain)
+                else -> stringResource(R.string.order_reminder_sent, unpaidDays)
+            },
+            tint = if (isFailed) MaterialTheme.colorScheme.error else if (canSend) MaterialTheme.colorScheme.primary else muted,
+            isEnabled = canSend,
+            tag = "order_payment_reminder",
+            onClick = onRemindPayment,
+        )
     }
 
     val turn by animateFloatAsState(if (isOpen) 180f else 0f, tween(WawasanMotion.QUICK), label = "details arrow")
@@ -609,6 +623,31 @@ private fun OrderSummary(
             DetailLine(R.string.documents_detail_email, order.email)
             DetailLine(R.string.documents_detail_finance_email, order.financeEmail, mark = { FinanceAccepted() })
             DetailLine(R.string.documents_detail_billing_address, order.billingAddress)
+        }
+    }
+}
+
+/** One thing about the invoice that waits for the admin. The arrow says that a press leads somewhere. */
+@Composable
+private fun NoticeRow(icon: ImageVector, text: String, tint: Color, isEnabled: Boolean, tag: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = isEnabled,
+        shape = MaterialTheme.shapes.medium,
+        color = WawasanTheme.colors.surfaceElevated,
+        contentColor = tint,
+        modifier = Modifier.padding(top = 16.dp).testTag(tag),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            if (isEnabled) {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }

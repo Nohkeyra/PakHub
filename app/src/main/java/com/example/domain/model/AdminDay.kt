@@ -1,5 +1,6 @@
 package com.example.domain.model
 
+import com.example.domain.billing.PaymentReminder
 import com.example.domain.delivery.OtwGroup
 
 /** What the restaurant has to know first: work that waits, today's events and the ones after. */
@@ -12,6 +13,8 @@ data class AdminDay(
     val unpaidCents: Long,
     /** The invoice e-mail did not go out, or nobody knows whether it did. */
     val emailProblems: List<OrderRecord>,
+    /** Unpaid for 30 days, and not reminded this week. */
+    val reminders: List<OrderRecord>,
     val today: List<OrderRecord>,
     val next: List<OrderRecord>,
 ) {
@@ -32,6 +35,7 @@ data class AdminDay(
                 unpaid = unpaid,
                 unpaidCents = unpaid.sumOf { Math.round((it.totalAmount?.takeIf(Double::isFinite) ?: 0.0) * 100) },
                 emailProblems = visible.filter { it.canEmailIssuedInvoice && it.invoiceDeliveryStatus in EMAIL_PROBLEMS },
+                reminders = visible.filter { PaymentReminder.isWaiting(it) },
                 today = events.filter { it.eventDateKey == today },
                 next = events.filter { it.eventDateKey > today }.take(5),
             )

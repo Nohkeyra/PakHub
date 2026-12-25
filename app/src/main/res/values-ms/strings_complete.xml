@@ -228,6 +228,14 @@
     <string name="admin_home_unpaid">Invois belum dibayar</string>
     <string name="admin_home_advice">Makluman bayaran untuk disemak</string>
     <string name="admin_home_email_problem">E-mel invois tidak dihantar</string>
+    <string name="admin_home_reminder">Belum bayar lebih 30 hari</string>
+    <string name="order_reminder_send">%1$d hari belum bayar. Hantar ingatan</string>
+    <string name="order_reminder_sent">%1$d hari belum bayar. Ingatan sudah dihantar</string>
+    <string name="order_reminder_failed">Ingatan bayaran tidak terhantar. Hantar semula</string>
+    <string name="order_reminder_uncertain">Ingatan bayaran tidak pasti sampai</string>
+    <string name="payment_reminder_title">Ingatan bayaran</string>
+    <string name="payment_reminder_confirm">Hantar ingatan</string>
+    <string name="payment_reminder_change_recipient">Tukar penerima</string>
     <string name="admin_home_all_done">Semua selesai. Tiada yang menunggu.</string>
     <string name="admin_home_today">Hari ini</string>
     <string name="admin_home_today_empty">Tiada acara hari ini.</string>
