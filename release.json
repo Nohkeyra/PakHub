@@ -2,10 +2,18 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "A bell on the first page keeps the news about your orders, the same as on the web"
+      "A bell on the first page keeps the news about your orders, the same as on the web",
+      "Ask to cancel in the app until 10 hours before the event; the restaurant answers",
+      "No address needed when you collect the food yourself",
+      "Choose your company from the PETRONAS list; its billing address is remembered for next time",
+      "Address, phone and opening hours in Help, and WhatsApp in More"
     ],
     "ms": [
-      "Loceng di halaman utama menyimpan berita tentang tempahan anda, sama seperti di web"
+      "Loceng di halaman utama menyimpan berita tentang tempahan anda, sama seperti di web",
+      "Minta batal dalam app sehingga 10 jam sebelum majlis; restoran akan menjawabnya",
+      "Tak perlu isi alamat kalau ambil sendiri",
+      "Pilih syarikat daripada senarai PETRONAS; alamat bil diingat untuk tempahan seterusnya",
+      "Alamat, telefon dan waktu operasi dalam Bantuan, dan WhatsApp dalam Lagi"
     ]
   }
 }
