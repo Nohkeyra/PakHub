@@ -245,6 +245,17 @@ class ScreensTest {
     }
 
     @Test
+    fun messageOtherStates() {
+        val saved = OrderMessageDto("m1", "Pesanan anda sudah kami terima.", "2027-01-04T02:05:00.000Z", "saved")
+        val to = MessageRecipientDto("Ahmad", "Contoh Sdn Bhd", true)
+        var state by mutableStateOf(OrderMessageUiState(recipient = to, messages = listOf(saved), sent = saved))
+        show(AppThemeMode.DARK) { OrderMessageScreen(order.copy(contact = "012-345 6789"), state, OrderMessageActions({}, {}, {}, {}, {}), {}) }
+        save("ZA-mesej-tanpa-notifikasi")
+        state = OrderMessageUiState("Boleh kami hantar 30 minit lebih awal?", to, isChecking = true, sendFailure = AdminActionResult.Failure("", kind = com.example.data.repository.FailureKind.UNCERTAIN))
+        save("ZB-mesej-tidak-pasti")
+    }
+
+    @Test
     fun inbox() = inbox(AppThemeMode.DARK, "1T-peti-mesej")
 
     @Test
