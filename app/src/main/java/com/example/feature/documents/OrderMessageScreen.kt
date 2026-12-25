@@ -20,11 +20,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.chatWith
-import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.SkeletonCards
 import com.example.core.designsystem.SoftButton
@@ -32,7 +30,6 @@ import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.announced
 import com.example.core.designsystem.failureText
-import com.example.data.remote.MessageRecipientDto
 import com.example.data.remote.OrderMessageDto
 import com.example.domain.model.OrderRecord
 import com.example.feature.delivery.whatsappNumber
@@ -65,7 +62,10 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
     val hasPhone = order.contact.any(Char::isDigit)
     ToolScreen(
         title = stringResource(if (isChecking) R.string.message_check_title else R.string.message_title),
-        subtitle = order.documentReferenceLabel,
+        subtitle = recipient?.let {
+            val name = it.name.ifBlank { order.name }.ifBlank { it.company }.ifBlank { order.to }
+            stringResource(R.string.message_to, name) + " · " + order.documentReferenceLabel
+        } ?: order.documentReferenceLabel,
         onBack = goBack,
         bottomBar = when {
             recipient == null -> null
@@ -80,39 +80,22 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
             }
             recipient == null -> item { SkeletonCards(2) }
             !recipient.hasAppAccount -> {
-                item { Recipient(order, recipient) }
-                item {
-                    WawasanSurfaceCard {
-                        Text(
-                            stringResource(R.string.message_no_account),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.testTag("message_no_account"),
-                        )
-                    }
-                }
+                item { ToolMessage(stringResource(R.string.message_no_account), Modifier.testTag("message_no_account")) }
             }
             isChecking -> {
-                item { Recipient(order, recipient) }
                 item {
                     WawasanSurfaceCard {
-                        Text(
-                            stringResource(R.string.message_from_restaurant),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
                         Text(
                             state.text,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 4.dp).testTag("message_preview"),
+                            modifier = Modifier.testTag("message_preview"),
                         )
                     }
                 }
                 item { ToolMessage(stringResource(R.string.message_check_hint)) }
             }
             else -> {
-                item { Recipient(order, recipient) }
                 state.sent?.let { sent ->
                     item {
                         WawasanSurfaceCard {
@@ -122,17 +105,20 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                Text(
-                                    stringResource(sent.resultResId()),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
+                                // The list below says that the notification went out; only the rest needs a word here.
+                                if (sent.notification != SENT) {
+                                    Text(
+                                        stringResource(sent.stateResId()),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
                             }
                             if (sent.notification != SENT && hasPhone) {
                                 SoftButton(
                                     onClick = openWhatsapp,
                                     modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp).testTag("message_whatsapp"),
-                                ) { Text(stringResource(R.string.message_whatsapp), textAlign = TextAlign.Center) }
+                                ) { Text(stringResource(R.string.message_whatsapp)) }
                                 if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
                             }
                         }
@@ -185,21 +171,7 @@ private fun SendBar(state: OrderMessageUiState, actions: OrderMessageActions) {
 }
 
 @Composable
-private fun Recipient(order: OrderRecord, recipient: MessageRecipientDto) {
-    val company = recipient.company.ifBlank { order.to }
-    val name = recipient.name.ifBlank { order.name }.ifBlank { company }
-    Column {
-        Text(stringResource(R.string.message_to), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
-        Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
-        if (company.isNotBlank() && company != name) {
-            Text(company, style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted)
-        }
-    }
-}
-
-@Composable
 private fun MessageField(state: OrderMessageUiState, onWrite: (String) -> Unit) {
-    val muted = WawasanTheme.colors.textMuted
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         WawasanField(
             value = state.text,
@@ -208,14 +180,13 @@ private fun MessageField(state: OrderMessageUiState, onWrite: (String) -> Unit) 
             minLines = 4,
             modifier = Modifier.fillMaxWidth().testTag("message_text"),
         )
-        EndsRow {
+        // The length matters only when the end comes near.
+        if (state.text.length > OrderMessageViewModel.MAX_LENGTH - NEAR_THE_END) {
             Text(
-                stringResource(R.string.message_hint),
+                "${state.text.length}/${OrderMessageViewModel.MAX_LENGTH}",
                 style = MaterialTheme.typography.bodySmall,
-                color = muted,
-                modifier = Modifier.weight(1f),
+                color = WawasanTheme.colors.textMuted,
             )
-            Text("${state.text.length}/${OrderMessageViewModel.MAX_LENGTH}", style = MaterialTheme.typography.bodySmall, color = muted)
         }
     }
 }
@@ -233,14 +204,9 @@ private fun SentMessage(message: OrderMessageDto) {
     }
 }
 
+private const val NEAR_THE_END = 100
 private const val SENT = "sent"
 private const val SAVED = "saved"
-
-private fun OrderMessageDto.resultResId() = when (notification) {
-    SENT -> R.string.message_result_sent
-    SAVED -> R.string.message_result_saved
-    else -> R.string.message_result_unknown
-}
 
 private fun OrderMessageDto.stateResId() = when (notification) {
     SENT -> R.string.message_state_sent

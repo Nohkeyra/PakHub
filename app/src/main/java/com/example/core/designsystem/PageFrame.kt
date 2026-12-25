@@ -66,7 +66,7 @@ fun BrandHeader(line: String, modifier: Modifier = Modifier, action: @Composable
         Column(modifier = Modifier.weight(1f)) {
             // The name is never cut: on a narrow phone, or with large text beside the bell, it becomes smaller.
             val lettering = MaterialTheme.typography.displaySmall
-            val smallest = with(LocalDensity.current) { 14.dp.toSp() }
+            val smallest = with(LocalDensity.current) { 12.dp.toSp() }
             BasicText(
                 stringResource(R.string.app_name),
                 style = lettering.copy(color = MaterialTheme.colorScheme.onBackground),

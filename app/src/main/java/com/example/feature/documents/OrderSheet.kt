@@ -649,7 +649,7 @@ private fun WeatherLine(weather: DeliveryWeather) {
 }
 
 @Composable
-private fun Reference(order: OrderRecord) = Text(
+internal fun Reference(order: OrderRecord) = Text(
     order.documentReferenceLabel,
     style = MaterialTheme.typography.labelLarge.asCode(),
     color = MaterialTheme.colorScheme.primary,
