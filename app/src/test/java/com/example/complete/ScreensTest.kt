@@ -228,11 +228,16 @@ class ScreensTest {
     }
 
     @Test
-    fun `without an app account only WhatsApp is offered`() {
+    fun `without an app account only WhatsApp is offered`() = withoutAccount(AppThemeMode.DARK, "1S-mesej-tiada-akaun")
+
+    @Test
+    fun `without an app account, light`() = withoutAccount(AppThemeMode.LIGHT, "1S-mesej-tiada-akaun-cerah")
+
+    private fun withoutAccount(theme: AppThemeMode, picture: String) {
         val state = OrderMessageUiState(recipient = MessageRecipientDto("Ahmad", hasAppAccount = false))
-        show { OrderMessageScreen(order.copy(contact = "012-345 6789"), state, OrderMessageActions({}, {}, {}, {}, {}), {}) }
+        show(theme) { OrderMessageScreen(order.copy(contact = "012-345 6789"), state, OrderMessageActions({}, {}, {}, {}, {}), {}) }
         compose.onNodeWithTag("message_check").assertDoesNotExist()
-        save("1S-mesej-tiada-akaun")
+        save(picture)
         compose.onNodeWithTag("message_whatsapp").performClick()
         assertEquals("https://wa.me/60123456789", shadowOf(compose.activity).nextStartedActivity.dataString)
     }

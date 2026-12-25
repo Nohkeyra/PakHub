@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.chatWith
@@ -60,23 +61,17 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
     val goBack = { if (isChecking && !state.isSending) actions.edit() else onBack() }
     BackHandler(enabled = isChecking && !state.isSending, onBack = actions.edit)
 
-    val whatsapp: @Composable () -> Unit = {
-        if (order.contact.any(Char::isDigit)) {
-            SoftButton(
-                onClick = { hasNoApp = !context.chatWith(whatsappNumber(order.contact)) },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("message_whatsapp"),
-            ) { Text(stringResource(R.string.message_whatsapp)) }
-            if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
-        }
-    }
+    val openWhatsapp = { hasNoApp = !context.chatWith(whatsappNumber(order.contact)) }
+    val hasPhone = order.contact.any(Char::isDigit)
     ToolScreen(
         title = stringResource(if (isChecking) R.string.message_check_title else R.string.message_title),
         subtitle = order.documentReferenceLabel,
         onBack = goBack,
-        bottomBar = if (recipient?.hasAppAccount == true) {
-            { if (isChecking) SendBar(state, actions) else CheckButton(state, actions) }
-        } else {
-            null
+        bottomBar = when {
+            recipient == null -> null
+            recipient.hasAppAccount -> { { if (isChecking) SendBar(state, actions) else CheckButton(state, actions) } }
+            hasPhone -> { { WhatsappBar(openWhatsapp, hasNoApp) } }
+            else -> null
         },
     ) {
         when {
@@ -86,8 +81,16 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
             recipient == null -> item { SkeletonCards(2) }
             !recipient.hasAppAccount -> {
                 item { Recipient(order, recipient) }
-                item { ToolMessage(stringResource(R.string.message_no_account), Modifier.testTag("message_no_account")) }
-                item { whatsapp() }
+                item {
+                    WawasanSurfaceCard {
+                        Text(
+                            stringResource(R.string.message_no_account),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.testTag("message_no_account"),
+                        )
+                    }
+                }
             }
             isChecking -> {
                 item { Recipient(order, recipient) }
@@ -125,7 +128,13 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
-                            if (sent.notification != SENT) Column(Modifier.padding(top = 12.dp)) { whatsapp() }
+                            if (sent.notification != SENT && hasPhone) {
+                                SoftButton(
+                                    onClick = openWhatsapp,
+                                    modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp).testTag("message_whatsapp"),
+                                ) { Text(stringResource(R.string.message_whatsapp), textAlign = TextAlign.Center) }
+                                if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
+                            }
                         }
                     }
                 }
@@ -150,6 +159,15 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
 private fun CheckButton(state: OrderMessageUiState, actions: OrderMessageActions) = BusyButton(
     stringResource(R.string.message_check), actions.check, Modifier.testTag("message_check"), enabled = state.canCheck,
 )
+
+/** The only way to this customer, so it stands where the other steps have their button. */
+@Composable
+private fun WhatsappBar(onOpen: () -> Unit, hasNoApp: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
+        BusyButton(stringResource(R.string.message_whatsapp), onOpen, Modifier.testTag("message_whatsapp"))
+    }
+}
 
 @Composable
 private fun SendBar(state: OrderMessageUiState, actions: OrderMessageActions) {
