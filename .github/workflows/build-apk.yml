@@ -105,11 +105,21 @@ jobs:
 
       - name: Verify google-services.json exists
         shell: bash
+        env:
+          GOOGLE_SERVICES_JSON_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_SECRET" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" > app/google-services.json
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          fi
           if [ ! -f "app/google-services.json" ]; then
-            echo "::error::Missing app/google-services.json — Google Sign-In and Firestore require this file."
+            echo "::error::Missing app/google-services.json — AI Studio strips this file when pushing to GitHub. Add it as a repository secret named GOOGLE_SERVICES_JSON (paste the full file contents) or upload it directly to app/google-services.json in your private repo."
             exit 1
           fi
+          jq -e '.project_info and .client' app/google-services.json > /dev/null || {
+            echo "::error::app/google-services.json is not valid Firebase config JSON (missing project_info or client)."
+            exit 1
+          }
 
       - name: Check keystore SHA-1 is registered in Firebase
         shell: bash
