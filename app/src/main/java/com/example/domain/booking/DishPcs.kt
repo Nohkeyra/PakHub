@@ -16,4 +16,14 @@ object DishPcs {
         val pcs = found.groupValues[2].toInt()
         return if (pcs in RANGE) found.groupValues[1] to pcs else text to null
     }
+
+    /**
+     * A server from before this function says of no dish that it is counted by the piece.
+     * The menu shipped with the app then says which dishes are.
+     */
+    fun mark(menu: List<MenuDish>, bundled: List<MenuDish>): List<MenuDish> {
+        if (menu.any { it.pricePcs != null }) return menu
+        val pieces = bundled.associate { it.id to it.pricePcs }
+        return menu.map { it.copy(pricePcs = pieces[it.id]) }
+    }
 }

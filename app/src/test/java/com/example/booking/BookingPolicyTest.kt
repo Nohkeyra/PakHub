@@ -71,6 +71,23 @@ class BookingPolicyTest {
     }
 
     @Test
+    fun `a server that does not know pieces yet still gets and writes the number`() {
+        val live = listOf(MenuDish("k", "Mixed kuih", "Kuih Muih Campur", category = "breakfast"), MenuDish("n", nameBm = "Nasi Lemak"))
+        val bundled = listOf(live[0].copy(pricePcs = 2), live[1])
+        val menu = DishPcs.mark(live, bundled)
+        assertEquals(listOf(2, null), menu.map { it.pricePcs })
+        // Once the server says it, only the server counts.
+        val newer = listOf(live[0], live[1].copy(pricePcs = 3))
+        assertEquals(newer, DishPcs.mark(newer, bundled))
+
+        val order = draft.copy(meals = listOf(BookingMeal.BREAKFAST)).with(menu[0]).withPcs("k", 4)
+        val sent = CreateOrderRequestDto.from(order, "uid", "bm", "key").dishes.single()
+        assertEquals("Kuih Muih Campur (4 pcs per pax)", sent.nameBm)
+        assertEquals("Mixed kuih (4 pcs per pax)", sent.nameEn)
+        assertNull("a newer server would write the number twice", sent.pcsPerPax)
+    }
+
+    @Test
     fun `event time is Malaysian time on any phone`() {
         assertEquals(java.time.Instant.parse("2026-12-23T04:00:00Z").toEpochMilli(), event)
     }

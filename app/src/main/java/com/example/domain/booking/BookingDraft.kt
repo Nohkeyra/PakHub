@@ -41,6 +41,9 @@ data class MenuDish(
     /** The name as documents write it, with the pieces per person. */
     fun orderedName(english: Boolean): String = DishPcs.nameWith(name(english), pcsPerPax)
 
+    /** As it is sent: the number is already in both names, so any version of the server writes it, once. */
+    fun asOrdered(): MenuDish = copy(nameEn = DishPcs.nameWith(nameEn, pcsPerPax), nameBm = DishPcs.nameWith(nameBm, pcsPerPax), pcsPerPax = null)
+
     /** As the [menu] offers this dish now: it keeps its number, or starts at the pieces the price covers. */
     fun countedAs(menu: MenuDish): MenuDish = copy(pcsPerPax = menu.pricePcs?.let { start -> pcsPerPax?.takeIf { it in DishPcs.RANGE } ?: start })
 

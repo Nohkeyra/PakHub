@@ -74,7 +74,7 @@ data class CreateOrderRequestDto(
                 preparationType = draft.servingStyle.apiValue,
                 notes = draft.notes.trim(),
                 lang = lang,
-                dishes = draft.dishes,
+                dishes = draft.dishes.map { it.asOrdered() },
                 customMenu = draft.customMenu.trim().takeUnless(BookingPolicy::isEmptyMenuTitle).orEmpty(),
                 userId = uid,
                 delivery = draft.delivery.apiValue,

@@ -8,6 +8,7 @@ import com.example.data.remote.GenericApiErrorDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.SendQuotationRequestDto
 import com.example.data.remote.WawasanApiService
+import com.example.domain.booking.DishPcs
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.billingAddressToKeep
 import com.google.firebase.Firebase
@@ -74,7 +75,7 @@ class RemoteBookingRepository(
         try {
             val body = apiService.getMenu().body()
             if (body != null && body.items.isNotEmpty()) {
-                return@withContext MenuLoad(body.items, isFallback = body.isDefault)
+                return@withContext MenuLoad(DishPcs.mark(body.items, loadBundledMenu()), isFallback = body.isDefault)
             }
         } catch (e: CancellationException) {
             throw e
