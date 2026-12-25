@@ -1,5 +1,6 @@
 package com.example.feature.inbox
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
@@ -78,21 +79,21 @@ fun InboxScreen(
                 }
                 Text(malaysiaTime(message.at), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                 Text(message.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                if (message.isFromRestaurant) {
-                    val about = message.orderNo.ifBlank { null }?.let { stringResource(R.string.inbox_reply_text, it) }
-                        ?: stringResource(R.string.inbox_reply_text_no_number)
-                    TextButton(
-                        modifier = Modifier.flushStart().testTag("inbox_reply"),
-                        onClick = { unansweredId = message.id.takeUnless { context.chatWithRestaurant(about) } },
-                    ) { Text(stringResource(R.string.inbox_reply)) }
-                    if (unansweredId == message.id) ErrorNotice(stringResource(R.string.rider_no_app))
-                }
-                // An order that the customer took off the list has nothing to open.
-                orders.firstOrNull { it.id == message.orderId }?.let { order ->
-                    TextButton(modifier = Modifier.flushStart(), onClick = { onOpenOrder(order) }) {
-                        Text(stringResource(R.string.inbox_open_order))
+                FlowRow(Modifier.flushStart()) {
+                    if (message.isFromRestaurant) {
+                        val about = message.orderNo.ifBlank { null }?.let { stringResource(R.string.inbox_reply_text, it) }
+                            ?: stringResource(R.string.inbox_reply_text_no_number)
+                        TextButton(
+                            modifier = Modifier.testTag("inbox_reply"),
+                            onClick = { unansweredId = message.id.takeUnless { context.chatWithRestaurant(about) } },
+                        ) { Text(stringResource(R.string.inbox_reply)) }
+                    }
+                    // An order that the customer took off the list has nothing to open.
+                    orders.firstOrNull { it.id == message.orderId }?.let { order ->
+                        TextButton(onClick = { onOpenOrder(order) }) { Text(stringResource(R.string.inbox_open_order)) }
                     }
                 }
+                if (unansweredId == message.id) ErrorNotice(stringResource(R.string.rider_no_app))
             }
         }
     }

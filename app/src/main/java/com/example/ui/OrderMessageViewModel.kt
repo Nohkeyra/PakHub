@@ -34,7 +34,14 @@ data class OrderMessageUiState(
     val canCheck get() = text.isNotBlank()
 
     /** The message may be there already, and sending it once more is safe. */
-    val isUncertain get() = sendFailure?.kind == FailureKind.UNCERTAIN || sendFailure?.kind == FailureKind.SERVER
+    val isUncertain get() = sendFailure?.let {
+        it.kind == FailureKind.UNCERTAIN || (it.kind == FailureKind.SERVER && it.httpCode != TOO_MANY)
+    } == true
+
+    private companion object {
+        /** The one answer of the kind [FailureKind.SERVER] that is a clear refusal. */
+        const val TOO_MANY = 429
+    }
 }
 
 /** The restaurant's own words to the customer of one order: write, read once more, send. Not a chat. */
