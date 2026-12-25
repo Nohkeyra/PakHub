@@ -70,6 +70,8 @@ fun WawasanField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     contentPadding: PaddingValues? = null,
+    /** False inside a card that already has the edge of the field. */
+    isFramed: Boolean = true,
 ) {
     val source = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
@@ -91,7 +93,7 @@ fun WawasanField(
             placeholder = placeholder?.let { { Text(it) } },
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
-            prefix = prefix?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+            prefix = prefix?.let { { Text(it + "\u00A0", style = textStyle) } },
             supportingText = problem?.let { { Text(it) } },
             colors = TextFieldDefaults.colors(
                 unfocusedLabelColor = WawasanTheme.colors.textMuted,
@@ -106,7 +108,7 @@ fun WawasanField(
                 TextFieldDefaults.contentPaddingWithLabel()
             },
             container = {
-                Box(Modifier.fieldGround(source, MaterialTheme.shapes.medium, WawasanTheme.colors.surfaceElevated, isError))
+                if (isFramed) Box(Modifier.fieldGround(source, MaterialTheme.shapes.medium, WawasanTheme.colors.surfaceElevated, isError))
             },
         )
     }

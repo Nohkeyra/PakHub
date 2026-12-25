@@ -41,6 +41,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -895,7 +896,7 @@ class ButtonsTest {
         sees("Apa keputusan anda?")
         compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
         compose.onNodeWithTag("cancel_keep_order").performScrollTo().performClick()
-        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
         compose.waitForIdle()
         assertEquals(listOf("server o1 approved null"), calls)
     }
@@ -912,7 +913,7 @@ class ButtonsTest {
         sees("Batalkan tempahan ini?")
         compose.onAllNodesWithTag("cancel_keep_order").assertCountEquals(0)
         compose.onNodeWithTag("cancel_without_charge").performScrollTo().performClick()
-        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
         compose.waitForIdle()
         assertEquals(listOf("server o1 cancelled null"), calls)
     }
@@ -932,7 +933,7 @@ class ButtonsTest {
     @Test
     fun `the PETRONAS collector waits for the admin's own confirmation`() {
         var collector by mutableStateOf(CollectorSubmission())
-        compose.setContent { Themed { CollectorForm(collector, hasProblem = false, { edited, _ -> collector = edited }, { calls += "pick" }) } }
+        compose.setContent { Themed { CollectorForm(collector, leftOut = emptyList(), { edited, _ -> collector = edited }, { calls += "pick" }) } }
         assertFalse(collector.isConfirmed)
         compose.onNodeWithTag("collector_confirm").performClick()
         assertTrue(collector.isConfirmed)
@@ -1034,11 +1035,14 @@ class ButtonsTest {
             }
         }
         savePage("34-jawab-batal-$suffix")
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().assertIsNotEnabled()
         compose.onNodeWithTag("cancel_with_charge").performScrollTo().performClick()
+        sees("Invois lama dibatalkan.")
         compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_charge_amount").assertIsFocused()
         compose.onNodeWithTag("cancel_charge_amount").performTextInput("250")
         savePage("35-caj-batal-$suffix")
-        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").assertIsDisplayed().performClick()
         assertEquals(listOf<Long?>(25_000L), given)
     }
 
@@ -1059,7 +1063,7 @@ class ButtonsTest {
             Themed(theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(20.dp)) {
-                        if (isCompany) CompanyField(company, { company = it }) else CollectorForm(papers, hasProblem = true, { _, _ -> }, {})
+                        if (isCompany) CompanyField(company, { company = it }) else CollectorForm(papers, leftOut = listOf("Pelan dewan.jpg"), { _, _ -> }, {})
                     }
                 }
             }

@@ -1,18 +1,23 @@
 package com.example.feature.inbox
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -39,8 +44,18 @@ import com.example.ui.theme.WawasanTheme
 fun InboxBell(unread: Int, onClick: () -> Unit) {
     val title = stringResource(R.string.inbox_title)
     val label = if (unread > 0) pluralStringResource(R.plurals.inbox_unread, unread, unread) else title
-    BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 9) "9+" else "$unread") } }) {
+    Box {
         RoundIconButton(Icons.Outlined.Notifications, label, onClick, Modifier.testTag("home_inbox"))
+        if (unread > 0) {
+            Badge(
+                // Grows up and to the left with the text size, so it covers neither the bell nor the button beside it.
+                Modifier.align(Alignment.TopEnd).offset(x = 4.dp).layout { measurable, constraints ->
+                    val badge = measurable.measure(constraints)
+                    val foot = 12.dp.roundToPx()
+                    layout(badge.width, foot) { badge.place(0, foot - badge.height) }
+                },
+            ) { Text(if (unread > 9) "9+" else "$unread") }
+        }
     }
 }
 
@@ -71,9 +86,15 @@ fun InboxScreen(
                             message.title,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).align(Alignment.Top),
                         )
-                        if (message.unread) StatusWord(stringResource(R.string.inbox_new), StatusTone.ACTIVE)
+                        // As high as one line of the title, so it stands beside the first when there are two.
+                        if (message.unread) {
+                            val line = with(LocalDensity.current) { MaterialTheme.typography.titleMedium.lineHeight.toDp() }
+                            Box(Modifier.align(Alignment.Top).heightIn(min = line), contentAlignment = Alignment.Center) {
+                                StatusWord(stringResource(R.string.inbox_new), StatusTone.ACTIVE)
+                            }
+                        }
                     }
                     Text(malaysiaTime(message.at), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                     Text(message.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
