@@ -100,6 +100,7 @@ import com.example.domain.model.UserProfileRecord
 import com.example.feature.advice.PaymentAdviceScreen
 import com.example.feature.billing.ConsolidatedScreen
 import com.example.feature.billing.PricingScreen
+import com.example.feature.auth.EmailCodeDialog
 import com.example.feature.booking.BookingScreen
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.clients.ClientsScreen
@@ -504,6 +505,8 @@ fun WawasanAppShell(
                                 language = language,
                                 onViewOrders = { navigateToTopLevel(WawasanDestination.Documents) },
                                 savedLocations = savedLocations,
+                                emailCodes = container.emailCodes,
+                                accountEmail = session.email,
                             )
                         }
                         composable(WawasanDestination.Documents.route) {
@@ -698,6 +701,21 @@ fun WawasanAppShell(
                         composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
                         composable(WawasanDestination.Profile.route) {
                             val model = account
+                            var codeFor by remember { mutableStateOf<CodeUse?>(null) }
+                            codeFor?.let { use ->
+                                EmailCodeDialog(
+                                    codes = container.emailCodes,
+                                    email = session.email,
+                                    lang = if (english) "en" else "bm",
+                                    onVerified = {
+                                        codeFor = null
+                                        // The code was a fresh sign-in, which is what the server asks for.
+                                        if (use == CodeUse.DELETE) model.deleteAccount("") { true }
+                                    },
+                                    onClose = { codeFor = null },
+                                    onSendLink = { codeFor = null; model.sendVerification() }.takeIf { use == CodeUse.VERIFY },
+                                )
+                            }
                             ProfileScreen(
                                 session = session,
                                 stored = (profileState as? LiveDataState.Ready)?.data,
@@ -706,11 +724,15 @@ fun WawasanAppShell(
                                 usesPassword = model.usesPassword,
                                 canDelete = session.adminState is AdminVerificationState.NotAdmin,
                                 onSave = { model.save((profileState as? LiveDataState.Ready)?.data, it) },
-                                onSendVerification = model::sendVerification,
+                                onVerify = { codeFor = CodeUse.VERIFY },
                                 onDelete = { password ->
-                                    model.deleteAccount(password) {
-                                        GoogleCredentialHelper.signInWithGoogleInteractive(context, credentialManager) ==
-                                            GoogleSignInOutcome.Success
+                                    if (model.usesCode) {
+                                        codeFor = CodeUse.DELETE
+                                    } else {
+                                        model.deleteAccount(password) {
+                                            GoogleCredentialHelper.signInWithGoogleInteractive(context, credentialManager) ==
+                                                GoogleSignInOutcome.Success
+                                        }
                                     }
                                 },
                                 onBack = goBack,
@@ -836,3 +858,6 @@ private class ShownMessage(override val message: String, val isError: Boolean) :
     override val withDismissAction = false
     override val duration = SnackbarDuration.Short
 }
+
+/** Why the profile asks for a code by e-mail. */
+private enum class CodeUse { VERIFY, DELETE }

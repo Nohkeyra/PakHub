@@ -78,6 +78,7 @@ interface BookingActions {
     fun startNew()
     fun pickOnMap(latitude: Double, longitude: Double)
     fun sendVerificationEmail()
+    fun emailVerified()
 }
 
 class BookingViewModel(
@@ -292,6 +293,9 @@ class BookingViewModel(
             _state.update { it.copy(verificationSent = sent, verificationFailed = !sent) }
         }
     }
+
+    /** The address is proven: what the server refused can be sent again. */
+    override fun emailVerified() = _state.update { it.copy(needsVerifiedEmail = false, verificationSent = false, submitError = null) }
 
     override fun pickOnMap(latitude: Double, longitude: Double) {
         searchJob?.cancel()

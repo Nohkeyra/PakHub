@@ -24,12 +24,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.core.auth.EmailAuthHelper
+import com.example.core.auth.EmailCodes
 import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
 import com.example.core.designsystem.BusyMark
@@ -57,15 +60,20 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen(
+    emailCodes: EmailCodes,
+    lang: String,
     onToggleLanguage: () -> Unit,
     onSignedIn: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A finished booking waits for this sign-in. */
+    isSending: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isLoading by remember { mutableStateOf(false) }
+    var usesPassword by rememberSaveable { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val genericErrorText = stringResource(id = R.string.auth_error_generic)
 
@@ -132,13 +140,13 @@ fun AuthScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
-                        text = stringResource(id = R.string.auth_screen_heading),
+                        text = stringResource(id = if (isSending) R.string.auth_send_heading else R.string.auth_screen_heading),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = stringResource(id = R.string.auth_screen_subtitle),
+                        text = stringResource(id = if (isSending) R.string.auth_send_subtitle else R.string.auth_screen_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = WawasanTheme.colors.textMuted,
                         textAlign = TextAlign.Center,
@@ -205,7 +213,18 @@ fun AuthScreen(
 
                     HorizontalDivider(color = WawasanTheme.colors.border)
 
-                    EmailAuthForm(onSubmit = EmailAuthHelper::submit, onSignedIn = onSignedIn)
+                    // Google first, then a code by e-mail; the password is the way back for older accounts.
+                    if (usesPassword) {
+                        EmailAuthForm(onSubmit = EmailAuthHelper::submit, onSignedIn = onSignedIn)
+                    } else {
+                        EmailCodeForm(codes = emailCodes, lang = lang, onSignedIn = onSignedIn)
+                    }
+                    TextButton(
+                        modifier = Modifier.testTag("auth_other_way"),
+                        onClick = { usesPassword = !usesPassword },
+                    ) {
+                        Text(stringResource(if (usesPassword) R.string.auth_use_code else R.string.auth_use_password))
+                    }
                 }
             }
         }

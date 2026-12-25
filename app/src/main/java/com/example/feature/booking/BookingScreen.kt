@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.auth.EmailCodes
 import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.BatikClothFoot
 import com.example.core.designsystem.BottomBar
@@ -80,6 +81,7 @@ import com.example.core.designsystem.openingRings
 import com.example.core.localization.AppLanguage
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.MenuDish
+import com.example.feature.auth.EmailCodeDialog
 import com.example.feature.profile.SavedLocationActions
 import com.example.ui.BookingActions
 import com.example.ui.BookingConfirmation
@@ -98,17 +100,32 @@ fun BookingScreen(
     onViewOrders: () -> Unit,
     modifier: Modifier = Modifier,
     savedLocations: SavedLocationActions? = null,
+    isGuest: Boolean = false,
+    /** The account that sends, to prove its address when the server asks for that. */
+    emailCodes: EmailCodes? = null,
+    accountEmail: String = "",
 ) {
     val english = language == AppLanguage.ENGLISH
     val confirmation = state.confirmation
+    var isVerifying by rememberSaveable(state.needsVerifiedEmail) { mutableStateOf(state.needsVerifiedEmail) }
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.fillMaxSize().widthIn(max = 760.dp)) {
             when {
                 confirmation != null -> BookingConfirmationContent(confirmation, actions::startNew, onViewOrders)
                 state.hasUnconfirmedRequest -> UnconfirmedContent(state, actions, english, onViewOrders)
-                else -> BookingWizard(state, actions, english, savedLocations)
+                else -> BookingWizard(state, actions, english, savedLocations, isGuest) { isVerifying = true }
             }
+        }
+        if (isVerifying && emailCodes != null && accountEmail.isNotBlank()) {
+            EmailCodeDialog(
+                codes = emailCodes,
+                email = accountEmail,
+                lang = if (english) "en" else "bm",
+                onVerified = { isVerifying = false; actions.emailVerified() },
+                onClose = { isVerifying = false },
+                onSendLink = { isVerifying = false; actions.sendVerificationEmail() },
+            )
         }
     }
 }
@@ -119,6 +136,8 @@ private fun BookingWizard(
     actions: BookingActions,
     english: Boolean,
     savedLocations: SavedLocationActions?,
+    isGuest: Boolean,
+    onVerify: () -> Unit,
 ) {
     BackHandler(enabled = state.step > BookingUiState.FIRST_STEP && !state.isSubmitting, onBack = actions::back)
 
@@ -133,7 +152,7 @@ private fun BookingWizard(
             if (opened == null && previewed == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {},
         ) {
             StepHeader(state.step)
-            WizardStep(state, actions, english, savedLocations, onPreview = { previewed = it.id }, flights, onOpenDish = { opened = it }) { dish ->
+            WizardStep(state, actions, english, savedLocations, isGuest, onVerify, onPreview = { previewed = it.id }, flights, onOpenDish = { opened = it }) { dish ->
                 flights.picture(dish).sharedElementWithCallerManagedVisibility(
                     sharedContentState = rememberSharedContentState(pictureKey(dish)),
                     visible = opened?.id != dish.id,
@@ -182,6 +201,8 @@ private fun WizardStep(
     actions: BookingActions,
     english: Boolean,
     savedLocations: SavedLocationActions?,
+    isGuest: Boolean,
+    onVerify: () -> Unit,
     onPreview: (MenuDish) -> Unit,
     flights: DishFlights,
     onOpenDish: (MenuDish) -> Unit,
@@ -242,7 +263,7 @@ private fun WizardStep(
                 }
             }
         }
-        ActionBar(state, actions, english, onPreview, flights)
+        ActionBar(state, actions, english, onPreview, flights, isGuest, onVerify)
     }
 }
 
@@ -274,6 +295,8 @@ private fun ActionBar(
     english: Boolean,
     onPreview: (MenuDish) -> Unit,
     flights: DishFlights,
+    isGuest: Boolean,
+    onVerify: () -> Unit,
 ) {
     val isReview = state.step == BookingUiState.REVIEW_STEP
     val isMenu = state.step == BookingUiState.MENU_STEP
@@ -290,12 +313,11 @@ private fun ActionBar(
             if (state.verificationFailed) {
                 ErrorNotice(stringResource(R.string.booking_verification_failed))
             }
-            TextButton(modifier = Modifier.flushStart(), onClick = actions::sendVerificationEmail, enabled = !state.verificationSent) {
-                Text(
-                    stringResource(
-                        if (state.verificationSent) R.string.profile_verification_sent else R.string.profile_send_verification,
-                    ),
-                )
+            if (state.verificationSent) {
+                Text(stringResource(R.string.profile_verification_sent), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+            }
+            TextButton(modifier = Modifier.flushStart().testTag("booking_verify"), onClick = onVerify) {
+                Text(stringResource(R.string.email_code_verify_action))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -330,7 +352,7 @@ private fun ActionBar(
                         when (state.step) {
                             BookingUiState.FIRST_STEP -> R.string.booking_next_menu
                             BookingUiState.DETAILS_STEP -> R.string.booking_next_review
-                            else -> R.string.booking_submit
+                            else -> if (isGuest) R.string.booking_sign_in_to_send else R.string.booking_submit
                         },
                     ),
                     isBusy = state.isSubmitting,

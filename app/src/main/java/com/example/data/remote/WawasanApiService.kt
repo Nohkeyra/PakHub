@@ -40,6 +40,14 @@ interface WawasanApiService {
         @Header("Authorization") bearerAuthorization: String,
     ): Response<SimpleAuthResponseDto>
 
+    // --- Sign-in with a code by e-mail, for customers ---
+
+    @POST("api/auth/email-code")
+    suspend fun sendEmailCode(@Body body: EmailCodeSendDto): Response<EmailCodeSentDto>
+
+    @POST("api/auth/email-code/verify")
+    suspend fun checkEmailCode(@Body body: EmailCodeCheckDto): Response<EmailCodeAcceptedDto>
+
     /**
      * Authoritative backend-rendered PDF (single invoice, consolidated batch, or quotation).
      */

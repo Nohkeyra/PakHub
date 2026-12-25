@@ -441,5 +441,6 @@ class BookingScreenTest {
         override fun startNew() { calls += "new" }
         override fun pickOnMap(latitude: Double, longitude: Double) { calls += "map" }
         override fun sendVerificationEmail() { calls += "verify" }
+        override fun emailVerified() { calls += "verified" }
     }
 }
