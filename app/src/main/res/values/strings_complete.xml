@@ -377,7 +377,7 @@
         <item quantity="one">%1$d message sent</item>
         <item quantity="other">%1$d messages sent</item>
     </plurals>
-    <string name="message_no_account">This customer has no app account.</string>
+    <string name="message_no_account">This customer has no app account</string>
     <string name="message_whatsapp">Open WhatsApp</string>
     <string name="message_uncertain">Not sure it arrived. Press Send again, they get it only once.</string>
     <string name="message_too_many">Too many messages. Try again in 15 minutes.</string>
