@@ -86,6 +86,8 @@ fun CustomerHomeScreen(
     english: Boolean = false,
     onPickDish: (MenuDish) -> Unit = {},
     onReorder: (OrderRecord) -> Unit = {},
+    /** The bell with the news about the orders. */
+    inboxBell: @Composable () -> Unit = {},
     today: String = rememberToday(),
     hour: Int = remember { hourInMalaysia() },
 ) {
@@ -103,7 +105,7 @@ fun CustomerHomeScreen(
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = LastAtFoot(16.dp),
         ) {
-            item { BrandHeader(greeting(name, hour)) }
+            item { BrandHeader(greeting(name, hour), action = inboxBell) }
             item {
                 BookingHero(onBook) { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else 0f }
             }

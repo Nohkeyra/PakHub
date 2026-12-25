@@ -79,9 +79,11 @@ import com.example.data.remote.CalendarNoteDto
 import com.example.data.local.NoteDraft
 import com.example.feature.calendar.NoteActions
 import com.example.ui.NoteConflict
+import com.example.ui.InboxUiState
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.OperationsApi
+import com.example.data.remote.InboxMessageDto
 import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
@@ -106,6 +108,7 @@ import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.booking.CompanyField
 import com.example.feature.documents.AdminEmailPreviewDialog
+import com.example.feature.inbox.InboxScreen
 import com.example.feature.profile.SavedLocationActions
 import com.example.feature.profile.SavedLocationForm
 import com.example.feature.profile.SavedLocationsSection
@@ -596,6 +599,28 @@ class ButtonsTest {
         }
         tab("dashboard")
         compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the bell of the customer opens the messages, and a message opens its order`() {
+        openShell(isAdmin = false)
+        compose.onNodeWithTag("home_inbox").assertExists().performClick()
+        compose.waitForIdle()
+        sees("Mesej")
+        back()
+        compose.onNodeWithTag("customer_home").assertExists()
+    }
+
+    @Test
+    fun `a message leads to its order, unless that order is gone`() {
+        val message = InboxMessageDto("m1", "o1", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-25T04:00:00.000Z", unread = true)
+        val state = InboxUiState(listOf(message, message.copy(id = "m2", orderId = "gone", unread = false)), unread = 1)
+        compose.setContent { Themed { InboxScreen(state, listOf(base), { calls += it.id }, onRetry = {}, onBack = {}) } }
+        sees("25/12/2026, 12:00")
+        sees("Baharu")
+        compose.onAllNodes(button("Lihat tempahan")).assertCountEquals(1)
+        press("Lihat tempahan")
+        assertEquals(listOf("o1"), calls)
     }
 
     @Test

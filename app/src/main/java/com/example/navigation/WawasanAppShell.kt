@@ -7,6 +7,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
 import com.example.feature.conflicts.ConflictsScreen
+import com.example.feature.inbox.InboxBell
+import com.example.feature.inbox.InboxScreen
 import com.example.feature.documents.RevisionsScreen
 import com.example.feature.help.HelpScreen
 import com.example.feature.profile.SavedLocationActions
@@ -133,6 +135,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.data.repository.RemoteCalendarServer
 import com.example.feature.calendar.NoteActions
 import com.example.ui.ConsolidatedViewModel
+import com.example.ui.InboxViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
@@ -223,6 +226,13 @@ fun WawasanAppShell(
     }
     val conflicts: ConflictsViewModel = viewModel(key = "conflicts_${session.uid}") { ConflictsViewModel(container) }
     val conflictsState by conflicts.state.collectAsStateWithLifecycle()
+    val inbox: InboxViewModel = viewModel(key = "inbox_${session.uid}") {
+        InboxViewModel(
+            fetch = { lang -> container.authedCaller.call { container.operationsApi.inbox(lang, it) } },
+            sendRead = { container.authedCaller.call { container.operationsApi.markInboxRead(it) } },
+        )
+    }
+    val inboxState by inbox.state.collectAsStateWithLifecycle()
     var openOrderId by rememberSaveable { mutableStateOf<String?>(null) }
     var openFilter by rememberSaveable { mutableStateOf<DocumentFilter?>(null) }
     val orderActions: OrderActionViewModel = viewModel(key = "orders_${session.uid}") { OrderActionViewModel(container) }
@@ -450,6 +460,11 @@ fun WawasanAppShell(
                     ) {
                         composable(WawasanDestination.Dashboard.route) {
                             if (!isAdmin) {
+                                val lang = if (english) "en" else "bm"
+                                LifecycleResumeEffect(inbox, lang) {
+                                    inbox.load(lang)
+                                    onPauseOrDispose { }
+                                }
                                 CustomerHomeScreen(
                                     name = session.displayName,
                                     ordersState = ordersState,
@@ -462,6 +477,7 @@ fun WawasanAppShell(
                                     english = english,
                                     onPickDish = { dish -> bookFrom { it.with(dish) } },
                                     onReorder = reorder,
+                                    inboxBell = { InboxBell(inboxState.unread) { openTool(WawasanDestination.Inbox) } },
                                 )
                                 return@composable
                             }
@@ -483,6 +499,11 @@ fun WawasanAppShell(
                                 conflictCount = conflictsState.conflicts.size,
                                 onConflicts = { openTool(WawasanDestination.Conflicts) },
                             )
+                        }
+                        composable(WawasanDestination.Inbox.route) {
+                            val lang = if (english) "en" else "bm"
+                            LaunchedEffect(lang) { inbox.open(lang) }
+                            InboxScreen(inboxState, orders, openOrder, onRetry = { inbox.open(lang) }, onBack = goBack)
                         }
                         composable(WawasanDestination.Conflicts.route) {
                             ConflictsScreen(conflictsState, orders, openOrder, conflicts::dismiss, goBack)

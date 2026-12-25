@@ -94,6 +94,13 @@ interface OperationsApi {
     @POST("api/user/delete-account")
     suspend fun deleteAccount(@Header(AUTH) bearer: String): Response<SuccessDto>
 
+    // The customer's inbox, the same as in Pu
+    @GET("api/inbox")
+    suspend fun inbox(@Query("lang") lang: String, @Header(AUTH) bearer: String): Response<InboxDto>
+
+    @POST("api/inbox/read")
+    suspend fun markInboxRead(@Header(AUTH) bearer: String): Response<SuccessDto>
+
     // Push
     @POST("api/user/fcm-token")
     suspend fun savePushToken(@Body body: PushTokenDto, @Header(AUTH) bearer: String): Response<PushTokenResponseDto>
@@ -154,6 +161,21 @@ interface OperationsApi {
 
 @JsonClass(generateAdapter = true)
 data class SuccessDto(val success: Boolean = false)
+
+/** Newest first, in the language that was asked for. */
+@JsonClass(generateAdapter = true)
+data class InboxDto(val messages: List<InboxMessageDto> = emptyList(), val unread: Int = 0)
+
+@JsonClass(generateAdapter = true)
+data class InboxMessageDto(
+    val id: String,
+    val orderId: String = "",
+    val title: String = "",
+    val body: String = "",
+    /** ISO time, UTC. */
+    val at: String = "",
+    val unread: Boolean = false,
+)
 
 @JsonClass(generateAdapter = true)
 data class AdminOrderRequestDto(val action: String, val orderId: String, val data: AdminOrderDataDto? = null)

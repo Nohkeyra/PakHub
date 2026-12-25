@@ -2,16 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Choose your company from the PETRONAS list; its billing address is remembered for next time",
-      "Order again keeps dishes that left the menu as a request",
-      "Attention name and main location in your profile",
-      "Address, phone and opening hours in Help, and WhatsApp in More"
+      "A bell on the first page keeps the news about your orders, the same as on the web"
     ],
     "ms": [
-      "Pilih syarikat daripada senarai PETRONAS; alamat bil diingat untuk tempahan seterusnya",
-      "Tempah semula menyimpan hidangan yang sudah tiada dalam menu sebagai permintaan",
-      "U.P. dan lokasi utama dalam profil",
-      "Alamat, telefon dan waktu operasi dalam Bantuan, dan WhatsApp dalam Lagi"
+      "Loceng di halaman utama menyimpan berita tentang tempahan anda, sama seperti di web"
     ]
   }
 }

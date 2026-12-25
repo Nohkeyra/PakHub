@@ -337,6 +337,13 @@
     <string name="help_licences">Lesen</string>
     <string name="help_whatsapp">WhatsApp restoran</string>
     <string name="help_hours">Isnin hingga Jumaat, 7:00 AM hingga 3:00 PM</string>
+    <string name="inbox_title">Mesej</string>
+    <string name="inbox_new">Baharu</string>
+    <string name="inbox_empty">Belum ada mesej. Berita tentang tempahan anda disimpan di sini.</string>
+    <string name="inbox_open_order">Lihat tempahan</string>
+    <plurals name="inbox_unread">
+        <item quantity="other">Mesej, %1$d baharu</item>
+    </plurals>
     <string name="help_open">Terbuka</string>
     <string name="help_closed">Tertutup</string>
     <string name="notice_status">Status tempahan</string>

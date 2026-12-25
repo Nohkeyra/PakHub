@@ -345,6 +345,14 @@
     <string name="help_licences">Licences</string>
     <string name="help_whatsapp">WhatsApp the restaurant</string>
     <string name="help_hours">Monday to Friday, 7:00 AM to 3:00 PM</string>
+    <string name="inbox_title">Messages</string>
+    <string name="inbox_new">New</string>
+    <string name="inbox_empty">No messages yet. News about your orders is kept here.</string>
+    <string name="inbox_open_order">View order</string>
+    <plurals name="inbox_unread">
+        <item quantity="one">Messages, %1$d new</item>
+        <item quantity="other">Messages, %1$d new</item>
+    </plurals>
     <string name="help_open">Open</string>
     <string name="help_closed">Closed</string>
     <string name="notice_status">Order status</string>
