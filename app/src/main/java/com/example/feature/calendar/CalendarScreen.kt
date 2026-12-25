@@ -408,7 +408,6 @@ private fun MonthGrid(
                             label = label,
                             isSelected = date == state.selectedDate,
                             isToday = date == today,
-                            isPast = date < today,
                             isRestricted = BookingPolicy.isRestrictedDay(date),
                             dots = maxOf(bookings, orderCount(date)).coerceAtMost(MOST_DOTS),
                             onClick = { onSelect(date) },
@@ -427,7 +426,6 @@ private fun DayCell(
     label: String,
     isSelected: Boolean,
     isToday: Boolean,
-    isPast: Boolean,
     isRestricted: Boolean,
     dots: Int,
     onClick: () -> Unit,
@@ -436,7 +434,6 @@ private fun DayCell(
     val shape = MaterialTheme.shapes.medium
     val content = when {
         isSelected -> WawasanTheme.colors.onAccentFill
-        isPast -> WawasanTheme.colors.textMuted
         isRestricted -> WawasanTheme.colors.statusWarning
         else -> MaterialTheme.colorScheme.onBackground
     }
