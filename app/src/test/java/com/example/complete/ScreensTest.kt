@@ -871,6 +871,30 @@ class ScreensTest {
         saveDialog("29B-hantar-invois-sedia")
     }
 
+    /** A reminder opens prepared: who gets it, what it says, and one button. */
+    @Test
+    fun paymentReminderBeforeSending() {
+        val billed = order.copy(status = OrderStatus.COMPLETED, officialInvoiceNo = "RW270001", financeEmail = "kewangan@example.com")
+        val preview = InvoiceEmailPreviewPayloadDto(
+            "p", "kewangan@example.com", "[Restoran Wawasan] Ingatan bayaran: Invois RW270001",
+            "Salam hormat Contoh Sdn Bhd,\n\nRekod kami menunjukkan invois di bawah, bertarikh 24/11/2026, belum dibayar. " +
+                "Invois dilampirkan semula bersama butiran bank untuk memudahkan urusan tuan/puan.\n\n" +
+                "No. invois: RW270001\nJumlah belum dibayar: RM 900.00",
+            "Invoice_RW270001.pdf", cc = "ahmad@example.com", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000,
+        )
+        var sent = 0
+        show {
+            AdminEmailPreviewDialog(
+                InvoiceEmailPreviewUiState.ReadyToSend(billed, preview, isReminder = true), "bm",
+                { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> sent++ }, {},
+            )
+        }
+        saveDialog("29D-ingatan-bayaran-sedia")
+        compose.onNodeWithText("Hantar ingatan").performClick()
+        assertEquals(1, sent)
+        compose.onNodeWithText("PETRONAS Collector").assertDoesNotExist()
+    }
+
     private fun saveDialog(name: String) {
         compose.waitForIdle()
         val root = compose.onNode(isDialog()).fetchSemanticsNode().root as ViewRootForTest

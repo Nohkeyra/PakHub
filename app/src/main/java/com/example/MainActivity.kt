@@ -349,6 +349,7 @@ class MainActivity : ComponentActivity() {
                                                 workspaceViewModel.updateDeliveryStage(order, stage, msgDeliveryUpdated)
                                             },
                                             onOpenEmailComposer = workspaceViewModel::openInvoiceEmailComposer,
+                                            onOpenPaymentReminder = workspaceViewModel::openPaymentReminder,
                                             onPrepareEmailPreview = workspaceViewModel::createInvoiceEmailPreview,
                                             onInspectEmailPreviewPdf = workspaceViewModel::inspectEmailPreviewPdf,
                                             onConfirmSendEmail = { order, preview ->

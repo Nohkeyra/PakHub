@@ -7,10 +7,15 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.core.time.rememberToday
+import com.example.domain.billing.PaymentReminder
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AdminDay
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -50,6 +55,35 @@ class AdminDayTest {
         )
         assertEquals(listOf("failed", "unknown"), AdminDay.from(orders, "2026-12-23").emailProblems.map { it.id })
     }
+
+    @Test
+    fun `an invoice unpaid for 30 days waits until it is paid or the client was reminded`() {
+        val now = millis("2026-12-25T04:00:00")
+        fun daysAgo(days: Int) = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(now - days * 86_400_000L))
+        val due = order("i", "2026-11-23", OrderStatus.COMPLETED)
+            .copy(officialInvoiceNo = "RW260100", totalAmount = 900.0, billedAt = daysAgo(31), billedAtRaw = daysAgo(31))
+        assertEquals(31, PaymentReminder.dueDays(due, now))
+        assertEquals(0, PaymentReminder.dueDays(due.copy(billedAtRaw = daysAgo(29)), now))
+        listOf(
+            due.copy(paymentStatus = "paid"), due.copy(deletedByAdmin = true), due.copy(status = OrderStatus.CANCELLED),
+            due.copy(status = OrderStatus.CANCEL_REQUESTED), due.copy(billedAtRaw = ""), due.copy(totalAmount = 0.0),
+        ).forEach { assertEquals(it.toString(), 0, PaymentReminder.dueDays(it, now)) }
+        // A consolidated invoice counts from its own date, not from the earlier pricing.
+        val batch = due.copy(invoiceBatchNo = "RW260101", billedAtRaw = "", approvedAt = daysAgo(50))
+        assertEquals(0, PaymentReminder.dueDays(batch.copy(invoiceIssuedAt = daysAgo(5)), now))
+        assertEquals(50, PaymentReminder.dueDays(batch, now))
+
+        fun reminded(days: Int, status: String = "delivered") = due.copy(paymentReminderStatus = status, paymentReminderAt = daysAgo(days))
+        assertEquals(listOf(true, true), listOf(PaymentReminder.canSend(due, now), PaymentReminder.isWaiting(due, now)))
+        assertEquals(listOf(false, false), listOf(PaymentReminder.canSend(reminded(0), now), PaymentReminder.isWaiting(reminded(0), now)))
+        assertEquals(listOf(true, false), listOf(PaymentReminder.canSend(reminded(2), now), PaymentReminder.isWaiting(reminded(2), now)))
+        assertEquals(listOf(true, true), listOf(PaymentReminder.canSend(reminded(7), now), PaymentReminder.isWaiting(reminded(7), now)))
+        assertEquals(listOf(true, true), listOf(PaymentReminder.canSend(reminded(0, "failed"), now), PaymentReminder.isWaiting(reminded(0, "failed"), now)))
+    }
+
+    private fun millis(utc: String) = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(utc)!!.time
 
     @Test
     fun `the day after crosses months, years and leap days`() {

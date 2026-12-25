@@ -45,6 +45,7 @@ import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.data.repository.CollectorSubmission
 import com.example.domain.billing.FinanceEmail
 import com.example.domain.billing.InvoiceRecipients
+import com.example.domain.billing.PaymentReminder
 import com.example.domain.model.OrderRecord
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.theme.asCode
@@ -73,7 +74,11 @@ fun AdminEmailPreviewDialog(
     var recipients by remember(order.id) { mutableStateOf(FinanceEmail.recipientsOf(order)) }
     var selectedLang by remember(order.id) { mutableStateOf(if (defaultLang == "en") "en" else "bm") }
     // Never the collector by itself: the admin first confirms that this order goes there.
-    var submissionMode by remember(order.id) { mutableStateOf("standard") }
+    var submissionMode by remember(order.id, state.isReminder) { mutableStateOf(if (state.isReminder) PaymentReminder.MODE else "standard") }
+    // A reminder opens prepared. The recipients are one press away.
+    var isChangingRecipients by remember(order.id, state.isReminder) { mutableStateOf(false) }
+    val showsForm = state is InvoiceEmailPreviewUiState.Form || state is InvoiceEmailPreviewUiState.Error ||
+        (state is InvoiceEmailPreviewUiState.ReadyToSend && isChangingRecipients)
     var collector by remember(order.id) { mutableStateOf(CollectorSubmission()) }
     var leftOutFiles by remember(order.id) { mutableStateOf(emptyList<String>()) }
     val pickPdfs = rememberPdfPicker { picked ->
@@ -96,7 +101,7 @@ fun AdminEmailPreviewDialog(
         },
         title = {
             Text(
-                text = stringResource(id = R.string.admin_email_dialog_title),
+                text = stringResource(id = if (state.isReminder) R.string.payment_reminder_title else R.string.admin_email_dialog_title),
                 style = MaterialTheme.typography.titleLarge,
             )
         },
@@ -107,9 +112,8 @@ fun AdminEmailPreviewDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                when (state) {
-                    is InvoiceEmailPreviewUiState.Form,
-                    is InvoiceEmailPreviewUiState.Error -> {
+                when {
+                    showsForm -> {
                         if (state is InvoiceEmailPreviewUiState.Error) {
                             ErrorNotice(failureText(state.failure))
                         }
@@ -122,7 +126,7 @@ fun AdminEmailPreviewDialog(
 
                         InvoiceRecipientFields(
                             recipients = recipients,
-                            hasCopy = submissionMode == "standard" && order.financeEmail.isNotBlank(),
+                            hasCopy = submissionMode != "petronas_collector" && order.financeEmail.isNotBlank(),
                             onChange = { recipients = it },
                         )
 
@@ -131,9 +135,11 @@ fun AdminEmailPreviewDialog(
                             WawasanChip("EN", selectedLang == "en", { selectedLang = "en" }, isOnCard = true)
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WawasanChip(stringResource(id = R.string.admin_email_mode_standard), submissionMode == "standard", { submissionMode = "standard" }, isOnCard = true)
-                            WawasanChip(stringResource(id = R.string.admin_email_mode_petronas), submissionMode == "petronas_collector", { submissionMode = "petronas_collector" }, isOnCard = true)
+                        if (!state.isReminder) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                WawasanChip(stringResource(id = R.string.admin_email_mode_standard), submissionMode == "standard", { submissionMode = "standard" }, isOnCard = true)
+                                WawasanChip(stringResource(id = R.string.admin_email_mode_petronas), submissionMode == "petronas_collector", { submissionMode = "petronas_collector" }, isOnCard = true)
+                            }
                         }
                         if (submissionMode == "petronas_collector") {
                             CollectorForm(
@@ -148,7 +154,7 @@ fun AdminEmailPreviewDialog(
                         }
                     }
 
-                    is InvoiceEmailPreviewUiState.LoadingPreview -> {
+                    state is InvoiceEmailPreviewUiState.LoadingPreview -> {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -164,8 +170,8 @@ fun AdminEmailPreviewDialog(
                         }
                     }
 
-                    is InvoiceEmailPreviewUiState.ReadyToSend,
-                    is InvoiceEmailPreviewUiState.Sending -> {
+                    state is InvoiceEmailPreviewUiState.ReadyToSend ||
+                        state is InvoiceEmailPreviewUiState.Sending -> {
                         val preview = if (state is InvoiceEmailPreviewUiState.ReadyToSend) {
                             state.preview
                         } else {
@@ -190,6 +196,14 @@ fun AdminEmailPreviewDialog(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
+                        }
+                        if (state.isReminder && state is InvoiceEmailPreviewUiState.ReadyToSend) {
+                            TextButton(
+                                onClick = { isChangingRecipients = true },
+                                modifier = Modifier.testTag("payment_reminder_change_recipient"),
+                            ) {
+                                Text(text = stringResource(id = R.string.payment_reminder_change_recipient))
+                            }
                         }
                         Text(
                             text = "${stringResource(id = R.string.admin_email_subject_label)}: ${preview.subject}",
@@ -225,24 +239,24 @@ fun AdminEmailPreviewDialog(
                             Text(text = stringResource(id = R.string.admin_email_inspect_pdf))
                         }
                     }
-
-                    InvoiceEmailPreviewUiState.Idle -> Unit
                 }
             }
         },
         confirmButton = {
-            when (state) {
-                is InvoiceEmailPreviewUiState.Form,
-                is InvoiceEmailPreviewUiState.Error -> {
+            when {
+                showsForm -> {
                     Button(
-                        onClick = { onPreparePreview(order, recipients, selectedLang, submissionMode, collector) },
-                        enabled = recipients.to.contains("@") && (submissionMode == "standard" || collector.isConfirmed),
+                        onClick = {
+                            isChangingRecipients = false
+                            onPreparePreview(order, recipients, selectedLang, submissionMode, collector)
+                        },
+                        enabled = recipients.to.contains("@") && (submissionMode != "petronas_collector" || collector.isConfirmed),
                         modifier = Modifier.testTag("email_preview_prepare_button"),
                     ) {
                         Text(text = stringResource(id = R.string.admin_email_prepare_button))
                     }
                 }
-                is InvoiceEmailPreviewUiState.ReadyToSend -> {
+                state is InvoiceEmailPreviewUiState.ReadyToSend -> {
                     Button(
                         onClick = { onConfirmSend(order, state.preview) },
                         modifier = Modifier.testTag("email_preview_confirm_send_button"),
@@ -253,17 +267,16 @@ fun AdminEmailPreviewDialog(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = stringResource(id = R.string.admin_email_confirm_send))
+                        Text(text = stringResource(id = if (state.isReminder) R.string.payment_reminder_confirm else R.string.admin_email_confirm_send))
                     }
                 }
-                is InvoiceEmailPreviewUiState.Sending -> {
+                state is InvoiceEmailPreviewUiState.Sending -> {
                     Button(onClick = {}, enabled = false) {
                         BusyMark()
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(text = stringResource(id = R.string.admin_email_sending))
                     }
                 }
-                else -> Unit
             }
         },
         dismissButton = {

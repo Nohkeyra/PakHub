@@ -18,6 +18,7 @@ import com.example.data.repository.asChange
 import com.example.data.repository.ProfileStreamResult
 import com.example.domain.billing.FinanceEmail
 import com.example.domain.billing.InvoiceRecipients
+import com.example.domain.billing.PaymentReminder
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.CompanyPresetRecord
 import com.example.domain.model.LiveDataState
@@ -49,20 +50,26 @@ data class AdminFeedbackMessage(
 }
 
 sealed interface InvoiceEmailPreviewUiState {
+    /** A payment reminder instead of the invoice itself. */
+    val isReminder: Boolean get() = false
+
     data object Idle : InvoiceEmailPreviewUiState
-    data class Form(val order: OrderRecord) : InvoiceEmailPreviewUiState
-    data class LoadingPreview(val order: OrderRecord) : InvoiceEmailPreviewUiState
+    data class Form(val order: OrderRecord, override val isReminder: Boolean = false) : InvoiceEmailPreviewUiState
+    data class LoadingPreview(val order: OrderRecord, override val isReminder: Boolean = false) : InvoiceEmailPreviewUiState
     data class ReadyToSend(
         val order: OrderRecord,
         val preview: InvoiceEmailPreviewPayloadDto,
+        override val isReminder: Boolean = false,
     ) : InvoiceEmailPreviewUiState
     data class Sending(
         val order: OrderRecord,
         val preview: InvoiceEmailPreviewPayloadDto,
+        override val isReminder: Boolean = false,
     ) : InvoiceEmailPreviewUiState
     data class Error(
         val order: OrderRecord,
         val failure: AdminActionResult.Failure,
+        override val isReminder: Boolean = false,
     ) : InvoiceEmailPreviewUiState
 }
 
@@ -357,6 +364,13 @@ class WorkspaceViewModel(
         _emailPreviewState.value = InvoiceEmailPreviewUiState.Form(FinanceEmail.withBatch(order, orders))
     }
 
+    /** Opens with the e-mail already prepared: the admin reads it and sends it. */
+    fun openPaymentReminder(order: OrderRecord, lang: String) {
+        val orders = (_ordersState.value as? LiveDataState.Ready)?.data.orEmpty()
+        val named = FinanceEmail.withBatch(order, orders)
+        createInvoiceEmailPreview(named, FinanceEmail.recipientsOf(named), lang, PaymentReminder.MODE)
+    }
+
     fun createInvoiceEmailPreview(
         order: OrderRecord,
         recipients: InvoiceRecipients,
@@ -364,7 +378,8 @@ class WorkspaceViewModel(
         submissionMode: String,
         collector: CollectorSubmission = CollectorSubmission(),
     ) {
-        val waiting = InvoiceEmailPreviewUiState.LoadingPreview(order)
+        val isReminder = submissionMode == PaymentReminder.MODE
+        val waiting = InvoiceEmailPreviewUiState.LoadingPreview(order, isReminder)
         _emailPreviewState.value = waiting
         viewModelScope.launch {
             val result = adminActionRepository.createInvoiceEmailPreview(
@@ -381,12 +396,14 @@ class WorkspaceViewModel(
                     _emailPreviewState.value = InvoiceEmailPreviewUiState.ReadyToSend(
                         order = order,
                         preview = result.value,
+                        isReminder = isReminder,
                     )
                 }
                 is AdminActionResult.Failure -> {
                     _emailPreviewState.value = InvoiceEmailPreviewUiState.Error(
                         order = order,
                         failure = result,
+                        isReminder = isReminder,
                     )
                 }
             }
@@ -436,7 +453,8 @@ class WorkspaceViewModel(
         preview: InvoiceEmailPreviewPayloadDto,
         queuedLabel: String,
     ) {
-        _emailPreviewState.value = InvoiceEmailPreviewUiState.Sending(order, preview)
+        val isReminder = _emailPreviewState.value.isReminder
+        _emailPreviewState.value = InvoiceEmailPreviewUiState.Sending(order, preview, isReminder)
         viewModelScope.launch {
             when (val result = adminActionRepository.queueInvoiceEmail(preview.id)) {
                 is AdminActionResult.Success -> {
@@ -444,7 +462,7 @@ class WorkspaceViewModel(
                     _actionFeedback.value = AdminFeedbackMessage(queuedLabel, isError = false)
                 }
                 is AdminActionResult.Failure -> {
-                    _emailPreviewState.value = InvoiceEmailPreviewUiState.Error(order, result)
+                    _emailPreviewState.value = InvoiceEmailPreviewUiState.Error(order, result, isReminder)
                 }
             }
         }

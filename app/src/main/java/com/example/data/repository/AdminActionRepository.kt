@@ -14,6 +14,7 @@ import com.example.data.remote.UpdateOrderStatusRequestDto
 import com.example.data.remote.UpdatePaymentStatusRequestDto
 import com.example.data.remote.WawasanApiService
 import com.example.domain.billing.InvoiceRecipients
+import com.example.domain.billing.PaymentReminder
 import com.example.domain.model.CachedPdfDocument
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.PaymentAdviceItem
@@ -168,7 +169,7 @@ class RemoteAdminActionRepository(
                 email = recipients.to.trim(),
                 cc = recipients.cc.trim().takeIf { it.isNotEmpty() && !isCollector },
                 lang = if (lang == "en") "en" else "bm",
-                submissionMode = if (isCollector) "petronas_collector" else "standard",
+                submissionMode = submissionMode.takeIf { isCollector || it == PaymentReminder.MODE } ?: "standard",
                 collectorEligible = if (isCollector) collector.isConfirmed else null,
                 supportingFiles = collector.files.takeIf { isCollector && it.isNotEmpty() }
                     ?.map { SupportingFileDto(it.name, Base64.encodeToString(it.bytes, Base64.NO_WRAP)) },

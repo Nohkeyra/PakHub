@@ -893,6 +893,32 @@ class ButtonsTest {
     }
 
     @Test
+    fun `an invoice unpaid for 30 days offers its reminder to the admin only`() {
+        val late = invoiced.copy(eventDateRaw = "2026-11-23", status = OrderStatus.COMPLETED, billedAtRaw = daysAgo(33))
+        openShell(isAdmin = true, orders = listOf(late))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        sees("33 hari belum bayar. Hantar ingatan")
+        save("29C-ingatan-bayaran", "order_payment_reminder")
+        compose.onNodeWithTag("order_payment_reminder").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("reminder o2"), calls)
+    }
+
+    @Test
+    fun `a reminder is not offered twice on one day`() {
+        val late = invoiced.copy(eventDateRaw = "2026-11-23", status = OrderStatus.COMPLETED, billedAtRaw = daysAgo(33))
+        openShell(isAdmin = true, orders = listOf(late.copy(paymentReminderStatus = "delivered", paymentReminderAt = daysAgo(0))))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        sees("33 hari belum bayar. Ingatan sudah dihantar")
+        compose.onNodeWithTag("order_payment_reminder").assertIsNotEnabled()
+    }
+
+    private fun daysAgo(days: Int): String = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.ROOT)
+        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(System.currentTimeMillis() - days * 86_400_000L))
+
+    @Test
     fun `admin opens the versions of an invoice`() {
         openShell(isAdmin = true)
         tab("documents")
@@ -1430,6 +1456,7 @@ class ButtonsTest {
             onTogglePaymentStatus = { order, paid -> calls += "paid ${order.id} $paid" },
             onUpdateDeliveryStage = { order, stage -> calls += "stage ${order.id} $stage" },
             onOpenEmailComposer = { calls += "email ${it.id}" },
+            onOpenPaymentReminder = { order, _ -> calls += "reminder ${order.id}" },
             onPrepareEmailPreview = { _, _, _, _, _ -> }, onInspectEmailPreviewPdf = { _, _, _ -> },
             onConfirmSendEmail = { _, _ -> }, onDismissEmailPreview = {},
             onSendWhatsapp = { order, _, _ -> calls += "whatsapp ${order.id}" },
