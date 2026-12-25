@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           cd app/build/screens || exit 0
-          for f in 15A-* 3F-* 10A-* 29A-* 29B-*; do
+          for f in 3F-* 15A-* 22-* 10A-* 29A-* 29B-*; do
             [ -f "$f" ] && echo "SCREEN $f $(base64 -w0 "$f")" && echo "SMALL $f $(base64 -w0 "../small/$f")"
           done
           cd ../screens-changed && ls -R . || true
