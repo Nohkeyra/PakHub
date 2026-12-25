@@ -138,9 +138,24 @@
     <string name="tracking_navigate">Buka panduan jalan</string>
     <string name="tracking_no_maps">Tiada app peta dijumpai.</string>
     <string name="map_pick">Pilih pada peta</string>
-    <string name="map_pick_again">Lokasi sudah ditanda. Ubah</string>
-    <string name="map_pick_hint">Gerakkan peta sehingga pin berada di lokasi majlis.</string>
-    <string name="map_pick_confirm">Guna tempat ini</string>
+    <string name="map_pick_confirm">Hantar ke sini</string>
+    <string name="map_near_you">Dekat dengan awak</string>
+    <string name="map_near">Berdekatan</string>
+    <string name="map_near_wait">Mencari tempat berdekatan</string>
+    <string name="map_near_none">Tiada tempat bernama berdekatan. Gerakkan peta ke lokasi majlis.</string>
+    <string name="map_meters">%1$d m</string>
+    <string name="map_list">Tunjuk senarai</string>
+    <string name="map_search">Cari tempat</string>
+    <string name="map_rename">Nama tempat</string>
+    <string name="map_name">Nama</string>
+    <string name="map_name_wait">…</string>
+    <string name="map_name_none">Tulis nama tempat</string>
+    <string name="map_missing">Peta tidak dimuatkan. Semak internet dan cuba lagi.</string>
+    <string name="place_title">Majlis di mana?</string>
+    <string name="place_search_hint">Cari tempat</string>
+    <string name="place_use_typed">Guna “%1$s”</string>
+    <string name="place_search_failed">Carian tidak dijawab. Semak internet dan cuba lagi.</string>
+    <string name="place_change_on_map">Ubah pada peta</string>
     <string name="map_here">Lokasi saya</string>
     <string name="map_here_not_allowed">Benarkan lokasi untuk app ini.</string>
     <string name="map_here_not_found">Lokasi tidak dijumpai. Gerakkan peta sendiri atau cuba lagi.</string>
@@ -401,6 +416,7 @@
     <string name="job_queued">Dijadualkan semula. Belum disahkan selesai.</string>
     <string name="job_failed">Tidak dijadualkan. Semak senarai sebelum cuba lagi.</string>
     <string name="map_credit">OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
+    <string name="map_credit_short">© OpenMapTiles © OpenStreetMap</string>
     <string name="update_title">Versi %1$s</string>
     <string name="update_get">Kemas kini (%1$s)</string>
     <string name="update_install">Pasang</string>
@@ -442,5 +458,4 @@
     <string name="order_done_cancelled">Tempahan dibatalkan</string>
     <string name="order_done_kept">Tempahan diteruskan seperti sebelumnya</string>
     <string name="order_done_deleted">Tempahan dipadam</string>
-    <string name="map_address_missing">Alamat tempat ini tidak ditemui. Taip di atas.</string>
 </resources>

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
@@ -19,12 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -50,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -66,6 +62,7 @@ import com.example.R
 import com.example.core.designsystem.BigFigure
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.ConfirmDialog
+import com.example.core.designsystem.FadingScroll
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
@@ -226,24 +223,6 @@ internal fun CancelOrderChoices(
                 )
             }
         }
-    }
-}
-
-/** The choices; what goes on below the button fades out instead of being cut. */
-@Composable
-private fun FadingScroll(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = Box(modifier) {
-    val scroll = rememberScrollState()
-    Column(
-        Modifier.verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        content = content,
-    )
-    if (scroll.canScrollForward) {
-        val ground = MaterialTheme.colorScheme.surface
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(32.dp)
-                .background(Brush.verticalGradient(listOf(ground.copy(alpha = 0f), ground))),
-        )
     }
 }
 
