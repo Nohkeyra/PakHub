@@ -629,6 +629,24 @@ class ScreensTest {
         save("17A-utama-admin-hari-ini$end")
     }
 
+    /** An invoice unpaid for 30 days waits on the first page. */
+    @Test
+    fun adminDayWithReminder() {
+        val issued = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.ROOT)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(System.currentTimeMillis() - 33 * 86_400_000L))
+        val late = order.copy(
+            id = "1", eventDateRaw = "2026-11-23", to = "Syarikat Satu Sdn Bhd", status = OrderStatus.COMPLETED,
+            officialInvoiceNo = "RW260001", totalAmount = 900.0, billedAt = issued, billedAtRaw = issued,
+        )
+        val opened = mutableListOf<String>()
+        show {
+            DashboardScreen(LiveDataState.Ready(listOf(late)), BackendHealthState.Healthy(true), 0, false, { opened += it.id }, {}, {}, {}, {}, {}, today = "2026-12-23")
+        }
+        save("17B-utama-admin-ingatan")
+        compose.onNodeWithText("Belum bayar lebih 30 hari").performClick()
+        assertEquals(listOf("1"), opened)
+    }
+
     @Test
     fun lockLight() {
         show(AppThemeMode.LIGHT) { LockScreen(onUnlock = {}) }
