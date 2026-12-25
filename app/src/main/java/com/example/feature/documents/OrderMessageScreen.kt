@@ -108,7 +108,7 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
             }
             recipient == null -> item { SkeletonCards(2) }
             !recipient.hasAppAccount -> {
-                item { ToolMessage(stringResource(R.string.message_no_account), Modifier.testTag("message_no_account")) }
+                item { Outcome(stringResource(R.string.message_no_account), Modifier.testTag("message_no_account")) }
             }
             isChecking -> {
                 item {
@@ -124,7 +124,7 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                 item { ToolMessage(stringResource(R.string.message_check_hint)) }
             }
             sent != null -> item {
-                ToolMessage(stringResource(sent.stateResId()), Modifier.announced().testTag("message_sent"))
+                Outcome(stringResource(sent.stateResId()), Modifier.announced().testTag("message_sent"))
             }
             else -> {
                 item { MessageField(state, actions.write) }
@@ -133,6 +133,11 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
         }
     }
 }
+
+/** The one line of a page that says nothing else. */
+@Composable
+private fun Outcome(text: String, modifier: Modifier) =
+    Text(text, modifier, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
 
 @Composable
 private fun CheckButton(state: OrderMessageUiState, actions: OrderMessageActions) = BusyButton(
