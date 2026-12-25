@@ -25,6 +25,7 @@ import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
+import com.example.data.remote.InboxMessageDto
 import com.example.feature.booking.DishPopUp
 import com.example.feature.calendar.NoteActions
 import com.example.data.remote.SessionCountDto
@@ -41,6 +42,8 @@ import com.example.feature.calendar.CalendarScreen
 import com.example.feature.dashboard.DashboardScreen
 import com.example.feature.help.HelpScreen
 import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.inbox.InboxBell
+import com.example.feature.inbox.InboxScreen
 import com.example.feature.lock.LockScreen
 import com.example.feature.menuadmin.MenuAdminScreen
 import com.example.feature.more.MoreMenu
@@ -50,6 +53,7 @@ import com.example.feature.settings.SettingsScreen
 import com.example.feature.welcome.WelcomeScreen
 import com.example.ui.AccountUiState
 import com.example.ui.CalendarUiState
+import com.example.ui.InboxUiState
 import com.example.ui.MenuAdminUiState
 import com.example.ui.PricingUiState
 import com.example.ui.theme.AppThemeMode
@@ -133,9 +137,14 @@ class EveryScreenSizeTest {
         MenuDish(id, name, name, price = 14.5, category = "lunch", image = "/assets/dishes/cutouts/$id.webp")
     }
 
+    private val messages = listOf(
+        InboxMessageDto("m1", "a", "Tempahan anda diteruskan", "Permintaan batal untuk QT270001 tidak diterima. Tempahan berjalan seperti biasa.", "2026-12-25T04:00:00.000Z", unread = true),
+        InboxMessageDto("m2", "gone", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-24T01:30:00.000Z"),
+    )
+
     private val pages: Map<String, @Composable () -> Unit> = linkedMapOf(
         "utama-pelanggan" to {
-            CustomerHomeScreen("Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.APPROVED))), {}, {}, {}, {}, {}, menu = dishes, today = "2026-12-22", hour = 15)
+            CustomerHomeScreen("Ahmad", LiveDataState.Ready(listOf(order.copy(status = OrderStatus.APPROVED))), {}, {}, {}, {}, {}, menu = dishes, inboxBell = { InboxBell(12) {} }, today = "2026-12-22", hour = 15)
         },
         "utama-admin" to {
             DashboardScreen(LiveDataState.Ready(listOf(billed, order, order.copy(id = "c", status = OrderStatus.CANCEL_REQUESTED))), BackendHealthState.Healthy(true), 2, false, {}, {}, {}, {}, {}, {}, today = "2026-12-23", conflictCount = 1)
@@ -158,7 +167,7 @@ class EveryScreenSizeTest {
         "tetapan" to { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") },
         "lagi" to { MoreScreen(session, false, false, {}, {}, {}, {}, menu = { MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}) }) },
         "bantuan" to { HelpScreen(onBack = {}) },
-        "mesej" to {
+        "hantar-mesej" to {
             val sent = OrderMessageDto("m1", "Pesanan anda sudah kami terima.", "2027-01-04T02:05:00.000Z", "saved")
             OrderMessageScreen(
                 order.copy(contact = "0123456789"),
@@ -166,6 +175,7 @@ class EveryScreenSizeTest {
                 OrderMessageActions({}, {}, {}, {}, {}), {},
             )
         },
+        "mesej" to { InboxScreen(InboxUiState(messages, unread = 1), listOf(order), {}, {}, {}) },
         "kunci" to { LockScreen(onUnlock = {}) },
         "selamat-datang" to { WelcomeScreen({}, {}, {}, {}) },
     )

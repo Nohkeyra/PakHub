@@ -306,7 +306,7 @@ data class UserProfileRecord(
     val department: String = "",
     val division: String = "",
     val billingAddress: String = "",
-    /** "U.P." on the invoice. */
+    /** The head of the customer's company, "Attn" on the invoice. The customer is the person in charge. */
     val attn: String = "",
     val savedLocations: List<SavedLocation> = emptyList(),
     /** What the customer switched off; a missing field on the server means on. */
