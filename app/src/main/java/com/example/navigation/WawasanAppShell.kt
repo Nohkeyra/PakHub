@@ -20,8 +20,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,6 +31,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -55,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -308,6 +313,8 @@ fun WawasanAppShell(
                 .background(MaterialTheme.colorScheme.background),
         ) {
             val useNavigationRail = maxWidth >= 600.dp
+            // A phone on its side is as low as 320 dp: the five pages come before the emblem.
+            val hasRoomForEmblem = maxHeight >= 480.dp
 
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
@@ -382,39 +389,49 @@ fun WawasanAppShell(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .windowInsetsPadding(WindowInsets(0, 0, 0, 0)),
-                            header = {
-                                WawasanBrandEmblem(
-                                    size = 44.dp,
-                                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
-                                )
+                            header = if (hasRoomForEmblem) {
+                                {
+                                    WawasanBrandEmblem(
+                                        size = 44.dp,
+                                        modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
+                                    )
+                                }
+                            } else {
+                                null
                             },
                         ) {
-                            topLevelNavItems.forEach { item ->
-                                val selected = currentRoute == item.destination.route
-                                NavigationRailItem(
-                                    selected = selected,
-                                    onClick = { navigateToTopLevel(item.destination) },
-                                    modifier = Modifier.testTag(item.testTag).semantics {
-                                        if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
-                                    },
-                                    icon = {
-                                        NavIcon(item, selected, waiting)
-                                    },
-                                    label = {
-                                        Text(
-                                            text = stringResource(id = item.labelResId),
-                                            maxLines = 1,
-                                            style = MaterialTheme.typography.labelMedium,
-                                        )
-                                    },
-                                    colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = WawasanTheme.colors.onAccentFill,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = WawasanTheme.colors.accentFill,
-                                        unselectedIconColor = WawasanTheme.colors.textMuted,
-                                        unselectedTextColor = WawasanTheme.colors.textMuted,
-                                    ),
-                                )
+                            Column(
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                topLevelNavItems.forEach { item ->
+                                    val selected = currentRoute == item.destination.route
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { navigateToTopLevel(item.destination) },
+                                        modifier = Modifier.testTag(item.testTag).semantics {
+                                            if (waitingText != null && item.destination == WawasanDestination.Documents) stateDescription = waitingText
+                                        },
+                                        icon = {
+                                            NavIcon(item, selected, waiting)
+                                        },
+                                        label = {
+                                            Text(
+                                                text = stringResource(id = item.labelResId),
+                                                maxLines = 1,
+                                                style = MaterialTheme.typography.labelMedium,
+                                            )
+                                        },
+                                        colors = NavigationRailItemDefaults.colors(
+                                            selectedIconColor = WawasanTheme.colors.onAccentFill,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = WawasanTheme.colors.accentFill,
+                                            unselectedIconColor = WawasanTheme.colors.textMuted,
+                                            unselectedTextColor = WawasanTheme.colors.textMuted,
+                                        ),
+                                    )
+                                }
                             }
                         }
                         VerticalDivider(color = WawasanTheme.colors.border)

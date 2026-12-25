@@ -87,7 +87,11 @@ class EveryScreenSizeTest {
     @Config(qualifiers = "w840dp-h1100dp-mdpi")
     fun `a tablet`() = every("tablet", AppThemeMode.DARK)
 
-    private fun every(situation: String, theme: AppThemeMode, textScale: Float = 1f) {
+    @Test
+    @Config(qualifiers = "w915dp-h412dp-land-xhdpi")
+    fun `a phone on its side`() = every("melintang", AppThemeMode.DARK, isCompared = false)
+
+    private fun every(situation: String, theme: AppThemeMode, textScale: Float = 1f, isCompared: Boolean = true) {
         Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, textScale)
         var page by mutableStateOf(pages.keys.first())
         compose.setContent {
@@ -101,7 +105,7 @@ class EveryScreenSizeTest {
             page = name
             compose.waitForIdle()
             if (name == "tetapan") compose.waitForFiles()
-            val seen = runCatching { compose.runOnUiThread { draw().keep("saiz/$situation-$name") } }
+            val seen = runCatching { if (isCompared) compose.runOnUiThread { draw().keep("saiz/$situation-$name") } }
             val read = runCatching { compose.assertReadable("$situation, $name") }
             listOfNotNull(seen.exceptionOrNull()?.message, read.exceptionOrNull()?.message).joinToString("\n").ifEmpty { null }
         }

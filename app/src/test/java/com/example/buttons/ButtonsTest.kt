@@ -57,6 +57,8 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
@@ -494,6 +496,24 @@ class ButtonsTest {
             back()
         }
     }
+
+    private fun reachesEveryTab() {
+        openShell(isAdmin = true)
+        // A column without room squeezes its last child to nothing, so its height says whether it is there.
+        listOf("booking", "documents", "calendar", "more", "dashboard").forEach { name ->
+            compose.onNodeWithTag("nav_$name").also { runCatching { it.performScrollTo() } }.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            tab(name)
+            compose.onNodeWithTag("nav_$name").assertIsSelected()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w915dp-h412dp-land-xhdpi")
+    fun `a phone on its side reaches every page`() = reachesEveryTab()
+
+    @Test
+    @Config(qualifiers = "w640dp-h340dp-land-xhdpi")
+    fun `a small phone on its side reaches every page`() = reachesEveryTab()
 
     @Test
     fun `pictures of the documents in the dark theme`() = documentPictures(AppThemeMode.DARK, "gelap")
