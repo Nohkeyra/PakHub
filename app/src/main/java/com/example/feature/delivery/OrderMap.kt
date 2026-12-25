@@ -8,37 +8,22 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.BitmapDrawable
 import android.view.MotionEvent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,28 +31,19 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
-import com.example.core.designsystem.ErrorNotice
-import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.WawasanMotion
-import com.example.core.permissions.PermissionNotice
-import com.example.core.permissions.PermissionSettings
 import com.example.data.repository.MapPoint
-import com.example.feature.more.BusyButton
 import com.example.ui.theme.WawasanMapRestaurant
 import com.example.ui.theme.WawasanMapVenue
 import com.example.ui.theme.WawasanTheme
@@ -130,18 +106,20 @@ object MapFiles {
 }
 
 /** The map draws with OpenGL ES 3, which a few very old phones do not have. They see an empty ground. */
-private fun hasMaps(context: Context): Boolean =
+internal fun hasMaps(context: Context): Boolean =
     (context.getSystemService(ActivityManager::class.java)?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) >= 0x30000
 
 /** The colours of the map: shades of one colour, so that only the rider and the road stand out. */
-private enum class MapColors(vararg val colors: Pair<String, String>) {
+internal enum class MapColors(vararg val colors: Pair<String, String>) {
     DARK(
         "land" to "#1F2123", "green" to "#26292B", "water" to "#141618", "path" to "#3A3D41", "small" to "#54585E",
         "mid" to "#9A9EA4", "big" to "#D5D7DA", "low" to "#303338", "high" to "#4B4F56", "text" to "#FFFFFF", "halo" to "#17181A",
+        "fire" to "#FFB02E", "hall" to "#FFDEA6",
     ),
     LIGHT(
         "land" to "#F6EFE3", "green" to "#EAE4D2", "water" to "#D9D3C7", "path" to "#E5DBCA", "small" to "#FFFFFF",
         "mid" to "#FFFFFF", "big" to "#FFFFFF", "low" to "#E6DAC8", "high" to "#CDBDA7", "text" to "#3A2C22", "halo" to "#FFFDF8",
+        "fire" to "#FF6B00", "hall" to "#7A3600",
     ),
     ;
 
@@ -153,7 +131,9 @@ private enum class MapColors(vararg val colors: Pair<String, String>) {
         }
 }
 
-private class MapSheetState(val view: MapView?) {
+internal class MapSheetState(val view: MapView?) {
+    /** Raised to load the map anew, after the network was gone. */
+    var tries by mutableStateOf(0)
     var map by mutableStateOf<MapLibreMap?>(null)
 
     /** Null while the colours change: everything drawn on the map goes with its style. */
@@ -161,7 +141,7 @@ private class MapSheetState(val view: MapView?) {
 }
 
 @Composable
-private fun rememberMapSheet(start: MapPoint, tilt: Double): MapSheetState {
+internal fun rememberMapSheet(start: MapPoint, tilt: Double, zoom: Double = START_ZOOM): MapSheetState {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val colors = if (WawasanTheme.colors.isDark) MapColors.DARK else MapColors.LIGHT
@@ -175,7 +155,7 @@ private fun rememberMapSheet(start: MapPoint, tilt: Double): MapSheetState {
             .attributionEnabled(false)
             .compassEnabled(false)
             .foregroundLoadColor(colors.ground.toArgb())
-            .camera(CameraPosition.Builder().target(start.onMap()).zoom(START_ZOOM).tilt(tilt).build())
+            .camera(CameraPosition.Builder().target(start.onMap()).zoom(zoom).tilt(tilt).build())
         val view = MapView(context, options)
         // A finger on the map moves the map and not the page around it.
         view.setOnTouchListener { touched, event ->
@@ -208,7 +188,7 @@ private fun rememberMapSheet(start: MapPoint, tilt: Double): MapSheetState {
         }
     }
     val map = state.map
-    LaunchedEffect(map, colors) {
+    LaunchedEffect(map, colors, state.tries) {
         state.style = null
         map?.setStyle(Style.Builder().fromJson(colors.style(context))) { if (state.map != null) state.style = it }
     }
@@ -217,7 +197,7 @@ private fun rememberMapSheet(start: MapPoint, tilt: Double): MapSheetState {
 
 /** The map with the names of its makers, which they ask for. */
 @Composable
-private fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp) {
+internal fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp, creditAt: Alignment = Alignment.BottomEnd) {
     val ground = if (WawasanTheme.colors.isDark) MapColors.DARK.ground else MapColors.LIGHT.ground
     Box(modifier = modifier.background(ground)) {
         if (state.view != null) AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize().clipToBounds())
@@ -226,7 +206,7 @@ private fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp) 
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(creditAt)
                 .padding(bottom = foot)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), MaterialTheme.shapes.extraSmall)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -322,7 +302,7 @@ fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modi
 }
 
 /** Does nothing on a style that is already replaced or closed: the map throws at whoever touches one. */
-private fun Style.show(source: String, shapes: List<Feature>) {
+internal fun Style.show(source: String, shapes: List<Feature>) {
     if (isFullyLoaded) getSourceAs<GeoJsonSource>(source)?.setGeoJson(FeatureCollection.fromFeatures(shapes))
 }
 
@@ -336,7 +316,7 @@ private const val MAX_FIT_ZOOM = 16.0
 private const val TILT = 50.0
 private const val BEARING = -12.0
 
-private fun MapPoint.onMap() = LatLng(latitude, longitude)
+internal fun MapPoint.onMap() = LatLng(latitude, longitude)
 
 /** A round pin with a point below it. The rider is a little larger. */
 internal fun pinPicture(context: Context, kind: MapPinKind, fill: Int, ink: Int): BitmapDrawable {
@@ -373,95 +353,3 @@ internal fun pinPicture(context: Context, kind: MapPinKind, fill: Int, ink: Int)
     }
     return BitmapDrawable(context.resources, picture)
 }
-
-/** Move the map under a fixed pin, or let the phone say where it is, then confirm. */
-@Composable
-fun MapPickerDialog(
-    latitude: Double?,
-    longitude: Double?,
-    onPick: (Double, Double) -> Unit,
-    onDismiss: () -> Unit,
-    findPlace: suspend (Context) -> CurrentPlace.Answer = CurrentPlace::find,
-) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            // Flat, so that the tip of the pin is exactly the middle of the map.
-            val sheet = rememberMapSheet(MapPoint(latitude ?: RESTAURANT_LATITUDE, longitude ?: RESTAURANT_LONGITUDE), tilt = 0.0)
-            LaunchedEffect(sheet.map) { sheet.map?.uiSettings?.isTiltGesturesEnabled = false }
-            val here = rememberHere(findPlace) {
-                sheet.map?.animateCamera(CameraUpdateFactory.newLatLngZoom(it.onMap(), HERE_ZOOM))
-            }
-            Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    MapSheet(sheet, Modifier.fillMaxSize())
-                    Icon(
-                        Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        // The tip of the pin, not its middle, marks the place.
-                        modifier = Modifier.size(48.dp).offset(y = (-22).dp),
-                    )
-                    // Above the names of the makers of the map.
-                    RoundIconButton(
-                        Icons.Rounded.MyLocation, stringResource(R.string.map_here), here.find,
-                        Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 40.dp).testTag("map_here"), isBusy = here.isBusy,
-                    )
-                }
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (here.problem) {
-                        HereProblem.NOT_ALLOWED ->
-                            PermissionNotice(stringResource(R.string.map_here_not_allowed)) { PermissionSettings.openApp(here.context) }
-                        HereProblem.SWITCHED_OFF -> ErrorNotice(stringResource(R.string.rider_no_gps), onRetry = here.find)
-                        HereProblem.NOT_FOUND -> ErrorNotice(stringResource(R.string.map_here_not_found), onRetry = here.find)
-                        null -> Text(stringResource(R.string.map_pick_hint), color = MaterialTheme.colorScheme.onBackground)
-                    }
-                    BusyButton(
-                        stringResource(R.string.map_pick_confirm),
-                        enabled = sheet.map != null,
-                        onClick = { sheet.map?.cameraPosition?.target?.let { onPick(it.latitude, it.longitude) } },
-                    )
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.booking_picker_cancel)) }
-                }
-            }
-        }
-    }
-}
-
-private enum class HereProblem { NOT_ALLOWED, SWITCHED_OFF, NOT_FOUND }
-
-private class Here(val context: Context, val find: () -> Unit, val isBusy: Boolean, val problem: HereProblem?)
-
-/** Asks for the permission when it is needed, then for the place. Closing the map stops the search. */
-@Composable
-private fun rememberHere(findPlace: suspend (Context) -> CurrentPlace.Answer, onFound: (MapPoint) -> Unit): Here {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val show by rememberUpdatedState(onFound)
-    var isBusy by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<HereProblem?>(null) }
-    fun look() {
-        if (isBusy) return
-        isBusy = true
-        problem = null
-        scope.launch {
-            when (val answer = findPlace(context)) {
-                is CurrentPlace.Answer.Found -> show(answer.point)
-                CurrentPlace.Answer.SwitchedOff -> problem = HereProblem.SWITCHED_OFF
-                CurrentPlace.Answer.NotFound -> problem = HereProblem.NOT_FOUND
-            }
-            isBusy = false
-        }
-    }
-    val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { given ->
-        if (given.values.any { it }) look() else problem = HereProblem.NOT_ALLOWED
-    }
-    // Back from the settings of Android with the permission given.
-    LifecycleResumeEffect(Unit) {
-        if (problem == HereProblem.NOT_ALLOWED && CurrentPlace.isAllowed(context)) problem = null
-        onPauseOrDispose {}
-    }
-    return Here(context, { if (CurrentPlace.isAllowed(context)) look() else asking.launch(CurrentPlace.permissions) }, isBusy, problem)
-}
-
-/** Near enough to see which building it is. */
-private const val HERE_ZOOM = 17.0

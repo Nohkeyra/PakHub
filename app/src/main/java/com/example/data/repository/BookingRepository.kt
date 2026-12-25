@@ -9,6 +9,7 @@ import com.example.data.remote.GenericApiErrorDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.remote.SendQuotationRequestDto
 import com.example.data.remote.WawasanApiService
+import com.example.domain.booking.DishPcs
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.billingAddressToKeep
 import com.google.firebase.Firebase
@@ -45,7 +46,8 @@ interface BookingRepository {
 
     /** Returns the address the quotation went to, or null when it was not sent. */
     suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String): String?
-    suspend fun searchLocations(query: String): List<LocationSuggestionDto>
+    /** Null when the server did not answer. */
+    suspend fun searchLocations(query: String): List<LocationSuggestionDto>?
 
     /** The address of a point picked on the map, or null when it could not be found. */
     suspend fun addressAt(latitude: Double, longitude: Double): String?
@@ -78,7 +80,7 @@ class RemoteBookingRepository(
         try {
             val body = apiService.getMenu().body()
             if (body != null && body.items.isNotEmpty()) {
-                return@withContext MenuLoad(body.items, isFallback = body.isDefault)
+                return@withContext MenuLoad(DishPcs.mark(body.items, loadBundledMenu()), isFallback = body.isDefault)
             }
         } catch (e: CancellationException) {
             throw e
@@ -140,14 +142,14 @@ class RemoteBookingRepository(
             }
         }
 
-    override suspend fun searchLocations(query: String): List<LocationSuggestionDto> =
+    override suspend fun searchLocations(query: String): List<LocationSuggestionDto>? =
         withContext(Dispatchers.IO) {
             try {
-                apiService.searchLocations(query).body()?.suggestions.orEmpty()
+                apiService.searchLocations(query).body()?.suggestions
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                emptyList()
+                null
             }
         }
 

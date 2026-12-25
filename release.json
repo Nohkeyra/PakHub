@@ -2,10 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Fill in your finance office's email once. We ask them, and once they accept, invoices go there with a copy to you"
+      "For the admin: invoices unpaid for 30 days are on the first page, with a reminder e-mail ready to send"
     ],
     "ms": [
-      "Isi e-mel kewangan syarikat sekali sahaja. Kami minta pengesahan mereka, kemudian invois dihantar ke sana dengan salinan kepada anda"
+      "Untuk admin: invois yang belum dibayar 30 hari ada di Utama, dengan e-mel ingatan yang siap untuk dihantar"
     ]
   }
 }

@@ -27,12 +27,25 @@ data class MenuDish(
     val suitability: String? = null,
     val available: Boolean = true,
     val image: String? = null,
+    /** Set by the menu on a dish counted by the piece: how many pieces per person its price covers. */
+    val pricePcs: Int? = null,
+    /** Set by the customer on such a dish: how many pieces each person gets. */
+    val pcsPerPax: Int? = null,
 ) {
     fun name(english: Boolean): String =
         if (english) nameEn.ifBlank { nameBm } else nameBm.ifBlank { nameEn }
 
     fun description(english: Boolean): String =
         if (english) descEn.ifBlank { descBm } else descBm.ifBlank { descEn }
+
+    /** The name as documents write it, with the pieces per person. */
+    fun orderedName(english: Boolean): String = DishPcs.nameWith(name(english), pcsPerPax)
+
+    /** As it is sent: the number is already in both names, so any version of the server writes it, once. */
+    fun asOrdered(): MenuDish = copy(nameEn = DishPcs.nameWith(nameEn, pcsPerPax), nameBm = DishPcs.nameWith(nameBm, pcsPerPax), pcsPerPax = null)
+
+    /** As the [menu] offers this dish now: it keeps its number, or starts at the pieces the price covers. */
+    fun countedAs(menu: MenuDish): MenuDish = copy(pcsPerPax = menu.pricePcs?.let { start -> pcsPerPax?.takeIf { it in DishPcs.RANGE } ?: start })
 
     val isDrink: Boolean get() = category == DRINKS
 
@@ -82,9 +95,12 @@ data class BookingDraft(
         val meal = BookingMeal.entries.firstOrNull { it.menuCategory == dish.category }
         return copy(
             meals = if (meal == null || meal in meals) meals else meals + meal,
-            dishes = if (dishes.any { it.id == dish.id }) dishes else dishes + dish,
+            dishes = if (dishes.any { it.id == dish.id }) dishes else dishes + dish.countedAs(dish),
         )
     }
+
+    fun withPcs(dishId: String, pcs: Int): BookingDraft =
+        copy(dishes = dishes.map { if (it.id == dishId) it.copy(pcsPerPax = pcs.coerceIn(DishPcs.RANGE)) else it })
 
     fun paxFor(meal: BookingMeal): Int = paxByMeal?.get(meal) ?: pax
 

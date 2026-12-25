@@ -13,9 +13,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.core.app.ApplicationProvider
@@ -305,6 +308,54 @@ class BookingScreenTest {
         assertEquals(listOf("dish ${draft.dishes.first().id}"), actions.calls)
     }
 
+    @Test fun kuihStep() = kuihStep("2-menu-kuih", AppThemeMode.DARK)
+
+    @Test fun kuihStepInLight() = kuihStep("2-menu-kuih-cerah", AppThemeMode.LIGHT)
+
+    /** The box of a chosen kuih asks how many pieces each person gets; no other box does. */
+    private fun kuihStep(name: String, theme: AppThemeMode) {
+        val kuih = menu.first { it.id == "kuih_muih_campur_sarapan" }
+        val breakfast = menu.filter { it.category == "breakfast" }
+        var order by mutableStateOf(draft.copy(meals = listOf(BookingMeal.BREAKFAST), dishes = breakfast.take(1)).with(kuih))
+        val live = object : BookingActions by actions {
+            override fun edit(change: (BookingDraft) -> BookingDraft) { order = change(order) }
+        }
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(theme) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        BookingScreen(BookingUiState(step = 2, draft = order, menu = menu, isMenuLoading = false), live, AppLanguage.BAHASA_MELAYU, onViewOrders = {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("booking_menu_grid").performScrollToNode(hasTestTag("dish_${kuih.id}"))
+        compose.onNodeWithTag("booking_menu_grid").performTouchInput { swipe(Offset(centerX, height * 0.6f), Offset(centerX, height * 0.4f), 400) }
+        compose.waitForIdle()
+        fun pcs() = order.dishes.first { it.id == kuih.id }.pcsPerPax
+        assertEquals(2, pcs())
+        val more = compose.onNodeWithContentDescription("Kuih Muih Campur: tambah satu")
+        val less = compose.onNodeWithContentDescription("Kuih Muih Campur: kurang satu")
+        less.performClick()
+        assertEquals(1, pcs())
+        less.assertIsNotEnabled()
+        repeat(9) { more.performClick() }
+        assertEquals(10, pcs())
+        more.assertIsNotEnabled()
+        repeat(6) { less.performClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("4 pcs").assertIsDisplayed()
+        assertEquals(emptyList<String>(), actions.calls)
+        picture(name)
+    }
+
+    @Test
+    fun `the review names the pieces of kuih`() {
+        val kuih = menu.first { it.id == "kuih_muih_campur_sarapan" }
+        show("4-semak-kuih", BookingUiState(step = 4, draft = draft.with(kuih).withPcs(kuih.id, 4)))
+        compose.onNodeWithText("4 pcs per pax").assertExists()
+    }
+
     @Test
     fun `a chosen dish flies to the foot of the page`() {
         compose.mainClock.autoAdvance = false
@@ -351,6 +402,30 @@ class BookingScreenTest {
         BookingUiState(step = 2, draft = draft, menu = menu, isMenuLoading = false),
         AppThemeMode.LIGHT,
     )
+
+    @Test
+    fun `the rule of sixty is said on its own days only`() {
+        val rule = "Hujung minggu dan cuti umum memerlukan minimum 60 pax."
+        var state by mutableStateOf(BookingUiState(step = 1, draft = draft.copy(date = "", pax = 50, paxByMeal = null)))
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(AppThemeMode.DARK) {
+                    BookingScreen(state, actions, AppLanguage.BAHASA_MELAYU, onViewOrders = {})
+                }
+            }
+        }
+        fun said(step: Int, date: String, pax: Int, isSaid: Boolean) {
+            state = state.copy(step = step, draft = state.draft.copy(date = date, pax = pax))
+            compose.waitForIdle()
+            compose.onAllNodesWithText(rule).assertCountEquals(if (isSaid) 1 else 0)
+        }
+        said(1, "", 50, false)
+        said(3, "2026-12-28", 50, false) // Monday
+        said(3, "2026-12-26", 50, true) // Saturday, at once and without pressing on
+        said(3, "2026-12-26", 60, false)
+        said(3, "2026-12-25", 59, true) // Friday, Christmas
+        said(1, "2026-12-26", 50, true) // back to change the number
+    }
 
     @Test
     fun `a missing meal is said once, beside the meals`() {
@@ -447,7 +522,9 @@ class BookingScreenTest {
         override fun submit(lang: String) { calls += "submit $lang" }
         override fun discardUnconfirmed() { calls += "discard" }
         override fun startNew() { calls += "new" }
-        override fun pickOnMap(latitude: Double, longitude: Double) { calls += "map" }
+        override fun pickOnMap(place: com.example.domain.model.PickedPlace) { calls += "map" }
+        override fun typeLocation(text: String) { calls += "typed $text" }
+        override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
         override fun sendVerificationEmail() { calls += "verify" }
         override fun emailVerified() { calls += "verified" }
     }

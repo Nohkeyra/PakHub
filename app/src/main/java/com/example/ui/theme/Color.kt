@@ -43,3 +43,7 @@ val WawasanLightSuccess = Color(0xFF256B2A)
 // The pins of the map, the same in both themes. The rider has the brand colour.
 val WawasanMapVenue = Color(0xFFC62828)
 val WawasanMapRestaurant = Color(0xFF4A342A)
+
+/** The lit neon tick of a confirmed finance e-mail, the one sign in the app that glows, and its dark line. */
+val WawasanLit = Color(0xFF39FF14)
+val WawasanLitLine = Color(0xFF0B4D1C)

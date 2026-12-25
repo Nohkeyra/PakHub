@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import coil.Coil
 import coil.ImageLoader
 import com.example.ui.OrderMessageUiState
@@ -26,9 +28,12 @@ import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
 import com.example.data.remote.InboxMessageDto
+import com.example.feature.booking.BookingMenuStep
 import com.example.feature.booking.DishPopUp
 import com.example.feature.calendar.NoteActions
 import com.example.data.remote.SessionCountDto
+import com.example.domain.booking.BookingDraft
+import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.MenuDish
 import com.example.domain.calendar.CalendarMonth
 import com.example.domain.model.AuthenticatedSession
@@ -57,6 +62,7 @@ import com.example.ui.InboxUiState
 import com.example.ui.MenuAdminUiState
 import com.example.ui.PricingUiState
 import com.example.ui.theme.AppThemeMode
+import com.example.delivery.PlacePages
 import com.example.ui.theme.RestoranWawasanTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Before
@@ -163,6 +169,13 @@ class EveryScreenSizeTest {
         "hidangan" to {
             DishPopUp(dishes[1].copy(descBm = "Ayam goreng lembut dimasak dalam sos cili tomato yang pekat, manis dan pedas"), false, false, {}, {}, Modifier)
         },
+        "menu-kuih" to {
+            val kuih = MenuDish("kuih", "Kuih Muih Campur", "Kuih Muih Campur", category = "lunch", image = "/assets/dishes/cutouts/kuih_muih_campur.webp", pricePcs = 2)
+            BookingMenuStep(
+                BookingDraft(meals = listOf(BookingMeal.LUNCH)).with(kuih).withPcs("kuih", 10), listOf(kuih) + dishes, false, false, false,
+                {}, {}, {}, PaddingValues(20.dp), {}, { Modifier },
+            )
+        },
         "profil" to { ProfileScreen(session, UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd"), true, AccountUiState(), true, true, {}, {}, {}, {}) },
         "tetapan" to { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") },
         "lagi" to { MoreScreen(session, false, false, {}, {}, {}, {}, menu = { MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}) }) },
@@ -176,6 +189,9 @@ class EveryScreenSizeTest {
             )
         },
         "mesej" to { InboxScreen(InboxUiState(messages, unread = 1), listOf(order), {}, {}, {}) },
+        "peta-senarai" to { PlacePages.List() },
+        "peta-besar" to { PlacePages.Large() },
+        "majlis-di-mana" to { PlacePages.Sheet() },
         "kunci" to { LockScreen(onUnlock = {}) },
         "selamat-datang" to { WelcomeScreen({}, {}, {}, {}) },
     )

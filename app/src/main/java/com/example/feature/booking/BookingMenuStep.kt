@@ -35,7 +35,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,11 +53,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -63,6 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.bleed
@@ -71,6 +77,7 @@ import com.example.core.designsystem.pressScale
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
+import com.example.domain.booking.DishPcs
 import com.example.domain.booking.MenuDish
 import com.example.ui.theme.WawasanTheme
 
@@ -106,7 +113,7 @@ fun BookingMenuStep(
                 (term.isEmpty() || dish.nameEn.contains(term, true) || dish.nameBm.contains(term, true))
         }
     }
-    val selectedIds = remember(draft.dishes) { draft.dishes.map { it.id }.toSet() }
+    val chosen = remember(draft.dishes) { draft.dishes.associateBy { it.id } }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 148.dp),
@@ -169,7 +176,9 @@ fun BookingMenuStep(
                     DishCard(
                         dish = dish,
                         english = english,
-                        selected = dish.id in selectedIds,
+                        selected = dish.id in chosen,
+                        pcs = chosen[dish.id]?.pcsPerPax,
+                        onPcs = { pcs -> onEdit { it.withPcs(dish.id, pcs) } },
                         onToggle = { onToggleDish(dish) },
                         onDetails = { onOpenDish(dish) },
                         pictureModifier = pictureModifier(dish),
@@ -258,6 +267,9 @@ private fun DishCard(
     dish: MenuDish,
     english: Boolean,
     selected: Boolean,
+    /** Pieces per person, only for a chosen dish that is counted by the piece. */
+    pcs: Int?,
+    onPcs: (Int) -> Unit,
     onToggle: () -> Unit,
     onDetails: () -> Unit,
     pictureModifier: Modifier,
@@ -272,7 +284,7 @@ private fun DishCard(
     val lift = animateFloatAsState(if (selected) 1.06f else 1f, WawasanMotion.settle(), label = "dishLift")
     val press = remember { MutableInteractionSource() }
     Box(modifier = Modifier.pressScale(press), contentAlignment = Alignment.TopCenter) {
-        Box(
+        Column(
             modifier = Modifier
                 .padding(top = PLATE_RISE)
                 .fillMaxWidth()
@@ -291,8 +303,8 @@ private fun DishCard(
                 }
                 .semantics { toggleableState = ToggleableState(selected) }
                 .testTag("dish_${dish.id}")
-                .padding(start = 12.dp, end = 12.dp, top = 96.dp, bottom = 12.dp),
-            contentAlignment = Alignment.Center,
+                .padding(top = 96.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = dish.name(english),
@@ -301,8 +313,9 @@ private fun DishCard(
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.heightIn(min = 40.dp).wrapContentHeight(),
+                modifier = Modifier.padding(horizontal = 12.dp).heightIn(min = 40.dp).wrapContentHeight(),
             )
+            if (selected && pcs != null) PcsRow(dish.name(english), pcs, onPcs)
         }
         DishPicture(
             dish.image,
@@ -332,5 +345,38 @@ private fun DishCard(
                 )
             }
         }
+    }
+}
+
+/** "− 4 pcs per pax +" inside the card of the dish. Very large text takes the line above the buttons. */
+@Composable
+private fun PcsRow(name: String, pcs: Int, onPcs: (Int) -> Unit) {
+    val words: @Composable (Modifier) -> Unit = { modifier ->
+        Column(
+            modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.testTag("dish_pcs"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.booking_pcs, pcs), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                stringResource(R.string.booking_per_pax),
+                style = MaterialTheme.typography.labelMedium,
+                color = WawasanTheme.colors.accentSoftContent,
+            )
+        }
+    }
+    val isLarge = LocalDensity.current.fontScale > 1.3f
+    if (isLarge) words(Modifier.padding(top = 4.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        RoundIconButton(
+            Icons.Rounded.Remove, stringResource(R.string.booking_pax_less, name), { onPcs(pcs - 1) }, enabled = pcs > DishPcs.RANGE.first,
+        )
+        if (!isLarge) words(Modifier.weight(1f))
+        RoundIconButton(
+            Icons.Rounded.Add, stringResource(R.string.booking_pax_more, name), { onPcs(pcs + 1) }, enabled = pcs < DishPcs.RANGE.last,
+        )
     }
 }

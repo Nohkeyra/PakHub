@@ -73,6 +73,7 @@ import com.example.feature.billing.PricingScreen
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.dashboard.DashboardScreen
+import com.example.delivery.PlacePages
 import com.example.feature.delivery.TrackingPage
 import com.example.feature.delivery.ridden
 import com.example.feature.documents.RevisionsScreen
@@ -103,6 +104,7 @@ import com.example.ui.ConflictsUiState
 import com.example.ui.ConsolidatedUiState
 import com.example.ui.MenuAdminUiState
 import com.example.ui.MenuAdminViewModel
+import com.example.ui.PlaceSearch
 import com.example.ui.PricingUiState
 import com.example.ui.RevisionsUiState
 import com.example.ui.theme.AppThemeMode
@@ -845,7 +847,7 @@ class ScreensTest {
         )
         show(theme) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                BookingDetailsStep(draft, emptyMap(), emptyList(), false, false, {}, {}, {}, { _, _ -> }, financeOffice = office)
+                BookingDetailsStep(draft, emptyMap(), PlaceSearch(), false, {}, PlacePages.Nothing, financeOffice = office)
             }
         }
         compose.onNodeWithTag("booking_finance_email").performScrollTo()

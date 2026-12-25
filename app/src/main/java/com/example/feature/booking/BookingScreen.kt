@@ -250,15 +250,11 @@ private fun WizardStep(
                                 BookingUiState.DETAILS_STEP -> BookingDetailsStep(
                                     draft = state.draft,
                                     issues = state.issues,
-                                    locationSuggestions = state.locationSuggestions,
-                                    isAddressMissing = state.isAddressMissing,
+                                    placeSearch = state.placeSearch,
                                     english = english,
                                     onEdit = actions::edit,
-                                    onSearchLocation = actions::searchLocation,
-                                    onPickLocation = actions::pickLocation,
-                                    onPickOnMap = actions::pickOnMap,
+                                    places = actions,
                                     savedLocations = savedLocations,
-                                    onPickSaved = actions::pickSavedLocation,
                                     financeOffice = state.financeOffice,
                                 )
                                 else -> BookingSummary(state.draft, english, onEditStep = actions::goTo, onPreview = onPreview, invoiceTo = state.invoiceTo())

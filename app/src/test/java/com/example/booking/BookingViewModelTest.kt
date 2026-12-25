@@ -7,6 +7,7 @@ import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.LocationSuggestionDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.BookingRepository
+import com.example.data.repository.MapPoint
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
 import com.example.domain.booking.BookingEventType
@@ -14,14 +15,17 @@ import com.example.domain.booking.BookingField
 import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.MenuDish
+import com.example.domain.model.PickedPlace
 import com.example.ui.BookingUiState
 import com.example.ui.BookingViewModel
+import com.example.ui.PlaceSearch
 import com.example.ui.QuotationEmailStatus
 import com.example.domain.model.UserProfileRecord
 import com.example.domain.booking.withCompany
 import com.example.domain.billing.FinanceAnswer
 import com.example.domain.billing.FinanceOffice
 import com.example.ui.SubmitError
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -44,6 +48,7 @@ class BookingViewModelTest {
     private val repository = FakeRepository(listOf(nasi, ayam))
     private val store = FakeStore()
     private var keys = 0
+    private val clock = UnconfinedTestDispatcher()
 
     private fun viewModel(uid: String = "uid") = BookingViewModel(
         uid = uid,
@@ -66,7 +71,7 @@ class BookingViewModelTest {
     }
 
     @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun setUp() = Dispatchers.setMain(clock)
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -248,6 +253,57 @@ class BookingViewModelTest {
         assertEquals("QT0001", model.state.value.confirmation?.reference)
     }
 
+    @Test
+    fun `searching leaves the place in the form alone until one is picked`() {
+        val seri = LocationSuggestionDto(title = "Dewan Seri", displayName = "Dewan Seri, Presint 16", lat = 2.9, lng = 101.6)
+        val late = CompletableDeferred<List<LocationSuggestionDto>?>()
+        val answers = ArrayDeque<CompletableDeferred<out List<LocationSuggestionDto>?>>(listOf(late, CompletableDeferred(listOf(seri)), CompletableDeferred<List<LocationSuggestionDto>?>().also { it.complete(null) }))
+        repository.search = { answers.removeFirst().await() }
+        val model = viewModel()
+        model.fill()
+        model.searchLocation("dewan")
+        clock.scheduler.advanceUntilIdle()
+        assertTrue(model.state.value.placeSearch.isBusy)
+        model.searchLocation("dewan seri")
+        late.complete(emptyList())
+        clock.scheduler.advanceUntilIdle()
+        assertEquals(PlaceSearch(listOf(seri)), model.state.value.placeSearch)
+        assertEquals("Putrajaya", model.state.value.draft.location)
+        model.searchLocation("dewan seri 2")
+        clock.scheduler.advanceUntilIdle()
+        assertEquals(PlaceSearch(isFailed = true), model.state.value.placeSearch)
+        model.pickLocation(seri)
+        assertEquals("Dewan Seri, Presint 16" to 2.9, model.state.value.draft.let { it.location to it.latitude })
+        model.typeLocation(" Rumah Ali ")
+        assertEquals("Rumah Ali" to null, model.state.value.draft.let { it.location to it.latitude })
+        assertEquals(PlaceSearch(), model.state.value.placeSearch)
+    }
+
+    @Test
+    fun `an address that comes late joins the name, but never a place chosen after it`() {
+        val point = MapPoint(2.9, 101.6)
+        var answer = CompletableDeferred<String?>()
+        repository.address = { answer.await() }
+        val model = viewModel()
+        model.pickOnMap(PickedPlace(point, "Dewan Seri"))
+        assertEquals("Dewan Seri" to 2.9, model.state.value.draft.let { it.location to it.latitude })
+        answer.complete("Presint 16, Putrajaya")
+        assertEquals("Dewan Seri, Presint 16, Putrajaya", model.state.value.draft.location)
+        // The app was closed: the place is still there.
+        assertEquals("Dewan Seri, Presint 16, Putrajaya" to 2.9, viewModel().state.value.draft.let { it.location to it.latitude })
+
+        answer = CompletableDeferred()
+        model.pickOnMap(PickedPlace(point, "Dewan Lain"))
+        model.typeLocation("Rumah Ali")
+        answer.complete("Presint 1")
+        assertEquals("Rumah Ali", model.state.value.draft.location)
+
+        answer = CompletableDeferred<String?>().also { it.complete(null) }
+        model.pickOnMap(PickedPlace(point, "Dewan Tiga"))
+        assertEquals("Dewan Tiga", model.state.value.draft.location)
+        assertEquals(101.6, model.state.value.draft.longitude!!, 0.0)
+    }
+
     private class FakeStore : BookingDraftStore {
         val saved = mutableMapOf<String, SavedBooking>()
         override fun load(uid: String) = saved[uid]
@@ -272,8 +328,10 @@ class BookingViewModelTest {
             return answers.removeFirst()
         }
         override suspend fun sendQuotation(orderId: String, email: String, name: String, lang: String) = email
-        override suspend fun searchLocations(query: String) = emptyList<LocationSuggestionDto>()
-        override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
+        var search: suspend (String) -> List<LocationSuggestionDto>? = { emptyList() }
+        var address: suspend () -> String? = { null }
+        override suspend fun searchLocations(query: String) = search(query)
+        override suspend fun addressAt(latitude: Double, longitude: Double): String? = address()
         override suspend fun sendVerificationEmail() = true
         override suspend fun requestCancellation(orderId: String) = AdminActionResult.Success(Unit)
         override suspend fun remindRestaurant(orderId: String) = AdminActionResult.Success(Unit)
