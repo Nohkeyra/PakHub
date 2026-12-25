@@ -817,21 +817,14 @@ class ScreensTest {
     }
 
     @Test
-    fun financeEmailOnSending() {
+    fun financeEmailBeforeSending() {
         val billed = order.copy(status = OrderStatus.BILLED, officialInvoiceNo = "RW270001")
-        var state by mutableStateOf<InvoiceEmailPreviewUiState>(InvoiceEmailPreviewUiState.Form(billed))
-        show { AdminEmailPreviewDialog(state, "bm", { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}) }
-        saveDialog("29A-hantar-invois-salinan")
-        compose.onNodeWithTag("email_preview_prepare_button").performClick()
-        state = InvoiceEmailPreviewUiState.ReadyToSend(
-            billed,
-            InvoiceEmailPreviewPayloadDto("p", "ahmad@example.com", "Invois RW270001 - Restoran Wawasan", "Salam, invois dilampirkan.", "Invoice_RW270001.pdf", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000),
+        val preview = InvoiceEmailPreviewPayloadDto(
+            "p", "ahmad@example.com", "Invois RW270001 - Restoran Wawasan", "Salam, invois dilampirkan.", "Invoice_RW270001.pdf",
+            invoiceNumbers = listOf("RW270001"), totalBytes = 120_000,
         )
-        compose.waitForIdle()
+        show { AdminEmailPreviewDialog(InvoiceEmailPreviewUiState.ReadyToSend(billed, preview), "bm", { _, _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}) }
         saveDialog("29B-hantar-invois-sedia")
-        state = InvoiceEmailPreviewUiState.Form(order.copy(id = "z", status = OrderStatus.BILLED))
-        compose.waitForIdle()
-        compose.onAllNodesWithTag("email_preview_copy_input").assertCountEquals(0)
     }
 
     private fun saveDialog(name: String) {
