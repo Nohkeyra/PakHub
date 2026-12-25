@@ -896,7 +896,7 @@ class ScreensTest {
         val preview = InvoiceEmailPreviewPayloadDto(
             "p", "kewangan@example.com", "[Restoran Wawasan] Ingatan bayaran: Invois RW270001",
             "Salam hormat Contoh Sdn Bhd,\n\nRekod kami menunjukkan invois di bawah, bertarikh 24/11/2026, belum dibayar. " +
-                "Invois dilampirkan semula bersama butiran bank untuk memudahkan urusan tuan/puan.\n\n" +
+                "Invois dilampirkan semula bersama butiran bank untuk memudahkan urusan tuan/puan. Abaikan emel ini jika bayaran telah dibuat.\n\n" +
                 "No. invois: RW270001\nJumlah belum dibayar: RM 900.00",
             "Invoice_RW270001.pdf", cc = "ahmad@example.com", invoiceNumbers = listOf("RW270001"), totalBytes = 120_000,
         )
