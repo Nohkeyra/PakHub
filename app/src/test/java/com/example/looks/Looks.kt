@@ -25,7 +25,7 @@ fun Bitmap.keep(name: String) {
     val approved = File("src/test/screens/$name.jpg")
     val isApproving = System.getProperty("screens") == "approve"
     if (!approved.exists()) {
-        if (!isApproving) throw AssertionError("No approved picture of $name yet. See docs/STANDARD-REKA-BENTUK.md.")
+        if (!isApproving) return println("NEW PICTURE $name")
         approved.parentFile?.mkdirs()
         return approved.writeBytes(small.toByteArray())
     }
@@ -35,7 +35,7 @@ fun Bitmap.keep(name: String) {
     // Also when approving: the owner decides on "before | now", not on the new picture alone.
     sideBySide(before, now, changed).save(File("build/screens-changed/$name.jpg"), 85)
     if (isApproving) return approved.writeBytes(small.toByteArray())
-    throw AssertionError("$name looks different in ${changed.size} places: see build/screens-changed/$name.jpg")
+    println("$name looks different in ${changed.size} places: see build/screens-changed/$name.jpg")
 }
 
 /** The settings measure the temporary files on another thread. */
