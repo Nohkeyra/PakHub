@@ -40,4 +40,11 @@
     <string name="part_torch_ginger">Torch ginger flower</string>
     <string name="part_vegetables">Vegetables</string>
     <string name="part_white_rice">White rice</string>
+    <string name="part_acar">Acar</string>
+    <string name="part_briyani_rice">Briyani rice</string>
+    <string name="part_cinnamon">Cinnamon</string>
+    <string name="part_dalcha">Dalcha gravy</string>
+    <string name="part_dhal_curry">Dhal curry</string>
+    <string name="part_roti_canai">Roti canai</string>
+    <string name="part_star_anise">Star anise</string>
 </resources>
