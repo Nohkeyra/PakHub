@@ -17,6 +17,7 @@ import com.example.domain.model.SavedLocation
 import com.example.domain.model.UserProfileRecord
 import com.google.firebase.Firebase
 import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.firestore
@@ -48,6 +49,10 @@ class AccountViewModel(private val container: AppContainer) : ViewModel() {
 
     val usesPassword: Boolean
         get() = Firebase.auth.currentUser?.providerData?.any { it.providerId == EmailAuthProvider.PROVIDER_ID } == true
+
+    /** Signed in with e-mail codes only: no password, no Google. */
+    val usesCode: Boolean
+        get() = Firebase.auth.currentUser?.providerData.orEmpty().none { it.providerId == EmailAuthProvider.PROVIDER_ID || it.providerId == GoogleAuthProvider.PROVIDER_ID }
 
     fun save(stored: UserProfileRecord?, edited: UserProfileRecord) = launchBusy {
         val fields = mapOf<String, Any>(

@@ -64,6 +64,11 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutManagerCompat
+import com.example.core.auth.EmailCodeCheck
+import com.example.core.auth.EmailCodeProblem
+import com.example.core.auth.EmailCodeRequest
+import com.example.core.auth.EmailCodeSending
+import com.example.core.auth.EmailCodes
 import com.example.core.auth.findActivity
 import com.example.core.designsystem.SwipeAction
 import com.example.core.designsystem.SwipeActions
@@ -1037,7 +1042,15 @@ class ButtonsTest {
         compose.waitForIdle()
         compose.onNodeWithTag("welcome_sign_in").performClick()
         compose.waitForIdle()
+        // Google, then a code by e-mail; the password is one tap away and back.
+        compose.onNodeWithTag("google_sign_in_button").assertExists()
+        compose.onNodeWithTag("email_code_submit").assertExists()
+        compose.onNodeWithTag("auth_other_way").performScrollTo().performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("email_auth_submit").assertExists()
+        compose.onNodeWithTag("auth_other_way").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("email_code_submit").assertExists()
         assertTrue(compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -1110,6 +1123,11 @@ class ButtonsTest {
             OperationsApi::class.java.classLoader,
             arrayOf(OperationsApi::class.java),
         ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
+
+        override val emailCodes = object : EmailCodes {
+            override suspend fun send(email: String, lang: String) = EmailCodeSending.Failed(EmailCodeProblem.OFFLINE)
+            override suspend fun check(request: EmailCodeRequest, code: String) = EmailCodeCheck.Failed(EmailCodeProblem.OFFLINE)
+        }
 
         override val weatherRepository = WeatherRepository(
             OkHttpClient.Builder().addInterceptor { chain ->

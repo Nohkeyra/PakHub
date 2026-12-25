@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.core.localization.AppLanguage
 import com.example.core.preferences.UiPreferences
 import com.example.di.AppContainer
 import com.example.feature.auth.AuthScreen
@@ -35,8 +36,12 @@ fun GuestArea(
     onSignedIn: () -> Unit,
     isBookingRequested: Boolean = false,
     onRequestedBookingOpened: () -> Unit = {},
+    /** True while a finished booking waits for the sign-in, so it opens again afterwards. */
+    onBookingWaits: (Boolean) -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(GuestPage.WELCOME) }
+    var isSending by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isSending) { onBookingWaits(isSending) }
     LaunchedEffect(isBookingRequested) {
         if (isBookingRequested) {
             page = GuestPage.BOOKING
@@ -44,7 +49,14 @@ fun GuestArea(
         }
     }
     // Declared first: the booking steps add their own back handler, which then wins.
-    val goBack = { page = if (page == GuestPage.HELP) GuestPage.SETTINGS else GuestPage.WELCOME }
+    val goBack = {
+        page = when {
+            page == GuestPage.HELP -> GuestPage.SETTINGS
+            page == GuestPage.SIGN_IN && isSending -> GuestPage.BOOKING
+            else -> GuestPage.WELCOME
+        }
+        isSending = false
+    }
     BackHandler(enabled = page != GuestPage.WELCOME, onBack = goBack)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -76,14 +88,21 @@ fun GuestArea(
                 LaunchedEffect(state.needsSignIn) {
                     if (state.needsSignIn) {
                         model.signInOpened()
+                        isSending = true
                         page = GuestPage.SIGN_IN
                     }
                 }
                 Box(Modifier.safeDrawingPadding()) {
-                    BookingScreen(state, model, preferences.language, onViewOrders = { page = GuestPage.SIGN_IN })
+                    BookingScreen(state, model, preferences.language, onViewOrders = { page = GuestPage.SIGN_IN }, isGuest = true)
                 }
             }
-            GuestPage.SIGN_IN -> AuthScreen(onToggleLanguage = onToggleLanguage, onSignedIn = onSignedIn)
+            GuestPage.SIGN_IN -> AuthScreen(
+                emailCodes = container.emailCodes,
+                lang = if (preferences.language == AppLanguage.ENGLISH) "en" else "bm",
+                onToggleLanguage = onToggleLanguage,
+                onSignedIn = onSignedIn,
+                isSending = isSending,
+            )
         }
     }
 }

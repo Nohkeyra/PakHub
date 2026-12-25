@@ -1,6 +1,8 @@
 package com.example.di
 
 import android.content.Context
+import com.example.core.auth.EmailCodes
+import com.example.core.auth.ServerEmailCodes
 import com.example.BuildConfig
 import com.example.core.config.BackendConfig
 import com.example.core.preferences.AppPreferencesRepository
@@ -56,6 +58,7 @@ interface AppContainer {
     val authTokenProvider: AuthTokenProvider
     val apiService: WawasanApiService
     val authRepository: AuthRepository
+    val emailCodes: EmailCodes
     val routeRepository: RouteRepository
     val weatherRepository: WeatherRepository
     val orderRepository: OrderRepository
@@ -148,6 +151,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
             tokenProvider = authTokenProvider,
         )
     }
+
+    override val emailCodes: EmailCodes by lazy { ServerEmailCodes(apiService, authTokenProvider, moshi) }
 
     override val orderRepository: OrderRepository by lazy {
         FirestoreOrderRepository()

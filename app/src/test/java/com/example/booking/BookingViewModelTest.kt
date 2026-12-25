@@ -175,6 +175,21 @@ class BookingViewModelTest {
         assertNull(store.saved[BookingViewModel.GUEST_UID])
     }
 
+    @Test
+    fun `a proven address clears the refusal and the same booking can be sent again`() {
+        val model = viewModel()
+        model.fill()
+        repository.answers += SubmitOrderResult.Rejected("Sahkan e-mel", 403, needsVerifiedEmail = true)
+        model.submit("bm")
+        assertTrue(model.state.value.needsVerifiedEmail)
+        model.emailVerified()
+        assertNull(model.state.value.submitError)
+        assertTrue(!model.state.value.needsVerifiedEmail)
+        repository.answers += SubmitOrderResult.Success("order1", "QT0001")
+        model.submit("bm")
+        assertEquals("QT0001", model.state.value.confirmation?.reference)
+    }
+
     private class FakeStore : BookingDraftStore {
         val saved = mutableMapOf<String, SavedBooking>()
         override fun load(uid: String) = saved[uid]
