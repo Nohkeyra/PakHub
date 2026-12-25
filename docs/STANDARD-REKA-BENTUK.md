@@ -16,7 +16,8 @@ Semua komponen dalam semua keadaan ada dalam dua gambar: `app/src/test/screens/s
 - Kad tanpa garis. Latar, kad dan kotak isi dibezakan dengan tiga tona. Hidangan timbul keluar dari kadnya, angka tebal (`figure()`).
 - Satu gambar, satu nama dan satu ayat ialah kad terapung (`DishPopUp`), bukan satu skrin.
 - Tujuh hidangan terurai 3D di atas kad itu (`feature/dish3d`): kad turun, bahan naik, nama muncul bila semuanya diam. Bila ditutup, bahan bercantum dahulu dan hidangan kembali ke menu. Tiada pusing atau seret dengan jari; hidangan hanya condong mengikut telefon. Hidangan baharu ditambah dalam `tools/dish_pieces/recipes.py`, bukan dalam kod app.
-- Peta 3D: arang dalam tema gelap, krim dalam tema cerah, jalan putih; kuning atau jingga hanya untuk rider.
+- Peta 3D: arang dalam tema gelap, krim dalam tema cerah, jalan putih; kuning atau jingga hanya untuk rider, dan dalam peta tempahan hanya untuk papan tanda dan bangunan yang dipilih.
+- Peta tempahan (`PlacePicker`): papan tanda majlis bertiang dengan nama tempat di atasnya, bukan pin. Peta kecil dengan senarai bernombor; peta besar bila digerakkan dengan jari. Seluruh bangunan yang dipilih menyala, termasuk kubah dan menara; papan berdiri di atas bumbungnya, dan peta undur sehingga seluruh bangunan nampak. Butang peta dalam borang ialah peta itu sendiri (`MapStrip`), dan mengecil selepas dipilih. **Jangan tiru WhatsApp** (Noh, 25 Dis 2026: "janganlah tiru whatsapp punya visual bulat²").
 - Pratonton tempahan (`OrderPreview`) ialah kad yang sama, satu halaman bagi setiap hidangan. Terurai sendiri bila berhenti, bercantum sebaik sahaja ia bergerak keluar, bercantum bila ditutup. Tiada langkah tambahan sebelum itu.
 
 Pernah dicuba dan dibuang oleh Noh. Jangan dipulangkan sendiri, kecuali Noh minta:
@@ -146,6 +147,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.31.0 | Semua yang disiapkan sebagai 1.28.0 hingga 1.30.0: batal dan caj `34-*`, `35*`; peti mesej dan loceng `32-*`, `33-*`, `saiz/*-mesej`; cadangan syarikat `36-*` (kod sahaja); PDF kolektor `37-*`; profil `15-*`, `saiz/*-profil`; Lagi `18-*`, `1C-*`; borang `3-butiran`, `7-kalendar`; butiran tempahan `21-*`, `22-*`, `25-*`, `26-*`, `29-*` hingga `31-*`; Utama `19-*`, `saiz/*-utama-*`. Bantuan kekal seperti 1.27.0 | Noh, 25 Dis 2026 ("Setuju") |
 | 1.31.0 | Menu dan kad `2-*`: Mee Kari tanpa kerang; tiada Laksa Johor dalam Sarapan, sama seperti Pu | Noh, 25 Dis 2026 ("Setuju") |
 | 1.31.0 | Hantar mesej: `1P-*` hingga `1U-*`, `saiz/*-hantar-mesej`; `23-tempahan-lagi-*` (satu baris baharu di atas). Diringkaskan selepas teguran Noh: satu ayat pendek, mesej lama terlipat. Saiz lain ialah skrin yang sama | Noh, 25 Dis 2026 ("Setuju", untuk versi ringkas) |
+| 1.32.0 | Pilih tempat majlis: `41-peta-*`, `42-majlis-*`, `3-butiran` (jalur peta), `saiz/*-peta-*`, `saiz/*-majlis-di-mana`; seluruh bangunan menyala dan papan nama di atas bumbung (dilihat dalam gambar emulator `14-venue-*`). `1-majlis` tanpa notis 60 pax; `7-kalendar` hanya borang di belakangnya berubah | Noh, 25 Dis 2026 ("Setuju", gambar emulator dua tema) |
 | 1.33.0 | E-mel kewangan: `15A-*`, `15B-*`, `15-profil*`, `saiz/*-profil`; borang `3-butiran*`, `3P-*` hingga `3R-*`; `10A-harga-emel-kewangan`; butiran tempahan `22-*`; semak invois `29A-*`, `29B-*` | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu) |
 
 ## 9. Sebelum ciri baharu dianggap siap

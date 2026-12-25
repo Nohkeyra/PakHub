@@ -353,6 +353,30 @@ class BookingScreenTest {
     )
 
     @Test
+    fun `the rule of sixty is said on its own days only`() {
+        val rule = "Hujung minggu dan cuti umum memerlukan minimum 60 pax."
+        var state by mutableStateOf(BookingUiState(step = 1, draft = draft.copy(date = "", pax = 50, paxByMeal = null)))
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(AppThemeMode.DARK) {
+                    BookingScreen(state, actions, AppLanguage.BAHASA_MELAYU, onViewOrders = {})
+                }
+            }
+        }
+        fun said(step: Int, date: String, pax: Int, isSaid: Boolean) {
+            state = state.copy(step = step, draft = state.draft.copy(date = date, pax = pax))
+            compose.waitForIdle()
+            compose.onAllNodesWithText(rule).assertCountEquals(if (isSaid) 1 else 0)
+        }
+        said(1, "", 50, false)
+        said(3, "2026-12-28", 50, false) // Monday
+        said(3, "2026-12-26", 50, true) // Saturday, at once and without pressing on
+        said(3, "2026-12-26", 60, false)
+        said(3, "2026-12-25", 59, true) // Friday, Christmas
+        said(1, "2026-12-26", 50, true) // back to change the number
+    }
+
+    @Test
     fun `a missing meal is said once, beside the meals`() {
         show(null, BookingUiState(step = 1, issues = mapOf(BookingField.MEALS to BookingIssue.MEAL_REQUIRED), problemCount = 1))
         compose.onAllNodesWithText("Pilih sekurang-kurangnya satu sajian.").assertCountEquals(1)
@@ -447,7 +471,9 @@ class BookingScreenTest {
         override fun submit(lang: String) { calls += "submit $lang" }
         override fun discardUnconfirmed() { calls += "discard" }
         override fun startNew() { calls += "new" }
-        override fun pickOnMap(latitude: Double, longitude: Double) { calls += "map" }
+        override fun pickOnMap(place: com.example.domain.model.PickedPlace) { calls += "map" }
+        override fun typeLocation(text: String) { calls += "typed $text" }
+        override suspend fun addressAt(latitude: Double, longitude: Double): String? = null
         override fun sendVerificationEmail() { calls += "verify" }
         override fun emailVerified() { calls += "verified" }
     }

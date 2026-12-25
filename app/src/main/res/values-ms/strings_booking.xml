@@ -23,8 +23,7 @@
     <string name="booking_style_buffet_hint">Dulang &amp; meja bufet</string>
     <string name="booking_pax">Bilangan pax</string>
     <string name="booking_pax_people">Pax</string>
-    <string name="booking_pax_hint_box">Hari bekerja dari 1 pax. Hujung minggu dan cuti umum: minimum %1$d.</string>
-    <string name="booking_pax_hint_buffet">Bufet minimum %1$d pax. Hujung minggu dan cuti umum: %2$d.</string>
+    <string name="booking_pax_hint_buffet">Bufet minimum %1$d pax.</string>
     <string name="booking_pax_per_meal">Pax berbeza setiap sajian</string>
     <string name="booking_pax_less">%1$s: kurang satu</string>
     <string name="booking_pax_more">%1$s: tambah satu</string>

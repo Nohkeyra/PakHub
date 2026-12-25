@@ -131,14 +131,13 @@ fun BookingEventStep(
         FormSection(
             title = stringResource(R.string.booking_pax),
             modifier = Modifier.showsProblemOf(BookingField.PAX),
-            hint = if (draft.servingStyle == ServingStyle.BUFFET) {
-                stringResource(
-                    R.string.booking_pax_hint_buffet,
-                    BookingPolicy.MIN_BUFFET_PAX,
-                    BookingPolicy.MIN_RESTRICTED_DAY_PAX,
-                )
-            } else {
-                stringResource(R.string.booking_pax_hint_box, BookingPolicy.MIN_RESTRICTED_DAY_PAX)
+            // The day is chosen two steps later, so its rule is said there, and here only when the customer comes back.
+            hint = when {
+                BookingPolicy.isRestrictedDay(draft.date) ->
+                    stringResource(R.string.booking_issue_restricted_day, BookingPolicy.MIN_RESTRICTED_DAY_PAX)
+                draft.servingStyle == ServingStyle.BUFFET ->
+                    stringResource(R.string.booking_pax_hint_buffet, BookingPolicy.MIN_BUFFET_PAX)
+                else -> null
             },
             issue = issues[BookingField.PAX],
         ) {
