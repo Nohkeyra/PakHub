@@ -2,7 +2,7 @@
 <resources>
     <string name="nav_booking">Tempah</string>
     <string name="booking_step_count">Langkah %1$d daripada %2$d</string>
-    <string name="booking_step_event">Untuk acara yang mana?</string>
+    <string name="booking_step_event">Order</string>
     <string name="booking_step_menu">Pilih hidangan</string>
     <string name="booking_step_details">Butiran tempahan</string>
     <string name="booking_step_review">Semak dan hantar</string>
