@@ -228,12 +228,13 @@ class ScreensTest {
         assertEquals(listOf(words), sent)
         compose.onNodeWithTag("message_sent").assertExists()
         compose.onNodeWithTag("message_text").assertDoesNotExist()
-        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertDoesNotExist()
-        compose.onNodeWithText("2 mesej dihantar").performClick()
-        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertExists()
+        compose.onNodeWithTag("message_whatsapp").assertDoesNotExist()
         compose.onNodeWithTag("message_another").performClick()
         compose.onNodeWithTag("message_sent").assertDoesNotExist()
         compose.onNodeWithTag("message_check").assertIsNotEnabled()
+        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertDoesNotExist()
+        compose.onNodeWithText("2 mesej dihantar").performClick()
+        compose.onNodeWithText("Pesanan anda sudah kami terima.").assertExists()
     }
 
     @Test

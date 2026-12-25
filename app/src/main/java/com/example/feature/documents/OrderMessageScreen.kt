@@ -65,13 +65,20 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
     var hasNoApp by remember { mutableStateOf(false) }
     val recipient = state.recipient
     val isChecking = state.isChecking && recipient != null
+    val sent = state.sent.takeIf { recipient?.hasAppAccount == true }
     val goBack = { if (isChecking && !state.isSending) actions.edit() else onBack() }
     BackHandler(enabled = isChecking && !state.isSending, onBack = actions.edit)
 
     val openWhatsapp = { hasNoApp = !context.chatWith(whatsappNumber(order.contact)) }
     val hasPhone = order.contact.any(Char::isDigit)
     ToolScreen(
-        title = stringResource(if (isChecking) R.string.message_check_title else R.string.message_title),
+        title = stringResource(
+            when {
+                isChecking -> R.string.message_check_title
+                sent != null -> R.string.message_done
+                else -> R.string.message_title
+            },
+        ),
         subtitle = recipient?.let {
             val name = it.name.ifBlank { order.name }.ifBlank { it.company }.ifBlank { order.to }
             stringResource(R.string.message_to, name) + " · " + order.documentReferenceLabel
@@ -83,7 +90,10 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                 {
                     when {
                         isChecking -> SendBar(state, actions)
-                        state.sent != null -> AnotherButton(actions)
+                        sent != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (sent.notification != SENT && hasPhone) WhatsappBar(openWhatsapp, hasNoApp)
+                            AnotherButton(actions)
+                        }
                         else -> CheckButton(state, actions)
                     }
                 }
@@ -113,36 +123,11 @@ fun OrderMessageScreen(order: OrderRecord, state: OrderMessageUiState, actions: 
                 }
                 item { ToolMessage(stringResource(R.string.message_check_hint)) }
             }
+            sent != null -> item {
+                ToolMessage(stringResource(sent.stateResId()), Modifier.announced().testTag("message_sent"))
+            }
             else -> {
-                state.sent?.let { sent ->
-                    item {
-                        WawasanSurfaceCard {
-                            Column(Modifier.announced().testTag("message_sent"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    stringResource(R.string.message_done),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                // A notification that went out needs no word.
-                                if (sent.notification != SENT) {
-                                    Text(
-                                        stringResource(sent.stateResId()),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                            if (sent.notification != SENT && hasPhone) {
-                                SoftButton(
-                                    onClick = openWhatsapp,
-                                    modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp).testTag("message_whatsapp"),
-                                ) { Text(stringResource(R.string.message_whatsapp)) }
-                                if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
-                            }
-                        }
-                    }
-                }
-                if (state.sent == null) item { MessageField(state, actions.write) }
+                item { MessageField(state, actions.write) }
                 if (state.messages.isNotEmpty()) item { SentMessages(state.messages) }
             }
         }
@@ -160,7 +145,7 @@ private fun AnotherButton(actions: OrderMessageActions) = SoftButton(
     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("message_another"),
 ) { Text(stringResource(R.string.message_another)) }
 
-/** The only way to this customer, so it stands where the other steps have their button. */
+/** For a customer whom the app does not reach. It stands where the other steps have their button. */
 @Composable
 private fun WhatsappBar(onOpen: () -> Unit, hasNoApp: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
