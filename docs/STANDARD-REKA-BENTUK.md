@@ -125,11 +125,12 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 ## 8. Banding gambar
 
 1. Setiap skrin baharu ada gambar gelap dan cerah. Halaman utama juga masuk `EveryScreenSizeTest`.
-2. Bila rupa berubah tanpa disengajakan: baiki kod. Jangan luluskan gambar.
-3. Bila perubahan memang diminta: jalankan `./gradlew :app:testDebugUnitTest -Pscreens=approve`. Gambar "sebelum | sekarang" keluar dalam `app/build/screens-changed`.
-4. Tunjukkan gambar itu kepada Noh. **Gambar baharu menjadi rujukan hanya selepas Noh setuju**, dan dicatat dalam jadual di bawah.
-5. GitHub tidak boleh meluluskan gambar.
-6. Peta, adegan 3D dan widget sebenar dilihat di telefon; banding gambar tidak menjaganya.
+2. **Banding gambar memberi amaran sahaja** (Noh, 25 Dis 2026, mulai 1.34.0: "Ya, amaran sahaja"). Gambar yang lain atau belum ada rujukan tidak menggagalkan ujian dan tidak menahan versi. Amaran dan gambarnya ada pada larian GitHub (ringkasan dan fail `screens-changed`). Semua semakan lain, termasuk harga, order, invois dan TalkBack, tetap menahan versi.
+3. Baca amaran itu sebelum menggabungkan. Bila rupa berubah tanpa disengajakan: baiki kod. Jangan luluskan gambar.
+4. Bila perubahan memang diminta dan sesi boleh menjalankan ujian sendiri: jalankan `./gradlew :app:testDebugUnitTest -Pscreens=approve`. Gambar "sebelum | sekarang" keluar dalam `app/build/screens-changed`.
+5. Gambar baharu menjadi rujukan selepas Noh setuju dengan rupanya, dan dicatat dalam jadual di bawah. Versi tidak menunggunya: Noh melihat skrin sendiri dalam app.
+6. GitHub tidak boleh meluluskan gambar.
+7. Peta, adegan 3D dan widget sebenar dilihat di telefon; banding gambar tidak menjaganya.
 
 | Versi | Gambar | Diluluskan |
 |---|---|---|
@@ -157,7 +158,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 - [ ] Empat keadaan halaman ada, dan setiap kegagalan ada jalan keluar.
 - [ ] Senario buruk diuji, bukan senario biasa sahaja: rangkaian terputus, app ditutup, dua peranti serentak, server lambat atau tidak menjawab. Contoh: `CalendarNotesTest`.
 - [ ] Butang baharu masuk `ButtonsTest`, teks dalam BM dan English.
-- [ ] Gambar dua tema dilihat dan diluluskan Noh.
+- [ ] Gambar dua tema dilihat oleh sesi yang membuatnya, dan amaran banding gambar dibaca. Noh melihat skrin dalam app; versi tidak menunggu gambarnya diluluskan.
 - [ ] GitHub hijau pada commit terakhir, termasuk telefon maya.
 - [ ] Perkara yang hanya boleh diuji di telefon ditulis dengan jelas, bukan dianggap siap.
 
