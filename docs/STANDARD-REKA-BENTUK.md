@@ -143,6 +143,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.26.2 | Buka dan tutup kad, Daging Masak Merah dalam 3D: gambar rujukan tidak berubah (gerakan dan bahan 3D dilihat dalam gambar emulator `16-dish-*`) | Noh, 25 Dis 2026 (contoh bergerak Daging Masak Merah) |
 | 1.26.2 | Tetapan `3A-*`, `3B-*`, `saiz/*-tetapan`: hanya "PakHub versi" menjadi "Wawasan✘Order versi" | Noh, 25 Dis 2026 ("PakHub tu nama pada repo je") |
 | 1.26.2 | Pratonton tempahan `8-pratonton*`; Semak `4-semak*` tanpa butang 3D; Menu dan kad `2-*`: ikon mata pada butang pratonton | Diminta Noh, 25 Dis 2026 ("gantikan konten order preview"); gambar siap dihantar, **menunggu persetujuan** |
+| 1.31.0 | Hantar mesej: `1P-*`, `1Q-*`, `1R-*`, `1T-*`, `1U-*`, `saiz/*-hantar-mesej`; `23-tempahan-lagi-*` (satu baris baharu di atas). Ditunjuk dalam tema gelap; tema cerah dan saiz lain ialah skrin yang sama | Noh, 25 Dis 2026 ("Setuju") |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
