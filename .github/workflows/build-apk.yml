@@ -242,4 +242,4 @@ jobs:
             echo "::notice::$TAG is already out. Raise versionCode and versionName to publish."
             exit 0
           fi
-          gh release create "$TAG" release/PakHub.apk release/version.json --title "PakHub ${TAG#v}" --notes-file release/notes.md --latest
+          gh release create "$TAG" release/Wawasan-Order.apk release/version.json --title "Wawasan✘Order ${TAG#v}" --notes-file release/notes.md --latest

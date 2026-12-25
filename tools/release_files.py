@@ -27,7 +27,7 @@ def main():
     if version["minVersionCode"] > version["versionCode"]:
         sys.exit("minVersionCode is newer than this version: nobody could use the app")
     folder.mkdir(parents=True, exist_ok=True)
-    shutil.copy(apk, folder / "PakHub.apk")
+    shutil.copy(apk, folder / "Wawasan-Order.apk")
     (folder / "version.json").write_text(json.dumps(version, ensure_ascii=False, indent=2) + "\n")
     lines = [f"- {line}" for line in about["notes"]["ms"]] + [""] + [f"- {line}" for line in about["notes"]["en"]]
     (folder / "notes.md").write_text("\n".join(lines) + "\n")

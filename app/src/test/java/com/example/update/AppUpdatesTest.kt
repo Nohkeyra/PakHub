@@ -115,7 +115,7 @@ class AppUpdatesTest {
         waitFor("file") { updates.state.value.opensInstaller }
         val file = updates.state.value.file!!
         assertArrayEquals(apk, file.readBytes())
-        assertEquals("https://github.com/Nohkeyra/Wawasan-order/releases/download/v1.23.0/PakHub.apk", asked.last())
+        assertEquals("https://github.com/Nohkeyra/Wawasan-order/releases/download/v1.23.0/Wawasan-Order.apk", asked.last())
         assertEquals("content", FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file).scheme)
         updates.installerOpened(true)
         assertFalse(updates.state.value.opensInstaller)

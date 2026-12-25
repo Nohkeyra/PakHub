@@ -131,8 +131,8 @@ class AppUpdates(
     }?.takeIf { VERSION.matches(it.versionName) }
 
     private suspend fun fetch(release: AppRelease): File {
-        val file = File(folder, "PakHub-${release.versionName}.apk")
-        return get("$RELEASES/download/v${release.versionName}/PakHub.apk") { body ->
+        val file = File(folder, "Wawasan-Order-${release.versionName}.apk")
+        return get("$RELEASES/download/v${release.versionName}/Wawasan-Order.apk") { body ->
             folder.deleteRecursively()
             folder.mkdirs()
             val digest = MessageDigest.getInstance("SHA-256")
