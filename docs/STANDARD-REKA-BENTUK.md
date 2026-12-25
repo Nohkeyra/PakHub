@@ -146,7 +146,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.31.0 | Semua yang disiapkan sebagai 1.28.0 hingga 1.30.0: batal dan caj `34-*`, `35*`; peti mesej dan loceng `32-*`, `33-*`, `saiz/*-mesej`; cadangan syarikat `36-*` (kod sahaja); PDF kolektor `37-*`; profil `15-*`, `saiz/*-profil`; Lagi `18-*`, `1C-*`; borang `3-butiran`, `7-kalendar`; butiran tempahan `21-*`, `22-*`, `25-*`, `26-*`, `29-*` hingga `31-*`; Utama `19-*`, `saiz/*-utama-*`. Bantuan kekal seperti 1.27.0 | Noh, 25 Dis 2026 ("Setuju") |
 | 1.31.0 | Menu dan kad `2-*`: Mee Kari tanpa kerang; tiada Laksa Johor dalam Sarapan, sama seperti Pu | Noh, 25 Dis 2026 ("Setuju") |
 | 1.31.0 | Hantar mesej: `1P-*` hingga `1U-*`, `saiz/*-hantar-mesej`; `23-tempahan-lagi-*` (satu baris baharu di atas). Diringkaskan selepas teguran Noh: satu ayat pendek, mesej lama terlipat. Saiz lain ialah skrin yang sama | Noh, 25 Dis 2026 ("Setuju", untuk versi ringkas) |
-| 1.33.0 | Kuih ikut pcs: `2-menu-kuih*`, `4-semak-kuih`, `saiz/*-menu-kuih`. Tajuk langkah 1 borang menjadi "Order" dalam dua bahasa: `1-majlis*` dan skrin lain yang menunjukkannya | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "Order dua-dua") |
+| 1.33.0 | Kuih ikut pcs: `2-menu-kuih*`, `4-semak-kuih`, `saiz/*-menu-kuih`. Tajuk langkah 1 borang menjadi "Order" dalam dua bahasa: `1-majlis` | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "Order dua-dua") |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
