@@ -212,6 +212,8 @@ class ScreensTest {
             val state by model.state.collectAsState()
             OrderMessageScreen(order, state, OrderMessageActions(model::write, model::check, model::edit, model::send, model::load), {})
         }
+        compose.onNodeWithText("Kepada Ahmad · QT270001").assertExists()
+        compose.onNodeWithText("Contoh Sdn Bhd").assertDoesNotExist()
         compose.onNodeWithTag("message_check").assertIsNotEnabled()
         compose.onNodeWithTag("message_text").performTextInput(words)
         save("1P-mesej-tulis$suffix")

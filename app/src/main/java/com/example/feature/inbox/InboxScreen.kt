@@ -1,6 +1,9 @@
 package com.example.feature.inbox
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
@@ -19,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.chatWithRestaurant
 import com.example.core.designsystem.EndsRow
@@ -67,18 +71,23 @@ fun InboxScreen(
         }
         if (messages != null && messages.isEmpty()) item { ToolMessage(stringResource(R.string.inbox_empty)) }
         items(messages.orEmpty(), key = { it.id }) { message ->
-            WawasanSurfaceCard {
-                EndsRow {
-                    Text(
-                        message.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (message.unread) StatusWord(stringResource(R.string.inbox_new), StatusTone.ACTIVE)
+            // An order that the customer took off the list has nothing to open.
+            val order = orders.firstOrNull { it.id == message.orderId }
+            // The button brings its own space below its words.
+            WawasanSurfaceCard(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (order == null && !message.isFromRestaurant) 16.dp else 4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    EndsRow {
+                        Text(
+                            message.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (message.unread) StatusWord(stringResource(R.string.inbox_new), StatusTone.ACTIVE)
+                    }
+                    Text(malaysiaTime(message.at), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+                    Text(message.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
-                Text(malaysiaTime(message.at), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
-                Text(message.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 FlowRow(Modifier.flushStart()) {
                     if (message.isFromRestaurant) {
                         val about = message.orderNo.ifBlank { null }?.let { stringResource(R.string.inbox_reply_text, it) }
@@ -88,9 +97,8 @@ fun InboxScreen(
                             onClick = { unansweredId = message.id.takeUnless { context.chatWithRestaurant(about) } },
                         ) { Text(stringResource(R.string.inbox_reply)) }
                     }
-                    // An order that the customer took off the list has nothing to open.
-                    orders.firstOrNull { it.id == message.orderId }?.let { order ->
-                        TextButton(onClick = { onOpenOrder(order) }) { Text(stringResource(R.string.inbox_open_order)) }
+                    order?.let {
+                        TextButton(onClick = { onOpenOrder(it) }) { Text(stringResource(R.string.inbox_open_order)) }
                     }
                 }
                 if (unansweredId == message.id) ErrorNotice(stringResource(R.string.rider_no_app))

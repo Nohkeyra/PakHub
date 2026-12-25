@@ -13,6 +13,7 @@ import android.media.ImageReader
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -58,7 +58,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsSelected
@@ -67,6 +66,8 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.ShortcutManagerCompat
+import coil.Coil
+import coil.ImageLoader
 import com.example.core.auth.EmailCodeCheck
 import com.example.core.auth.EmailCodeProblem
 import com.example.core.auth.EmailCodeRequest
@@ -93,6 +94,7 @@ import com.example.data.repository.BookingRepository
 import com.example.data.repository.CollectorSubmission
 import com.example.data.repository.MenuLoad
 import com.example.data.repository.SubmitOrderResult
+import com.example.data.repository.SupportingPdf
 import com.example.data.repository.WeatherRepository
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
@@ -111,8 +113,7 @@ import com.example.domain.model.SavedLocation
 import com.example.feature.booking.BookingDetailsStep
 import com.example.feature.calendar.CalendarScreen
 import com.example.feature.booking.CompanyField
-import com.example.feature.documents.CancelChargeForm
-import com.example.feature.documents.CancelOrderDialog
+import com.example.feature.documents.CancelOrderChoices
 import com.example.feature.documents.CollectorForm
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.inbox.InboxBell
@@ -139,6 +140,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.squareup.moshi.Moshi
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -628,7 +630,8 @@ class ButtonsTest {
             "Bantuan" to "WhatsApp restoran",
         ).forEach { (row, expected) ->
             pressInList("more_screen", row)
-            sees(expected)
+            // The server check answers from another thread.
+            compose.waitUntil(10_000) { compose.onAllNodes(hasText(expected)).fetchSemanticsNodes().isNotEmpty() }
             compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.waitForIdle()
             compose.onNodeWithTag("more_screen").assertExists()
@@ -930,11 +933,10 @@ class ButtonsTest {
         tab("documents")
         compose.onNodeWithTag("order_card_o1").performClick()
         press("Jawab permintaan batal")
-        sees("Pelanggan minta batal")
-        // The amount is typed in a dialog, which never comes to rest here; how it is read is in DomainTest.
-        compose.onNodeWithTag("cancel_without_charge").assertExists()
-        compose.onNodeWithTag("cancel_with_charge").assertExists()
-        compose.onNodeWithTag("cancel_keep_order").performClick()
+        sees("Apa keputusan anda?")
+        compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_keep_order").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("server o1 approved null"), calls)
     }
@@ -950,7 +952,8 @@ class ButtonsTest {
         compose.waitForIdle()
         sees("Batalkan tempahan ini?")
         compose.onAllNodesWithTag("cancel_keep_order").assertCountEquals(0)
-        compose.onNodeWithTag("cancel_without_charge").performClick()
+        compose.onNodeWithTag("cancel_without_charge").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("server o1 cancelled null"), calls)
     }
@@ -1020,6 +1023,8 @@ class ButtonsTest {
     fun `pictures of the messages in the light theme`() = inboxPictures(AppThemeMode.LIGHT, "cerah")
 
     private fun inboxPictures(theme: AppThemeMode, suffix: String) {
+        // The dish on the first page is there before the picture is taken.
+        Coil.setImageLoader(ImageLoader.Builder(compose.activity).dispatcher(Dispatchers.Main.immediate).allowHardware(false).build())
         val news = InboxMessageDto("m1", "o1", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-25T04:00:00.000Z", unread = true)
         val known = news.copy(id = "m2", title = "Invois dihantar", body = "Invois RW990001 dihantar ke e-mel anda.", unread = false)
         var state by mutableStateOf(InboxUiState(emptyList()))
@@ -1057,25 +1062,53 @@ class ButtonsTest {
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun `pictures of the answer to a request to cancel, light on a small phone`() = cancelPictures(AppThemeMode.LIGHT, "cerah-kecil")
 
-    /** The amount is pictured outside its dialog, where a text field comes to rest. */
+    /** Drawn on a page: a sheet with a text field never comes to rest here. The charge is typed as the admin types it. */
     private fun cancelPictures(theme: AppThemeMode, suffix: String, textScale: Float = 1f) {
         Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, textScale)
-        val order = base.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
-        var isCharging by mutableStateOf(false)
+        val order = invoiced.copy(status = OrderStatus.CANCEL_REQUESTED, rawStatus = "cancel_requested")
+        val given = mutableListOf<Long?>()
         compose.setContent {
             Themed(theme) {
-                Surface(color = MaterialTheme.colorScheme.background) {
-                    if (isCharging) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp)) { CancelChargeForm("1250.50", {}, isWrong = false, isBilled = true) }
-                    } else {
-                        CancelOrderDialog(order, {}, {}, {})
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    CancelOrderChoices(order, "2099-01-03", english = false, onCancelOrder = { given += it }, onKeepOrder = {})
+                }
+            }
+        }
+        savePage("34-jawab-batal-$suffix")
+        compose.onNodeWithTag("cancel_with_charge").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("cancel_charge_amount").performTextInput("250")
+        savePage("35-caj-batal-$suffix")
+        compose.onNodeWithTag("cancel_confirm").performScrollTo().performClick()
+        assertEquals(listOf<Long?>(25_000L), given)
+    }
+
+    @Test
+    fun `pictures of the company list and the collector papers, dark`() = smallPartPictures(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `pictures of the company list and the collector papers, light`() = smallPartPictures(AppThemeMode.LIGHT, "cerah")
+
+    private fun smallPartPictures(theme: AppThemeMode, suffix: String) {
+        val papers = CollectorSubmission(
+            isConfirmed = true,
+            files = listOf("Pesanan belian PO-1234.pdf", "Senarai kehadiran mesyuarat bahagian operasi 6 Januari.pdf").map { SupportingPdf(it, ByteArray(10)) },
+        )
+        var company by mutableStateOf("")
+        var isCompany by mutableStateOf(true)
+        compose.setContent {
+            Themed(theme) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(20.dp)) {
+                        if (isCompany) CompanyField(company, { company = it }) else CollectorForm(papers, hasProblem = true, { _, _ -> }, {})
                     }
                 }
             }
         }
-        save("34-jawab-batal-$suffix", "cancel_without_charge")
-        isCharging = true
-        savePage("35-caj-batal-$suffix")
+        compose.onNodeWithTag("booking_company").performTextInput("Petronas")
+        savePage("36-cadangan-syarikat-$suffix")
+        isCompany = false
+        savePage("37-kolektor-pdf-$suffix")
     }
 
     @Test
