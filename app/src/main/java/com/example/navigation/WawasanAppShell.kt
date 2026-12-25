@@ -9,6 +9,8 @@ import androidx.compose.material3.Badge
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.inbox.InboxBell
 import com.example.feature.inbox.InboxScreen
+import com.example.feature.documents.OrderMessageActions
+import com.example.feature.documents.OrderMessageScreen
 import com.example.feature.documents.RevisionsScreen
 import com.example.feature.help.HelpScreen
 import com.example.feature.profile.SavedLocationActions
@@ -136,6 +138,7 @@ import com.example.data.repository.RemoteCalendarServer
 import com.example.feature.calendar.NoteActions
 import com.example.ui.ConsolidatedViewModel
 import com.example.ui.InboxViewModel
+import com.example.ui.OrderMessageViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
@@ -300,6 +303,11 @@ fun WawasanAppShell(
             AppPlace.WAITING -> {
                 openFilter = DocumentFilter.PENDING
                 navigateToTopLevel(WawasanDestination.Documents)
+            }
+            AppPlace.INBOX -> if (navController.currentDestination?.route == WawasanDestination.Inbox.route) {
+                inbox.open(defaultPdfLang)
+            } else {
+                navController.navigate(WawasanDestination.Inbox.route)
             }
         }
         onRequestedPlaceOpened()
@@ -559,6 +567,11 @@ fun WawasanAppShell(
                                             launchSingleTop = true
                                         }
                                     },
+                                    onMessage = {
+                                        navController.navigate("${WawasanDestination.ROUTE_MESSAGE}/${it.id}") {
+                                            launchSingleTop = true
+                                        }
+                                    },
                                     onEditOwn = orderActions::updateOwn,
                                     onHideOwn = orderActions::hideOwn,
                                     onReject = orderActions::reject,
@@ -683,6 +696,34 @@ fun WawasanAppShell(
                                     onSwitchLanguage = null,
                                     onRetry = model::retryPdf,
                                     onClose = model::closePdf,
+                                )
+                            }
+                        }
+                        composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            OrderPage(
+                                id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
+                                orders = ordersState,
+                                title = stringResource(R.string.message_title),
+                                onRetry = onRetryFirestoreSync,
+                                onBack = goBack,
+                            ) { order ->
+                                if (!isAdmin) return@OrderPage
+                                val model: OrderMessageViewModel = viewModel {
+                                    OrderMessageViewModel(
+                                        orderId = order.id,
+                                        drafts = container.messageDrafts,
+                                        fetch = { container.authedCaller.call { container.operationsApi.orderMessages(order.id, it) } },
+                                        post = { body ->
+                                            container.authedCaller.call { container.operationsApi.sendOrderMessage(order.id, body, it) }
+                                        },
+                                    )
+                                }
+                                val state by model.state.collectAsStateWithLifecycle()
+                                OrderMessageScreen(
+                                    order = order,
+                                    state = state,
+                                    actions = OrderMessageActions(model::write, model::check, model::edit, model::send, model::load),
+                                    onBack = goBack,
                                 )
                             }
                         }

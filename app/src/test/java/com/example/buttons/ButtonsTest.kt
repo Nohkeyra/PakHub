@@ -625,6 +625,47 @@ class ButtonsTest {
     }
 
     @Test
+    fun `a message from the restaurant is answered on its WhatsApp`() {
+        val message = InboxMessageDto(
+            "m1", "o1", "Mesej daripada restoran", "Boleh kami hantar 30 minit awal?\nTerima kasih.", "2026-12-25T04:00:00.000Z",
+            unread = true, status = "message", orderNo = "QT990001",
+        )
+        val state = InboxUiState(listOf(message, message.copy(id = "m2", title = "Tempahan diluluskan", status = "approved")), unread = 1)
+        compose.setContent { Themed { InboxScreen(state, listOf(base), {}, onRetry = {}, onBack = {}) } }
+        compose.onAllNodesWithTag("inbox_reply").assertCountEquals(1)
+        press("Balas di WhatsApp")
+        val chat = shadowOf(compose.activity).nextStartedActivity.data!!
+        assertEquals("/60173157721", chat.path)
+        assertEquals("Salam, tentang tempahan QT990001: ", chat.getQueryParameter("text"))
+    }
+
+    @Test
+    fun `the notification of a message opens the messages`() {
+        openShell(isAdmin = false)
+        place = AppPlace.INBOX
+        compose.waitForIdle()
+        sees("Mesej")
+        assertEquals(null, place)
+        back()
+        compose.onNodeWithTag("customer_home").assertExists()
+    }
+
+    @Test
+    fun `the message page opens from the order and says when it cannot load`() {
+        openShell(isAdmin = true)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").performClick()
+        more("order_message")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("retry").fetchSemanticsNodes().isNotEmpty() }
+        sees("Hantar mesej")
+        sees("QT990001")
+        compose.onNodeWithTag("retry").performClick()
+        compose.onAllNodesWithTag("message_text").assertCountEquals(0)
+        back()
+        compose.onNodeWithTag("documents_list").assertExists()
+    }
+
+    @Test
     fun `a customer reaches the restaurant from More and from Help`() {
         openShell(isAdmin = false)
         tab("more")
@@ -930,7 +971,7 @@ class ButtonsTest {
         compose.waitForIdle()
         listOf(
             "admin_stage_delivered_button", "admin_toggle_payment_button", "admin_email_invoice_button", "order_price",
-            "order_revisions", "sheet_open_quotation_pdf_button", "order_reorder", "order_status", "order_delete",
+            "order_revisions", "sheet_open_quotation_pdf_button", "order_reorder", "order_status", "order_delete", "order_message",
         ).forEach { compose.onNodeWithTag(it).assertExists() }
         compose.onNodeWithTag("order_page_back").performClick()
         compose.waitForIdle()

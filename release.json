@@ -2,10 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "A bell on the first page keeps the news about your orders, the same as on the web"
+      "The restaurant can write to you about your order; its message comes as a notification and stays under the bell",
+      "Answer it on the restaurant’s WhatsApp with one press"
     ],
     "ms": [
-      "Loceng di halaman utama menyimpan berita tentang tempahan anda, sama seperti di web"
+      "Restoran boleh menulis kepada anda tentang tempahan; mesejnya datang sebagai notifikasi dan disimpan pada loceng",
+      "Balas terus di WhatsApp restoran dengan sekali tekan"
     ]
   }
 }

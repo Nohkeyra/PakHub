@@ -21,6 +21,9 @@ enum class AppPlace(val key: String, @StringRes val label: Int, @DrawableRes val
     CALENDAR("calendar", R.string.nav_calendar, R.drawable.shortcut_calendar),
     BOOKING("booking", R.string.nav_booking, R.drawable.shortcut_booking),
     DOCUMENTS("documents", R.string.nav_documents, R.drawable.shortcut_documents),
+
+    /** Where the notification of a message from the restaurant leads; not offered on the app's icon. */
+    INBOX("inbox", R.string.inbox_title, R.drawable.ic_notification),
     ;
 
     companion object {

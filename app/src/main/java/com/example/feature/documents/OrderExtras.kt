@@ -40,6 +40,8 @@ data class OrderExtraActions(
     val onReorder: (OrderRecord) -> Unit = {},
     val onTrack: (OrderRecord) -> Unit = {},
     val onRevisions: (OrderRecord) -> Unit = {},
+    /** The admin writes to the customer of this order. */
+    val onMessage: (OrderRecord) -> Unit = {},
     val onEditOwn: (OrderRecord, time: String, notes: String) -> Unit = { _, _, _ -> },
     val onHideOwn: (OrderRecord) -> Unit = {},
     /** Without a reason the customer is told only that the order was not approved. */

@@ -45,6 +45,7 @@ sealed class WawasanDestination(val route: String) {
         const val ROUTE_PRICING = "pricing"
         const val ROUTE_TRACKING = "tracking"
         const val ROUTE_REVISIONS = "revisions"
+        const val ROUTE_MESSAGE = "message"
         const val ROUTE_CLIENTS = "clients"
         const val ROUTE_MORE = "more"
         const val ROUTE_SETTINGS = "settings"

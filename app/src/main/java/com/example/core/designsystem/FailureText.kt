@@ -34,6 +34,8 @@ private fun knownCode(code: String?): Int? = when (code) {
     "CANCEL_TOO_LATE" -> R.string.customer_cancel_too_late
     "CANCEL_ON_THE_WAY" -> R.string.error_cancel_on_the_way
     "REMINDED_ALREADY" -> R.string.error_reminded_already
+    "NO_APP_ACCOUNT" -> R.string.message_no_account
+    "TOO_MANY_MESSAGES" -> R.string.message_too_many
     else -> null
 }
 

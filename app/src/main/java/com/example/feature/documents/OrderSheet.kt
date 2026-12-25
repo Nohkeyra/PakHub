@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
@@ -287,6 +288,11 @@ internal fun OrderSheet(
     }
 
     val more = buildList {
+        add(
+            SheetAction(
+                Icons.AutoMirrored.Outlined.Send, stringResource(R.string.message_title), "order_message", changesOrder = false,
+            ) { run { extras.onMessage(order) } },
+        )
         if (order.canUpdateDeliveryStage) {
             if (next != OrderStep.ON_THE_WAY && !order.isOnTheWay) add(onTheWay)
             if (next != OrderStep.DELIVERED || page == SheetPage.MORE) add(delivered)

@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
+import com.example.MainActivity
 import com.example.core.localization.AppLanguage
 import com.example.feature.delivery.RiderService
 import org.junit.Assert.assertEquals
@@ -73,5 +74,18 @@ class OrderNotificationsTest {
         receive("billed")
         assertEquals("Isi", shown.single().text(Notification.EXTRA_TEXT))
         assertEquals(0, shown.single().extras.getInt(Notification.EXTRA_PROGRESS))
+    }
+
+    @Test
+    fun `a message from the restaurant opens the messages, other news its order`() {
+        fun tapped(status: String) = receive(status).let { shadowOf(shown.single().contentIntent).savedIntent }
+        val message = tapped("message")
+        assertEquals("inbox", message.getStringExtra(MainActivity.EXTRA_PLACE))
+        assertEquals(null, message.getStringExtra(MainActivity.EXTRA_ORDER_ID))
+        assertEquals("Isi", shown.single().extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        val billed = tapped("billed")
+        assertEquals("order-1", billed.getStringExtra(MainActivity.EXTRA_ORDER_ID))
+        assertEquals(null, billed.getStringExtra(MainActivity.EXTRA_PLACE))
     }
 }

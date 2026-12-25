@@ -16,6 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import coil.Coil
 import coil.ImageLoader
+import com.example.ui.OrderMessageUiState
+import com.example.feature.documents.OrderMessageScreen
+import com.example.feature.documents.OrderMessageActions
+import com.example.data.remote.OrderMessageDto
+import com.example.data.remote.MessageRecipientDto
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
@@ -153,6 +158,14 @@ class EveryScreenSizeTest {
         "tetapan" to { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") },
         "lagi" to { MoreScreen(session, false, false, {}, {}, {}, {}, menu = { MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}) }) },
         "bantuan" to { HelpScreen(onBack = {}) },
+        "mesej" to {
+            val sent = OrderMessageDto("m1", "Pesanan anda sudah kami terima.", "2027-01-04T02:05:00.000Z", "saved")
+            OrderMessageScreen(
+                order.copy(contact = "0123456789"),
+                OrderMessageUiState("Boleh kami hantar 30 minit lebih awal?", MessageRecipientDto("Ahmad", order.to, true), listOf(sent), sent = sent),
+                OrderMessageActions({}, {}, {}, {}, {}), {},
+            )
+        },
         "kunci" to { LockScreen(onUnlock = {}) },
         "selamat-datang" to { WelcomeScreen({}, {}, {}, {}) },
     )

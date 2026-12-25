@@ -12,5 +12,12 @@ object Restaurant {
     const val ADDRESS = "Unit 3, Level B3, Menara PjH, Jalan P2a, Presint 2, 62100 Putrajaya"
 }
 
-/** Opens a chat with the restaurant. False when the phone has nothing for it. */
-fun Context.chatWithRestaurant(): Boolean = open(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${Restaurant.WHATSAPP}"))
+/** Opens a chat with the restaurant, with [text] typed in. False when the phone has nothing for it. */
+fun Context.chatWithRestaurant(text: String? = null): Boolean = chatWith(Restaurant.WHATSAPP, text)
+
+/** Opens WhatsApp with this number; the user sends the message. */
+fun Context.chatWith(number: String, text: String? = null): Boolean {
+    val uri = Uri.parse("https://wa.me/$number").buildUpon()
+    if (text != null) uri.appendQueryParameter("text", text)
+    return open(Intent.ACTION_VIEW, uri.build())
+}
