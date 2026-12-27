@@ -162,8 +162,10 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
-          BASE_VERSION="$(sed -nE 's/^[[:space:]]*versionName = "([0-9]+\.[0-9]+)\.[0-9]+"/\1/p' app/build.gradle.kts | head -n 1)"
-          BASE_CODE="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)/\1/p' app/build.gradle.kts | head -n 1)"
+          # app/build.gradle.kts defines these through Gradle properties with checked-in
+          # fallback values (?: "1.35.0" and ?: 50), not literal android.defaultConfig values.
+          BASE_VERSION="$(sed -nE 's/^[[:space:]]*val appVersionName = .*\\?: "([0-9]+\\.[0-9]+)\\.[0-9]+"$/\\1/p' app/build.gradle.kts | head -n 1)"
+          BASE_CODE="$(sed -nE 's/^[[:space:]]*val appVersionCode = .*\\?: ([0-9]+)$/\\1/p' app/build.gradle.kts | head -n 1)"
           if [ -z "$BASE_VERSION" ] || [ -z "$BASE_CODE" ]; then
             echo "::error::Could not read the base Android version from app/build.gradle.kts"
             exit 1
