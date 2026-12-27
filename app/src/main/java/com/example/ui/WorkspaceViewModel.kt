@@ -147,10 +147,15 @@ class WorkspaceViewModel(
         )
 
     fun bindSession(uid: String, adminState: AdminVerificationState) {
-        if (adminState is AdminVerificationState.Idle || adminState is AdminVerificationState.Verifying) {
-            return
+        // Only an explicit backend classification may activate role-scoped listeners.
+        val isAdmin = when (adminState) {
+            is AdminVerificationState.AdminVerified -> true
+            is AdminVerificationState.NotAdmin -> false
+            else -> {
+                stopListenersAndClear()
+                return
+            }
         }
-        val isAdmin = adminState is AdminVerificationState.AdminVerified
         val newKey = "$uid|$isAdmin"
         if (activeScopeKey == newKey) return
         activeScopeKey = newKey
@@ -158,9 +163,22 @@ class WorkspaceViewModel(
     }
 
     fun restartListeners(uid: String, adminState: AdminVerificationState) {
-        val isAdmin = adminState is AdminVerificationState.AdminVerified
-        activeScopeKey = "$uid|$isAdmin"
-        startListeners(uid = uid, isAdmin = isAdmin)
+        activeScopeKey = null
+        bindSession(uid, adminState)
+    }
+
+    private fun stopListenersAndClear() {
+        activeScopeKey = null
+        ordersJob?.cancel()
+        presetsJob?.cancel()
+        profileJob?.cancel()
+        ordersJob = null
+        presetsJob = null
+        profileJob = null
+        _ordersState.value = LiveDataState.Loading
+        _presetsState.value = LiveDataState.Loading
+        _profileState.value = LiveDataState.Ready(null)
+        _paymentAdviceState.value = LiveDataState.Ready(emptyList())
     }
 
     private fun startListeners(uid: String, isAdmin: Boolean) {
@@ -196,14 +214,19 @@ class WorkspaceViewModel(
             }
         }
 
-        profileJob = viewModelScope.launch {
-            clientDirectoryRepository.observeUserProfile(uid = uid).collect { result ->
-                _profileState.value = when (result) {
-                    is ProfileStreamResult.Success -> LiveDataState.Ready(result.profile)
-                    is ProfileStreamResult.Failure -> LiveDataState.Error(
-                        permissionDenied = result.permissionDenied,
-                        detail = result.detail,
-                    )
+        if (isAdmin) {
+            // Admin identities do not subscribe to customer profile documents.
+            _profileState.value = LiveDataState.Ready(null)
+        } else {
+            profileJob = viewModelScope.launch {
+                clientDirectoryRepository.observeUserProfile(uid = uid).collect { result ->
+                    _profileState.value = when (result) {
+                        is ProfileStreamResult.Success -> LiveDataState.Ready(result.profile)
+                        is ProfileStreamResult.Failure -> LiveDataState.Error(
+                            permissionDenied = result.permissionDenied,
+                            detail = result.detail,
+                        )
+                    }
                 }
             }
         }

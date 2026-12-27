@@ -768,6 +768,15 @@ fun WawasanAppShell(
                         composable(WawasanDestination.Help.route) { HelpScreen(goBack) }
                         composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
                         composable(WawasanDestination.Profile.route) {
+                            if (isAdmin) {
+                                // A direct/deep navigation must not expose customer account controls.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(WawasanDestination.Profile.route) { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             val model = account
                             var codeFor by remember { mutableStateOf<CodeUse?>(null) }
                             codeFor?.let { use ->
@@ -807,6 +816,7 @@ fun WawasanAppShell(
                                 onBack = goBack,
                                 savedLocations = savedLocations,
                             )
+                            }
                         }
                         composable(WawasanDestination.Clients.route) {
                             ClientsScreen(
