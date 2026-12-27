@@ -23,6 +23,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 
+internal data class WidgetSessionKey(val uid: String, val isAdmin: Boolean)
+
 sealed interface WidgetContent {
     data object SignedOut : WidgetContent
     data object Failed : WidgetContent
@@ -45,7 +47,7 @@ object OrderWidgets {
 
     private const val LONG_AGO = -FRESH_MS
 
-    private class Known(val uid: String, val content: WidgetContent.Orders, val at: Long)
+    private class Known(val session: WidgetSessionKey, val content: WidgetContent.Orders, val at: Long)
 
     private val mutex = Mutex()
 
@@ -57,13 +59,13 @@ object OrderWidgets {
 
     /** Reads the orders again and draws every widget. */
     suspend fun refresh(context: Context) {
-        known = known?.let { Known(it.uid, it.content, LONG_AGO) }
+        known = known?.let { Known(it.session, it.content, LONG_AGO) }
         redraw(context)
     }
 
     /** The app has the live orders already; the widgets need no read of their own. */
     suspend fun show(context: Context, uid: String, orders: List<OrderRecord>, isAdmin: Boolean) {
-        known = Known(uid, WidgetContent.Orders(orders, isAdmin), SystemClock.elapsedRealtime())
+        known = Known(WidgetSessionKey(uid, isAdmin), WidgetContent.Orders(orders, isAdmin), SystemClock.elapsedRealtime())
         redraw(context)
     }
 
@@ -86,10 +88,34 @@ object OrderWidgets {
         }
     }
 
-    /** What is known now, without waiting; null when nothing is. */
+    /**
+     * Drop data as soon as the verified role or account changes. Widgets can outlive the
+     * activity, so their process cache must follow the same session boundary as the workspace.
+     */
+    suspend fun activateSession(context: Context, uid: String, isAdmin: Boolean) {
+        val active = WidgetSessionKey(uid, isAdmin)
+        if (known?.session != null && known?.session != active) {
+            known = null
+            redraw(context)
+        }
+    }
+
+    /** What is known now, without waiting; never return a cache from another role. */
     suspend fun current(context: Context): WidgetView? {
         val user = Firebase.auth.currentUser ?: return view(context, WidgetContent.SignedOut)
-        return known?.takeIf { it.uid == user.uid }?.let { view(context, it.content) }
+        val cached = known ?: return null
+        if (cached.session.uid != user.uid) return null
+        val isAdmin = try {
+            user.getIdToken(false).await().claims["admin"] == true
+        } catch (_: Exception) {
+            known = null
+            return view(context, WidgetContent.Failed)
+        }
+        if (cached.session != WidgetSessionKey(user.uid, isAdmin)) {
+            known = null
+            return null
+        }
+        return view(context, cached.content)
     }
 
     suspend fun load(context: Context): WidgetView = view(context, mutex.withLock { loadContent(context) })
@@ -100,19 +126,23 @@ object OrderWidgets {
             known = null
             return WidgetContent.SignedOut
         }
-        val before = known?.takeIf { it.uid == user.uid }
-        if (before != null && SystemClock.elapsedRealtime() - before.at < FRESH_MS) return before.content
-        val unread = before?.content?.copy(isOld = true) ?: WidgetContent.Failed
         loading.value = true
         return try {
             withTimeout(LOAD_TIMEOUT_MS) {
+                // Resolve the current Firebase role before considering any cached widget data.
                 val isAdmin = user.getIdToken(false).await().claims["admin"] == true
+                val active = WidgetSessionKey(user.uid, isAdmin)
+                val cached = known
+                val before = cached?.takeIf { it.session == active }
+                if (cached != null && before == null) known = null
+                if (before != null && SystemClock.elapsedRealtime() - before.at < FRESH_MS) return@withTimeout before.content
+                val unread = before?.content?.copy(isOld = true) ?: WidgetContent.Failed
                 val repository = (context.applicationContext as WawasanApplication).appContainer.orderRepository
                 val read = repository.fetchOrders(user.uid, isAdmin)
                 val content = WidgetContent.Orders(read.orders, isAdmin, isOld = read.isOldCopy)
-                // While this waited, the app may have shown newer orders.
-                if (known === before || known?.uid != user.uid) {
-                    known = Known(user.uid, content, if (read.isOldCopy) LONG_AGO else SystemClock.elapsedRealtime())
+                // Do not let a slow read from an old role overwrite data supplied by a newer session.
+                if (known === before || known?.session != active) {
+                    known = Known(active, content, if (read.isOldCopy) LONG_AGO else SystemClock.elapsedRealtime())
                 }
                 content
             }
