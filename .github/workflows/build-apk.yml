@@ -291,7 +291,7 @@ jobs:
           retention-days: 7
 
   # Puts a new version where the app looks for it: the public repository that holds only the APKs.
-  # A merge that leaves versionName as it is publishes nothing.
+  # Main-branch builds derive a fresh version from the workflow run number.
   publish:
     needs: build-apk
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
