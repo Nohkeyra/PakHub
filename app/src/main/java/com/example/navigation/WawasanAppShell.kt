@@ -695,6 +695,14 @@ fun WawasanAppShell(
                         }
                         composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") {
                             if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
+                            if (!isAdmin) {
                                 // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
@@ -727,6 +735,8 @@ fun WawasanAppShell(
                             }
                         
                             }
+                        
+                            }
                         }
                         composable("${WawasanDestination.ROUTE_TRACKING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
                             OrderPage(
@@ -747,6 +757,14 @@ fun WawasanAppShell(
                             }
                         }
                         composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             if (!isAdmin) {
                                 // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
@@ -783,8 +801,18 @@ fun WawasanAppShell(
                             }
                         
                             }
+                        
+                            }
                         }
                         composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             if (!isAdmin) {
                                 // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
@@ -819,6 +847,8 @@ fun WawasanAppShell(
                                     actions = OrderMessageActions(model::write, model::check, model::edit, model::send, model::another, model::load),
                                     onBack = goBack,
                                 )
+                            }
+                        
                             }
                         
                             }
