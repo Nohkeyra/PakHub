@@ -91,6 +91,7 @@ class WorkspaceViewModel(
     private var presetsJob: Job? = null
     private var profileJob: Job? = null
     private var paymentAdviceJob: Job? = null
+    private var paymentAdviceReviewJob: Job? = null
     private var pdfJob: Job? = null
 
     private var lastPdfRequest: PdfRequest? = null
@@ -174,13 +175,16 @@ class WorkspaceViewModel(
         presetsJob?.cancel()
         profileJob?.cancel()
         paymentAdviceJob?.cancel()
+        paymentAdviceReviewJob?.cancel()
         pdfJob?.cancel()
         ordersJob = null
         presetsJob = null
         profileJob = null
         paymentAdviceJob = null
+        paymentAdviceReviewJob = null
         pdfJob = null
         lastPdfRequest = null
+        _reviewingAdviceId.value = null
         _ordersState.value = LiveDataState.Loading
         _presetsState.value = LiveDataState.Loading
         _profileState.value = LiveDataState.Ready(null)
@@ -196,7 +200,18 @@ class WorkspaceViewModel(
         presetsJob?.cancel()
         profileJob?.cancel()
         paymentAdviceJob?.cancel()
+        paymentAdviceReviewJob?.cancel()
+        pdfJob?.cancel()
         paymentAdviceJob = null
+        paymentAdviceReviewJob = null
+        pdfJob = null
+        lastPdfRequest = null
+        _reviewingAdviceId.value = null
+        _paymentAdviceState.value = LiveDataState.Ready(emptyList())
+        _pdfViewerState.value = PdfViewerUiState.Idle
+        _emailPreviewState.value = InvoiceEmailPreviewUiState.Idle
+        _whatsappLink.value = null
+        _actionFeedback.value = null
 
         _ordersState.value = LiveDataState.Loading
         _presetsState.value = LiveDataState.Loading
@@ -273,12 +288,15 @@ class WorkspaceViewModel(
     }
 
     fun markPaymentAdviceReviewed(id: String, successLabel: String) {
+        val requestScope = activeScopeKey?.takeIf { it.endsWith("|true") } ?: return
         if (_reviewingAdviceId.value != null) return
-        viewModelScope.launch {
+        paymentAdviceReviewJob?.cancel()
+        paymentAdviceReviewJob = viewModelScope.launch {
             _reviewingAdviceId.value = id
             try {
                 when (val result = adminActionRepository.markPaymentAdviceReviewed(id)) {
                     is AdminActionResult.Success -> {
+                        if (activeScopeKey != requestScope) return@launch
                         val current = (_paymentAdviceState.value as? LiveDataState.Ready)?.data
                         if (current != null) {
                             val updated = current.map { item ->
@@ -289,11 +307,12 @@ class WorkspaceViewModel(
                         _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
                     }
                     is AdminActionResult.Failure -> {
+                        if (activeScopeKey != requestScope) return@launch
                         _actionFeedback.value = AdminFeedbackMessage.failed(result)
                     }
                 }
             } finally {
-                _reviewingAdviceId.value = null
+                if (activeScopeKey == requestScope) _reviewingAdviceId.value = null
             }
         }
     }
@@ -605,6 +624,7 @@ class WorkspaceViewModel(
         presetsJob?.cancel()
         profileJob?.cancel()
         paymentAdviceJob?.cancel()
+        paymentAdviceReviewJob?.cancel()
         pdfJob?.cancel()
         super.onCleared()
     }
