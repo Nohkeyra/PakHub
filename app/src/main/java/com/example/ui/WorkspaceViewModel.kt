@@ -90,6 +90,7 @@ class WorkspaceViewModel(
     private var ordersJob: Job? = null
     private var presetsJob: Job? = null
     private var profileJob: Job? = null
+    private var paymentAdviceJob: Job? = null
     private var pdfJob: Job? = null
 
     private var lastPdfRequest: PdfRequest? = null
@@ -172,19 +173,30 @@ class WorkspaceViewModel(
         ordersJob?.cancel()
         presetsJob?.cancel()
         profileJob?.cancel()
+        paymentAdviceJob?.cancel()
+        pdfJob?.cancel()
         ordersJob = null
         presetsJob = null
         profileJob = null
+        paymentAdviceJob = null
+        pdfJob = null
+        lastPdfRequest = null
         _ordersState.value = LiveDataState.Loading
         _presetsState.value = LiveDataState.Loading
         _profileState.value = LiveDataState.Ready(null)
         _paymentAdviceState.value = LiveDataState.Ready(emptyList())
+        _pdfViewerState.value = PdfViewerUiState.Idle
+        _emailPreviewState.value = InvoiceEmailPreviewUiState.Idle
+        _whatsappLink.value = null
+        _actionFeedback.value = null
     }
 
     private fun startListeners(uid: String, isAdmin: Boolean) {
         ordersJob?.cancel()
         presetsJob?.cancel()
         profileJob?.cancel()
+        paymentAdviceJob?.cancel()
+        paymentAdviceJob = null
 
         _ordersState.value = LiveDataState.Loading
         _presetsState.value = LiveDataState.Loading
@@ -239,13 +251,18 @@ class WorkspaceViewModel(
     }
 
     fun loadPaymentAdvice() {
-        viewModelScope.launch {
+        // Never publish an admin response after this ViewModel is rebound to a customer.
+        val requestScope = activeScopeKey?.takeIf { it.endsWith("|true") } ?: return
+        paymentAdviceJob?.cancel()
+        paymentAdviceJob = viewModelScope.launch {
             _paymentAdviceState.value = LiveDataState.Loading
             when (val result = adminActionRepository.getPaymentAdviceInbox()) {
                 is AdminActionResult.Success -> {
+                    if (activeScopeKey != requestScope) return@launch
                     _paymentAdviceState.value = LiveDataState.Ready(result.value)
                 }
                 is AdminActionResult.Failure -> {
+                    if (activeScopeKey != requestScope) return@launch
                     _paymentAdviceState.value = LiveDataState.Error(
                         permissionDenied = result.httpCode == 401 || result.httpCode == 403,
                         detail = result.message,
