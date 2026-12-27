@@ -94,7 +94,7 @@ object OrderWidgets {
      */
     suspend fun activateSession(context: Context, uid: String, isAdmin: Boolean) {
         val active = WidgetSessionKey(uid, isAdmin)
-        if (known?.session != null && known?.session != active) {
+        if (known != null && known?.session != active) {
             known = null
             redraw(context)
         }
@@ -127,6 +127,7 @@ object OrderWidgets {
             return WidgetContent.SignedOut
         }
         loading.value = true
+        var unread: WidgetContent = WidgetContent.Failed
         return try {
             withTimeout(LOAD_TIMEOUT_MS) {
                 // Resolve the current Firebase role before considering any cached widget data.
@@ -136,12 +137,12 @@ object OrderWidgets {
                 val before = cached?.takeIf { it.session == active }
                 if (cached != null && before == null) known = null
                 if (before != null && SystemClock.elapsedRealtime() - before.at < FRESH_MS) return@withTimeout before.content
-                val unread = before?.content?.copy(isOld = true) ?: WidgetContent.Failed
+                unread = before?.content?.copy(isOld = true) ?: WidgetContent.Failed
                 val repository = (context.applicationContext as WawasanApplication).appContainer.orderRepository
                 val read = repository.fetchOrders(user.uid, isAdmin)
                 val content = WidgetContent.Orders(read.orders, isAdmin, isOld = read.isOldCopy)
                 // Do not let a slow read from an old role overwrite data supplied by a newer session.
-                if (known === before || known?.session != active) {
+                if (Firebase.auth.currentUser?.uid == user.uid && (known === before || known == null)) {
                     known = Known(active, content, if (read.isOldCopy) LONG_AGO else SystemClock.elapsedRealtime())
                 }
                 content
