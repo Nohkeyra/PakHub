@@ -8,6 +8,11 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 50
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.35.0"
+require(appVersionCode in 1..2_100_000_000) { "Invalid appVersionCode: $appVersionCode" }
+require(Regex("""\\d+\\.\\d+\\.\\d+""").matches(appVersionName)) { "Invalid appVersionName: $appVersionName" }
+
 android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
@@ -16,8 +21,8 @@ android {
     applicationId = "com.wawasan.hub"
     minSdk = 24
     targetSdk = 37
-    versionCode = 50
-    versionName = "1.35.0"
+    versionCode = appVersionCode
+    versionName = appVersionName
 
     buildConfigField("String", "BACKEND_BASE_URL", "\"https://restoran-wawasan-bio.onrender.com\"")
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"restoran-wawasan\"")
