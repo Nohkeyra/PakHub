@@ -29,6 +29,8 @@ internal data class DishView(
     val leanY: Float = 0f,
     /** The phone has animations switched off. */
     val instant: Boolean = false,
+    /** Blend between expand stagger (0f) and mirrored collapse stagger (1f) for pop-free reversals. */
+    val closeMix: Float = 0f,
 )
 
 /** Where one part is at one moment. The middle of the screen is 0, up is positive and pixels are the measure. */
@@ -48,6 +50,10 @@ internal class Pose(
 internal class DishMotion(private val dish: DishPieces) {
     private val vessel = dish.vessel
     private val seenFrom = asin(vessel.seenFrom.coerceIn(0f, 1f))
+    private val latestWait = dish.pieces.asSequence()
+        .filter { it.kind != Kind.POOL }
+        .maxOfOrNull { it.place.wait }
+        ?: 0f
 
     fun vessel(view: DishView): Pose {
         val tipped = smooth(view.open / 0.6f)
@@ -81,7 +87,10 @@ internal class DishMotion(private val dish: DishPieces) {
         val frame = view.frame
         val place = piece.place
         val whole = frame.picture / DishPieces.PICTURE
-        val share = smooth((view.open - place.wait) / 0.74f)
+        // Blend smoothly between authored expand wait and mirrored collapse wait so reversing
+        // mid-flight never jumps a piece between schedules in a single frame.
+        val stagger = mix(place.wait, latestWait - place.wait, view.closeMix.coerceIn(0f, 1f))
+        val share = smooth((view.open - stagger) / 0.74f)
         val out = smooth(share * 1.15f)
         val rise = smooth(share * 1.25f)
         val swing = sin(PI.toFloat() * share)
@@ -96,10 +105,16 @@ internal class DishMotion(private val dish: DishPieces) {
         val onPlate = (piece.y - vessel.y) * cos(seenFrom) / max(0.2f, sin(seenFrom))
         val fromZ = (onPlate + piece.lift + if (isStanding) 0f else piece.thickness * 0.2f) * whole
         val toZ = cos(angle) * place.radius * frame.unit
+        // Zero-endpoint springy lift arc + subtle weightless hover once floating (only when seconds > 0).
+        val arc = swing * (if (isStanding) 10f else 22f) * frame.unit
+        val hoverWeight = if (seconds > 0f) smooth((view.open - 0.72f) / 0.28f) else 0f
+        val hoverPhase = place.angle * 1.7f + place.height * 0.02f
+        val hoverY = sin(seconds * 1.65f + hoverPhase) * (if (isStanding) 1.8f else 3.6f) * frame.unit * hoverWeight
+        val hoverRoll = sin(seconds * 1.15f + hoverPhase * 1.3f) * (if (isStanding) 0.012f else 0.032f) * hoverWeight
         val at = Vec3(
             mix(fromX, toX, out) + view.leanX * (LEAN * frame.unit + toZ * 0.07f * out),
-            mix(fromY, toY, rise) - view.leanY * LEAN * frame.unit,
-            mix(fromZ, toZ, out) + swing * 20 * frame.unit,
+            mix(fromY, toY, rise) + arc + hoverY - view.leanY * LEAN * frame.unit,
+            mix(fromZ, toZ, out) + swing * 24 * frame.unit,
         )
         val scale = mix(whole, PIECE * frame.unit * place.scale, out)
         val thin = if (isStanding) 1f else mix(0.35f, 1f, smooth(view.open / 0.35f))
@@ -107,17 +122,17 @@ internal class DishMotion(private val dish: DishPieces) {
             val spin = if (piece.kind == Kind.BOX) piece.turn + (place.tiltY + swing * 1.2f) * out else place.tiltY * out
             return Pose(
                 at, mix(seenFrom, OPEN_ANGLE, out) + place.tiltX * out + 0.08f * view.leanY, spin + 0.2f * view.leanX * out,
-                place.tiltZ * out, scale, thin, isStanding = true,
+                place.tiltZ * out + hoverRoll, scale, thin, isStanding = true,
             )
         }
         // It keeps its face to the eye on the way round, so a slice is never seen as a line.
-        val face = 0.55f * sin(angle - place.angle)
-        val spin = if (piece.isTumbling) (1 - share) * 5 + seconds * 0.35f * smooth((view.open - 0.8f) / 0.2f) else 0f
+        val face = 0.45f * sin(angle - place.angle)
+        val spin = if (piece.isTumbling) (1 - share) * 4.2f + seconds * 0.38f * smooth((view.open - 0.78f) / 0.22f) else 0f
         return Pose(
             at,
-            place.tiltX * out + (if (piece.isTumbling) spin * out else swing * 0.5f) + 0.12f * view.leanY * out,
-            place.tiltY * out + face * out + (if (piece.isTumbling) spin * out else swing * -0.7f) + 0.2f * view.leanX * out,
-            place.tiltZ * out, scale, thin, isStanding = false,
+            place.tiltX * out + (if (piece.isTumbling) spin * out else swing * 0.42f) + 0.12f * view.leanY * out,
+            place.tiltY * out + face * out + (if (piece.isTumbling) spin * out else swing * -0.52f) + 0.2f * view.leanX * out,
+            place.tiltZ * out + hoverRoll, scale, thin, isStanding = false,
         )
     }
 
@@ -157,7 +172,7 @@ internal class DishMotion(private val dish: DishPieces) {
 
         /** How deep sauce lies below the rim, against half the width of the plate. */
         private const val POOL_DEPTH = 0.022f
-        private const val SPIRAL = 3.4f
+        private const val SPIRAL = 1.85f
 
         /** How many units the dish moves when the phone leans; the card moves less, so the dish is nearer. */
         private const val LEAN = 14f

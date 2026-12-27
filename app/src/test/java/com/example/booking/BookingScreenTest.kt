@@ -213,7 +213,7 @@ class BookingScreenTest {
         compose.mainClock.advanceTimeBy(100)
         assertEquals(listOf("choose"), calls)
         assertTrue(apart.open in 0.01f..0.99f)
-        compose.mainClock.advanceTimeBy(600)
+        compose.mainClock.advanceTimeBy(800)
         assertEquals(listOf("choose", "close"), calls)
         assertEquals(0f, apart.open)
         // Someone in a hurry closes twice: the second time it goes at once.

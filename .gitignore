@@ -21,3 +21,12 @@ debug.keystore
 .reference_wawasan/
 wawasan-hub-reference-only.zip
 public/assets/aistudio/
+.aistudio/
+.tmp_pack/
+.tmp_grid/
+emulator-pictures/
+release/
+*.apk
+*.aab
+*.jks
+*.keystore

@@ -70,10 +70,13 @@ import com.example.feature.dish3d.DishMotion.Companion.smooth
 import com.example.feature.dish3d.DishNames
 import com.example.feature.dish3d.DishPieces
 import com.example.feature.dish3d.DishScene
+import com.example.feature.dish3d.DishSparkles
+import com.example.feature.dish3d.DishStageGlow
 import com.example.feature.dish3d.DishView
 import com.example.feature.dish3d.detectEveryTap
 import com.example.feature.dish3d.partName
 import com.example.feature.dish3d.rememberDishApart
+import com.example.feature.dish3d.rememberDishSound
 import com.example.ui.theme.WawasanTheme
 import kotlinx.coroutines.delay
 
@@ -101,6 +104,9 @@ internal fun DishPopUp(
     BackHandler(onBack = close)
     val assets = LocalContext.current.assets
     val pieces = remember(dish.image) { DishPieces.find(assets, dish.image)?.let { DishPieces.read(assets, it) } }
+    LaunchedEffect(apart, pieces) {
+        apart.setPieceCount(pieces?.pieces?.size ?: 1)
+    }
     val instant = rememberInstant()
     val lean by rememberLean(isStill = instant)
     var cardHeight by remember(dish.id) { mutableIntStateOf(0) }
@@ -170,8 +176,20 @@ internal fun DishPopUp(
         val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         // Nothing of the menu shines through behind the names of the parts.
         val stage = MaterialTheme.colorScheme.background
-        fun view() = DishView(frame!!, apart.open, lean.x, lean.y, instant)
+        fun view() = DishView(frame!!, apart.open, lean.x, lean.y, instant, apart.closeMix)
 
+        val dishSound = rememberDishSound()
+        var lastWantedSound by remember(dish.id) { mutableStateOf(false) }
+        LaunchedEffect(apart.isWanted, frame != null, instant) {
+            if (frame == null || instant) {
+                lastWantedSound = apart.isWanted
+                return@LaunchedEffect
+            }
+            if (apart.isWanted != lastWantedSound) {
+                lastWantedSound = apart.isWanted
+                if (apart.isWanted) dishSound.playOpen() else dishSound.playClose()
+            }
+        }
         LaunchedEffect(apart.isReady, frame != null, isStill) {
             if (!isStill) return@LaunchedEffect apart.show(false)
             // The dish has just arrived; let the eye arrive first.
@@ -249,7 +267,17 @@ internal fun DishPopUp(
                 }
             }
             if (frame != null && pieces != null) {
+                DishStageGlow(frame, { apart.open }, isDark, MaterialTheme.colorScheme.primary)
                 DishScene(pieces, view(), apart, Modifier.fillMaxSize())
+                DishSparkles(
+                    seed = dish.id,
+                    frame = frame,
+                    isBowl = pieces.vessel.isBowl,
+                    open = { apart.open },
+                    isWanted = apart.isWanted,
+                    instant = instant,
+                    isDark = isDark,
+                )
                 val shown by animateFloatAsState(
                     if (apart.isAtRest) 1f else 0f, tween(if (apart.isAtRest) WawasanMotion.GRAND else WawasanMotion.QUICK, easing = LinearEasing), label = "names",
                 )

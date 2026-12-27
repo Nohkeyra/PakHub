@@ -15,15 +15,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerInputScope
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** How far a dish is taken apart. The last thing asked always wins, but a card that closes goes on closing. */
 @Stable
 internal class DishApart(private val scope: CoroutineScope) {
     private val opening = Animatable(0f)
+    private val closeBlend = Animatable(0f)
     private var move: Job? = null
+    private var pieceCount = 1
     private var close: (() -> Unit)? by mutableStateOf(null)
 
     /** The scene has been drawn once, so the picture may leave. */
@@ -42,6 +46,12 @@ internal class DishApart(private val scope: CoroutineScope) {
         private set
 
     val open get() = opening.value
+    val closeMix get() = closeBlend.value
+
+    /** The animation timing follows the actual number of meshes in the selected dish. */
+    fun setPieceCount(count: Int) {
+        pieceCount = count.coerceAtLeast(1)
+    }
 
     /** Everything is where it was placed, so the names fit. */
     val isAtRest get() = isWanted && open >= DishMotion.APART
@@ -55,7 +65,10 @@ internal class DishApart(private val scope: CoroutineScope) {
         isReady = false
         isWanted = false
         move?.cancel()
-        move = scope.launch { opening.snapTo(0f) }
+        move = scope.launch {
+            opening.snapTo(0f)
+            closeBlend.snapTo(0f)
+        }
         finish()
     }
 
@@ -74,15 +87,39 @@ internal class DishApart(private val scope: CoroutineScope) {
         isTouched = true
         val isAsked = isClosing
         close = then
-        if (isAsked || open == 0f) finish() else moveTo(false, ::finish)
+        if (isAsked || open == 0f) {
+            isWanted = false
+            finish()
+        } else {
+            moveTo(false, ::finish)
+        }
     }
 
     private fun moveTo(apart: Boolean, then: () -> Unit) {
         isWanted = apart
         move?.cancel()
         move = scope.launch {
-            val left = abs((if (apart) 1f else 0f) - opening.value)
-            opening.animateTo(if (apart) 1f else 0f, tween(((if (apart) OPEN_MS else CLOSE_MS) * left).toInt(), easing = LinearEasing))
+            val currentOpen = opening.value
+            val targetOpen = if (apart) 1f else 0f
+            val targetMix = if (apart) 0f else 1f
+            val left = abs(targetOpen - currentOpen)
+            val duration = ((if (apart) expandDurationMs() else collapseDurationMs()) * left).roundToInt()
+            val easing = if (apart) LinearEasing else COLLAPSE_EASING
+            coroutineScope {
+                launch {
+                    // At rest (open == 0 or open >= 0.98), every piece sits at the same share under both
+                    // schedules, so snapping preserves instant reversal order with zero visible pop.
+                    if (currentOpen <= 0.001f || currentOpen >= 0.98f || duration == 0) {
+                        closeBlend.snapTo(targetMix)
+                    } else {
+                        val blendMs = duration.coerceAtMost(REVERSE_BLEND_MS)
+                        closeBlend.animateTo(targetMix, tween(blendMs, easing = LinearEasing))
+                    }
+                }
+                launch {
+                    opening.animateTo(targetOpen, tween(duration, easing = easing))
+                }
+            }
             then()
         }
     }
@@ -92,11 +129,28 @@ internal class DishApart(private val scope: CoroutineScope) {
         then?.invoke()
     }
 
-    private companion object {
-        const val OPEN_MS = 1_400
+    private fun expandDurationMs(): Int {
+        val share = ((pieceCount - MIN_PIECES).toFloat() / (MAX_PIECES - MIN_PIECES))
+            .coerceIn(0f, 1f)
+        return (MIN_EXPAND_MS + (MAX_EXPAND_MS - MIN_EXPAND_MS) * share).roundToInt()
+    }
 
-        /** Seen every time a card closes, so it must never keep anyone waiting. */
-        const val CLOSE_MS = 380
+    private fun collapseDurationMs(): Int = (expandDurationMs() * COLLAPSE_RATIO)
+        .roundToInt()
+        .coerceIn(MIN_COLLAPSE_MS, MAX_COLLAPSE_MS)
+
+    private companion object {
+        const val MIN_PIECES = 3
+        const val MAX_PIECES = 29
+        const val MIN_EXPAND_MS = 1_050
+        const val MAX_EXPAND_MS = 1_350
+        const val MIN_COLLAPSE_MS = 600
+        const val MAX_COLLAPSE_MS = 800
+        const val COLLAPSE_RATIO = 0.60f
+        const val REVERSE_BLEND_MS = 260
+        // DishMotion already applies smoothstep to share/out/rise; keep outer progress linear
+        // so collapse doesn't double-ease and rush the opening frames.
+        val COLLAPSE_EASING = LinearEasing
     }
 }
 

@@ -268,6 +268,32 @@ internal object PieceMesh {
         return build.build(order) { index, _ -> outline[index / (ROUND + 1)].third to 1f }
     }
 
+    /** A small empty ceramic side bowl left seated on the plate when a side bowl lifts off. */
+    fun ramekin(radius: Float): Solid {
+        val outline = rounded(RAMEKIN)
+        val build = CornerBuilder(outline.size * (ROUND + 1))
+        val order = ShortList()
+        for ((x, y, _) in outline) for (side in 0..ROUND) {
+            val about = 2 * PI.toFloat() * side / ROUND
+            build.corner(x * radius * sin(about), y * radius, x * radius * cos(about), 0f, 0f)
+        }
+        order.net(ROUND, outline.size - 1)
+        return build.build(order) { index, _ -> outline[index / (ROUND + 1)].third to 1f }
+    }
+
+    private val RAMEKIN = listOf(
+        Triple(0f, -0.58f, CREAM), Triple(0.42f, -0.55f, CREAM), Triple(0.68f, -0.4f, CREAM), Triple(0.84f, -0.18f, CREAM),
+        Triple(0.91f, -0.02f, CREAM), Triple(0.935f, 0f, CLAY), Triple(0.985f, 0.004f, CLAY),
+        Triple(1f, -0.02f, CLAY), Triple(0.98f, -0.06f, CREAM), Triple(0.91f, -0.3f, CREAM),
+        Triple(0.75f, -0.56f, CREAM), Triple(0.55f, -0.68f, CREAM), Triple(0f, -0.68f, CREAM),
+    )
+
+    /** Is this HALF piece a ceramic side bowl/ramekin rather than a boiled egg half? */
+    fun isSideBowl(piece: Piece): Boolean {
+        val back = piece.back ?: return false
+        return piece.kind == Kind.HALF && back.size == 3 && back[0] < 0.90f && back[2] < 0.78f
+    }
+
     /** Cuts every corner of an outline twice, which leaves a curve. */
     private fun rounded(outline: List<Triple<Float, Float, FloatArray>>): List<Triple<Float, Float, FloatArray>> {
         var line = outline

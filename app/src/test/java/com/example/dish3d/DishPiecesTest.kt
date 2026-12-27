@@ -28,7 +28,8 @@ class DishPiecesTest {
         val menu = context.assets.open("default_menu.json").bufferedReader().readText()
         for (name in names) assertTrue(name, "/$name.webp" in menu)
         assertEquals("soto_ayam", DishPieces.find(context.assets, "/assets/dishes/cutouts/soto_ayam.webp"))
-        assertNull(DishPieces.find(context.assets, "/assets/dishes/cutouts/mee_kari.webp"))
+        assertEquals("mee_kari", DishPieces.find(context.assets, "/assets/dishes/cutouts/mee_kari.webp"))
+        assertNull(DishPieces.find(context.assets, "/assets/dishes/cutouts/air_mineral_botol.webp"))
         assertNull(DishPieces.find(context.assets, null))
     }
 
@@ -39,7 +40,10 @@ class DishPiecesTest {
             val bitmap = context.assets.open(DishPieces.sheet(name)).use { BitmapFactory.decodeStream(it) }
             val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
             val sheet = Sheet(pixels, bitmap.width, bitmap.height)
-            val solids = dish.pieces.map { PieceMesh.of(it, sheet, dish.vessel.seenFrom) } + PieceMesh.vessel(dish.vessel)
+            val sideShells = if (dish.vessel.isBowl) emptyList() else dish.pieces.filter { PieceMesh.isSideBowl(it) }.map {
+                PieceMesh.ramekin(minOf(it.width, it.height) * 0.46f)
+            }
+            val solids = dish.pieces.map { PieceMesh.of(it, sheet, dish.vessel.seenFrom) } + PieceMesh.vessel(dish.vessel) + sideShells
             for ((index, solid) in solids.withIndex()) {
                 val corners = solid.corners.size / MeshBuilder.STRIDE
                 assertTrue("$name $index has $corners corners", corners in 100..65_535)
