@@ -604,6 +604,7 @@ class WorkspaceViewModel(
         ordersJob?.cancel()
         presetsJob?.cancel()
         profileJob?.cancel()
+        paymentAdviceJob?.cancel()
         pdfJob?.cancel()
         super.onCleared()
     }
