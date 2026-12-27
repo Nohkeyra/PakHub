@@ -52,6 +52,7 @@ object OrderWidgets {
     private val mutex = Mutex()
 
     @Volatile private var known: Known? = null
+    @Volatile private var activeSession: WidgetSessionKey? = null
     private val changeCount = MutableStateFlow(0)
     private val loading = MutableStateFlow(false)
     val changes: StateFlow<Int> = changeCount
@@ -65,7 +66,9 @@ object OrderWidgets {
 
     /** The app has the live orders already; the widgets need no read of their own. */
     suspend fun show(context: Context, uid: String, orders: List<OrderRecord>, isAdmin: Boolean) {
-        known = Known(WidgetSessionKey(uid, isAdmin), WidgetContent.Orders(orders, isAdmin), SystemClock.elapsedRealtime())
+        val session = WidgetSessionKey(uid, isAdmin)
+        activeSession = session
+        known = Known(session, WidgetContent.Orders(orders, isAdmin), SystemClock.elapsedRealtime())
         redraw(context)
     }
 
@@ -94,6 +97,7 @@ object OrderWidgets {
      */
     suspend fun activateSession(context: Context, uid: String, isAdmin: Boolean) {
         val active = WidgetSessionKey(uid, isAdmin)
+        activeSession = active
         if (known != null && known?.session != active) {
             known = null
             redraw(context)
@@ -111,7 +115,9 @@ object OrderWidgets {
             known = null
             return view(context, WidgetContent.Failed)
         }
-        if (cached.session != WidgetSessionKey(user.uid, isAdmin)) {
+        val active = WidgetSessionKey(user.uid, isAdmin)
+        if (activeSession != null && activeSession != active) return view(context, WidgetContent.Failed)
+        if (cached.session != active) {
             known = null
             return null
         }
@@ -133,6 +139,7 @@ object OrderWidgets {
                 // Resolve the current Firebase role before considering any cached widget data.
                 val isAdmin = user.getIdToken(false).await().claims["admin"] == true
                 val active = WidgetSessionKey(user.uid, isAdmin)
+                if (activeSession != null && activeSession != active) return@withTimeout WidgetContent.Failed
                 val cached = known
                 val before = cached?.takeIf { it.session == active }
                 if (cached != null && before == null) known = null
@@ -141,8 +148,12 @@ object OrderWidgets {
                 val repository = (context.applicationContext as WawasanApplication).appContainer.orderRepository
                 val read = repository.fetchOrders(user.uid, isAdmin)
                 val content = WidgetContent.Orders(read.orders, isAdmin, isOld = read.isOldCopy)
-                // Do not let a slow read from an old role overwrite data supplied by a newer session.
-                if (Firebase.auth.currentUser?.uid == user.uid && (known === before || known == null)) {
+                // A role/account transition may have happened while the Firestore read was running.
+                if (Firebase.auth.currentUser?.uid != user.uid || (activeSession != null && activeSession != active)) {
+                    return@withTimeout WidgetContent.Failed
+                }
+                // Do not let a slow read overwrite data supplied by a newer session.
+                if (known === before || known == null) {
                     known = Known(active, content, if (read.isOldCopy) LONG_AGO else SystemClock.elapsedRealtime())
                 }
                 content
