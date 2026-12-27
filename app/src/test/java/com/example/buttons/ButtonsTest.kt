@@ -589,7 +589,7 @@ class ButtonsTest {
             assertNotEquals(page, before, shownTheme)
         }
         listOf("dashboard", "booking", "documents", "calendar", "more").forEach { tab(it); switches(it) }
-        val tools = listOf("Profil", "Invois disatukan", "Makluman bayaran", "Pelanggan", "Urus menu", "Semakan server")
+        val tools = listOf("Invois disatukan", "Makluman bayaran", "Pelanggan", "Urus menu", "Semakan server")
         tools.forEach { tool ->
             tab("more")
             compose.onNodeWithTag("more_screen").performScrollToNode(button(tool))
@@ -673,7 +673,6 @@ class ButtonsTest {
         tab("calendar"); sees("Tempah tarikh ini")
         tab("more")
         mapOf(
-            "Profil" to "Nama penuh",
             "Invois disatukan" to "Syarikat, alamat, e-mel dan PIC yang sama",
             "Pelanggan" to "Pelanggan",
             "Urus menu" to "Tambah hidangan",

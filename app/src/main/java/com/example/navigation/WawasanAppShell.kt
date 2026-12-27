@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
+import com.example.core.designsystem.Button
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.inbox.InboxBell
 import com.example.feature.inbox.InboxScreen
@@ -206,6 +207,27 @@ fun WawasanAppShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isAdmin = session.adminState is AdminVerificationState.AdminVerified
+
+    // Do not compose either role workspace until the backend classifies this identity.
+    if (session.adminState !is AdminVerificationState.AdminVerified &&
+        session.adminState !is AdminVerificationState.NotAdmin
+    ) {
+        Box(Modifier.fillMaxSize().testTag("role_verification_gate"), contentAlignment = Alignment.Center) {
+            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    text = if (session.adminState is AdminVerificationState.BackendUnreachable)
+                        "Unable to verify this account. Your workspace remains locked."
+                    else "Verifying account permissions…",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (session.adminState is AdminVerificationState.BackendUnreachable) {
+                    Button(onClick = onRetryVerifyRole) { Text("Retry verification") }
+                }
+            }
+        }
+        return
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -516,9 +538,27 @@ fun WawasanAppShell(
                             InboxScreen(inboxState, orders, openOrder, onRetry = { inbox.open(lang) }, onBack = goBack)
                         }
                         composable(WawasanDestination.Conflicts.route) {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             ConflictsScreen(conflictsState, orders, openOrder, conflicts::dismiss, goBack)
+                        
+                            }
                         }
                         composable(WawasanDestination.PaymentAdvice.route) {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             PaymentAdviceScreen(
                                 adviceState = paymentAdviceState,
                                 ordersState = ordersState,
@@ -529,6 +569,8 @@ fun WawasanAppShell(
                                 onOpenMatchedOrderPdf = onOpenOfficialPdf,
                                 onBack = { navController.popBackStack() },
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.Booking.route) {
                             BookingScreen(
@@ -634,6 +676,14 @@ fun WawasanAppShell(
                             )
                         }
                         composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -656,6 +706,8 @@ fun WawasanAppShell(
                                 }
                                 PricingScreen(order, state, onSubmit = { model.submit(order, it) }, onBack = goBack)
                             }
+                        
+                            }
                         }
                         composable("${WawasanDestination.ROUTE_TRACKING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
                             OrderPage(
@@ -676,6 +728,14 @@ fun WawasanAppShell(
                             }
                         }
                         composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -701,8 +761,18 @@ fun WawasanAppShell(
                                     onClose = model::closePdf,
                                 )
                             }
+                        
+                            }
                         }
                         composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -729,8 +799,18 @@ fun WawasanAppShell(
                                     onBack = goBack,
                                 )
                             }
+                        
+                            }
                         }
                         composable(WawasanDestination.Consolidated.route) {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             val model: ConsolidatedViewModel = viewModel {
                                 ConsolidatedViewModel(container, File(context.cacheDir, "pdfs"))
                             }
@@ -749,8 +829,18 @@ fun WawasanAppShell(
                                 onRetry = model::closePdf,
                                 onClose = model::closePdf,
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.MenuAdmin.route) {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             val model: MenuAdminViewModel = viewModel { MenuAdminViewModel(container) }
                             val state by model.state.collectAsStateWithLifecycle()
                             MenuAdminScreen(
@@ -764,10 +854,30 @@ fun WawasanAppShell(
                                 onRetry = model::reload,
                                 onBack = goBack,
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.Help.route) { HelpScreen(goBack) }
-                        composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
+                        composable(WawasanDestination.Diagnostics.route) {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else { DiagnosticsScreen(container, goBack) 
+                            }
+                        }
                         composable(WawasanDestination.Profile.route) {
+                            if (isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             val model = account
                             var codeFor by remember { mutableStateOf<CodeUse?>(null) }
                             codeFor?.let { use ->
@@ -807,8 +917,18 @@ fun WawasanAppShell(
                                 onBack = goBack,
                                 savedLocations = savedLocations,
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.Clients.route) {
+                            if (!isAdmin) {
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             ClientsScreen(
                                 onBack = goBack,
                                 isAdmin = isAdmin,
@@ -817,6 +937,8 @@ fun WawasanAppShell(
                                 ordersState = ordersState,
                                 onRetrySync = onRetryFirestoreSync,
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.Settings.route) {
                             val profile = profileState as? LiveDataState.Ready

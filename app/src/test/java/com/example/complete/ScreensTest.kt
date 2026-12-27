@@ -541,6 +541,23 @@ class ScreensTest {
     }
 
     @Test
+    fun adminMoreMenuDoesNotExposeCustomerProfile() {
+        show {
+            MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.profile_title)).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.consolidated_title)).assertExists()
+    }
+
+    @Test
+    fun customerMoreMenuKeepsCustomerProfile() {
+        show {
+            MoreMenu(false, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.profile_title)).assertExists()
+    }
+
+    @Test
     fun settings() {
         show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") }
         compose.waitForFiles()

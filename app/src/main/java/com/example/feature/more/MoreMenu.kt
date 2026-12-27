@@ -45,7 +45,7 @@ fun MoreMenu(
     if (isPickingWidget) WidgetPickerSheet(onDismiss = { isPickingWidget = false })
     WawasanSurfaceCard(contentPadding = RowCardPadding) {
         val rows = buildList {
-            add(R.string.profile_title to onProfile)
+            if (!isAdmin) add(R.string.profile_title to onProfile)
             if (isAdmin) {
                 add(R.string.consolidated_title to onConsolidated)
                 add(R.string.more_payment_advice to onPaymentAdvice)
