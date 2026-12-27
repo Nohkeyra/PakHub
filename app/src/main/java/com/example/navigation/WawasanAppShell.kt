@@ -208,42 +208,26 @@ fun WawasanAppShell(
     val currentRoute = backStackEntry?.destination?.route
     val isAdmin = session.adminState is AdminVerificationState.AdminVerified
 
-    // Do not render either role's workspace until the backend has explicitly
-    // classified this Firebase identity. This prevents an unresolved admin
-    // session from briefly rendering customer screens during startup/retries.
-    when (session.adminState) {
-        is AdminVerificationState.AdminVerified, is AdminVerificationState.NotAdmin -> Unit
-        is AdminVerificationState.Idle,
-        is AdminVerificationState.Verifying,
-        is AdminVerificationState.BackendUnreachable -> {
-            Box(
-                modifier = Modifier.fillMaxSize().testTag("role_verification_gate"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        text = when (session.adminState) {
-                            is AdminVerificationState.BackendUnreachable ->
-                                "Unable to verify this account. Your workspace remains locked."
-                            else -> "Verifying account permissions…"
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    if (session.adminState is AdminVerificationState.BackendUnreachable) {
-                        Button(onClick = onRetryVerifyRole) {
-                            Text("Retry verification")
-                        }
-                    }
+    // Do not compose either role workspace until the backend classifies this identity.
+    if (session.adminState !is AdminVerificationState.AdminVerified &&
+        session.adminState !is AdminVerificationState.NotAdmin
+    ) {
+        Box(Modifier.fillMaxSize().testTag("role_verification_gate"), contentAlignment = Alignment.Center) {
+            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    text = if (session.adminState is AdminVerificationState.BackendUnreachable)
+                        "Unable to verify this account. Your workspace remains locked."
+                    else "Verifying account permissions…",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (session.adminState is AdminVerificationState.BackendUnreachable) {
+                    Button(onClick = onRetryVerifyRole) { Text("Retry verification") }
                 }
             }
-            return
         }
+        return
     }
-
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -555,7 +539,6 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.Conflicts.route) {
                             if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -569,7 +552,6 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.PaymentAdvice.route) {
                             if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -693,17 +675,8 @@ fun WawasanAppShell(
                                 onRetry = model::load,
                             )
                         }
-                        composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                        composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
                             if (!isAdmin) {
-                                LaunchedEffect(Unit) {
-                                    navController.navigate(WawasanDestination.Dashboard.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            } else {
-                            if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -735,8 +708,6 @@ fun WawasanAppShell(
                             }
                         
                             }
-                        
-                            }
                         }
                         composable("${WawasanDestination.ROUTE_TRACKING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
                             OrderPage(
@@ -756,17 +727,8 @@ fun WawasanAppShell(
                                 )
                             }
                         }
-                        composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                        composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
                             if (!isAdmin) {
-                                LaunchedEffect(Unit) {
-                                    navController.navigate(WawasanDestination.Dashboard.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            } else {
-                            if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -801,20 +763,9 @@ fun WawasanAppShell(
                             }
                         
                             }
-                        
-                            }
                         }
-                        composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                        composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
                             if (!isAdmin) {
-                                LaunchedEffect(Unit) {
-                                    navController.navigate(WawasanDestination.Dashboard.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            } else {
-                            if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -850,12 +801,9 @@ fun WawasanAppShell(
                             }
                         
                             }
-                        
-                            }
                         }
                         composable(WawasanDestination.Consolidated.route) {
                             if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -886,7 +834,6 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.MenuAdmin.route) {
                             if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -913,7 +860,6 @@ fun WawasanAppShell(
                         composable(WawasanDestination.Help.route) { HelpScreen(goBack) }
                         composable(WawasanDestination.Diagnostics.route) {
                             if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
@@ -925,10 +871,9 @@ fun WawasanAppShell(
                         }
                         composable(WawasanDestination.Profile.route) {
                             if (isAdmin) {
-                                // A direct/deep navigation must not expose customer account controls.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
-                                        popUpTo(WawasanDestination.Profile.route) { inclusive = true }
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
                                         launchSingleTop = true
                                     }
                                 }
@@ -972,11 +917,11 @@ fun WawasanAppShell(
                                 onBack = goBack,
                                 savedLocations = savedLocations,
                             )
+                        
                             }
                         }
                         composable(WawasanDestination.Clients.route) {
                             if (!isAdmin) {
-                                // Customer identities must never render administrator-only destinations.
                                 LaunchedEffect(Unit) {
                                     navController.navigate(WawasanDestination.Dashboard.route) {
                                         popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
