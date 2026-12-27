@@ -554,9 +554,29 @@ fun WawasanAppShell(
                             InboxScreen(inboxState, orders, openOrder, onRetry = { inbox.open(lang) }, onBack = goBack)
                         }
                         composable(WawasanDestination.Conflicts.route) {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             ConflictsScreen(conflictsState, orders, openOrder, conflicts::dismiss, goBack)
+                        
+                            }
                         }
                         composable(WawasanDestination.PaymentAdvice.route) {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             PaymentAdviceScreen(
                                 adviceState = paymentAdviceState,
                                 ordersState = ordersState,
@@ -567,6 +587,8 @@ fun WawasanAppShell(
                                 onOpenMatchedOrderPdf = onOpenOfficialPdf,
                                 onBack = { navController.popBackStack() },
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.Booking.route) {
                             BookingScreen(
@@ -671,7 +693,16 @@ fun WawasanAppShell(
                                 onRetry = model::load,
                             )
                         }
-                        composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                        composable("${WawasanDestination.ROUTE_PRICING}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else { entry ->
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -694,6 +725,8 @@ fun WawasanAppShell(
                                 }
                                 PricingScreen(order, state, onSubmit = { model.submit(order, it) }, onBack = goBack)
                             }
+                        
+                            }
                         }
                         composable("${WawasanDestination.ROUTE_TRACKING}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
                             OrderPage(
@@ -713,7 +746,16 @@ fun WawasanAppShell(
                                 )
                             }
                         }
-                        composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                        composable("${WawasanDestination.ROUTE_REVISIONS}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else { entry ->
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -739,8 +781,19 @@ fun WawasanAppShell(
                                     onClose = model::closePdf,
                                 )
                             }
+                        
+                            }
                         }
-                        composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") { entry ->
+                        composable("${WawasanDestination.ROUTE_MESSAGE}/{${WawasanDestination.ARG_ORDER_ID}}") {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else { entry ->
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -767,8 +820,19 @@ fun WawasanAppShell(
                                     onBack = goBack,
                                 )
                             }
+                        
+                            }
                         }
                         composable(WawasanDestination.Consolidated.route) {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             val model: ConsolidatedViewModel = viewModel {
                                 ConsolidatedViewModel(container, File(context.cacheDir, "pdfs"))
                             }
@@ -787,8 +851,19 @@ fun WawasanAppShell(
                                 onRetry = model::closePdf,
                                 onClose = model::closePdf,
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.MenuAdmin.route) {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             val model: MenuAdminViewModel = viewModel { MenuAdminViewModel(container) }
                             val state by model.state.collectAsStateWithLifecycle()
                             MenuAdminScreen(
@@ -802,9 +877,22 @@ fun WawasanAppShell(
                                 onRetry = model::reload,
                                 onBack = goBack,
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.Help.route) { HelpScreen(goBack) }
-                        composable(WawasanDestination.Diagnostics.route) { DiagnosticsScreen(container, goBack) }
+                        composable(WawasanDestination.Diagnostics.route) {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else { DiagnosticsScreen(container, goBack) 
+                            }
+                        }
                         composable(WawasanDestination.Profile.route) {
                             if (isAdmin) {
                                 // A direct/deep navigation must not expose customer account controls.
@@ -857,6 +945,15 @@ fun WawasanAppShell(
                             }
                         }
                         composable(WawasanDestination.Clients.route) {
+                            if (!isAdmin) {
+                                // Customer identities must never render administrator-only destinations.
+                                LaunchedEffect(Unit) {
+                                    navController.navigate(WawasanDestination.Dashboard.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else {
                             ClientsScreen(
                                 onBack = goBack,
                                 isAdmin = isAdmin,
@@ -865,6 +962,8 @@ fun WawasanAppShell(
                                 ordersState = ordersState,
                                 onRetrySync = onRetryFirestoreSync,
                             )
+                        
+                            }
                         }
                         composable(WawasanDestination.Settings.route) {
                             val profile = profileState as? LiveDataState.Ready
