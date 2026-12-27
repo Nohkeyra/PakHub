@@ -279,10 +279,12 @@ fun WawasanAppShell(
             account.locationMessageShown()
         }
     }
-    LaunchedEffect(ordersState) {
-        if (ordersState is LiveDataState.Ready) OrderWidgets.show(context, session.uid, ordersState.data, isAdmin)
-    }
-    LaunchedEffect(isAdmin) {
+    LaunchedEffect(session.uid, isAdmin, ordersState) {
+        // Clear the previous role's widget cache before exposing the new workspace state.
+        OrderWidgets.activateSession(context, session.uid, isAdmin)
+        if (ordersState is LiveDataState.Ready) {
+            OrderWidgets.show(context, session.uid, ordersState.data, isAdmin)
+        }
         if (isAdmin) OrderWidgets.offerAdminWidgets(context)
     }
 
