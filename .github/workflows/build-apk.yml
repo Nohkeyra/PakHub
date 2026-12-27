@@ -159,7 +159,7 @@ jobs:
       # Pull-request builds keep the checked-in fallback version and are never published.
       - name: Calculate automatic release version
         id: auto-version
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           # app/build.gradle.kts defines these through Gradle properties with checked-in
@@ -170,8 +170,15 @@ jobs:
             echo "::error::Could not parse appVersionName/appVersionCode fallback values from app/build.gradle.kts (version='$BASE_VERSION', code='$BASE_CODE')."
             exit 1
           fi
-          VERSION_CODE=$((BASE_CODE + GITHUB_RUN_NUMBER))
-          VERSION_NAME="${BASE_VERSION}.${GITHUB_RUN_NUMBER}"
+          # Pull requests exercise the parser but retain the checked-in fallback version.
+          # Only main-branch builds receive a new monotonically increasing release version.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            VERSION_CODE="$BASE_CODE"
+            VERSION_NAME="${BASE_VERSION}.0"
+          else
+            VERSION_CODE=$((BASE_CODE + GITHUB_RUN_NUMBER))
+            VERSION_NAME="${BASE_VERSION}.${GITHUB_RUN_NUMBER}"
+          fi
           if [ "$VERSION_CODE" -gt 2100000000 ]; then
             echo "::error::Generated versionCode exceeds Android's supported limit."
             exit 1
