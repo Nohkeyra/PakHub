@@ -683,7 +683,7 @@ fun WawasanAppShell(
                                         launchSingleTop = true
                                     }
                                 }
-                            } else { entry ->
+                            } else {
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -735,7 +735,7 @@ fun WawasanAppShell(
                                         launchSingleTop = true
                                     }
                                 }
-                            } else { entry ->
+                            } else {
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
@@ -772,7 +772,7 @@ fun WawasanAppShell(
                                         launchSingleTop = true
                                     }
                                 }
-                            } else { entry ->
+                            } else {
                             OrderPage(
                                 id = entry.arguments?.getString(WawasanDestination.ARG_ORDER_ID),
                                 orders = ordersState,
