@@ -11,7 +11,7 @@ plugins {
 val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 50
 val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.35.0"
 require(appVersionCode in 1..2_100_000_000) { "Invalid appVersionCode: $appVersionCode" }
-require(Regex("""\\d+\\.\\d+\\.\\d+""").matches(appVersionName)) { "Invalid appVersionName: $appVersionName" }
+require(Regex("[0-9]+[.][0-9]+[.][0-9]+").matches(appVersionName)) { "Invalid appVersionName: $appVersionName" }
 
 android {
   namespace = "com.example"
