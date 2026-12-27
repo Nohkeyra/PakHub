@@ -231,4 +231,10 @@
     <string name="sheet_email_revised">Invois dibetulkan, belum dihantar</string>
     <string name="sheet_other_day_title">Bertolak sekarang?</string>
     <string name="sheet_other_day_body">Majlis ini pada %1$s. Pelanggan terus dimaklumkan.</string>
+
+    <!-- Peringatan majlis latar belakang -->
+    <string name="reminder_channel">Peringatan majlis</string>
+    <string name="reminder_title">Majlis esok</string>
+    <string name="reminder_body_customer">%1$d pax · %2$s. Ketik untuk semak butiran tempahan anda.</string>
+    <string name="reminder_body_admin">%1$s · %2$d pax · %3$s</string>
 </resources>

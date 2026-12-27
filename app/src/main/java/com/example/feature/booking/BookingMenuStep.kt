@@ -44,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -80,6 +82,7 @@ import com.example.domain.booking.BookingMeal
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.booking.DishPcs
 import com.example.domain.booking.MenuDish
+import com.example.feature.dish3d.DishCache
 import com.example.ui.theme.WawasanTheme
 
 private const val ALL = "all"
@@ -115,6 +118,10 @@ fun BookingMenuStep(
         }
     }
     val chosen = remember(draft.dishes) { draft.dishes.associateBy { it.id } }
+    val context = LocalContext.current
+    LaunchedEffect(shown) {
+        DishCache.prewarm(context, shown.map { it.image })
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 148.dp),

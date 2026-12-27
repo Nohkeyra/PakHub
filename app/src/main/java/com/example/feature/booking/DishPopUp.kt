@@ -63,6 +63,7 @@ import com.example.core.designsystem.rememberInstant
 import com.example.core.scene3d.rememberLean
 import com.example.domain.booking.MenuDish
 import com.example.feature.dish3d.DishApart
+import com.example.feature.dish3d.DishCache
 import com.example.feature.dish3d.DishFrame
 import com.example.feature.dish3d.DishMotion
 import com.example.feature.dish3d.DishMotion.Companion.mix
@@ -103,7 +104,7 @@ internal fun DishPopUp(
     val close = { apart.close(onClose) }
     BackHandler(onBack = close)
     val assets = LocalContext.current.assets
-    val pieces = remember(dish.image) { DishPieces.find(assets, dish.image)?.let { DishPieces.read(assets, it) } }
+    val pieces = remember(dish.image) { DishPieces.find(assets, dish.image)?.let { DishCache.pieces(assets, it) } }
     LaunchedEffect(apart, pieces) {
         apart.setPieceCount(pieces?.pieces?.size ?: 1)
     }

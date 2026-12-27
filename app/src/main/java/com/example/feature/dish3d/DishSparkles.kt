@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -16,8 +17,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import com.example.feature.dish3d.DishMotion.Companion.mix
 import com.example.feature.dish3d.DishMotion.Companion.smooth
+import com.example.ui.theme.WawasanTheme
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -32,13 +35,15 @@ internal fun DishStageGlow(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
+    val highlight = MaterialTheme.colorScheme.primaryContainer
+    val edge = WawasanTheme.colors.accentFill
     Canvas(modifier.fillMaxSize()) {
         val progress = smooth(open() / 0.55f)
         if (progress <= 0.01f) return@Canvas
         val centerY = mix(frame.plateY, frame.openY - 115f * frame.unit, progress)
         val radius = maxOf(frame.picture * 1.45f, 220f * frame.unit)
-        val warmCore = if (isDark) accent.copy(alpha = 0.22f * progress) else Color(0xFFFFE6B8).copy(alpha = 0.42f * progress)
-        val warmMid = if (isDark) Color(0xFFE09A48).copy(alpha = 0.08f * progress) else Color(0xFFFFD691).copy(alpha = 0.16f * progress)
+        val warmCore = if (isDark) accent.copy(alpha = 0.22f * progress) else highlight.copy(alpha = 0.42f * progress)
+        val warmMid = if (isDark) edge.copy(alpha = 0.08f * progress) else accent.copy(alpha = 0.14f * progress)
         drawCircle(
             brush = Brush.radialGradient(
                 0f to warmCore,
@@ -111,6 +116,14 @@ internal fun DishSparkles(
         }
     }
 
+    val goldGlow = MaterialTheme.colorScheme.primary
+    val goldCore = lerp(goldGlow, MaterialTheme.colorScheme.onPrimary, if (isDark) 0.55f else 0.35f)
+    val steamColor = if (isDark) {
+        lerp(MaterialTheme.colorScheme.onBackground, goldGlow, 0.14f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
     Canvas(modifier.fillMaxSize()) {
         val openProgress = open()
         val burstProgress = burst.value
@@ -127,8 +140,7 @@ internal fun DishSparkles(
 
         // Menu-aware rising steam wisps exclusively for bowl dishes (soups/curries/noodles).
         if (steamSpecs.isNotEmpty() && openProgress > 0.08f) {
-            val steamColor = if (isDark) Color(0xFFFFF4DE) else Color(0xFFFFFFFF)
-            val steamAlphaBase = (if (isDark) 0.11f else 0.19f) * smooth((openProgress - 0.08f) / 0.3f) *
+            val steamAlphaBase = (if (isDark) 0.11f else 0.22f) * smooth((openProgress - 0.08f) / 0.3f) *
                 (0.55f + 0.45f * burstFade)
             for (wisp in steamSpecs) {
                 val life = (burstProgress * 0.85f + wisp.phase) % 1f
@@ -155,8 +167,6 @@ internal fun DishSparkles(
         }
 
         // Golden floating stardust particles.
-        val goldCore = if (isDark) Color(0xFFFFE7A3) else Color(0xFFFFC95C)
-        val goldGlow = if (isDark) Color(0xFFF6B74E) else Color(0xFFF2A42B)
         for (spec in specs) {
             val twinkle = 0.55f + 0.45f * (0.5f + 0.5f * sin(t * spec.twinkleSpeed + spec.phase * 19f))
             val alpha = visibility * twinkle * (0.45f + 0.55f * burstFade)

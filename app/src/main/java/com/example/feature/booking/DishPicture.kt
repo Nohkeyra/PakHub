@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.core.designsystem.plateShadow
 import com.example.domain.booking.MenuDish
+import com.example.feature.dish3d.DishCache
 import com.example.ui.theme.WawasanTheme
 
 private const val WEB_ASSET_HOST = "https://wawasanhub.vercel.app"
@@ -64,7 +65,7 @@ internal fun dishImageModel(path: String?): String? {
     if (path.isNullOrBlank()) return null
     if (path.startsWith("http")) return path
     val assets = LocalContext.current.assets
-    val bundled = remember { assets.list("dishes/cutouts").orEmpty().toSet() }
+    val bundled = remember(assets) { DishCache.bundledCutouts(assets) }
     val file = path.substringAfterLast('/')
     return if (path.startsWith("/assets/dishes/cutouts/") && file in bundled) {
         "file:///android_asset/dishes/cutouts/$file"

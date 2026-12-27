@@ -70,7 +70,7 @@ internal class DishPieces(
         /** The name under which the parts of a menu picture are kept, or null when it has none. */
         fun find(assets: AssetManager, image: String?): String? {
             val name = image?.substringAfterLast('/')?.substringBeforeLast('.') ?: return null
-            return name.takeIf { "$it.json" in assets.list(FOLDER).orEmpty() }
+            return name.takeIf { "$it.json" in DishCache.bundledPieces(assets) }
         }
 
         fun sheet(name: String) = "$FOLDER/$name.webp"

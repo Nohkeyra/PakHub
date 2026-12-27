@@ -234,4 +234,10 @@
     <string name="sheet_email_revised">Corrected invoice not sent yet</string>
     <string name="sheet_other_day_title">On the way now?</string>
     <string name="sheet_other_day_body">The event is on %1$s. The customer is told at once.</string>
+
+    <!-- Background event reminders -->
+    <string name="reminder_channel">Event reminders</string>
+    <string name="reminder_title">Upcoming event tomorrow</string>
+    <string name="reminder_body_customer">%1$d pax · %2$s. Tap to check your order details.</string>
+    <string name="reminder_body_admin">%1$s · %2$d pax · %3$s</string>
 </resources>

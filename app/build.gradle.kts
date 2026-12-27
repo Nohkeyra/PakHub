@@ -143,6 +143,7 @@ dependencies {
   implementation(libs.firebase.auth)
   implementation(libs.firebase.messaging)
   implementation(libs.androidx.glance.appwidget)
+  implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.maplibre)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)

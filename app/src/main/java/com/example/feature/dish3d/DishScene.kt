@@ -1,7 +1,6 @@
 package com.example.feature.dish3d
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -22,7 +21,10 @@ internal fun DishScene(dish: DishPieces, view: DishView, apart: DishApart, modif
 )
 
 private fun pictures(context: Context, dish: DishPieces): DishPictures {
-    fun read(file: String) = checkNotNull(context.assets.open(file).use { BitmapFactory.decodeStream(it) }) { "No picture $file" }
     val hasRice = dish.pieces.any { it.kind == DishPieces.Kind.DOME }
-    return DishPictures(dish, read(DishPieces.sheet(dish.picture)), if (hasRice) read(DishPieces.RICE) else null)
+    return DishPictures(
+        dish = dish,
+        sheet = DishCache.decodeSheet(context.assets, dish.picture),
+        rice = if (hasRice) DishCache.decodeRice(context.assets) else null,
+    )
 }
