@@ -6,7 +6,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
+import com.example.core.designsystem.Button
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.inbox.InboxBell
 import com.example.feature.inbox.InboxScreen
