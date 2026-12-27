@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
+import androidx.compose.material3.Button
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.inbox.InboxBell
 import com.example.feature.inbox.InboxScreen
@@ -206,6 +207,43 @@ fun WawasanAppShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isAdmin = session.adminState is AdminVerificationState.AdminVerified
+
+    // Do not render either role's workspace until the backend has explicitly
+    // classified this Firebase identity. This prevents an unresolved admin
+    // session from briefly rendering customer screens during startup/retries.
+    when (session.adminState) {
+        is AdminVerificationState.AdminVerified, is AdminVerificationState.NotAdmin -> Unit
+        is AdminVerificationState.Idle,
+        is AdminVerificationState.Verifying,
+        is AdminVerificationState.BackendUnreachable -> {
+            Box(
+                modifier = Modifier.fillMaxSize().testTag("role_verification_gate"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text(
+                        text = when (session.adminState) {
+                            is AdminVerificationState.BackendUnreachable ->
+                                "Unable to verify this account. Your workspace remains locked."
+                            else -> "Verifying account permissions…"
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (session.adminState is AdminVerificationState.BackendUnreachable) {
+                        Button(onClick = onRetryVerifyRole) {
+                            Text("Retry verification")
+                        }
+                    }
+                }
+            }
+            return
+        }
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
