@@ -27,14 +27,11 @@ on:
 permissions:
   contents: read
 
-# The repository has 2000 free minutes a month. Newer code on a pull request ends the older build.
 concurrency:
   group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
-  # The emulator takes twenty minutes: only for a version that goes to Noh, with this label on the pull
-  # request before the push, or started by hand.
   FULL_TEST: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh') }}
 
 jobs:
@@ -85,8 +82,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # Robolectric fetches its Android from Maven Central while the tests run. One refused download
-      # failed the whole build of 1.16.0, so it is kept between builds.
       - name: Keep the Android of the tests
         uses: actions/cache@v5
         with:
@@ -94,49 +89,44 @@ jobs:
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
           restore-keys: robolectric-
 
-      # The APK on people's phones is signed with this key. Outside pull requests a missing
-      # secret fails the build: an APK with a random key cannot update the installed app and
-      # Google sign-in rejects it. A pull request may still build with a throwaway key.
-      - name: Prepare debug.keystore (matches Firebase SHA-1)
+      - name: Prepare Release Keystore (from GitHub secrets)
         shell: bash
         env:
-          DEBUG_KEYSTORE_SECRET: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
-          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$DEBUG_KEYSTORE_SECRET" ]; then
-            printf '%s' "$DEBUG_KEYSTORE_SECRET" | tr -d '\r\n ' | base64 -d > debug.keystore
-            echo "Restored debug.keystore from GitHub secret."
-          elif [ "$EVENT_NAME" != "pull_request" ]; then
-            echo "::error::Secret DEBUG_KEYSTORE_BASE64 is not set. Refusing to sign the APK with a random key."
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing one or more signing secrets (RELEASE_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
             exit 1
-          else
-            echo "::warning::Secret DEBUG_KEYSTORE_BASE64 is not set. Generating a fresh debug.keystore — add the SHA-1/SHA-256 below to Firebase Console (com.wawasan.hub) so Google Sign-In works on this APK."
-            keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          FINGERPRINTS="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:")"
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > app/my-upload-key.jks
+          cp app/my-upload-key.jks my-upload-key.jks
+          FINGERPRINTS="$(keytool -list -v -keystore my-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep -E "SHA1:|SHA256:")"
           echo "$FINGERPRINTS"
           {
-            echo "### Debug Keystore Fingerprints (add to Firebase Console if using Google Sign-In)"
+            echo "### Release Keystore Fingerprints"
             echo '```'
             echo "$FINGERPRINTS"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify google-services.json exists
+      - name: Restore and verify google-services.json (Base64)
         shell: bash
         env:
           GOOGLE_SERVICES_JSON_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_SECRET" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" > app/google-services.json
-            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
+            printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" | tr -d '\r\n ' | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from Base64 secret."
           fi
           if [ ! -f "app/google-services.json" ]; then
-            echo "::error::Missing app/google-services.json — AI Studio strips this file when pushing to GitHub. Add it as a repository secret named GOOGLE_SERVICES_JSON (paste the full file contents) or upload it directly to app/google-services.json in your private repo."
+            echo "::error::Missing app/google-services.json. Add it as a Base64 repository secret named GOOGLE_SERVICES_JSON."
             exit 1
           fi
           jq -e '.project_info and .client' app/google-services.json > /dev/null || {
-            echo "::error::app/google-services.json is not valid Firebase config JSON (missing project_info or client)."
+            echo "::error::app/google-services.json is not valid Firebase config JSON (check Base64 encoding)."
             exit 1
           }
 
@@ -144,34 +134,30 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          SHA1="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | sed -n 's/.*SHA1: //p' | tr -d ': \r' | tr 'A-F' 'a-f')"
+          SHA1="$(keytool -list -v -keystore my-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | sed -n 's/.*SHA1: //p' | tr -d ': \r' | tr 'A-F' 'a-f')"
           if jq -e --arg sha "$SHA1" '.client[] | select(.client_info.android_client_info.package_name == "com.wawasan.hub") | .oauth_client[]? | select(.android_info.certificate_hash? == $sha)' app/google-services.json > /dev/null; then
-            echo "Keystore SHA-1 matches Firebase."
+            echo "Keystore SHA-1 ($SHA1) matches Firebase."
           elif [ "$EVENT_NAME" != "pull_request" ]; then
-            echo "::error::Keystore SHA-1 $SHA1 is not registered in app/google-services.json. Google Sign-In would fail on this APK. Set the DEBUG_KEYSTORE_BASE64 secret to the registered keystore."
+            echo "::error::Keystore SHA-1 $SHA1 is not registered in app/google-services.json for com.wawasan.hub."
             exit 1
           else
-            echo "::warning::Keystore SHA-1 $SHA1 is not registered in app/google-services.json. Google Sign-In will fail on this APK. Set the DEBUG_KEYSTORE_BASE64 secret to the registered keystore."
+            echo "::warning::Keystore SHA-1 $SHA1 is not registered in app/google-services.json for com.wawasan.hub."
           fi
 
-      # Every main-branch release gets a unique, monotonically increasing Android version.
-      # Pull-request builds keep the checked-in fallback version and are never published.
       - name: Calculate automatic release version
         id: auto-version
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
-          # app/build.gradle.kts defines these through Gradle properties with checked-in
-          # fallback values (?: "1.35.0" and ?: 50), not literal android.defaultConfig values.
           BASE_VERSION="$(sed -nE 's/^[[:space:]]*val appVersionName = .* \?: "([0-9]+\.[0-9]+)\.[0-9]+"$/\1/p' app/build.gradle.kts | head -n 1)"
           BASE_CODE="$(sed -nE 's/^[[:space:]]*val appVersionCode = .* \?: ([0-9]+)$/\1/p' app/build.gradle.kts | head -n 1)"
           if [[ ! "$BASE_VERSION" =~ ^[0-9]+\.[0-9]+$ ]] || [[ ! "$BASE_CODE" =~ ^[0-9]+$ ]]; then
             echo "::error::Could not parse appVersionName/appVersionCode fallback values from app/build.gradle.kts (version='$BASE_VERSION', code='$BASE_CODE')."
             exit 1
           fi
-          # Pull requests exercise the parser but retain the checked-in fallback version.
-          # Only main-branch builds receive a new monotonically increasing release version.
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             VERSION_CODE="$BASE_CODE"
             VERSION_NAME="${BASE_VERSION}.0"
@@ -194,19 +180,161 @@ jobs:
             echo "- versionCode: $VERSION_CODE"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Test and build APK
+      - name: Test and build Release APK
         shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDaily ${GRADLE_VERSION_ARGS:-} --no-daemon --continue
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease ${GRADLE_VERSION_ARGS:-} --no-daemon --continue
 
-      # A screen that looks different from its approved picture warns; it does not hold the release (Noh, 25 Dec 2026).
+      - name: Clean up decoded secrets
+        if: always()
+        shell: bash
+        run: |
+          rm -f my-upload-key.jks app/my-upload-key.jks app/google-services.json
+
       - name: Warn about changed screens
         if: ${{ !cancelled() }}
         shell: bash
         run: |
           WARNINGS=app/build/screens-changed/warnings.txt
           [ -f "$WARNINGS" ] || exit 0
+          sort -u "$WARNINGS" -o "$WARNINGS"
+          echo "::warning title=Screens look different::$(wc -l < "$WARNINGS") pictures differ from the approved ones or have none yet. See the summary and the screens-changed files of this run."
+          {
+            echo "### Screens that look different (warning only)"
+            sed 's/^/- /' "$WARNINGS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload pictures of changed screens
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screens-changed
+          path: app/build/screens-changed
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: pakhub-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Build the test of the rider's map
+        if: env.FULL_TEST == 'true'
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Upload the test of the rider's map
+        if: env.FULL_TEST == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: map-test
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  emulator:
+    needs: build-apk
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download APK
+        uses: actions/download-artifact@v7
+        with:
+          name: pakhub-apk
+
+      - name: Download the test of the rider's map
+        uses: actions/download-artifact@v7
+        with:
+          name: map-test
+          path: map-test
+
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Use the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            APK_FILE="$(find . -maxdepth 2 -name '*.apk' ! -path './map-test/*' | head -n 1)"
+            python3 tools/emulator_smoke.py "$APK_FILE" map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
+            killall -INT crashpad_handler || true
+
+      - name: Upload emulator pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-pictures
+          path: emulator-pictures
+          retention-days: 7
+
+  publish:
+    needs: build-apk
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: publish-apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download APK
+        uses: actions/download-artifact@v7
+        with:
+          name: pakhub-apk
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ secrets.APK_REPO_TOKEN }}
+          GH_REPO: Nohkeyra/Wawasan-order
+          APP_VERSION_CODE: ${{ needs.build-apk.outputs.version_code }}
+          APP_VERSION_NAME: ${{ needs.build-apk.outputs.version_name }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Secret APK_REPO_TOKEN is not set — skipping publish to $GH_REPO. APK is still available in Artifacts."
+            exit 0
+          fi
+          APK_FILE="$(find . -maxdepth 2 -name '*.apk' | head -n 1)"
+          python3 tools/release_files.py "$APK_FILE" release "$APP_VERSION_CODE" "$APP_VERSION_NAME"
+          if gh release view --json tagName > /dev/null 2>&1; then
+            mkdir -p latest-release
+            gh release download --pattern version.json --dir latest-release
+            LATEST_VERSION_CODE="$(jq -r '.versionCode' latest-release/version.json)"
+            if [ "$APP_VERSION_CODE" -le "$LATEST_VERSION_CODE" ]; then
+              echo "::notice::Skipping stale APK version $APP_VERSION_NAME; the latest published versionCode is $LATEST_VERSION_CODE."
+              exit 0
+            fi
+          fi
+          TAG="v$(jq -r .versionName release/version.json)"
+          if gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags && grep -qxF "$TAG" tags; then
+            echo "::notice::$TAG is already out. This workflow run has already published its version."
+            exit 0
+          fi
+          gh release create "$TAG" release/Wawasan-Order.apk release/version.json --title "Wawasan✘Order ${TAG#v}" --notes-file release/notes.md --latest
+         [ -f "$WARNINGS" ] || exit 0
           sort -u "$WARNINGS" -o "$WARNINGS"
           echo "::warning title=Screens look different::$(wc -l < "$WARNINGS") pictures differ from the approved ones or have none yet. See the summary and the screens-changed files of this run."
           {
