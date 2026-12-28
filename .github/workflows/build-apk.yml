@@ -101,8 +101,7 @@ jobs:
             echo "::error::Missing one or more signing secrets (RELEASE_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
             exit 1
           fi
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > app/my-upload-key.jks
-          cp app/my-upload-key.jks my-upload-key.jks
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > my-upload-key.jks
           FINGERPRINTS="$(keytool -list -v -keystore my-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep -E "SHA1:|SHA256:")"
           echo "$FINGERPRINTS"
           {
@@ -183,8 +182,8 @@ jobs:
       - name: Test and build Release APK
         shell: bash
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
@@ -194,7 +193,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -f my-upload-key.jks app/my-upload-key.jks app/google-services.json
+          rm -f my-upload-key.jks app/google-services.json
 
       - name: Warn about changed screens
         if: ${{ !cancelled() }}
@@ -240,6 +239,101 @@ jobs:
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           retention-days: 1
           if-no-files-found: error
+
+  emulator:
+    needs: build-apk
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download APK
+        uses: actions/download-artifact@v7
+        with:
+          name: pakhub-apk
+
+      - name: Download the test of the rider's map
+        uses: actions/download-artifact@v7
+        with:
+          name: map-test
+          path: map-test
+
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Use the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            APK_FILE="$(find . -maxdepth 2 -name '*.apk' ! -path './map-test/*' | head -n 1)"
+            python3 tools/emulator_smoke.py "$APK_FILE" map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
+            killall -INT crashpad_handler || true
+
+      - name: Upload emulator pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-pictures
+          path: emulator-pictures
+          retention-days: 7
+
+  publish:
+    needs: build-apk
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: publish-apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download APK
+        uses: actions/download-artifact@v7
+        with:
+          name: pakhub-apk
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ secrets.APK_REPO_TOKEN }}
+          GH_REPO: Nohkeyra/Wawasan-order
+          APP_VERSION_CODE: ${{ needs.build-apk.outputs.version_code }}
+          APP_VERSION_NAME: ${{ needs.build-apk.outputs.version_name }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Secret APK_REPO_TOKEN is not set — skipping publish to $GH_REPO. APK is still available in Artifacts."
+            exit 0
+          fi
+          APK_FILE="$(find . -maxdepth 2 -name '*.apk' | head -n 1)"
+          python3 tools/release_files.py "$APK_FILE" release "$APP_VERSION_CODE" "$APP_VERSION_NAME"
+          if gh release view --json tagName > /dev/null 2>&1; then
+            mkdir -p latest-release
+            gh release download --pattern version.json --dir latest-release
+            LATEST_VERSION_CODE="$(jq -r '.versionCode' latest-release/version.json)"
+            if [ "$APP_VERSION_CODE" -le "$LATEST_VERSION_CODE" ]; then
+              echo "::notice::Skipping stale APK version $APP_VERSION_NAME; the latest published versionCode is $LATEST_VERSION_CODE."
+              exit 0
+            fi
+          fi
+          TAG="v$(jq -r .versionName release/version.json)"
+          if gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags && grep -qxF "$TAG" tags; then
+            echo "::notice::$TAG is already out. This workflow run has already published its version."
+            exit 0
+          fi
+          gh release create "$TAG" release/Wawasan-Order.apk release/version.json --title "Wawasan✘Order ${TAG#v}" --notes-file release/notes.md --latest
+  if-no-files-found: error
 
   emulator:
     needs: build-apk
