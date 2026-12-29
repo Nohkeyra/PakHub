@@ -316,11 +316,14 @@ def venue_map():
         for _ in range(4):
             adb("emu", "geo", "fix", "101.6893", "2.9360")
             time.sleep(2)
-        if not any((n.get("text") or "") in ("Cuba lagi", "Retry") for n in nodes()):
+        retry = next((n for n in nodes() if (n.get("text") or "") in ("Cuba lagi", "Retry")), None)
+        if retry is None:
             break
         if attempt == 2:
             sys.exit("My location was not found")
-        tap("Cuba lagi|Retry")
+        # Not `tap`: the button can be gone by now, and that is the place arriving.
+        x, y = middle(retry)
+        adb("shell", "input", "tap", str(x), str(y))
     # The distances show that the list is about this place.
     find(r"\d+ m")
     time.sleep(SCENE_SECONDS)
