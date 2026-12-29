@@ -57,16 +57,17 @@ import com.example.core.designsystem.SkeletonCards
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.flushStart
+import com.example.core.designsystem.isEnglish
 import com.example.core.designsystem.plateShadow
 import com.example.core.designsystem.storyFoot
 import com.example.core.time.formatDay
+import com.example.core.time.formatTime
 import com.example.core.time.rememberToday
 import com.example.domain.booking.MenuDish
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.ordersToRepeat
 import com.example.feature.booking.dishImageModel
-import com.example.feature.booking.formatTime
 import com.example.feature.more.BusyButton
 import com.example.ui.theme.WawasanTheme
 import java.util.Calendar
@@ -233,7 +234,7 @@ private fun RepeatOrders(orders: List<OrderRecord>, onReorder: (OrderRecord) -> 
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            order.displayEventDate + " · " + stringResource(R.string.documents_detail_pax_format, order.quantity),
+                            order.displayEventDate(isEnglish()) + " · " + stringResource(R.string.documents_detail_pax_format, order.quantity),
                             style = MaterialTheme.typography.bodySmall,
                             color = WawasanTheme.colors.textMuted,
                         )

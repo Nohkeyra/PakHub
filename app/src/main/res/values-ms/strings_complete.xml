@@ -20,9 +20,9 @@
     <string name="pricing_food">Makanan</string>
     <string name="pricing_total">Jumlah</string>
     <string name="pricing_mode_single">Invois sendiri</string>
-    <string name="pricing_mode_consolidated">Disatukan</string>
+    <string name="pricing_mode_consolidated">Konsolidasi</string>
     <string name="pricing_mode_single_hint">Invois RW dikeluarkan sekarang.</string>
-    <string name="pricing_mode_consolidated_hint">Harga sahaja disimpan. Nombor RW keluar bersama invois disatukan.</string>
+    <string name="pricing_mode_consolidated_hint">Harga sahaja disimpan. Nombor RW keluar bersama invois konsolidasi.</string>
     <string name="pricing_remember_client">Guna cara ini untuk semua tempahan pelanggan ini</string>
     <string name="pricing_confirm">Sahkan</string>
     <string name="pricing_confirm_bill">Invois RW dikeluarkan dan dihantar ke %1$s.</string>
@@ -32,9 +32,9 @@
     <string name="pricing_confirm_consolidated">Harga disimpan. Invois belum dikeluarkan.</string>
     <string name="pricing_saved">Harga disimpan</string>
     <string name="pricing_saved_invoice">Sudah dibil: %1$s</string>
-    <string name="consolidated_title">Invois disatukan</string>
+    <string name="consolidated_title">Invois konsolidasi</string>
     <string name="consolidated_subtitle">Syarikat, alamat, e-mel dan PIC yang sama</string>
-    <string name="consolidated_empty">Tiada tempahan menunggu. Pilih \"Disatukan\" semasa menetapkan harga.</string>
+    <string name="consolidated_empty">Tiada tempahan menunggu. Pilih \"Konsolidasi\" semasa menetapkan harga.</string>
     <plurals name="consolidated_group">
         <item quantity="other">%1$d tempahan · %2$s</item>
     </plurals>
@@ -198,7 +198,7 @@
     <string name="admin_cancel_invoice_ends">Invois lama dibatalkan.</string>
     <string name="admin_keep_order">Teruskan tempahan</string>
     <string name="admin_keep_order_hint">Tempahan berjalan seperti biasa</string>
-    <string name="more_payment_advice">Makluman bayaran</string>
+    <string name="more_payment_advice">Payment Advice</string>
     <string name="more_export">Eksport tempahan (CSV)</string>
     <string name="diagnostics_title">Semakan server</string>
     <string name="diagnostics_run">Semak semula</string>
@@ -227,7 +227,7 @@
     <string name="admin_home_on_the_way">OTW</string>
     <string name="admin_home_not_sent">Belum</string>
     <string name="admin_home_unpaid">Invois belum dibayar</string>
-    <string name="admin_home_advice">Makluman bayaran untuk disemak</string>
+    <string name="admin_home_advice">Payment Advice untuk disemak</string>
     <string name="admin_home_email_problem">E-mel invois tidak dihantar</string>
     <string name="admin_home_reminder">Belum bayar lebih 30 hari</string>
     <string name="order_reminder_send">%1$d hari belum bayar. Hantar ingatan</string>
@@ -239,7 +239,7 @@
     <string name="payment_reminder_change_recipient">Tukar penerima</string>
     <string name="admin_home_all_done">Semua selesai. Tiada yang menunggu.</string>
     <string name="admin_home_today">Hari ini</string>
-    <string name="admin_home_today_empty">Tiada acara hari ini.</string>
+    <string name="admin_home_today_empty">Tiada majlis hari ini.</string>
     <string name="admin_home_next">Akan datang</string>
     <string name="admin_home_calendar">Buka kalendar</string>
     <string name="admin_home_server_down">Server tidak dapat dihubungi. Senarai mungkin belum terkini.</string>
@@ -249,7 +249,7 @@
     <string name="greeting_afternoon">Selamat petang</string>
     <string name="greeting_evening">Selamat malam</string>
     <plurals name="admin_home_events_today">
-        <item quantity="other">acara hari ini</item>
+        <item quantity="other">majlis hari ini</item>
     </plurals>
     <string name="location_saved_title">Lokasi tersimpan</string>
     <string name="location_saved_empty">Simpan pejabat atau dewan di sini, kemudian pilih dengan satu tekan semasa menempah.</string>

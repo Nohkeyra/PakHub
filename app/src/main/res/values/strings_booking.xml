@@ -88,7 +88,7 @@
     <string name="booking_submitting">Sending…</string>
     <string name="booking_price_note">We confirm the price after checking your booking.</string>
     <string name="booking_submit_failed">The booking was not sent. Your details are still here.</string>
-    <string name="booking_error_verify_email">Confirm your e-mail first, then send again.</string>
+    <string name="booking_error_verify_email">Confirm your email first, then send again.</string>
     <string name="booking_error_too_many">Too many attempts. Wait a moment, then send again.</string>
     <string name="booking_error_refused">The restaurant could not accept this booking. Check the date, time and number of people, or WhatsApp the restaurant.</string>
     <string name="booking_unconfirmed_title">We did not get an answer</string>

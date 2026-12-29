@@ -25,9 +25,9 @@
 | Borang, profil dan bantuan sama seperti Pu: senarai 135 syarikat PETRONAS (kod hanya untuk nama rasmi yang tepat, nama yang hampir sama ditanya), alamat bil terisi bila pilih syarikat dan disimpan ke profil, tempah semula menyimpan hidangan yang sudah tiada sebagai teks, Attn (nama ketua; pelanggan ialah PIC) dan lokasi utama dalam profil, WhatsApp dalam Lagi. Alamat, telefon dan waktu operasi sengaja tiada dalam Bantuan: sudah ada di laman web (Noh, 25 Dis 2026). Tarikh sehingga 31 Dis 2027, tarikh lepas dimalapkan. Masalah pada borang disebut sekali, di sebelah medannya. Butiran tempahan menunjukkan set box atau bufet, pax setiap waktu dan jabatan (1.29.0) | Siap, belum diuji di telefon |
 | Pelanggan minta batal, ingatkan restoran | Siap, belum diuji di telefon |
 | Tetapkan harga dan bil (keluarkan RW) | Siap, belum diuji di telefon |
-| Invois disatukan, mod bil setiap klien | Siap, belum diuji di telefon |
+| Invois konsolidasi, mod bil setiap klien | Siap, belum diuji di telefon |
 | Versi invois: tarikh, jumlah dan PDF setiap versi (1.11.0) | Siap, belum diuji di telefon |
-| Eksport beberapa invois dalam satu PDF | Tidak dibina berasingan: server Pu hanya memberi PDF ini untuk tempahan dalam satu invois disatukan, dan PDF yang sama terbuka daripada mana-mana satu tempahan itu |
+| Eksport beberapa invois dalam satu PDF | Tidak dibina berasingan: server Pu hanya memberi PDF ini untuk tempahan dalam satu invois konsolidasi, dan PDF yang sama terbuka daripada mana-mana satu tempahan itu |
 | Urus menu | Siap, belum diuji di telefon |
 | Kalendar dan nota | Siap, belum diuji di telefon |
 | Push notification | Siap, belum diuji di telefon |
@@ -137,6 +137,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
 | Lokasi tepat dan anggaran | Kongsi lokasi rider; peta tempahan (senarai tempat berdekatan) | Bila rider mula berkongsi, atau bila butang "Lokasi saya" ditekan. Jika sudah dibenarkan, peta tempahan mencarinya sendiri semasa dibuka | Notis dan butang ke tetapan Android; peta masih boleh digerakkan sendiri |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
+| Kekal berjalan walaupun penjimat bateri | Lokasi rider tidak diputuskan oleh penjimat bateri | Sekali sahaja, bila rider pertama kali mula berkongsi (semua jenama). Penjimat bateri milik jenama sendiri tidak dikawal olehnya | Perkongsian tetap berjalan; boleh diubah di tetapan app Android |
 | Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
 | Pasang app | Pasang versi baru PakHub | Android sendiri bertanya kali pertama | Versi lama terus dipakai |
 | Akses semua fail | Baca kertas dinding untuk widget Kaca kabur (Android 11+) | Hanya bila gaya itu dipilih | Widget guna gaya Kaca biasa |

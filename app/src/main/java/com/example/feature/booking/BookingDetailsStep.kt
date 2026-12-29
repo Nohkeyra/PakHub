@@ -46,6 +46,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.Restaurant
+import com.example.core.designsystem.isEnglish
+import com.example.core.time.formatTime
 import com.example.domain.billing.FinanceOffice
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
@@ -227,7 +229,7 @@ private fun DateTimeFields(
             value = if (draft.date.isBlank()) {
                 stringResource(R.string.booking_choose)
             } else {
-                formatMalaysiaDate(draft.date, null)
+                formatMalaysiaDate(draft.date, null, isEnglish())
             },
             icon = Icons.Outlined.CalendarMonth,
             isError = dateIssue != null,
@@ -328,13 +330,6 @@ private fun PickerField(
             }
         }
     }
-}
-
-/** 14:30 to 2:30 PM. */
-fun formatTime(time: String): String {
-    val hour = time.substringBefore(':').toIntOrNull() ?: return time
-    val minutes = time.substringAfter(':')
-    return "${if (hour % 12 == 0) 12 else hour % 12}:$minutes ${if (hour < 12) "AM" else "PM"}"
 }
 
 // Material's date picker works in UTC midnights.

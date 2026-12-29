@@ -95,7 +95,9 @@ import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.doneButtonColors
 import com.example.core.dial
+import com.example.core.time.SHORT_DAY
 import com.example.core.time.formatDay
+import com.example.core.time.formatTime
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.PaymentReminder
 import com.example.domain.billing.RejectionReason
@@ -111,7 +113,6 @@ import com.example.domain.model.formatMyr
 import com.example.domain.model.nextStep
 import com.example.feature.billing.mealLabel
 import com.example.feature.booking.FinanceAccepted
-import com.example.feature.booking.formatTime
 import com.example.ui.theme.asCode
 import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.FigureSize
@@ -381,7 +382,7 @@ internal fun OrderSheet(
             when (shown) {
                 SheetPage.ORDER -> {
                     OrderSummary(
-                        order, isAdmin, english, today, extras.weather,
+                        order, isAdmin, english, extras.weather,
                         onEmailProblem = { dialog = SheetDialog.EMAIL },
                         onRemindPayment = { run { extras.onRemindPayment(order) } },
                     )
@@ -446,7 +447,7 @@ internal fun OrderSheet(
         }
         SheetDialog.OTHER_DAY -> ConfirmDialog(
             title = stringResource(R.string.sheet_other_day_title),
-            body = stringResource(R.string.sheet_other_day_body, formatDay(order.eventDateKey, "d MMMM yyyy", english)),
+            body = stringResource(R.string.sheet_other_day_body, formatDay(order.eventDateKey, SHORT_DAY, english)),
             confirm = stringResource(R.string.admin_action_on_the_way),
             onConfirm = { onUpdateDeliveryStage(STAGE_ON_THE_WAY) },
             onDismiss = close,
@@ -463,7 +464,6 @@ private fun OrderSummary(
     order: OrderRecord,
     isAdmin: Boolean,
     english: Boolean,
-    today: String,
     findWeather: suspend (OrderRecord) -> DeliveryWeather?,
     onEmailProblem: () -> Unit,
     onRemindPayment: () -> Unit,
@@ -511,11 +511,7 @@ private fun OrderSummary(
     }
 
     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val day = when {
-            order.eventDateKey.isBlank() -> order.displayEventDate
-            order.eventDateKey.take(4) == today.take(4) -> formatDay(order.eventDateKey, "EEE d MMM", english)
-            else -> formatDay(order.eventDateKey, "EEE d MMM yyyy", english)
-        }
+        val day = if (order.eventDateKey.isBlank()) order.displayEventDate(english) else formatDay(order.eventDateKey, "EEE $SHORT_DAY", english)
         val pax = if (order.quantity > 0) stringResource(R.string.documents_detail_pax_format, order.quantity) else ""
         Text(
             listOf(day, formatTime(order.time), pax).filter { it.isNotBlank() }.joinToString(" · "),
