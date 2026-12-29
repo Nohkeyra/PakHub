@@ -350,7 +350,10 @@ def opener():
 
 
 def main():
-    print(subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True).stdout)
+    install = subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True)
+    print(install.stdout, install.stderr)
+    if install.returncode:
+        sys.exit("The APK could not be installed")
     # Every run starts as a new guest: the app keeps the booking of an earlier run.
     adb("shell", "pm", "clear", PACKAGE)
     # Other apps on a slow emulator may hang; their dialogs must not cover ours.
