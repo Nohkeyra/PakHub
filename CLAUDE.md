@@ -61,7 +61,7 @@ These hold for every version, whatever the app looks like at the time.
 - A resend repeats the same request with the same idempotency key.
 - Rules copied from Pu are tested against Pu's own answers (`BookingPolicyTest`, `DomainTest`). Copy the test data again when Pu's rule changes.
 - Every text exists in `values` (English) and `values-ms`. No developer words on screen; `plainWords` in `ScreensTest` checks this.
-- Do not touch `signingConfigs`. The key lives in the `DEBUG_KEYSTORE_BASE64` secret. Never ask for it or print it.
+- Do not touch `signingConfigs`. The release key and its passwords live in GitHub secrets (`RELEASE_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Never ask for them or print them.
 - minSdk 24: no `java.time`.
 - Wrap contexts with `LocalizedContext`, never with a bare configuration context. Google sign-in and permissions break without the activity.
 

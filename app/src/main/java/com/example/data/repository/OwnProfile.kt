@@ -62,9 +62,8 @@ suspend fun syncSignedInUserProfile(timeoutMs: Long = PROFILE_SYNC_TIMEOUT_MS): 
                     updates["name"] = displayName
                     updates["email"] = email
                 } else {
-                    if (stored.getString("uid").isNullOrBlank()) updates["uid"] = user.uid
+                    // Only the name: the rules refuse an update that writes uid or email, and the whole write with it.
                     if (stored.getString("name").isNullOrBlank() && displayName.isNotBlank()) updates["name"] = displayName
-                    if (stored.getString("email").isNullOrBlank() && email.isNotBlank()) updates["email"] = email
                 }
                 updates.takeIf { it.isNotEmpty() }
             }
