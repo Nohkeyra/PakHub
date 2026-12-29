@@ -123,9 +123,9 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 
 - `settle()` untuk tekan, tanda dan hidangan dipilih. `celebrate()` hanya untuk tempahan yang dihantar.
 - Gerakan menunjukkan dari mana sesuatu datang atau apa yang berubah. Kalau tidak, jangan gerakkan.
-- Pembuka (`feature/opener`) ialah satu-satunya gerakan yang lebih panjang daripada `GRAND`: lebih kurang 2 saat, sekali sehari, dan satu sentuhan menghabiskannya. Halaman dimuatkan di bawahnya pada masa yang sama. Bentuk huruf dan warna datang daripada fail ikon; `raw/icon_strokes.txt` hanya menyimpan jalan pen.
+- Pembuka (`feature/opener`) ialah satu-satunya gerakan yang lebih panjang daripada `GRAND`: lebih kurang 3.7 saat, sekali sehari, dan satu sentuhan menghabiskannya. Halaman dimuatkan di bawahnya pada masa yang sama. Bulatan dilukis, diisi, huruf ditulis, warna masuk, kemudian pandangan zum masuk ke dalam ikon dan keluar di halaman depan (Noh, 30 Dis 2026). Bentuk huruf dan warna datang daripada fail ikon; `raw/icon_strokes.txt` hanya menyimpan jalan pen. Skrin pembuka Android kosong, supaya ikon tidak nampak siap sebelum dilukis.
 - Setiap perubahan mesti jelas tanpa gerakan. Gerakan berhenti bila animasi telefon ditutup.
-- Tiada bunyi. Getar hanya bila sesuatu siap atau dipilih.
+- Tiada bunyi, kecuali pembuka: bunyi pensel daripada video Noh (`raw/opener_pencil`), diam bila telefon senyap atau bergetar, dan berhenti bila disentuh. Getar hanya bila sesuatu siap atau dipilih.
 
 ## 7. Kebolehcapaian
 

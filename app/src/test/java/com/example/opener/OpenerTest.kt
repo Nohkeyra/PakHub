@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.media.AudioManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Canvas
@@ -13,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,6 +29,7 @@ import com.example.feature.opener.IconDrawing
 import com.example.feature.opener.Opener
 import com.example.feature.opener.drawOpener
 import com.example.feature.opener.isOpenerDue
+import com.example.feature.opener.isSoundWanted
 import com.example.looks.keep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -91,14 +96,18 @@ class OpenerTest {
     }
 
     @Test
-    fun `it is drawn, then it leaves, and the page underneath starts only once`() {
+    fun `it is drawn, goes into the icon, and the page underneath starts only once`() {
         open(isDue = true)
         waitForDrawing()
         assertEquals(1, seen)
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithTag("opener").assertIsDisplayed()
         compose.onNodeWithText("covered").assertExists()
-        compose.mainClock.advanceTimeBy(1_200)
+        // Going into the icon: the page is not in view until the way is done, so a locked app does not ask too early.
+        compose.mainClock.advanceTimeBy(2_350)
+        compose.onNodeWithTag("opener").assertIsDisplayed()
+        compose.onNodeWithText("covered").assertExists()
+        compose.mainClock.advanceTimeBy(600)
         compose.onNodeWithTag("opener").assertDoesNotExist()
         compose.onNodeWithText("open").assertIsDisplayed()
         assertEquals(1, starts)
@@ -125,35 +134,60 @@ class OpenerTest {
         assertEquals(0, seen)
     }
 
-    /** Android shows its own opening picture first. If ours did not lie exactly on it, the icon would jump. */
     @Test
-    fun `it begins and ends as the picture that Android shows`() {
+    fun `silent on a phone set to silent or vibrate`() {
+        val audio = shadowOf(context.getSystemService(AudioManager::class.java))
+        audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL)
+        assertTrue(isSoundWanted(context))
+        audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE)
+        assertFalse(isSoundWanted(context))
+        audio.setRingerMode(AudioManager.RINGER_MODE_SILENT)
+        assertFalse(isSoundWanted(context))
+    }
+
+    /** The icon that was drawn must be the icon on the home screen. */
+    @Test
+    fun `it begins empty and ends as the app's icon`() {
         val side = 576
-        val android = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-        ResourcesCompat.getDrawable(context.resources, R.drawable.splash_icon, null)!!.apply { setBounds(0, 0, side, side) }.draw(Canvas(android))
-        for (time in listOf(-1f, IconDrawing.DONE_MS + 1)) {
-            val ours = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(ours).apply { scale(side / IconDrawing.SHEET, side / IconDrawing.SHEET) }
-            IconDrawing.read(context.resources, context.getColor(R.color.launcher_ground)).draw(canvas, time, overIcon = true)
-            val far = (0 until side * side).count { i ->
-                val a = android.getPixel(i % side, i / side)
-                val b = ours.getPixel(i % side, i / side)
-                listOf(0, 8, 16, 24).any { kotlin.math.abs((a shr it and 255) - (b shr it and 255)) > 90 }
-            }
-            assertTrue("$far pixels differ at $time", far < 30)
+        val icon = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        Canvas(icon).apply {
+            drawCircle(side / 2f, side / 2f, side / 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.launcher_ground) })
+            ResourcesCompat.getDrawable(context.resources, R.drawable.ic_launcher_foreground, null)!!.apply { setBounds(0, 0, side, side) }.draw(this)
         }
+        val drawing = IconDrawing.read(context.resources, context.getColor(R.color.launcher_ground))
+        fun at(time: Float) = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also {
+            drawing.draw(Canvas(it).apply { scale(side / IconDrawing.SHEET, side / IconDrawing.SHEET) }, time)
+        }
+        val start = at(0f)
+        assertTrue((0 until side * side).all { start.getPixel(it % side, it / side) == 0 })
+        val end = at(IconDrawing.DONE_MS + 1)
+        val far = (0 until side * side).count { i ->
+            val a = icon.getPixel(i % side, i / side)
+            val b = end.getPixel(i % side, i / side)
+            listOf(0, 8, 16, 24).any { kotlin.math.abs((a shr it and 255) - (b shr it and 255)) > 90 }
+        }
+        assertTrue("$far pixels differ", far < 30)
     }
 
     @Test
     fun moments() {
         val drawing = IconDrawing.read(context.resources, context.getColor(R.color.launcher_ground))
         val time = mutableFloatStateOf(0f)
+        val zoom = mutableFloatStateOf(0f)
         compose.setContent {
             val night = colorResource(R.color.wawasan_dark_bg)
-            Canvas(Modifier.fillMaxSize().background(night)) { drawOpener(drawing, time.floatValue) }
+            // White stands for the page underneath, so that the way through the icon can be seen.
+            Canvas(Modifier.fillMaxSize().background(Color.White)) { drawOpener(drawing, time.floatValue, night, zoom.floatValue) }
         }
-        for ((name, at) in listOf("00A-pembuka-berus" to 300f, "00B-pembuka-huruf" to 900f, "00C-pembuka-siap" to 1_700f)) {
+        val moments = listOf(
+            Triple("00A-pembuka-bulatan", 500f, 0f),
+            Triple("00B-pembuka-huruf", 1_700f, 0f),
+            Triple("00C-pembuka-siap", 3_000f, 0f),
+            Triple("00D-pembuka-zum", 3_100f, 0.45f),
+        )
+        for ((name, at, way) in moments) {
             time.floatValue = at
+            zoom.floatValue = way
             compose.waitForIdle()
             compose.runOnUiThread {
                 val view = compose.activity.window.decorView

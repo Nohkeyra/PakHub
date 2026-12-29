@@ -3,6 +3,7 @@
     <style name="Theme.RestoranWawasan" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/wawasan_dark_bg</item>
         <item name="android:windowSplashScreenBackground">@color/wawasan_dark_bg</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <!-- Nothing but the night while the app starts: Opener.kt draws the icon from the first line. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>
