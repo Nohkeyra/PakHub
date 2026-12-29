@@ -38,13 +38,16 @@ class IconDrawing private constructor(private val pens: List<Pen>, private val g
     }
     private val part = Path()
 
-    /** Draws the icon [time] ms after the pencil began. */
-    fun draw(canvas: Canvas, time: Float) {
+    /** Draws the icon [time] ms after the pencil began. [letters] below 1 lets the writing fade from its ground. */
+    fun draw(canvas: Canvas, time: Float, letters: Float = 1f) {
         if (time < FILL_AT) return canvas.ring(min(time / RING_MS, 1f))
         fill.color = ground
         canvas.drawCircle(CENTRE, CENTRE, RADIUS, fill)
         val written = (time - PENS_FROM) / (PENS_TO - PENS_FROM)
-        if (written > 0f) pens.forEach { canvas.write(it, it.length * eased(min(written, 1f)), time) }
+        if (written <= 0f || letters <= 0f) return
+        val saved = if (letters < 1f) canvas.saveLayerAlpha(null, (letters * 255).toInt()) else canvas.save()
+        pens.forEach { canvas.write(it, it.length * eased(min(written, 1f)), time) }
+        canvas.restoreToCount(saved)
     }
 
     /** The circle, drawn from the top and slower towards its end. */
