@@ -2,10 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Calendar notes: a note from another phone is no longer written over"
+      "Dates and times look the same on every screen, such as 14 Jan 27 · 2:30 PM",
+      "One name for one thing, the same as on the website: PIC, Payment Advice"
     ],
     "ms": [
-      "Nota kalendar: nota dari telefon lain tidak lagi ditindih"
+      "Tarikh dan masa sama di semua skrin, contohnya 14 Jan 27 · 2:30 PM",
+      "Satu nama untuk satu benda, sama seperti di laman web: PIC, Payment Advice, konsolidasi"
     ]
   }
 }
