@@ -321,10 +321,14 @@ jobs:
             exit 0
           fi
           APK_FILE="$(find . -maxdepth 2 -name '*.apk' | head -n 1)"
-          python3 tools/release_files.py "$APK_FILE" release "$APP_VERSION_CODE" "$APP_VERSION_NAME"
+          LAST=""
           if gh release view --json tagName > /dev/null 2>&1; then
             mkdir -p latest-release
             gh release download --pattern version.json --dir latest-release
+            LAST="latest-release/version.json"
+          fi
+          python3 tools/release_files.py "$APK_FILE" release "$APP_VERSION_CODE" "$APP_VERSION_NAME" $LAST
+          if [ -n "$LAST" ]; then
             LATEST_VERSION_CODE="$(jq -r '.versionCode' latest-release/version.json)"
             if [ "$APP_VERSION_CODE" -le "$LATEST_VERSION_CODE" ]; then
               echo "::notice::Skipping stale APK version $APP_VERSION_NAME; the latest published versionCode is $LATEST_VERSION_CODE."

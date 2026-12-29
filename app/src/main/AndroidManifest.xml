@@ -57,19 +57,6 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="https" />
-                <data android:host="restoran-wawasan.web.app" />
-                <data android:host="restoran-wawasan.firebaseapp.com" />
-                <data android:host="restoran-wawasan-bio.onrender.com" />
-                <data android:host="wawasanhub.vercel.app" />
-                <data android:host="pu-tau.vercel.app" />
-            </intent-filter>
         </activity>
 
         <!-- Exported because the launcher opens it; it works only on this app's own widgets. -->

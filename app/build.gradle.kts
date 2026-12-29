@@ -54,7 +54,9 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      // Leaves out the code and pictures that the app never uses. This is the APK people install.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -65,15 +67,12 @@ android {
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
     }
-    // The APK people install: same key as debug, but closed to debugging tools and much smoother,
-    // because Android does not optimise debuggable Compose apps.
+    // The release build with the debug key, to try on a phone or the emulator without the release key.
+    // Closed to debugging tools and much smoother, because Android does not optimise debuggable Compose apps.
     create("daily") {
       initWith(getByName("release"))
       signingConfig = signingConfigs.getByName("debugConfig")
       matchingFallbacks += "release"
-      // Leaves out the code and pictures that the app never uses.
-      isMinifyEnabled = true
-      isShrinkResources = true
     }
   }
   // The app speaks English and Malay. Without this the libraries bring every language, and Android
