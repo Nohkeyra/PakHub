@@ -21,9 +21,25 @@ def adb(*args, binary=False):
     return result.stdout if binary else result.stdout.decode(errors="replace")
 
 
+def why():
+    """What the phone says when a page cannot be read: the window in front and the newest errors."""
+    print("FOCUS", " | ".join(line.strip() for line in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in line))
+    tree = nodes()
+    kinds = {}
+    for node in tree:
+        kind = f'{node.get("package")} {node.get("class")} {node.get("resource-id")} {node.get("bounds")}'
+        kinds[kind] = kinds.get(kind, 0) + 1
+    print("TREE", len(tree), *list(kinds)[:30], sep="\n  ")
+    print("BUSY", adb("shell", "top", "-b", "-n", "1", "-H", "-m", "12"))
+    lines = adb("logcat", "-d").splitlines()
+    wanted = re.compile(r"Scene3D|Filament|Choreographer|Skipped .* frames|Accessibility|UiAutomat|wawasan|FATAL| ANR|OutOfMemory", re.I)
+    print("LOG", *[line for line in lines if wanted.search(line)][-60:], sep="\n  ", flush=True)
+
+
 def nodes():
     for _ in range(5):
-        message = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        dumped = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], capture_output=True, timeout=120)
+        message = (dumped.stdout + dumped.stderr).decode(errors="replace")
         text = adb("shell", "cat", "/sdcard/ui.xml") if "dumped" in message else ""
         if text.startswith("<?xml"):
             return list(ElementTree.fromstring(text).iter("node"))
@@ -67,6 +83,7 @@ def find(pattern, wait=90):
         time.sleep(1)
     picture("not-found")
     print("SEEN", [n.get("text") or n.get("content-desc") for n in nodes() if n.get("text") or n.get("content-desc")])
+    why()
     check_crash()
     sys.exit(f"Not on screen: {pattern}")
 
