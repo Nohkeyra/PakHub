@@ -31,6 +31,7 @@ import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanSwitch
 import com.example.core.designsystem.failureText
+import com.example.core.designsystem.isEnglish
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
 import com.example.domain.model.OrderRecord
@@ -142,7 +143,7 @@ fun ConsolidatedScreen(
                     if (isOpen) {
                         members.forEach { order ->
                             CheckRow(
-                                label = "${order.displayEventDate} · ${order.documentReferenceLabel}",
+                                label = "${order.displayEventDate(isEnglish())} · ${order.documentReferenceLabel}",
                                 value = order.displayTotalMyr,
                                 checked = order.id !in excluded,
                                 onChange = { on ->

@@ -17,11 +17,12 @@ import com.example.core.designsystem.ConfirmDialog
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.flushStart
+import com.example.core.designsystem.isEnglish
+import com.example.core.time.formatMoment
 import com.example.data.remote.PriceConflictDto
 import com.example.domain.billing.formatCents
 import com.example.domain.model.OrderRecord
 import com.example.feature.billing.mealLabel
-import com.example.feature.documents.malaysiaTime
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.ConflictsUiState
@@ -49,7 +50,7 @@ fun ConflictsScreen(
             WawasanSurfaceCard {
                 Text(conflict.customerName?.ifBlank { null } ?: conflict.orderId, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    listOfNotNull(conflict.invoiceNo, conflict.createdAt?.let(::malaysiaTime)).joinToString(" · "),
+                    listOfNotNull(conflict.invoiceNo, conflict.createdAt?.let { formatMoment(it, isEnglish()) }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = WawasanTheme.colors.textMuted,
                 )

@@ -22,6 +22,8 @@ import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.SwitchRow
 import com.example.core.designsystem.failureText
 import com.example.core.permissions.PermissionNotice
+import com.example.core.time.formatTime
+import com.example.core.time.malaysiaClock
 import com.example.data.repository.AdminActionResult
 import com.example.domain.model.OrderRecord
 import com.example.feature.more.BusyButton
@@ -83,7 +85,7 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
         }
         if (state.endsAt != null && state.endsAt > now) {
             val isEnding = state.endsAt - now <= ENDING_MS
-            val until = RiderService.clock(state.endsAt)
+            val until = malaysiaClock(state.endsAt)
             if (isEnding) ErrorNotice(stringResource(R.string.rider_ending, until)) else ToolMessage(stringResource(R.string.rider_until, until))
             OutlineAction(stringResource(R.string.rider_extend), actions.onExtend, isEnabled = !state.isBusy)
         }
@@ -111,7 +113,7 @@ fun RiderControls(order: OrderRecord, state: RiderControlsState, actions: RiderA
     }
 
     if (isLeaving) {
-        val lines = state.group.joinToString("\n") { "${it.time} · ${it.displayClientTitle}" }
+        val lines = state.group.joinToString("\n") { "${formatTime(it.time)} · ${it.displayClientTitle}" }
         ConfirmDialog(
             title = stringResource(R.string.otw_start),
             body = lines + "\n\n" + stringResource(R.string.otw_body),
