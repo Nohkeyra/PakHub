@@ -47,6 +47,14 @@ def close_other_app(screen):
         adb("shell", "input", "tap", str(x), str(y))
 
 
+def close_update_offer(screen):
+    """A test build is older than the published one, so the app offers an update over its first page."""
+    later = next((screen[label] for label in ("Nanti", "Later") if label in screen), None)
+    if later is not None and any(label.startswith(("Version ", "Versi ")) for label in screen):
+        x, y = middle(later)
+        adb("shell", "input", "tap", str(x), str(y))
+
+
 def find(pattern, wait=90):
     end = time.time() + wait
     while time.time() < end:
@@ -55,6 +63,7 @@ def find(pattern, wait=90):
             if re.fullmatch(pattern, label):
                 return middle(node)
         close_other_app(dict(screen))
+        close_update_offer(dict(screen))
         time.sleep(1)
     picture("not-found")
     print("SEEN", [n.get("text") or n.get("content-desc") for n in nodes() if n.get("text") or n.get("content-desc")])
