@@ -37,6 +37,7 @@ jobs:
           mkdir -p lama/app/src/test/java/com/example/opener
           cp baru/app/src/test/java/com/example/opener/RecordOpenerTest.kt lama/app/src/test/java/com/example/opener/
           for side in baru lama; do
+            echo '{"project_info":{"project_number":"1","project_id":"ujian","storage_bucket":"ujian.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"com.wawasan.hub"}},"oauth_client":[{"client_id":"1-ujian.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"ujian"}]}],"configuration_version":"1"}' > $side/app/google-services.json
             (cd $side && chmod +x gradlew && ./gradlew :app:testDebugUnitTest --tests com.example.opener.RecordOpenerTest --no-daemon -q)
           done
       - name: Print the recordings
@@ -75,5 +76,6 @@ jobs:
         shell: bash
         run: |
           rm app/src/test/java/com/example/opener/RecordOpenerTest.kt
+          echo '{"project_info":{"project_number":"1","project_id":"ujian","storage_bucket":"ujian.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"com.wawasan.hub"}},"oauth_client":[{"client_id":"1-ujian.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"ujian"}]}],"configuration_version":"1"}' > app/google-services.json
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest --no-daemon --continue
