@@ -106,7 +106,7 @@ fun WelcomeScreen(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // The picture holds the sign with its shadow or its light around it, so it reaches past its own place.
-                val sign = if (isLow) 110.dp else 170.dp
+                val sign = if (isLow) 112.dp else 168.dp
                 Box(Modifier.size(sign), contentAlignment = Alignment.Center) {
                     Image(
                         painter = painterResource(if (isDark) R.drawable.welcome_sign_night else R.drawable.welcome_sign_day),
