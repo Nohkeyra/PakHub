@@ -331,7 +331,10 @@ def venue_map():
     check_crash()
     tap("Tunjuk senarai|Show the list")
     find("Dekat dengan awak|Near you|Berdekatan|Close by")
-    tap("Hantar ke sini|Deliver here")
+    time.sleep(5)  # The list is still sliding back in: a button on its way is missed.
+    x, y = find("Hantar ke sini|Deliver here")
+    print("DELIVER", x, y, [(n.get("text") or n.get("content-desc"), n.get("bounds")) for n in nodes() if n.get("text") or n.get("content-desc")], flush=True)
+    adb("shell", "input", "tap", str(x), str(y))
     # The small map in the form has taken the place of the large one.
     find("Ubah pada peta|Change on the map")
     time.sleep(SCENE_SECONDS)
