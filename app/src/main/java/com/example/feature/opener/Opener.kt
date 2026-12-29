@@ -23,11 +23,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,13 +58,21 @@ private const val ZOOM_AT_MS = IconDrawing.DONE_MS + 130f
 /** The way through the icon to the page. */
 private const val ZOOM_MS = 650f
 
-/** The part of the way after which the icon is no longer seen and only the page shows through its circle. */
-private const val ICON_GONE_AT = 0.6f
+/**
+ * The writing leaves the circle first and the yellow ground after it, each over [FADE] of the way. Letters over the
+ * words of the page would read as a fault.
+ */
+private const val LETTERS_LEAVE_AT = 0.15f
+private const val GROUND_LEAVES_AT = 0.45f
+private const val FADE = 0.3f
 
 /** How small the page is when the way through the icon begins; it comes forward to its full size. */
 private const val PAGE_FROM = 0.92f
 
 private val ZoomEasing = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
+
+/** The size of the page [way] of the way through the icon: full before and after it. */
+private fun pageSize(way: Float) = if (way > 0f && way < 1f) PAGE_FROM + (1f - PAGE_FROM) * ZoomEasing.transform(way) else 1f
 
 /** A phone that is busy starting the app may drop pictures. The pens then wait instead of jumping ahead. */
 private const val LONGEST_STEP_MS = 34f
@@ -107,10 +118,8 @@ fun Opener(isDue: Boolean, onReady: () -> Unit, onSeen: () -> Unit, content: @Co
     Box {
         Box(
             Modifier.graphicsLayer {
-                val way = zoom.floatValue
-                val size = if (way > 0f && way < 1f) PAGE_FROM + (1f - PAGE_FROM) * ZoomEasing.transform(way) else 1f
-                scaleX = size
-                scaleY = size
+                scaleX = pageSize(zoom.floatValue)
+                scaleY = scaleX
             },
         ) { content(isInView) }
         if (isRunning) {
@@ -204,28 +213,33 @@ fun DrawScope.drawOpener(drawing: IconDrawing, time: Float, night: Color, zoom: 
     // As large as Android draws an icon while it starts an app.
     val side = 288.dp.toPx()
     val radius = side / 3
+    val eased = ZoomEasing.transform(zoom)
     // The circle grows by the same share each moment, which the eye reads as one even movement towards it.
-    val grown = ((hypot(size.width, size.height) / 2 + 2f) / radius).pow(ZoomEasing.transform(zoom))
+    val grown = ((hypot(size.width, size.height) / 2 + 2f) / radius).pow(eased)
     if (zoom <= 0f) {
         drawRect(night)
-    } else {
-        val around = Path().apply {
-            fillType = PathFillType.EvenOdd
-            addRect(size.toRect())
-            // A hair smaller than the icon's circle, so that no light shows between the two.
-            addOval(Rect(center, radius * grown - 1f))
+    } else if (zoom < 1f) {
+        // The page is seen where the circle and the page, still a little small, both are. All else stays night.
+        // A hair inside both, so that no light shows at either edge.
+        val circle = Path().apply { addOval(Rect(center, radius * grown - 1f)) }
+        val page = Path().apply {
+            val half = center * pageSize(zoom) - Offset(1f, 1f)
+            addRoundRect(RoundRect(Rect(center - half, center + half), CornerRadius(32.dp.toPx() * (1f - eased))))
         }
-        drawPath(around, night)
+        val window = Path().apply { op(circle, page, PathOperation.Intersect) }
+        val whole = Path().apply { addRect(size.toRect()) }
+        drawPath(Path().apply { op(whole, window, PathOperation.Difference) }, night)
     }
-    val shown = 1f - (zoom / ICON_GONE_AT).coerceIn(0f, 1f)
+    val shown = 1f - ((zoom - GROUND_LEAVES_AT) / FADE).coerceIn(0f, 1f)
     if (shown <= 0f) return
+    val letters = 1f - ((zoom - LETTERS_LEAVE_AT) / FADE).coerceIn(0f, 1f)
     drawIntoCanvas { canvas ->
         val sheet = canvas.nativeCanvas
         val saved = if (shown < 1f) sheet.saveLayerAlpha(null, (shown * 255).toInt()) else sheet.save()
         sheet.translate(center.x, center.y)
         sheet.scale(grown * side / IconDrawing.SHEET, grown * side / IconDrawing.SHEET)
         sheet.translate(-IconDrawing.SHEET / 2, -IconDrawing.SHEET / 2)
-        drawing.draw(sheet, time)
+        drawing.draw(sheet, time, letters)
         sheet.restoreToCount(saved)
     }
 }
