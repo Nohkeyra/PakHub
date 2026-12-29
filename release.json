@@ -2,10 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Two admins pricing the same order: the second is told, and does not replace the first price"
+      "A blank name on your profile is now filled in after sign-in"
     ],
     "ms": [
-      "Dua admin letak harga order yang sama: yang kedua diberitahu, harga pertama tak ditindih"
+      "Nama kosong di profil kini diisi selepas log masuk"
     ]
   }
 }

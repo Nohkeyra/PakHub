@@ -317,8 +317,8 @@ jobs:
           APP_VERSION_NAME: ${{ needs.build-apk.outputs.version_name }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::Secret APK_REPO_TOKEN is not set — skipping publish to $GH_REPO. APK is still available in Artifacts."
-            exit 0
+            echo "::error::Secret APK_REPO_TOKEN is not set, so this version was not published to $GH_REPO. The APK is in Artifacts."
+            exit 1
           fi
           APK_FILE="$(find . -maxdepth 2 -name '*.apk' | head -n 1)"
           LAST=""
