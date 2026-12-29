@@ -2,12 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Dates and times look the same on every screen, such as 14 Jan 27 · 2:30 PM",
-      "One name for one thing, the same as on the website: PIC, Payment Advice"
+      "Rider: the app asks once to keep running, so battery saving does not stop the location so easily"
     ],
     "ms": [
-      "Tarikh dan masa sama di semua skrin, contohnya 14 Jan 27 · 2:30 PM",
-      "Satu nama untuk satu benda, sama seperti di laman web: PIC, Payment Advice, konsolidasi"
+      "Rider: app minta kebenaran bateri sekali supaya lokasi tak mudah terputus"
     ]
   }
 }

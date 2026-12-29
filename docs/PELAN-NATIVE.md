@@ -137,6 +137,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
 | Lokasi tepat dan anggaran | Kongsi lokasi rider; peta tempahan (senarai tempat berdekatan) | Bila rider mula berkongsi, atau bila butang "Lokasi saya" ditekan. Jika sudah dibenarkan, peta tempahan mencarinya sendiri semasa dibuka | Notis dan butang ke tetapan Android; peta masih boleh digerakkan sendiri |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |
+| Kekal berjalan walaupun penjimat bateri | Lokasi rider tidak diputuskan oleh penjimat bateri | Sekali sahaja, bila rider pertama kali mula berkongsi (semua jenama). Penjimat bateri milik jenama sendiri tidak dikawal olehnya | Perkongsian tetap berjalan; boleh diubah di tetapan app Android |
 | Cap jari | Kunci app | Bila suis kunci dihidupkan | Kunci kekal tutup |
 | Pasang app | Pasang versi baru PakHub | Android sendiri bertanya kali pertama | Versi lama terus dipakai |
 | Akses semua fail | Baca kertas dinding untuk widget Kaca kabur (Android 11+) | Hanya bila gaya itu dipilih | Widget guna gaya Kaca biasa |

@@ -117,7 +117,10 @@ fun TrackingScreen(
     var needsLocation by remember { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         needsLocation = granted[Manifest.permission.ACCESS_FINE_LOCATION] != true
-        if (!needsLocation) RiderService.start(context, order)
+        if (!needsLocation) {
+            RiderService.start(context, order)
+            BatteryExemption.askOnce(context)
+        }
     }
     LifecycleResumeEffect(Unit) {
         if (RiderService.hasLocationPermission(context)) needsLocation = false
