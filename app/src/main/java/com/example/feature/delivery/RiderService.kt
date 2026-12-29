@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.WawasanApplication
+import com.example.core.time.malaysiaClock
 import com.example.data.remote.RiderExtendDto
 import com.example.data.remote.RiderFixDto
 import com.example.data.repository.AdminActionResult
@@ -288,7 +289,7 @@ class RiderService : Service(), LocationListener {
         NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(words.getString(R.string.rider_sharing))
-            .setContentText(state.value.endsAt?.let { words.getString(R.string.rider_until, clock(it)) } ?: words.getString(R.string.rider_sharing_body))
+            .setContentText(state.value.endsAt?.let { words.getString(R.string.rider_until, malaysiaClock(it)) } ?: words.getString(R.string.rider_sharing_body))
             .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), flags))
@@ -358,10 +359,6 @@ class RiderService : Service(), LocationListener {
         } catch (_: ParseException) {
             null
         }
-
-        /** Malaysia time, like every time in the app. */
-        fun clock(at: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT)
-            .apply { timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur") }.format(Date(at))
 
         private fun isoFormat() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply {
             timeZone = TimeZone.getTimeZone("UTC")

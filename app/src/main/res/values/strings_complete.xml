@@ -33,7 +33,7 @@
     <string name="pricing_saved">Prices saved</string>
     <string name="pricing_saved_invoice">Billed: %1$s</string>
     <string name="consolidated_title">Consolidated invoice</string>
-    <string name="consolidated_subtitle">Same company, address, email and person</string>
+    <string name="consolidated_subtitle">Same company, address, email and PIC</string>
     <string name="consolidated_empty">No order is waiting. Choose \"Consolidated\" when you set a price.</string>
     <plurals name="consolidated_group">
         <item quantity="one">%1$d order · %2$s</item>
@@ -205,7 +205,7 @@
     <string name="admin_cancel_invoice_ends">The old invoice is cancelled.</string>
     <string name="admin_keep_order">Keep the order</string>
     <string name="admin_keep_order_hint">The order goes on as usual</string>
-    <string name="more_payment_advice">Payment advice</string>
+    <string name="more_payment_advice">Payment Advice</string>
     <string name="more_export">Export orders (CSV)</string>
     <string name="diagnostics_title">Server check</string>
     <string name="diagnostics_run">Check again</string>
@@ -235,8 +235,8 @@
     <string name="admin_home_on_the_way">On the way</string>
     <string name="admin_home_not_sent">Not yet</string>
     <string name="admin_home_unpaid">Unpaid invoices</string>
-    <string name="admin_home_advice">Payment advice to review</string>
-    <string name="admin_home_email_problem">Invoice e-mail not sent</string>
+    <string name="admin_home_advice">Payment Advice to review</string>
+    <string name="admin_home_email_problem">Invoice email not sent</string>
     <string name="admin_home_reminder">Unpaid for over 30 days</string>
     <string name="order_reminder_send">Unpaid for %1$d days. Send a reminder</string>
     <string name="order_reminder_sent">Unpaid for %1$d days. Reminder sent</string>
@@ -416,11 +416,11 @@
     <string name="help_open">Open</string>
     <string name="help_closed">Closed</string>
     <string name="notice_status">Order status</string>
-    <string name="notice_status_body">Notification and e-mail. A rejection is always sent.</string>
+    <string name="notice_status_body">Notification and email. A rejection is always sent.</string>
     <string name="notice_bill">Bill</string>
-    <string name="notice_bill_body">The invoice itself is always e-mailed.</string>
+    <string name="notice_bill_body">The invoice itself is always emailed.</string>
     <string name="notice_cancellation">Answer to a cancellation</string>
-    <string name="notice_cancellation_body">Notification and e-mail</string>
+    <string name="notice_cancellation_body">Notification and email</string>
     <string name="notice_failed">Not saved. Check the connection and try again.</string>
     <string name="conflicts_title">Price conflicts</string>
     <string name="conflicts_subtitle">These prices were not saved</string>

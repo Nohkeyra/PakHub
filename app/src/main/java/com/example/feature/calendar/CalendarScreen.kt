@@ -74,7 +74,6 @@ import com.example.data.remote.SessionCountDto
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
-import com.example.domain.model.formatMalaysiaDate
 import com.example.feature.booking.BookingTextField
 import com.example.feature.documents.OrderDocumentCard
 import com.example.feature.more.ToolMessage
@@ -402,7 +401,7 @@ private fun MonthGrid(
                     } else {
                         val date = state.month.dateKey(day)
                         val bookings = state.sessions[date].orEmpty().values.sumOf { it.count }
-                        val label = pluralStringResource(R.plurals.calendar_day_label, bookings, formatMalaysiaDate(date, null), bookings)
+                        val label = pluralStringResource(R.plurals.calendar_day_label, bookings, formatDay(date, "d MMMM yyyy", english), bookings)
                         DayCell(
                             day = day,
                             label = label,

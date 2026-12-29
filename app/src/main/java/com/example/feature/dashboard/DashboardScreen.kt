@@ -58,6 +58,7 @@ import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.pressScale
 import com.example.core.designsystem.riseIn
 import com.example.core.time.formatDay
+import com.example.core.time.formatTime
 import com.example.core.time.rememberToday
 import com.example.domain.billing.PaymentReminder
 import com.example.domain.billing.formatCents
@@ -139,7 +140,8 @@ fun DashboardScreen(
                         ToolMessage(stringResource(R.string.admin_home_today_empty))
                     } else {
                         day.today.forEach { order ->
-                            AgendaRow(order, order.time.ifBlank { "—" }, null, isToday = true) { onOpenOrder(order) }
+                            val time = formatTime(order.time).ifBlank { "—" }
+                            AgendaRow(order, time.substringBefore(' '), time.substringAfter(' ', "").ifBlank { null }, isToday = true) { onOpenOrder(order) }
                         }
                     }
                 }
@@ -200,7 +202,7 @@ private fun TodayPanel(day: AdminDay, english: Boolean, onOpenOrder: (OrderRecor
         }
         val isToday = day.today.isNotEmpty()
         val order = day.today.firstOrNull { it.effectiveDeliveryStage != "delivered" } ?: day.next.firstOrNull() ?: return@GoldPanel
-        val lead = if (isToday && order in day.today) order.time.ifBlank { "—" } else formatDay(order.eventDateKey, "d MMM", english)
+        val lead = if (isToday && order in day.today) formatTime(order.time).ifBlank { "—" } else formatDay(order.eventDateKey, "d MMM", english)
         Surface(
             onClick = { onOpenOrder(order) },
             shape = CircleShape,

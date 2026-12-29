@@ -53,8 +53,10 @@ import com.example.core.designsystem.WawasanChip
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.WawasanTag
 import com.example.core.designsystem.bleed
+import com.example.core.designsystem.isEnglish
 import com.example.core.designsystem.storyFoot
 import com.example.core.localization.AppLanguage
+import com.example.core.time.formatMoment
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OfficialPdfType
 import com.example.domain.model.OrderRecord
@@ -277,7 +279,7 @@ private fun PaymentAdviceCard(
                 },
             )
             Text(
-                text = item.displayReceivedAt,
+                text = formatMoment(item.receivedAt, isEnglish()),
                 style = MaterialTheme.typography.labelMedium,
                 color = WawasanTheme.colors.textMuted,
             )

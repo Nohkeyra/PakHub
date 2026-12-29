@@ -1,5 +1,7 @@
 package com.example.domain.model
 
+import com.example.core.time.SHORT_DAY
+import com.example.core.time.formatDay
 import com.example.domain.billing.FinanceOffice
 import com.example.domain.billing.formatCents
 import kotlin.math.roundToLong
@@ -196,8 +198,7 @@ data class OrderRecord(
     val dishNames: String
         get() = menu.split(" | ").map { it.substringAfter(": ").trim() }.filter { it.isNotBlank() }.joinToString(", ")
 
-    val displayEventDate: String
-        get() = formatMalaysiaDate(eventDateRaw, createdAtMillis)
+    fun displayEventDate(english: Boolean): String = formatMalaysiaDate(eventDateRaw, createdAtMillis, english)
 
     val displayTotalMyr: String
         get() = totalAmount?.takeIf { it.isFinite() && it > 0.0 }?.let { formatMyr(it) } ?: "—"
@@ -371,38 +372,6 @@ data class PaymentAdviceItem(
 
     val isReviewed: Boolean
         get() = status.trim().equals("reviewed", ignoreCase = true)
-
-    val displayReceivedAt: String
-        get() = formatMalaysiaDateTime(receivedAt)
-}
-
-private val ISO_DATETIME_PREFIX = Regex("^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})")
-
-fun formatMalaysiaDateTime(raw: String): String {
-    val trimmed = raw.trim()
-    if (trimmed.isBlank()) return "—"
-    val patterns = listOf(
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        "yyyy-MM-dd'T'HH:mm:ss'Z'",
-    )
-    for (p in patterns) {
-        // Each pattern on its own: a time without milliseconds fails the first one.
-        runCatching {
-            val parsed = SimpleDateFormat(p, Locale.ROOT).apply {
-                timeZone = TimeZone.getTimeZone("UTC")
-            }.parse(trimmed)
-            if (parsed != null) {
-                return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.ROOT).apply {
-                    timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur")
-                }.format(parsed)
-            }
-        }
-    }
-    ISO_DATETIME_PREFIX.find(trimmed)?.let { m ->
-        val (y, mo, d, h, min) = m.destructured
-        return "$d/$mo/$y $h:$min"
-    }
-    return formatMalaysiaDate(trimmed, null)
 }
 
 enum class PdfErrorReason {
@@ -451,21 +420,16 @@ fun formatMyr(amount: Double): String {
 private val ISO_DATE_PREFIX = Regex("^(\\d{4})-(\\d{2})-(\\d{2})")
 private val DMY_DATE_PREFIX = Regex("^(\\d{2})[/-](\\d{2})[/-](\\d{4})")
 
-fun formatMalaysiaDate(raw: String, fallbackMillis: Long?): String {
+/** "14 Jan 27" for a stored day, 2027-01-14 or the older 14/01/2027. Without one, the day of [fallbackMillis]. */
+fun formatMalaysiaDate(raw: String, fallbackMillis: Long?, english: Boolean): String {
     val trimmed = raw.trim()
-    ISO_DATE_PREFIX.find(trimmed)?.let { match ->
-        val (y, m, d) = match.destructured
-        return "$d/$m/$y"
-    }
-    DMY_DATE_PREFIX.find(trimmed)?.let { match ->
-        val (d, m, y) = match.destructured
-        return "$d/$m/$y"
-    }
-    if (fallbackMillis != null && fallbackMillis > 0L) {
-        val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur")
+    val key = ISO_DATE_PREFIX.find(trimmed)?.value
+        ?: DMY_DATE_PREFIX.find(trimmed)?.destructured?.let { (d, m, y) -> "$y-$m-$d" }
+        ?: fallbackMillis?.takeIf { it > 0L }?.let {
+            SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+                timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur")
+            }.format(Date(it))
         }
-        return sdf.format(Date(fallbackMillis))
-    }
-    return trimmed.ifBlank { "—" }
+        ?: return trimmed.ifBlank { "—" }
+    return formatDay(key, SHORT_DAY, english)
 }
