@@ -32,7 +32,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  FULL_TEST: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh') }}
+  # Everything that can publish (main) gets the emulator test. A pull request asks for it with the label.
+  FULL_TEST: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'uji-penuh') }}
 
 jobs:
   build-apk:
@@ -246,7 +247,7 @@ jobs:
 
   emulator:
     needs: build-apk
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'uji-penuh')
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
@@ -293,8 +294,9 @@ jobs:
           path: emulator-pictures
           retention-days: 7
 
+  # Phones only get a version that the emulator has opened and used.
   publish:
-    needs: build-apk
+    needs: [build-apk, emulator]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
