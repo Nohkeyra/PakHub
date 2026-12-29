@@ -26,6 +26,12 @@ Pernah dicuba dan dibuang oleh Noh. Jangan dipulangkan sendiri, kecuali Noh mint
 - Bunyi sentuhan dan tetapan warna aksen.
 - Kotak kraft, mangkuk kertas, meja dan dewan 3D dalam pratonton, dengan butang buka dan tutupnya.
 
+Skrin selamat datang (Noh, 29 Dis 2026):
+
+- Dinding di belakang segala-galanya: plaster krim dengan daun palma hijau di sudut kiri atas (cerah), dinding malam (gelap). Logo daripada lukisan Noh digantung di dinding dengan bayang (cerah) atau neon dengan cahayanya (gelap), kecil seperti dipandang dari jauh.
+- Dua ikon biasa tanpa bulatan di atas: bahasa di kiri, tema di kanan, dengan cahaya atau bayang lembut di belakang. Tiada ikon gear; "Bantuan dan tetapan" ialah teks kecil di bawah "Log masuk".
+- Kain batik di kaki menipis ke dinding (`WelcomeClothFoot`). Dalam mod cerah ia lebih lembut, paling lembut di belakang butang, dan dicerminkan supaya lambang merah tidak kelihatan. Batik gelap sama seperti dahulu. "Log masuk" bergaris tepi dalam mod cerah.
+
 ## 2. Warna (`ui/theme/Color.kt`)
 
 | Peranan | Gelap | Cerah |
@@ -42,6 +48,7 @@ Pernah dicuba dan dibuang oleh Noh. Jangan dipulangkan sendiri, kecuali Noh mint
 | Belum siap | #FFB59A | #A33A12 |
 | Bahaya | #FF8A80 | #BA1A1A |
 
+- Skrin selamat datang sahaja: ikon #963E08 dalam mod cerah (`WawasanWelcomeInk`), garis "Log masuk" #C4A070 (`WawasanWelcomeEdge`).
 - Skrin mengambil warna daripada `MaterialTheme.colorScheme` dan `WawasanTheme.colors`, tidak menulis kod warna sendiri.
 - Isi jenama hanya untuk mengisi butang dan pilihan. Untuk tulisan dan ikon, guna tulisan jenama.
 - Merah hanya untuk memadam, menamatkan, membatalkan dan ralat.
@@ -152,6 +159,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.33.0 | Kuih ikut pcs: `2-menu-kuih*`, `4-semak-kuih`, `saiz/*-menu-kuih`. Tajuk langkah 1 borang menjadi "Order" dalam dua bahasa: `1-majlis` | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "Order dua-dua") |
 | 1.34.0 | E-mel kewangan: `15A-*`, `15B-*`, `15-profil*`, `saiz/*-profil`; borang `3-butiran*`, `3P-*` hingga `3R-*`; `10A-harga-emel-kewangan`; butiran tempahan `22-*`; semak invois `29A-*`, `29B-*`. Kotak biasa dalam semua keadaan; hanya ikon "Disahkan" menyala hijau neon | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "kekalkan icon menyala sahaja") |
 | 1.35.0 | Ingatan bayaran 30 hari: `17B-*`, `29C-*`, `29D-*` | Noh, 25 Dis 2026 ("Ya keluarkan dengan ayat itu sekali", helaian gambar). Fail rujukan belum disimpan, jadi larian memberi amaran |
+| Selepas 1.35.221 | Selamat datang `16-*`, `1F-*`, `saiz/*-selamat-datang` (dinding, logo kecil, dua ikon biasa, batik lembut) | Noh, 29 Dis 2026 ("Nak A lah", gambar contoh) |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
