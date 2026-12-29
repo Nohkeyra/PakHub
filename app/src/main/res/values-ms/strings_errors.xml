@@ -18,4 +18,5 @@
     <string name="error_preview_expired">Pratonton dah tamat tempoh. Sediakan semula.</string>
     <string name="push_failed">Notifikasi tidak dapat dihidupkan. %1$s</string>
     <string name="admin_whatsapp_missing">WhatsApp tidak dapat dibuka. Pastikan WhatsApp ada dalam telefon ini.</string>
+    <string name="error_price_changed">Harga ni dah ditukar orang lain. Patah balik, buka order semula dan semak.</string>
 </resources>

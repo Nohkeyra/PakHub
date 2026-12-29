@@ -2,12 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "The app is much smaller to download",
-      "Screen readers can read the dish card and reach its buttons"
+      "Two admins pricing the same order: the second is told, and does not replace the first price"
     ],
     "ms": [
-      "App lebih kecil untuk dimuat turun",
-      "Pembaca skrin boleh baca kad hidangan dan capai butangnya"
+      "Dua admin letak harga order yang sama: yang kedua diberitahu, harga pertama tak ditindih"
     ]
   }
 }

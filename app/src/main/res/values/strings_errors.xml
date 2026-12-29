@@ -19,4 +19,5 @@
     <string name="error_preview_expired">The preview has expired. Prepare it again.</string>
     <string name="push_failed">Notifications could not be turned on. %1$s</string>
     <string name="admin_whatsapp_missing">WhatsApp did not open. Check that WhatsApp is installed on this phone.</string>
+    <string name="error_price_changed">Someone else changed this price. Go back, open the order again and check.</string>
 </resources>
