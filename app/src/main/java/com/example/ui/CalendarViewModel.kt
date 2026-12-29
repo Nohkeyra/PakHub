@@ -52,6 +52,7 @@ data class NoteConflict(val date: String, val theirs: String, val mine: String)
 /**
  * The server replaces a note whole and keeps no older one. So nothing is written over a note this
  * person has not seen, and what they typed stays on the phone until the server is known to have it.
+ * The note is read just before writing, and the server refuses the write if it changed in between.
  */
 class CalendarViewModel(
     private val uid: String,
@@ -143,18 +144,24 @@ class CalendarViewModel(
         val text = draft.text.trim()
         if (text.isEmpty()) return
         change(date) {
-            when (val newest = newest(date)) {
+            val seen = when (val newest = newest(date)) {
                 is AdminActionResult.Failure -> return@change failed(date, newest)
-                is AdminActionResult.Success -> {
-                    val theirs = newest.value.textOf(ownNoteId(date))
-                    // An earlier try whose answer was lost.
-                    if (theirs == text) return@change saved(date, text)
-                    if (theirs != null && theirs != draft.base?.trim()) {
-                        return@change _state.update { it.copy(conflict = NoteConflict(date, theirs, text)) }
-                    }
+                is AdminActionResult.Success -> newest.value.firstOrNull { it.id == ownNoteId(date) }
+            }
+            val theirs = seen?.note?.trim()
+            // An earlier try whose answer was lost.
+            if (theirs == text) return@change saved(date, text)
+            if (theirs != null && theirs != draft.base?.trim()) return@change ask(date, theirs, text)
+            val result = server.saveNote(date, text, seen)
+            // It changed between the reading and the writing.
+            if (result is AdminActionResult.Failure && result.kind == FailureKind.CONFLICT) {
+                val now = (newest(date) as? AdminActionResult.Success)?.value?.textOf(ownNoteId(date))
+                return@change when (now) {
+                    null -> failed(date, result)
+                    text -> saved(date, text)
+                    else -> ask(date, now, text)
                 }
             }
-            val result = server.saveNote(date, text)
             val isSaved = result is AdminActionResult.Success || result.mayBeDone && isOnServer(date) { it.textOf(ownNoteId(date)) == text }
             if (isSaved) saved(date, text) else failed(date, result as AdminActionResult.Failure)
         }
@@ -162,14 +169,14 @@ class CalendarViewModel(
 
     /** [note] as the person read it before confirming. */
     fun delete(note: CalendarNoteDto) = change(note.date) {
-        when (val newest = newest(note.date)) {
+        val seen = when (val newest = newest(note.date)) {
             is AdminActionResult.Failure -> return@change failed(note.date, newest)
-            is AdminActionResult.Success -> {
-                val text = newest.value.textOf(note.id) ?: return@change deleted(note)
-                if (text != note.note.trim()) return@change failed(note.date, AdminActionResult.Failure("changed", kind = FailureKind.CONFLICT))
-            }
+            is AdminActionResult.Success -> newest.value.firstOrNull { it.id == note.id } ?: return@change deleted(note)
         }
-        val result = server.deleteNote(note.id)
+        if (seen.note.trim() != note.note.trim()) {
+            return@change failed(note.date, AdminActionResult.Failure("changed", kind = FailureKind.CONFLICT))
+        }
+        val result = server.deleteNote(seen)
         val isGone = result is AdminActionResult.Success ||
             (result as AdminActionResult.Failure).kind == FailureKind.NOT_FOUND ||
             result.mayBeDone && isOnServer(note.date) { it.textOf(note.id) == null }
@@ -190,6 +197,9 @@ class CalendarViewModel(
 
     /** Neither: what was typed stays a draft. */
     fun closeConflict() = _state.update { it.copy(conflict = null) }
+
+    private fun ask(date: String, theirs: String, mine: String) =
+        _state.update { it.copy(conflict = NoteConflict(date, theirs, mine)) }
 
     private fun change(date: String, work: suspend () -> Unit) {
         if (_state.value.busyDate != null) return
