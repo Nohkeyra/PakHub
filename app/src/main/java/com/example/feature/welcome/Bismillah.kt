@@ -1,28 +1,22 @@
 package com.example.feature.welcome
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.WawasanTheme
 
-/** The Basmalah in square Kufic, vectorised from the lettering Noh supplied, with its meaning below. */
+/** The Basmalah in square Kufic, vectorised from the lettering Noh supplied. TalkBack reads it in Arabic. */
 @Composable
 fun Bismillah(modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
@@ -38,20 +32,11 @@ fun Bismillah(modifier: Modifier = Modifier) {
             .addPath(pathData = addPathNodes(BISMILLAH_ALLAH), fill = SolidColor(allah))
             .build()
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(
-            painter = rememberVectorPainter(art),
-            contentDescription = stringResource(R.string.bismillah),
-            modifier = Modifier.widthIn(max = 304.dp).fillMaxWidth().aspectRatio(1836f / 146f),
-        )
-        Text(
-            stringResource(R.string.bismillah_meaning),
-            style = MaterialTheme.typography.bodyMedium,
-            color = WawasanTheme.colors.textMuted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 304.dp),
-        )
-    }
+    Image(
+        painter = rememberVectorPainter(art),
+        contentDescription = stringResource(R.string.bismillah),
+        modifier = modifier.widthIn(max = 304.dp).fillMaxWidth().aspectRatio(1836f / 146f),
+    )
 }
 
 private const val BISMILLAH_REST =
