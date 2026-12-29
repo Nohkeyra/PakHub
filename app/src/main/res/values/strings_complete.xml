@@ -107,6 +107,8 @@
     <string name="progress_invoiced">Billed</string>
     <string name="progress_delivery">On the way</string>
     <string name="progress_done">Completed</string>
+    <string name="bismillah" translatable="false">بسم الله الرحمن الرحيم</string>
+    <string name="bismillah_meaning">(In the name of Allah, the Most Gracious, the Most Merciful)</string>
     <string name="welcome_body">Halal catering in Putrajaya since 1986</string>
     <string name="welcome_book">See the menu and book</string>
     <string name="welcome_sign_in">Sign in</string>
