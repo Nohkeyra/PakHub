@@ -38,7 +38,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -136,12 +135,12 @@ class OpenerTest {
 
     @Test
     fun `silent on a phone set to silent or vibrate`() {
-        val audio = shadowOf(context.getSystemService(AudioManager::class.java))
-        audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL)
+        val audio = context.getSystemService(AudioManager::class.java)
+        audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
         assertTrue(isSoundWanted(context))
-        audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE)
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
         assertFalse(isSoundWanted(context))
-        audio.setRingerMode(AudioManager.RINGER_MODE_SILENT)
+        audio.ringerMode = AudioManager.RINGER_MODE_SILENT
         assertFalse(isSoundWanted(context))
     }
 
