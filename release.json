@@ -2,10 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Rider: the app asks once to keep running, so battery saving does not stop the location so easily"
+      "The app is much smaller to download",
+      "Screen readers can read the dish card and reach its buttons"
     ],
     "ms": [
-      "Rider: app minta kebenaran bateri sekali supaya lokasi tak mudah terputus"
+      "App lebih kecil untuk dimuat turun",
+      "Pembaca skrin boleh baca kad hidangan dan capai butangnya"
     ]
   }
 }

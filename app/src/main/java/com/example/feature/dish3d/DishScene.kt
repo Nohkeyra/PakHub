@@ -3,7 +3,8 @@ package com.example.feature.dish3d
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.core.scene3d.SceneTextureView
 
@@ -17,7 +18,9 @@ internal fun DishScene(dish: DishPieces, view: DishView, apart: DishApart, modif
         )
     },
     update = { it.showScene(view, isStill = true) },
-    modifier = modifier.testTag("dish_scene"),
+    // The view lies over the whole card. With semantics of its own it counts as covering it, and a screen
+    // reader then finds neither the words nor the buttons underneath.
+    modifier = modifier.clearAndSetSemantics { testTag = "dish_scene" },
 )
 
 private fun pictures(context: Context, dish: DishPieces): DishPictures {

@@ -21,9 +21,25 @@ def adb(*args, binary=False):
     return result.stdout if binary else result.stdout.decode(errors="replace")
 
 
+def why():
+    """What the phone says when a page cannot be read: the window in front and the newest errors."""
+    print("FOCUS", " | ".join(line.strip() for line in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in line))
+    tree = nodes()
+    kinds = {}
+    for node in tree:
+        kind = f'{node.get("package")} {node.get("class")} {node.get("resource-id")} {node.get("bounds")}'
+        kinds[kind] = kinds.get(kind, 0) + 1
+    print("TREE", len(tree), *list(kinds)[:30], sep="\n  ")
+    print("BUSY", adb("shell", "top", "-b", "-n", "1", "-H", "-m", "12"))
+    lines = adb("logcat", "-d").splitlines()
+    wanted = re.compile(r"Scene3D|Filament|Choreographer|Skipped .* frames|Accessibility|UiAutomat|wawasan|FATAL| ANR|OutOfMemory", re.I)
+    print("LOG", *[line for line in lines if wanted.search(line)][-60:], sep="\n  ", flush=True)
+
+
 def nodes():
     for _ in range(5):
-        message = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        dumped = subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], capture_output=True, timeout=120)
+        message = (dumped.stdout + dumped.stderr).decode(errors="replace")
         text = adb("shell", "cat", "/sdcard/ui.xml") if "dumped" in message else ""
         if text.startswith("<?xml"):
             return list(ElementTree.fromstring(text).iter("node"))
@@ -67,6 +83,7 @@ def find(pattern, wait=90):
         time.sleep(1)
     picture("not-found")
     print("SEEN", [n.get("text") or n.get("content-desc") for n in nodes() if n.get("text") or n.get("content-desc")])
+    why()
     check_crash()
     sys.exit(f"Not on screen: {pattern}")
 
@@ -125,6 +142,10 @@ def wait_for_parts(name, wait=90):
             for y in range(int(height * 0.08), int(height * 0.24), 12)
             for at in range(begin + (y * width + int(width * 0.3)) * 4, begin + (y * width + int(width * 0.7)) * 4, 12 * 4)
         ]
+        if begin < 0 or not dots:  # A busy emulator sometimes hands over no picture at all.
+            print("NO PICTURE", len(data), flush=True)
+            time.sleep(1)
+            continue
         strong = sum(max(dot) > 110 and max(dot) - min(dot) > 70 for dot in dots) / len(dots)
         if strong > 0.04 and yellow_line(data, begin, width, height) < 25:
             print("PARTS", name, round(time.time() - start), "s", round(strong, 2), flush=True)
@@ -290,11 +311,19 @@ def venue_map():
     for permission in ("FINE", "COARSE"):
         adb("shell", "pm", "grant", PACKAGE, f"android.permission.ACCESS_{permission}_LOCATION")
     tap("Lokasi saya|My location")
-    for _ in range(4):
-        adb("emu", "geo", "fix", "101.6893", "2.9360")
-        time.sleep(2)
-    if any((n.get("text") or "") in ("Cuba lagi", "Retry") for n in nodes()):
-        sys.exit("My location was not found")
+    # The emulator is sometimes late with its first place, so the app gets to ask again.
+    for attempt in range(3):
+        for _ in range(4):
+            adb("emu", "geo", "fix", "101.6893", "2.9360")
+            time.sleep(2)
+        retry = next((n for n in nodes() if (n.get("text") or "") in ("Cuba lagi", "Retry")), None)
+        if retry is None:
+            break
+        if attempt == 2:
+            sys.exit("My location was not found")
+        # Not `tap`: the button can be gone by now, and that is the place arriving.
+        x, y = middle(retry)
+        adb("shell", "input", "tap", str(x), str(y))
     # The distances show that the list is about this place.
     find(r"\d+ m")
     time.sleep(SCENE_SECONDS)
@@ -310,7 +339,10 @@ def venue_map():
     check_crash()
     tap("Tunjuk senarai|Show the list")
     find("Dekat dengan awak|Near you|Berdekatan|Close by")
-    tap("Hantar ke sini|Deliver here")
+    time.sleep(5)  # The list is still sliding back in: a button on its way is missed.
+    x, y = find("Hantar ke sini|Deliver here")
+    print("DELIVER", x, y, [(n.get("text") or n.get("content-desc"), n.get("bounds")) for n in nodes() if n.get("text") or n.get("content-desc")], flush=True)
+    adb("shell", "input", "tap", str(x), str(y))
     # The small map in the form has taken the place of the large one.
     find("Ubah pada peta|Change on the map")
     time.sleep(SCENE_SECONDS)
