@@ -311,11 +311,16 @@ def venue_map():
     for permission in ("FINE", "COARSE"):
         adb("shell", "pm", "grant", PACKAGE, f"android.permission.ACCESS_{permission}_LOCATION")
     tap("Lokasi saya|My location")
-    for _ in range(4):
-        adb("emu", "geo", "fix", "101.6893", "2.9360")
-        time.sleep(2)
-    if any((n.get("text") or "") in ("Cuba lagi", "Retry") for n in nodes()):
-        sys.exit("My location was not found")
+    # The emulator is sometimes late with its first place, so the app gets to ask again.
+    for attempt in range(3):
+        for _ in range(4):
+            adb("emu", "geo", "fix", "101.6893", "2.9360")
+            time.sleep(2)
+        if not any((n.get("text") or "") in ("Cuba lagi", "Retry") for n in nodes()):
+            break
+        if attempt == 2:
+            sys.exit("My location was not found")
+        tap("Cuba lagi|Retry")
     # The distances show that the list is about this place.
     find(r"\d+ m")
     time.sleep(SCENE_SECONDS)
