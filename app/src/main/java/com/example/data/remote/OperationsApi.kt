@@ -1,7 +1,9 @@
 package com.example.data.remote
 
 import com.example.domain.booking.MenuDish
+import com.squareup.moshi.FromJson
 import com.squareup.moshi.JsonClass
+import com.squareup.moshi.JsonReader
 import com.squareup.moshi.JsonWriter
 import com.squareup.moshi.ToJson
 import okhttp3.ResponseBody
@@ -328,6 +330,10 @@ object CalendarNoteInputAdapter {
         writer.endObject()
         writer.serializeNulls = before
     }
+
+    /** Moshi asks for both ways. The app only sends this. */
+    @FromJson
+    fun read(reader: JsonReader): CalendarNoteInputDto = error("A note to save is never received")
 }
 
 @JsonClass(generateAdapter = true)
