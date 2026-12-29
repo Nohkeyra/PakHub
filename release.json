@@ -2,12 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "The Basmalah is on the welcome screen",
-      "The neon logo now shows on every screen in dark mode"
+      "A new welcome screen: the logo hangs on a wall with palm leaves",
+      "Help and settings are now under Sign in"
     ],
     "ms": [
-      "Basmalah ada di skrin selamat datang",
-      "Logo neon sekarang dipakai di semua skrin mod gelap"
+      "Skrin selamat datang baru: logo tergantung pada dinding dengan daun palma",
+      "Bantuan dan tetapan kini di bawah Log masuk"
     ]
   }
 }
