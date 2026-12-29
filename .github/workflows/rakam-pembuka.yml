@@ -1,0 +1,79 @@
+name: Rakam pembuka (sementara)
+on:
+  push:
+    branches: [ tmp/rakam-pembuka ]
+permissions:
+  contents: read
+jobs:
+  rakam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: baru
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: lama
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Android SDK
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37" || true
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Record
+        shell: bash
+        run: |
+          mkdir -p lama/app/src/test/java/com/example/opener
+          cp baru/app/src/test/java/com/example/opener/RecordOpenerTest.kt lama/app/src/test/java/com/example/opener/
+          for side in baru lama; do
+            (cd $side && chmod +x gradlew && ./gradlew :app:testDebugUnitTest --tests com.example.opener.RecordOpenerTest --no-daemon -q)
+          done
+      - name: Print the recordings
+        shell: bash
+        run: |
+          sudo apt-get install -y -q ffmpeg > /dev/null 2>&1 || (sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ffmpeg > /dev/null)
+          for side in baru lama; do
+            for theme in light dark; do
+              ffmpeg -v error -framerate 31.25 -i $side/app/build/rakam/$theme/f%04d.jpg -c:v libx264 -crf 26 -preset slow -pix_fmt yuv420p $side-$theme.mp4
+              echo "===MULA $side-$theme==="
+              base64 -w 4000 $side-$theme.mp4
+              echo "===TAMAT $side-$theme==="
+            done
+          done
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Android SDK
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37" || true
+      - uses: gradle/actions/setup-gradle@v6
+      - name: All tests
+        shell: bash
+        run: |
+          rm app/src/test/java/com/example/opener/RecordOpenerTest.kt
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --continue
