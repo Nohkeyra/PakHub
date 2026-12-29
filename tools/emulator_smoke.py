@@ -94,6 +94,17 @@ def tap(pattern):
     time.sleep(1.5)
 
 
+def scroll_to(pattern, wait=90):
+    """Swipes up until the label is on the screen. Right after a turn a busy emulator can lose a swipe."""
+    end = time.time() + wait
+    while time.time() < end:
+        if any(re.fullmatch(pattern, node.get("text") or node.get("content-desc") or "") for node in nodes()):
+            return
+        adb("shell", "input", "swipe", "1200", "900", "1200", "200", "300")
+        time.sleep(1)
+    find(pattern, wait=1)
+
+
 def search(hint, word):
     """Types in a search field. A busy emulator can lose keys on their way to the app, so this looks at what arrived.
     That the app itself loses none is for `FastTypingTest`."""
@@ -425,11 +436,8 @@ def main():
     adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
     adb("shell", "settings", "put", "system", "user_rotation", "1")
     time.sleep(3)
-    for _ in range(3):
-        adb("shell", "input", "swipe", "1200", "900", "1200", "200", "300")
-    time.sleep(1)
+    scroll_to("Log masuk|Sign in")
     picture("4-sideways")
-    find("Log masuk|Sign in")
     adb("shell", "settings", "put", "system", "user_rotation", "0")
     time.sleep(2)
 
