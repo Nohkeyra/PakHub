@@ -48,6 +48,8 @@ import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.announced
 import com.example.core.designsystem.failureText
+import com.example.core.designsystem.isEnglish
+import com.example.core.time.formatMoment
 import com.example.data.remote.OrderMessageDto
 import com.example.domain.model.OrderRecord
 import com.example.feature.delivery.whatsappNumber
@@ -266,7 +268,7 @@ private fun SentMessage(message: OrderMessageDto) {
     WawasanSurfaceCard {
         Text(message.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "${malaysiaTime(message.at)} · ${stringResource(message.stateResId())}",
+            "${formatMoment(message.at, isEnglish())} · ${stringResource(message.stateResId())}",
             style = MaterialTheme.typography.bodySmall,
             color = WawasanTheme.colors.textMuted,
             modifier = Modifier.padding(top = 4.dp),

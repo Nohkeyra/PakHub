@@ -64,9 +64,9 @@
     <string name="documents_error_generic">Tidak dapat menyegerakkan tempahan sekarang. Semak sambungan dan cuba lagi.</string>
     <string name="documents_badge_paid">Dibayar</string>
     <string name="documents_badge_unpaid">Belum bayar</string>
-    <string name="documents_badge_batch">Gabungan</string>
+    <string name="documents_badge_batch">Konsolidasi</string>
     <string name="documents_detail_pax_format">%1$d pax</string>
-    <string name="documents_detail_contact">Pegawai dihubungi</string>
+    <string name="documents_detail_contact">PIC</string>
     <string name="documents_detail_department">Jabatan</string>
     <string name="documents_detail_attn">Attn</string>
     <string name="documents_detail_email">E-mel</string>
@@ -178,7 +178,7 @@
     <string name="booking_verification_failed">E-mel tidak dapat dihantar. Cuba lagi.</string>
 
     <!-- Payment Advice Inbox -->
-    <string name="advice_title">Makluman bayaran</string>
+    <string name="advice_title">Payment Advice</string>
     <string name="advice_filter_all">Semua</string>
     <string name="advice_filter_needs_review">Perlu disemak</string>
     <string name="advice_filter_matched">Sepadan</string>
@@ -187,16 +187,16 @@
     <string name="advice_status_needs_review">Perlu disemak</string>
     <string name="advice_status_matched">Sepadan</string>
     <string name="advice_status_reviewed">Disemak</string>
-    <string name="advice_loading">Memuatkan makluman bayaran…</string>
-    <string name="advice_empty_title">Tiada makluman bayaran</string>
-    <string name="advice_empty_body">Tiada makluman bayaran yang sepadan dengan penapis ini.</string>
-    <string name="advice_error_load">Makluman bayaran tidak dapat dimuatkan. Cuba lagi.</string>
-    <string name="advice_error_permission">Hanya admin boleh buka makluman bayaran.</string>
+    <string name="advice_loading">Memuatkan Payment Advice…</string>
+    <string name="advice_empty_title">Tiada Payment Advice</string>
+    <string name="advice_empty_body">Tiada Payment Advice yang sepadan dengan penapis ini.</string>
+    <string name="advice_error_load">Payment Advice tidak dapat dimuatkan. Cuba lagi.</string>
+    <string name="advice_error_permission">Hanya admin boleh buka Payment Advice.</string>
     <string name="advice_invoices_mentioned">No. invois RW disebut</string>
     <string name="advice_invoices_matched">Invois sepadan</string>
     <string name="advice_reason_label">Nota semakan</string>
     <string name="advice_action_mark_reviewed">Tanda disemak</string>
-    <string name="advice_feedback_reviewed">Makluman bayaran ditanda sebagai disemak.</string>
+    <string name="advice_feedback_reviewed">Payment Advice ditanda sebagai disemak.</string>
     <string name="advice_action_refresh">Segar semula peti masuk</string>
     <string name="advice_no_subject">(Tiada subjek)</string>
 

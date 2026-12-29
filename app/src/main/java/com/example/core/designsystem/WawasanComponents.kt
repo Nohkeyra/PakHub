@@ -136,10 +136,14 @@ fun WawasanTag(text: String, modifier: Modifier = Modifier, isMarked: Boolean = 
     )
 }
 
+/** The language the screen is shown in, for dates; words come from the string files. */
+@Composable
+fun isEnglish(): Boolean = LocalConfiguration.current.locales[0].language == "en"
+
 /** The day of an order as a leaf of a calendar. Without a date it shows a dash. */
 @Composable
 fun DateBlock(dateKey: String, modifier: Modifier = Modifier) {
-    val english = LocalConfiguration.current.locales[0].language == "en"
+    val english = isEnglish()
     Column(
         modifier = modifier
             .width(56.dp)

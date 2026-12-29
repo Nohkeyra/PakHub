@@ -77,6 +77,13 @@ Angka yang penting guna `figure()`, empat saiz sahaja. Nombor RW dan QT guna `as
 | `LARGE` | 32 |
 | `HERO` | 52 |
 
+### Tarikh, masa dan perkataan
+
+- Satu bentuk tarikh di skrin, sama seperti Pu: "14 Jan 27" (`SHORT_DAY`), hari boleh berada di depannya. Dengan masa: "14 Jan 27 · 2:30 PM" (`formatMoment`). Senarai hari terdekat boleh tinggalkan tahun ("14 Jan").
+- Masa sentiasa "2:30 PM" (`formatTime`, `malaysiaClock`). Widget kekal 24 jam kerana ruangnya sempit.
+- DD/MM/YYYY hanya untuk dokumen dan surat.
+- Satu nama untuk satu benda, dalam dua bahasa: PIC, Payment Advice, konsolidasi (BM), majlis, e-mel (BM) dan email (English).
+
 ## 4. Jarak dan bucu
 
 - Semua jarak gandaan 4dp. Lazimnya: 4 dan 8 dalam satu kumpulan, 12 antara baris, 16 dalam kad, 20 di tepi halaman, 24 antara bahagian.

@@ -25,9 +25,9 @@
 | Borang, profil dan bantuan sama seperti Pu: senarai 135 syarikat PETRONAS (kod hanya untuk nama rasmi yang tepat, nama yang hampir sama ditanya), alamat bil terisi bila pilih syarikat dan disimpan ke profil, tempah semula menyimpan hidangan yang sudah tiada sebagai teks, Attn (nama ketua; pelanggan ialah PIC) dan lokasi utama dalam profil, WhatsApp dalam Lagi. Alamat, telefon dan waktu operasi sengaja tiada dalam Bantuan: sudah ada di laman web (Noh, 25 Dis 2026). Tarikh sehingga 31 Dis 2027, tarikh lepas dimalapkan. Masalah pada borang disebut sekali, di sebelah medannya. Butiran tempahan menunjukkan set box atau bufet, pax setiap waktu dan jabatan (1.29.0) | Siap, belum diuji di telefon |
 | Pelanggan minta batal, ingatkan restoran | Siap, belum diuji di telefon |
 | Tetapkan harga dan bil (keluarkan RW) | Siap, belum diuji di telefon |
-| Invois disatukan, mod bil setiap klien | Siap, belum diuji di telefon |
+| Invois konsolidasi, mod bil setiap klien | Siap, belum diuji di telefon |
 | Versi invois: tarikh, jumlah dan PDF setiap versi (1.11.0) | Siap, belum diuji di telefon |
-| Eksport beberapa invois dalam satu PDF | Tidak dibina berasingan: server Pu hanya memberi PDF ini untuk tempahan dalam satu invois disatukan, dan PDF yang sama terbuka daripada mana-mana satu tempahan itu |
+| Eksport beberapa invois dalam satu PDF | Tidak dibina berasingan: server Pu hanya memberi PDF ini untuk tempahan dalam satu invois konsolidasi, dan PDF yang sama terbuka daripada mana-mana satu tempahan itu |
 | Urus menu | Siap, belum diuji di telefon |
 | Kalendar dan nota | Siap, belum diuji di telefon |
 | Push notification | Siap, belum diuji di telefon |

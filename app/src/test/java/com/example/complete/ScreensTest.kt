@@ -309,7 +309,7 @@ class ScreensTest {
             RevisionsScreen("RW270001", RevisionsUiState(isLoading = false, revisions = kept), { opened += it.id }, {}, {})
         }
         save(picture)
-        compose.onNodeWithText("04/01/2027, 01:30").assertExists()
+        compose.onNodeWithText("04 Jan 27 · 1:30 AM").assertExists()
         compose.onNodeWithText("Versi 2, terkini").performClick()
         compose.onNodeWithText("Versi 1").performClick()
         assertEquals(listOf("b", "a"), opened)

@@ -57,6 +57,7 @@ import com.example.core.Restaurant
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageInk
 import com.example.core.time.formatDay
+import com.example.core.time.formatTime
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.BookingEventType
 import com.example.domain.booking.BookingPolicy

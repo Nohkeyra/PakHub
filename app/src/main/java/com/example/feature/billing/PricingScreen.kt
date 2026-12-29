@@ -24,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +47,8 @@ import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.failureText
 import com.example.core.designsystem.gleam
+import com.example.core.designsystem.isEnglish
+import com.example.core.time.SHORT_DAY
 import com.example.core.time.formatDay
 import com.example.domain.billing.FinanceEmail
 import com.example.domain.billing.OrderPricing
@@ -72,7 +73,7 @@ fun PricingScreen(
     onSubmit: (PricingInput) -> Unit,
     onBack: () -> Unit,
 ) {
-    val english = LocalConfiguration.current.locales[0].language == "en"
+    val english = isEnglish()
     val meals = OrderPricing.mealsOf(order)
     var prices by rememberSaveable(order.id) {
         mutableStateOf(meals.associateWith { meal -> order.prices[meal]?.let(::amountText).orEmpty() })
@@ -97,7 +98,7 @@ fun PricingScreen(
 
     ToolScreen(
         title = stringResource(R.string.pricing_page_title),
-        subtitle = "${formatDay(order.eventDateKey, "d MMM", english)} · ${order.displayClientTitle}",
+        subtitle = "${formatDay(order.eventDateKey, SHORT_DAY, english)} · ${order.displayClientTitle}",
         onBack = onBack,
         bottomBar = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -598,7 +598,7 @@ class ButtonsTest {
             assertNotEquals(page, before, shownTheme)
         }
         listOf("dashboard", "booking", "documents", "calendar", "more").forEach { tab(it); switches(it) }
-        val tools = listOf("Invois disatukan", "Makluman bayaran", "Pelanggan", "Urus menu", "Semakan server")
+        val tools = listOf("Invois konsolidasi", "Payment Advice", "Pelanggan", "Urus menu", "Semakan server")
         tools.forEach { tool ->
             tab("more")
             compose.onNodeWithTag("more_screen").performScrollToNode(button(tool))
@@ -682,7 +682,7 @@ class ButtonsTest {
         tab("calendar"); sees("Tempah tarikh ini")
         tab("more")
         mapOf(
-            "Invois disatukan" to "Syarikat, alamat, e-mel dan PIC yang sama",
+            "Invois konsolidasi" to "Syarikat, alamat, e-mel dan PIC yang sama",
             "Pelanggan" to "Pelanggan",
             "Urus menu" to "Tambah hidangan",
             "Semakan server" to "Semak semula",
@@ -715,7 +715,7 @@ class ButtonsTest {
         val message = InboxMessageDto("m1", "o1", "Tempahan diluluskan", "Restoran menerima tempahan anda.", "2026-12-25T04:00:00.000Z", unread = true)
         val state = InboxUiState(listOf(message, message.copy(id = "m2", orderId = "gone", unread = false)), unread = 1)
         compose.setContent { Themed { InboxScreen(state, listOf(base), { calls += it.id }, onRetry = {}, onBack = {}) } }
-        sees("25/12/2026, 12:00")
+        sees("25 Dis 26 · 12:00 PM")
         sees("Baharu")
         compose.onAllNodes(button("Lihat tempahan")).assertCountEquals(1)
         press("Lihat tempahan")
@@ -787,7 +787,7 @@ class ButtonsTest {
     @Test
     fun `admin home leads to the work that waits`() {
         openShell(isAdmin = true)
-        sees("Tiada acara hari ini.")
+        sees("Tiada majlis hari ini.")
         press("Invois belum dibayar")
         sees("Dua Sdn Bhd")
         compose.onAllNodes(hasText("Contoh Sdn Bhd")).assertCountEquals(0)

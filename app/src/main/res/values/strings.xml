@@ -68,7 +68,7 @@
     <string name="documents_badge_unpaid">Unpaid</string>
     <string name="documents_badge_batch">Consolidated</string>
     <string name="documents_detail_pax_format">%1$d pax</string>
-    <string name="documents_detail_contact">Contact person</string>
+    <string name="documents_detail_contact">PIC</string>
     <string name="documents_detail_department">Department</string>
     <string name="documents_detail_attn">Attn</string>
     <string name="documents_detail_email">Email</string>
@@ -181,7 +181,7 @@
     <string name="booking_verification_failed">Could not send the email. Try again.</string>
 
     <!-- Payment Advice Inbox -->
-    <string name="advice_title">Payment advice</string>
+    <string name="advice_title">Payment Advice</string>
     <string name="advice_filter_all">All</string>
     <string name="advice_filter_needs_review">Needs review</string>
     <string name="advice_filter_matched">Matched</string>
@@ -190,16 +190,16 @@
     <string name="advice_status_needs_review">Needs review</string>
     <string name="advice_status_matched">Matched</string>
     <string name="advice_status_reviewed">Reviewed</string>
-    <string name="advice_loading">Loading payment advice emails…</string>
+    <string name="advice_loading">Loading Payment Advice emails…</string>
     <string name="advice_empty_title">No Payment Advice emails</string>
-    <string name="advice_empty_body">No inbound payment advice messages match this filter right now.</string>
-    <string name="advice_error_load">Payment advice could not be loaded. Try again.</string>
-    <string name="advice_error_permission">Only an admin can open payment advice.</string>
+    <string name="advice_empty_body">No inbound Payment Advice messages match this filter right now.</string>
+    <string name="advice_error_load">Payment Advice could not be loaded. Try again.</string>
+    <string name="advice_error_permission">Only an admin can open Payment Advice.</string>
     <string name="advice_invoices_mentioned">Mentioned RW invoices</string>
     <string name="advice_invoices_matched">Matched invoices</string>
     <string name="advice_reason_label">Review note</string>
     <string name="advice_action_mark_reviewed">Mark reviewed</string>
-    <string name="advice_feedback_reviewed">Payment advice marked as reviewed.</string>
+    <string name="advice_feedback_reviewed">Payment Advice marked as reviewed.</string>
     <string name="advice_action_refresh">Refresh inbox</string>
     <string name="advice_no_subject">(No subject)</string>
 

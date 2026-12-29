@@ -39,8 +39,9 @@ import com.example.core.designsystem.StatusWord
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.failureText
 import com.example.core.designsystem.flushStart
+import com.example.core.designsystem.isEnglish
+import com.example.core.time.formatMoment
 import com.example.domain.model.OrderRecord
-import com.example.feature.documents.malaysiaTime
 import com.example.feature.more.ToolMessage
 import com.example.feature.more.ToolScreen
 import com.example.ui.InboxUiState
@@ -106,7 +107,7 @@ fun InboxScreen(
                             }
                         }
                     }
-                    Text(malaysiaTime(message.at), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
+                    Text(formatMoment(message.at, isEnglish()), style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
                     Text(message.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
                 FlowRow(Modifier.flushStart()) {

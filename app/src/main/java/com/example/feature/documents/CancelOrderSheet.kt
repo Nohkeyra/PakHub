@@ -67,13 +67,14 @@ import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageCream
 import com.example.core.designsystem.HeritageInk
 import com.example.core.designsystem.WawasanField
+import com.example.core.time.SHORT_DAY
 import com.example.core.time.formatDay
+import com.example.core.time.formatTime
 import com.example.domain.billing.formatCents
 import com.example.domain.booking.BookingPolicy
 import com.example.domain.model.OrderCancellation
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
-import com.example.feature.booking.formatTime
 import com.example.ui.theme.FigureSize
 import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.figure
@@ -266,9 +267,9 @@ private fun EventPanel(order: OrderRecord, today: String, english: Boolean) = Go
         if (order.quantity > 0) BigFigure(order.quantity, "pax")
     }
     val day = when {
-        days == null -> order.displayEventDate
+        days == null -> order.displayEventDate(english)
         days == 0 -> stringResource(R.string.admin_home_day_today)
-        else -> formatDay(order.eventDateKey, if (order.eventDateKey.take(4) == today.take(4)) "EEEE d MMM" else "EEEE d MMM yyyy", english)
+        else -> formatDay(order.eventDateKey, "EEEE $SHORT_DAY", english)
     }
     val price = order.displayTotalMyr.takeIf { (order.totalAmount ?: 0.0) > 0.0 }.orEmpty()
     Surface(
