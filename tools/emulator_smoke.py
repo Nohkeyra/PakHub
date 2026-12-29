@@ -95,28 +95,17 @@ def tap(pattern):
 
 
 def scroll_to(pattern, wait=90):
-    """Swipes up until the label is on the screen. Right after a turn a busy emulator can lose a swipe."""
+    """Swipes up until the label is on the screen. Right after a turn a busy emulator can ignore swipes,
+    so it keeps trying, in turn over the middle and over the margin beside the buttons."""
     end = time.time() + wait
     tries = 0
     while time.time() < end:
-        shown = {
-            node.get("text") or node.get("content-desc"): node.get("bounds")
-            for node in nodes() if node.get("text") or node.get("content-desc")
-        }
-        if any(re.fullmatch(pattern, label) for label in shown):
+        if any(re.fullmatch(pattern, node.get("text") or node.get("content-desc") or "") for node in nodes()):
             return
-        # In turn over the middle, where the buttons are, and over the margin beside them.
         x = ("1200", "120")[tries % 2]
-        print("SWIPE", x, shown, flush=True)
         adb("shell", "input", "swipe", x, "900", x, "200", "300")
         tries += 1
         time.sleep(1)
-    # Temporary: the picture in the log, because the artifact cannot be read everywhere.
-    small = subprocess.run(
-        "adb exec-out screencap -p | convert png:- -resize 25% -quality 35 jpg:- | base64 -w0",
-        shell=True, capture_output=True, text=True, timeout=120,
-    )
-    print("SCREEN64", small.stdout, flush=True)
     find(pattern, wait=1)
 
 
