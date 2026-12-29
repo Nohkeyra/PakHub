@@ -2,9 +2,11 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
+      "The Basmalah is on the welcome screen",
       "The neon logo now shows on every screen in dark mode"
     ],
     "ms": [
+      "Basmalah ada di skrin selamat datang",
       "Logo neon sekarang dipakai di semua skrin mod gelap"
     ]
   }

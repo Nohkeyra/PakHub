@@ -105,12 +105,12 @@ fun WelcomeScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                 )
+                Bismillah(Modifier.padding(vertical = 16.dp))
                 Text(
                     stringResource(R.string.welcome_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = WawasanTheme.colors.textMuted,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
             Column(Modifier.padding(top = if (isLow) 16.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
