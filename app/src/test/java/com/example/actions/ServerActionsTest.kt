@@ -9,6 +9,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.data.repository.AdminActionRepository
@@ -148,6 +149,21 @@ class ServerActionsTest {
         assertEquals("aB3_x-9", open("aB3_x-9"))
         assertNull(open("../users/abc"))
         assertNull(open(""))
+    }
+
+    @Test
+    fun `only verified https app link hosts open valid order ids`() {
+        fun fromUrl(url: String) = MainActivity.orderIdFrom(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        assertEquals("ord_42-A", fromUrl("https://restoran-wawasan.web.app/orders/ord_42-A"))
+        assertEquals("ord_99", fromUrl("https://restoran-wawasan.firebaseapp.com/order/ord_99"))
+        assertEquals("ord_7", fromUrl("https://restoran-wawasan-bio.onrender.com/orders/ord_7"))
+        assertEquals("ord_8", fromUrl("https://wawasanhub.vercel.app/orders/ord_8"))
+        assertEquals("ord_9", fromUrl("https://pu-tau.vercel.app/orders/ord_9"))
+        assertEquals("abc_123", fromUrl("https://restoran-wawasan.web.app/?orderId=abc_123"))
+        assertNull(fromUrl("http://restoran-wawasan.web.app/orders/ord_42"))
+        assertNull(fromUrl("https://evil.example/orders/ord_42"))
+        assertNull(fromUrl("https://restoran-wawasan.web.app/orders/bad%20id"))
+        assertNull(fromUrl("https://restoran-wawasan.web.app/menu"))
     }
 
     @Test

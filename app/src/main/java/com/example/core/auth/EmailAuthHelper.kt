@@ -2,6 +2,7 @@ package com.example.core.auth
 
 import android.util.Log
 import com.example.core.time.isoNow
+import com.example.data.repository.syncSignedInUserProfile
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
@@ -10,6 +11,8 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.auth
+import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -39,7 +42,10 @@ object EmailAuthHelper {
     suspend fun submit(input: EmailAuthInput): EmailAuthResult = try {
         val email = input.email.trim()
         when (input.mode) {
-            EmailAuthMode.SIGN_IN -> Firebase.auth.signInWithEmailAndPassword(email, input.password).await()
+            EmailAuthMode.SIGN_IN -> {
+                Firebase.auth.signInWithEmailAndPassword(email, input.password).await()
+                syncSignedInUserProfile()
+            }
             EmailAuthMode.RESET -> Firebase.auth.sendPasswordResetEmail(email).await()
             EmailAuthMode.REGISTER -> register(email, input)
         }
@@ -68,24 +74,41 @@ object EmailAuthHelper {
     private suspend fun register(email: String, input: EmailAuthInput) = withContext(NonCancellable) {
         val user = Firebase.auth.createUserWithEmailAndPassword(email, input.password).await().user
             ?: error("Missing user after registration")
+        val resolvedEmail = (user.email ?: email).trim()
+        val safeName = input.name.trim().ifEmpty { resolvedEmail.substringBefore("@") }
+        try {
+            if (safeName.isNotEmpty()) {
+                user.updateProfile(userProfileChangeRequest { displayName = safeName }).await()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Auth displayName was not saved: ${e.javaClass.simpleName}")
+        }
         try {
             // Fields and names allowed by `firestore.rules` for a new `users/{uid}`.
             val saving = Firebase.firestore.collection("users").document(user.uid).set(
                 mapOf(
                     "uid" to user.uid,
-                    "name" to input.name.trim(),
-                    "email" to (user.email ?: email),
+                    "name" to safeName,
+                    "email" to resolvedEmail,
                     "contact" to input.phone.trim(),
                     "updatedAt" to isoNow(),
                 ),
             )
             // Without a connection Firestore waits forever; it still sends the profile later.
             withTimeout(PROFILE_TIMEOUT_MS) { saving.await() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFirestoreException) {
+            Log.w(TAG, "Profile was not saved (${e.code}): ${e.message}")
         } catch (e: Exception) {
             Log.w(TAG, "Profile was not saved: ${e.javaClass.simpleName}")
         }
         try {
             user.sendEmailVerification().await()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Verification email was not sent: ${e.javaClass.simpleName}")
         }

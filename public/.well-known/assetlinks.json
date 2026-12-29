@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.wawasan.hub",
+      "sha256_cert_fingerprints": [
+        "96:28:C1:C5:E4:00:BF:13:7C:CF:D8:BE:0C:AA:8F:7A:51:EE:FA:50:55:23:4D:EC:7F:03:E0:5F:07:D5:A7:16",
+        "REPLACE_WITH_PRODUCTION_OR_PLAY_APP_SIGNING_SHA256_FINGERPRINT"
+      ]
+    }
+  }
+]

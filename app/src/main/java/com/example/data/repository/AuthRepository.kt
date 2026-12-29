@@ -55,9 +55,17 @@ class FirebaseWawasanAuthRepository(
     private val _backendHealth = MutableStateFlow<BackendHealthState>(BackendHealthState.Unknown)
     override val backendHealth: StateFlow<BackendHealthState> = _backendHealth.asStateFlow()
 
+    @Volatile
+    private var syncedProfileUid: String? = null
+
+    @Volatile
+    private var inFlightSyncUid: String? = null
+
     private val idTokenListener = FirebaseAuth.IdTokenListener { auth ->
         val user = auth.currentUser
         if (user == null) {
+            syncedProfileUid = null
+            inFlightSyncUid = null
             tokenProvider.updateToken(null)
             _authState.value = AuthUiState.Unauthenticated
         } else {
@@ -70,6 +78,16 @@ class FirebaseWawasanAuthRepository(
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Unable to sync refreshed ID token: ${e.message}")
+                }
+                if (syncedProfileUid != user.uid && inFlightSyncUid != user.uid) {
+                    inFlightSyncUid = user.uid
+                    try {
+                        if (syncSignedInUserProfile() && firebaseAuth.currentUser?.uid == user.uid) {
+                            syncedProfileUid = user.uid
+                        }
+                    } finally {
+                        if (inFlightSyncUid == user.uid) inFlightSyncUid = null
+                    }
                 }
             }
         }

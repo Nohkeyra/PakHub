@@ -11,6 +11,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
+import com.example.data.repository.syncSignedInUserProfile
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -72,6 +73,7 @@ object GoogleCredentialHelper {
                 val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
                 val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
                 Firebase.auth.signInWithCredential(firebaseCredential).await()
+                syncSignedInUserProfile()
                 true
             } else {
                 false
@@ -110,6 +112,7 @@ object GoogleCredentialHelper {
                 val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
                 val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
                 Firebase.auth.signInWithCredential(firebaseCredential).await()
+                syncSignedInUserProfile()
                 GoogleSignInOutcome.Success
             } else {
                 GoogleSignInOutcome.Failure(null)

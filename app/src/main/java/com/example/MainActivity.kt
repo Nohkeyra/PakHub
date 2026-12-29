@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Point
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -393,8 +394,31 @@ class MainActivity : ComponentActivity() {
 
         /** Any app can start this exported activity, so only an id shaped like a Firestore order id is used. */
         private val ORDER_ID = Regex("^[A-Za-z0-9_-]{1,100}$")
+        private val APP_LINK_HOSTS = setOf(
+            "restoran-wawasan.web.app",
+            "restoran-wawasan.firebaseapp.com",
+            "restoran-wawasan-bio.onrender.com",
+            "wawasanhub.vercel.app",
+            "pu-tau.vercel.app",
+        )
 
-        fun orderIdFrom(intent: Intent?): String? =
-            intent?.getStringExtra(EXTRA_ORDER_ID)?.takeIf { ORDER_ID.matches(it) }
+        fun orderIdFrom(intent: Intent?): String? {
+            intent ?: return null
+            intent.getStringExtra(EXTRA_ORDER_ID)?.takeIf { ORDER_ID.matches(it) }?.let { return it }
+            return orderIdFromUri(intent.data)
+        }
+
+        fun orderIdFromUri(uri: Uri?): String? {
+            if (uri == null || uri.scheme?.lowercase() != "https") return null
+            val host = uri.host?.lowercase() ?: return null
+            if (host !in APP_LINK_HOSTS) return null
+            uri.getQueryParameter(EXTRA_ORDER_ID)?.takeIf { ORDER_ID.matches(it) }?.let { return it }
+            val segments = uri.pathSegments.orEmpty()
+            val candidate = when {
+                segments.size >= 2 && (segments[0] == "orders" || segments[0] == "order") -> segments[1]
+                else -> null
+            }
+            return candidate?.takeIf { ORDER_ID.matches(it) }
+        }
     }
 }
