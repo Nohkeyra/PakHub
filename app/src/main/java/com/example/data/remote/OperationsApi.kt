@@ -230,7 +230,13 @@ data class NewOrderMessageDto(val text: String, val idempotencyKey: String)
 data class SentOrderMessageDto(val message: OrderMessageDto)
 
 @JsonClass(generateAdapter = true)
-data class AdminOrderRequestDto(val action: String, val orderId: String, val data: AdminOrderDataDto? = null)
+data class AdminOrderRequestDto(
+    val action: String,
+    val orderId: String,
+    val data: AdminOrderDataDto? = null,
+    /** With prices only: the total the admin saw, so that the server refuses to replace a newer one. */
+    val expectedTotalAmount: Double? = null,
+)
 
 /** Absent fields are left out of the request, so the server keeps their stored value. */
 @JsonClass(generateAdapter = true)

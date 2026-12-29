@@ -63,7 +63,8 @@ import com.example.ui.theme.FigureSize
 import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.figure
 
-data class PricingInput(val quote: OrderQuote, val consolidated: Boolean, val rememberForClient: Boolean)
+/** [seenTotal] is the order's total when the screen opened, 0 when it had no price yet. */
+data class PricingInput(val quote: OrderQuote, val consolidated: Boolean, val rememberForClient: Boolean, val seenTotal: Double)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +79,8 @@ fun PricingScreen(
     var prices by rememberSaveable(order.id) {
         mutableStateOf(meals.associateWith { meal -> order.prices[meal]?.let(::amountText).orEmpty() })
     }
+    // Kept from when the boxes were filled: [order] itself follows the server while the screen is open.
+    val seenTotal = rememberSaveable(order.id) { order.totalAmount ?: 0.0 }
     var delivery by rememberSaveable(order.id) { mutableStateOf(order.deliveryCharge?.let(::amountText) ?: "0") }
     // The server gives a new buffet order its rate. An older one without a rate was made before the service charge, as in Pu.
     var rate by rememberSaveable(order.id) { mutableStateOf(order.serviceChargeRate?.let(::amountText) ?: "0") }
@@ -188,7 +191,7 @@ fun PricingScreen(
             },
             confirm = stringResource(R.string.pricing_confirm),
             onConfirm = {
-                onSubmit(PricingInput(quote, consolidated, rememberClient && consolidated != usualMode))
+                onSubmit(PricingInput(quote, consolidated, rememberClient && consolidated != usualMode, seenTotal))
             },
             onDismiss = { confirming = false },
         )

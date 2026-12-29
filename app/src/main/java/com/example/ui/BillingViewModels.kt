@@ -69,6 +69,7 @@ class PricingViewModel(private val container: AppContainer) : ViewModel() {
                     approvedAt = order.approvedAt.ifBlank { now },
                     billedAt = order.billedAtRaw.ifBlank { now },
                 ),
+                expectedTotalAmount = input.seenTotal,
             )
             // The same prices pressed again after "no answer" carry the same key.
             val action = "bill|${order.id}|$quote|$mode"
