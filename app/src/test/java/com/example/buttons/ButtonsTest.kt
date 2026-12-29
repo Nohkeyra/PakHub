@@ -237,14 +237,23 @@ class ButtonsTest {
         compose.waitForIdle()
     }
 
+    @Test
+    fun `an account that cannot be checked can try again or leave`() {
+        openShell(isAdmin = false, role = AdminVerificationState.BackendUnreachable)
+        press("Cuba lagi")
+        press("Log keluar (peranti ini)")
+        assertTrue("sign out" in calls)
+    }
+
     private fun openShell(
         isAdmin: Boolean,
         orders: List<OrderRecord> = listOf(base, invoiced),
         theme: AppThemeMode = AppThemeMode.DARK,
+        role: AdminVerificationState? = null,
     ) {
         val container = TestContainer(compose.activity.applicationContext, calls)
         compose.setContent {
-            Themed(theme) { Shell(container, isAdmin, orders) }
+            Themed(theme) { Shell(container, isAdmin, orders, role) }
         }
         compose.waitForIdle()
     }
@@ -1461,7 +1470,7 @@ class ButtonsTest {
     }
 
     @Composable
-    private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>) {
+    private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>, role: AdminVerificationState? = null) {
         val booking = remember { BookingViewModel("u", container.bookingRepository, container.bookingDraftStore) }
         val bookingState by booking.state.collectAsState()
         lastDraft = bookingState.draft
@@ -1474,7 +1483,7 @@ class ButtonsTest {
             onRequestedOrderOpened = { requested = null },
             session = AuthenticatedSession(
                 "u", "Ahmad", "ahmad@example.com", true, null,
-                if (isAdmin) AdminVerificationState.AdminVerified(false) else AdminVerificationState.NotAdmin,
+                role ?: if (isAdmin) AdminVerificationState.AdminVerified(false) else AdminVerificationState.NotAdmin,
             ),
             backendHealth = BackendHealthState.Unknown,
             ordersState = remember(orders) { LiveDataState.Ready(orders) },
@@ -1507,7 +1516,7 @@ class ButtonsTest {
             onSendWhatsapp = { order, _, _ -> calls += "whatsapp ${order.id}" },
             onRequestCancellation = { calls += "cancel ${it.id}" },
             onRemindRestaurant = { calls += "remind ${it.id}" },
-            onDismissFeedback = {}, onSignOutCurrentDevice = {}, onSignOutAllDevices = {}, onDismissSignOutAllError = {},
+            onDismissFeedback = {}, onSignOutCurrentDevice = { calls += "sign out" }, onSignOutAllDevices = {}, onDismissSignOutAllError = {},
         )
     }
 

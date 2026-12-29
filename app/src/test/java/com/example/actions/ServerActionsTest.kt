@@ -15,6 +15,7 @@ import com.example.data.remote.InvoiceEmailPreviewPayloadDto
 import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.isPdf
 import com.example.domain.model.AdminVerificationState
+import com.example.domain.model.roleFromClaims
 import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.model.OrderRecord
 import com.example.feature.documents.PickedPdf
@@ -164,6 +165,14 @@ class ServerActionsTest {
         assertNull(fromUrl("https://evil.example/orders/ord_42"))
         assertNull(fromUrl("https://restoran-wawasan.web.app/orders/bad%20id"))
         assertNull(fromUrl("https://restoran-wawasan.web.app/menu"))
+    }
+
+    @Test
+    fun `a server that cannot answer does not shut a customer out`() {
+        assertEquals(AdminVerificationState.NotAdmin, roleFromClaims(emptyMap()))
+        assertEquals(AdminVerificationState.NotAdmin, roleFromClaims(mapOf("admin" to "true")))
+        assertEquals(AdminVerificationState.AdminVerified(claimsRefreshed = false), roleFromClaims(mapOf("admin" to true)))
+        assertEquals(AdminVerificationState.BackendUnreachable, roleFromClaims(null))
     }
 
     @Test

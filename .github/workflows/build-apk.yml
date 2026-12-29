@@ -227,7 +227,11 @@ jobs:
 
       - name: Build the test of the rider's map
         if: env.FULL_TEST == 'true'
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+        run: |
+          # A throwaway key: these two APKs only ever run on the test emulator.
+          [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Emulator test"
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       - name: Upload the test of the rider's map
         if: env.FULL_TEST == 'true'
@@ -276,9 +280,9 @@ jobs:
           profile: pixel_7
           disable-animations: false
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          # The action runs each line in a shell of its own, so the APK is found on the line that uses it.
           script: |
-            APK_FILE="$(find . -maxdepth 2 -name '*.apk' ! -path './map-test/*' | head -n 1)"
-            python3 tools/emulator_smoke.py "$APK_FILE" map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
+            python3 tools/emulator_smoke.py "$(find . -maxdepth 2 -name '*.apk' ! -path './map-test/*' | head -n 1)" map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk
             killall -INT crashpad_handler || true
 
       - name: Upload emulator pictures
@@ -333,3 +337,20 @@ jobs:
             exit 0
           fi
           gh release create "$TAG" release/Wawasan-Order.apk release/version.json --title "Wawasan✘Order ${TAG#v}" --notes-file release/notes.md --latest
+
+      # Like Pu: only the ten newest APK releases stay. The Git tags stay too.
+      - name: Keep the ten newest releases
+        env:
+          GH_TOKEN: ${{ secrets.APK_REPO_TOKEN }}
+          GH_REPO: Nohkeyra/Wawasan-order
+        run: |
+          if [ -z "$GH_TOKEN" ]; then exit 0; fi
+          set -euo pipefail
+          latest="$(gh api "repos/$GH_REPO/releases/latest" --jq .id)"
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > releases.json
+          python3 tools/old_releases.py releases.json "$latest" > old-releases.tsv
+          while IFS=$'\t' read -r id tag; do
+            echo "Removing old release $tag; its Git tag stays."
+            gh api --method DELETE "repos/$GH_REPO/releases/$id"
+          done < old-releases.tsv
+          echo "Releases removed: $(wc -l < old-releases.tsv)"

@@ -7,6 +7,7 @@ import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthUiState
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
+import com.example.domain.model.roleFromClaims
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -14,7 +15,9 @@ import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +26,7 @@ import kotlinx.coroutines.tasks.await
 import java.io.IOException
 
 private const val TAG = "WawasanAuthRepo"
+private val RETRY_WAITS_MS = longArrayOf(5_000L, 30_000L, 120_000L)
 
 interface AuthRepository {
     val authState: StateFlow<AuthUiState>
@@ -54,6 +58,9 @@ class FirebaseWawasanAuthRepository(
 
     private val _backendHealth = MutableStateFlow<BackendHealthState>(BackendHealthState.Unknown)
     override val backendHealth: StateFlow<BackendHealthState> = _backendHealth.asStateFlow()
+
+    @Volatile
+    private var retry: Job? = null
 
     @Volatile
     private var syncedProfileUid: String? = null
@@ -104,42 +111,70 @@ class FirebaseWawasanAuthRepository(
             return AdminVerificationState.Idle
         }
 
+        retry?.cancel()
         show(user, AdminVerificationState.Verifying)
 
-        return try {
-            val freshToken = user.getIdToken(true).await().token
-                ?: throw IOException("Missing Firebase ID token")
-            tokenProvider.updateToken(freshToken)
+        askServer(user)?.let {
+            show(user, it)
+            return it
+        }
+        val fallback = shownState(user).takeIf { it is AdminVerificationState.AdminVerified }
+            ?: roleFromClaims(savedClaims(user))
+        show(user, fallback)
+        if (fallback != AdminVerificationState.BackendUnreachable) askAgainLater(user)
+        return fallback
+    }
 
-            val response = apiService.verifyAdmin("Bearer $freshToken")
-            val resultState = when {
-                response.isSuccessful && response.body()?.admin == true -> {
-                    val claimsUpdated = response.body()?.claimsUpdated == true
-                    if (claimsUpdated) {
-                        // Force-refresh ID token immediately so newly copied `admin: true` claim
-                        // takes effect for future Phase 2 Firestore listeners.
-                        val updatedToken = user.getIdToken(true).await().token
-                        tokenProvider.updateToken(updatedToken)
-                    }
-                    AdminVerificationState.AdminVerified(claimsRefreshed = claimsUpdated)
+    /** The server's answer, or null when it gave none. */
+    private suspend fun askServer(user: FirebaseUser): AdminVerificationState? = try {
+        val freshToken = user.getIdToken(true).await().token
+            ?: throw IOException("Missing Firebase ID token")
+        tokenProvider.updateToken(freshToken)
+
+        val response = apiService.verifyAdmin("Bearer $freshToken")
+        when {
+            response.isSuccessful && response.body()?.admin == true -> {
+                val claimsUpdated = response.body()?.claimsUpdated == true
+                if (claimsUpdated) {
+                    // Force-refresh ID token immediately so newly copied `admin: true` claim
+                    // takes effect for future Phase 2 Firestore listeners.
+                    val updatedToken = user.getIdToken(true).await().token
+                    tokenProvider.updateToken(updatedToken)
                 }
-                response.code() == 401 || response.code() == 403 -> {
-                    AdminVerificationState.NotAdmin
-                }
-                else -> {
-                    Log.w(TAG, "Unexpected /api/admin/verify status: ${response.code()}")
-                    AdminVerificationState.BackendUnreachable
-                }
+                AdminVerificationState.AdminVerified(claimsRefreshed = claimsUpdated)
             }
+            response.code() == 401 || response.code() == 403 -> AdminVerificationState.NotAdmin
+            else -> {
+                Log.w(TAG, "Unexpected /api/admin/verify status: ${response.code()}")
+                null
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "Backend admin verification unreachable: ${e.message}")
+        null
+    }
 
-            show(user, resultState)
-            resultState
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Backend admin verification unreachable: ${e.message}")
-            show(user, AdminVerificationState.BackendUnreachable)
-            AdminVerificationState.BackendUnreachable
+    private suspend fun savedClaims(user: FirebaseUser): Map<String, Any?>? = try {
+        user.getIdToken(false).await().claims
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "No saved ID token to read the role from: ${e.message}")
+        null
+    }
+
+    /** Asks quietly until the server answers, so the screen in use is not covered again. */
+    private fun askAgainLater(user: FirebaseUser) {
+        retry = scope.launch {
+            for (wait in RETRY_WAITS_MS) {
+                delay(wait)
+                if (firebaseAuth.currentUser?.uid != user.uid) return@launch
+                val answer = askServer(user) ?: continue
+                show(user, answer)
+                return@launch
+            }
         }
     }
 

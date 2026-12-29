@@ -7,6 +7,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
 import com.example.core.designsystem.Button
+import com.example.core.designsystem.SoftButton
 import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.inbox.InboxBell
 import com.example.feature.inbox.InboxScreen
@@ -68,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -215,14 +217,17 @@ fun WawasanAppShell(
         Box(Modifier.fillMaxSize().testTag("role_verification_gate"), contentAlignment = Alignment.Center) {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                val failed = session.adminState is AdminVerificationState.BackendUnreachable
                 Text(
-                    text = if (session.adminState is AdminVerificationState.BackendUnreachable)
-                        "Unable to verify this account. Your workspace remains locked."
-                    else "Verifying account permissions…",
+                    text = stringResource(if (failed) R.string.role_gate_failed else R.string.role_gate_checking),
                     style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
                 )
-                if (session.adminState is AdminVerificationState.BackendUnreachable) {
-                    Button(onClick = onRetryVerifyRole) { Text("Retry verification") }
+                if (failed) {
+                    Button(onClick = onRetryVerifyRole) { Text(stringResource(R.string.action_retry)) }
+                    SoftButton(onClick = onSignOutCurrentDevice, enabled = !isSigningOut) {
+                        Text(stringResource(R.string.auth_sign_out))
+                    }
                 }
             }
         }

@@ -2,10 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "For the admin: invoices unpaid for 30 days are on the first page, with a reminder e-mail ready to send"
+      "You can still use the app when the server is slow to answer"
     ],
     "ms": [
-      "Untuk admin: invois yang belum dibayar 30 hari ada di Utama, dengan e-mel ingatan yang siap untuk dihantar"
+      "App masih boleh digunakan walaupun server lambat menjawab"
     ]
   }
 }
