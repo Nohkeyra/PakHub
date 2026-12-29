@@ -15,6 +15,17 @@ sealed interface AdminVerificationState {
         if (this is AdminVerified && (next is Verifying || next is BackendUnreachable)) this else next
 }
 
+/**
+ * What the ID token itself says, for when the server cannot answer: a customer is not shut out by a
+ * slow or failing server. Without a token nothing is decided. The server and the Firestore rules
+ * still decide what the account may read and change.
+ */
+fun roleFromClaims(claims: Map<String, Any?>?): AdminVerificationState = when {
+    claims == null -> AdminVerificationState.BackendUnreachable
+    claims["admin"] == true -> AdminVerificationState.AdminVerified(claimsRefreshed = false)
+    else -> AdminVerificationState.NotAdmin
+}
+
 sealed interface BackendHealthState {
     data object Unknown : BackendHealthState
     data object Checking : BackendHealthState

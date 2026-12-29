@@ -33,6 +33,8 @@
     <string name="auth_role_member">Akaun ahli</string>
     <string name="auth_role_unreachable">Tidak dapat disemak</string>
     <string name="auth_email_unverified">Belum disahkan</string>
+    <string name="role_gate_checking">Menyemak akaun anda…</string>
+    <string name="role_gate_failed">Akaun tak dapat disemak. Semak sambungan dan cuba lagi.</string>
     <string name="auth_sign_out">Log keluar (peranti ini)</string>
     <string name="auth_sign_out_all">Log keluar semua peranti</string>
     <string name="auth_sign_out_all_title">Log keluar pada semua peranti?</string>

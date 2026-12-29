@@ -35,6 +35,8 @@
     <string name="auth_role_member">Member account</string>
     <string name="auth_role_unreachable">Could not check</string>
     <string name="auth_email_unverified">Unverified</string>
+    <string name="role_gate_checking">Checking your account…</string>
+    <string name="role_gate_failed">Cannot check your account. Check your connection and try again.</string>
     <string name="auth_sign_out">Sign out (this device)</string>
     <string name="auth_sign_out_all">Sign out all devices</string>
     <string name="auth_sign_out_all_title">Sign out on all devices?</string>
