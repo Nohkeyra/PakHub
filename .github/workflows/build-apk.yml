@@ -227,7 +227,11 @@ jobs:
 
       - name: Build the test of the rider's map
         if: env.FULL_TEST == 'true'
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+        run: |
+          # A throwaway key: these two APKs only ever run on the test emulator.
+          [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Emulator test"
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       - name: Upload the test of the rider's map
         if: env.FULL_TEST == 'true'

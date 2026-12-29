@@ -318,6 +318,8 @@ def venue_map():
 
 def rider_map(app, test):
     """The rider's map with made-up places, drawn by a test because it needs an account."""
+    # The test APKs carry a key of their own, so the released app leaves first.
+    subprocess.run(["adb", "uninstall", PACKAGE], capture_output=True)
     for apk in (app, test):
         print(adb("install", "-r", apk))
     # Uncompiled, the debug APK starts too slowly on an emulator without KVM and Android ends the test.
