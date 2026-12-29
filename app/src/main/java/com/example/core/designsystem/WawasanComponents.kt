@@ -1,5 +1,6 @@
 package com.example.core.designsystem
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -39,13 +40,17 @@ import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.FigureSize
 import com.example.ui.theme.figure
 
+/** The one choice of artwork: the lit neon sign after dark, the painted logo by day. */
+@DrawableRes
+fun brandLogo(isDark: Boolean): Int = if (isDark) R.drawable.wawasan_neon_sign else R.drawable.wawasan_official_logo
+
 @Composable
 fun WawasanBrandEmblem(
     size: Dp = 48.dp,
     modifier: Modifier = Modifier,
 ) {
     Image(
-        painter = painterResource(id = R.drawable.wawasan_official_logo),
+        painter = painterResource(id = brandLogo(WawasanTheme.colors.isDark)),
         contentDescription = stringResource(id = R.string.brand_emblem_desc),
         contentScale = ContentScale.Fit,
         modifier = modifier.size(size),

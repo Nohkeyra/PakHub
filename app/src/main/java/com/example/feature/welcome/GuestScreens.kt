@@ -39,6 +39,7 @@ import com.example.core.designsystem.LanguageSwitch
 import com.example.core.designsystem.RoundIconButton
 import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.ThemeSwitch
+import com.example.core.designsystem.brandLogo
 import com.example.core.designsystem.softButtonColors
 import com.example.feature.more.BusyButton
 import com.example.ui.theme.WawasanTheme
@@ -94,7 +95,7 @@ fun WelcomeScreen(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(
-                    painter = painterResource(if (isDark) R.drawable.wawasan_neon_sign else R.drawable.wawasan_official_logo),
+                    painter = painterResource(brandLogo(isDark)),
                     contentDescription = stringResource(R.string.brand_emblem_desc),
                     modifier = Modifier.size(if (isLow) 128.dp else 260.dp).graphicsLayer { alpha = glow.value },
                 )
