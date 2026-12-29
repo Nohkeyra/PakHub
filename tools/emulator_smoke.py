@@ -24,7 +24,16 @@ def adb(*args, binary=False):
 def why():
     """What the phone says when a page cannot be read: the window in front and the newest errors."""
     print("FOCUS", " | ".join(line.strip() for line in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in line))
-    print("ERRORS", adb("logcat", "-d", "-t", "60", "*:E")[-6000:], flush=True)
+    tree = nodes()
+    kinds = {}
+    for node in tree:
+        kind = f'{node.get("package")} {node.get("class")} {node.get("resource-id")} {node.get("bounds")}'
+        kinds[kind] = kinds.get(kind, 0) + 1
+    print("TREE", len(tree), *list(kinds)[:30], sep="\n  ")
+    print("BUSY", adb("shell", "top", "-b", "-n", "1", "-H", "-m", "12"))
+    lines = adb("logcat", "-d").splitlines()
+    wanted = re.compile(r"Scene3D|Filament|Choreographer|Skipped .* frames|Accessibility|UiAutomat|wawasan|FATAL| ANR|OutOfMemory", re.I)
+    print("LOG", *[line for line in lines if wanted.search(line)][-60:], sep="\n  ", flush=True)
 
 
 def nodes():
