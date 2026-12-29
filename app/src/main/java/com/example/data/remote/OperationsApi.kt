@@ -1,7 +1,11 @@
 package com.example.data.remote
 
 import com.example.domain.booking.MenuDish
+import com.squareup.moshi.FromJson
 import com.squareup.moshi.JsonClass
+import com.squareup.moshi.JsonReader
+import com.squareup.moshi.JsonWriter
+import com.squareup.moshi.ToJson
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -82,7 +86,11 @@ interface OperationsApi {
     suspend fun saveCalendarNote(@Body body: CalendarNoteInputDto, @Header(AUTH) bearer: String): Response<SuccessDto>
 
     @DELETE("api/calendar-notes/{id}")
-    suspend fun deleteCalendarNote(@Path("id") id: String, @Header(AUTH) bearer: String): Response<SuccessDto>
+    suspend fun deleteCalendarNote(
+        @Path("id") id: String,
+        @Header(AUTH) bearer: String,
+        @Header("If-Match") expectedUpdatedAt: String?,
+    ): Response<SuccessDto>
 
     // Customer orders and account
     @POST("api/orders/update")
@@ -301,13 +309,32 @@ data class SessionCountDto(val count: Int = 0, val pax: Int = 0)
 data class CalendarSessionsDto(val sessions: Map<String, Map<String, SessionCountDto>> = emptyMap())
 
 @JsonClass(generateAdapter = true)
-data class CalendarNoteDto(val id: String, val date: String, val userName: String = "", val note: String = "")
+data class CalendarNoteDto(val id: String, val date: String, val userName: String = "", val note: String = "", val updatedAt: String = "")
 
 @JsonClass(generateAdapter = true)
 data class CalendarNotesDto(val notes: List<CalendarNoteDto> = emptyList())
 
-@JsonClass(generateAdapter = true)
-data class CalendarNoteInputDto(val date: String, val note: String)
+/** [expectedUpdatedAt] is the version that was read before writing, null where there was no note yet. */
+data class CalendarNoteInputDto(val date: String, val note: String, val expectedUpdatedAt: String?)
+
+/** Moshi leaves a null out, and the server takes a missing version as "write over anything". So the null is written. */
+object CalendarNoteInputAdapter {
+    @ToJson
+    fun write(writer: JsonWriter, input: CalendarNoteInputDto) {
+        val before = writer.serializeNulls
+        writer.serializeNulls = true
+        writer.beginObject()
+        writer.name("date").value(input.date)
+        writer.name("note").value(input.note)
+        writer.name("expectedUpdatedAt").value(input.expectedUpdatedAt)
+        writer.endObject()
+        writer.serializeNulls = before
+    }
+
+    /** Moshi asks for both ways. The app only sends this. */
+    @FromJson
+    fun read(reader: JsonReader): CalendarNoteInputDto = error("A note to save is never received")
+}
 
 @JsonClass(generateAdapter = true)
 data class OwnOrderUpdateDto(val orderId: String, val notes: String, val time: String?)

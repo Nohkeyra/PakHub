@@ -1,6 +1,7 @@
 package com.example.api
 
 import com.example.data.local.SavedBooking
+import com.example.data.remote.CalendarNoteInputAdapter
 import com.example.data.remote.GenericApiErrorDto
 import com.example.data.remote.OperationsApi
 import com.example.data.remote.WawasanApiService
@@ -24,7 +25,8 @@ import java.lang.reflect.WildcardType
  * phone at its first call, so every type of every call is asked for here.
  */
 class ApiAdaptersTest {
-    private val moshi = Moshi.Builder().build()
+    // The one adapter written by hand, as in AppContainer.
+    private val moshi = Moshi.Builder().add(CalendarNoteInputAdapter).build()
 
     @Test
     fun `every type sent to or received from the server has an adapter`() {

@@ -12,6 +12,7 @@ import com.example.data.local.NoteDraftStore
 import com.example.data.local.PreferencesBookingDraftStore
 import com.example.data.local.PreferencesNoteDraftStore
 import com.example.data.remote.AuthTokenProvider
+import com.example.data.remote.CalendarNoteInputAdapter
 import com.example.data.remote.FirebaseIdTokenInterceptor
 import com.example.data.remote.InMemoryAuthTokenProvider
 import com.example.data.remote.OperationsApi
@@ -92,7 +93,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     // Every type sent or received has a generated adapter; ApiAdaptersTest checks them all.
-    private val moshi: Moshi by lazy { Moshi.Builder().build() }
+    private val moshi: Moshi by lazy { Moshi.Builder().add(CalendarNoteInputAdapter).build() }
 
     private val okHttpClient: OkHttpClient by lazy {
         val loggingInterceptor = HttpLoggingInterceptor().apply {

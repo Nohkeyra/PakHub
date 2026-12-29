@@ -2,12 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "A new welcome screen: the logo hangs on a wall with palm leaves",
-      "Help and settings are now under Sign in"
+      "Calendar notes: a note from another phone is no longer written over"
     ],
     "ms": [
-      "Skrin selamat datang baru: logo tergantung pada dinding dengan daun palma",
-      "Bantuan dan tetapan kini di bawah Log masuk"
+      "Nota kalendar: nota dari telefon lain tidak lagi ditindih"
     ]
   }
 }

@@ -7,6 +7,8 @@ import com.example.data.local.NoteDraftStore
 import com.example.data.local.PreferencesNoteDraftStore
 import com.example.data.local.SavedNotes
 import com.example.data.remote.CalendarNoteDto
+import com.example.data.remote.CalendarNoteInputAdapter
+import com.example.data.remote.CalendarNoteInputDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.CalendarServer
 import com.example.data.repository.FailureKind
@@ -321,6 +323,23 @@ class CalendarNotesTest {
     }
 
     @Test
+    fun `a note that arrives between the reading and the writing is not written over`() {
+        val calendar = open()
+        server.arrivesBeforeWrite = "Pintu belakang"
+        calendar.write("Meja")
+        assertEquals("Pintu belakang", server.note)
+        assertEquals("Pintu belakang", calendar.state.value.conflict?.theirs)
+        assertEquals("Meja", calendar.state.value.conflict?.mine)
+    }
+
+    @Test
+    fun `a first note says that it expects none`() {
+        val moshi = Moshi.Builder().add(CalendarNoteInputAdapter).build()
+        val json = moshi.adapter(CalendarNoteInputDto::class.java).toJson(CalendarNoteInputDto(DATE, "Meja", null))
+        assertEquals("""{"date":"$DATE","note":"Meja","expectedUpdatedAt":null}""", json)
+    }
+
+    @Test
     fun `pressing twice sends once`() {
         val calendar = open()
         calendar.edit("Meja")
@@ -336,9 +355,13 @@ class CalendarNotesTest {
         override fun save(uid: String, notes: SavedNotes) { saved = notes }
     }
 
-    /** One note, as Pu's server keeps it: replaced whole, the last one to arrive wins. */
+    /** One note, as Pu's server keeps it: replaced whole, and only over the version the app read. */
     private class Server : CalendarServer {
         var note: String? = null
+            set(value) { field = value; version++ }
+        private var version = 0
+        /** Another phone's note, which arrives after this one has read and before it writes. */
+        var arrivesBeforeWrite: String? = null
         var requests = 0
         var writes = 0
         var isDown = false
@@ -353,18 +376,22 @@ class CalendarNotesTest {
         override suspend fun notes(month: CalendarMonth): AdminActionResult<List<CalendarNoteDto>> {
             requests++
             if (isDown) return failureOf(UnknownHostException("x"))
-            val list = note?.takeIf { CalendarMonth.of(DATE) == month }?.let { listOf(CalendarNoteDto("admin_$DATE", DATE, "Admin", it)) }.orEmpty()
+            val list = note?.takeIf { CalendarMonth.of(DATE) == month }?.let { listOf(CalendarNoteDto("admin_$DATE", DATE, "Admin", it, "v$version")) }.orEmpty()
             holdsNextList?.let { holdsNextList = null; it.await() }
             return AdminActionResult.Success(list)
         }
 
-        override suspend fun saveNote(date: String, text: String) = write(text)
+        override suspend fun saveNote(date: String, text: String, seen: CalendarNoteDto?) = write(text, seen?.updatedAt)
 
-        override suspend fun deleteNote(id: String) = write(null)
+        override suspend fun deleteNote(seen: CalendarNoteDto) = write(null, seen.updatedAt)
 
-        private suspend fun write(text: String?): AdminActionResult<Unit> {
+        private suspend fun write(text: String?, expected: String?): AdminActionResult<Unit> {
             if (isDown) return failureOf(UnknownHostException("x"))
             if (losesRequests) return failureOf(SocketTimeoutException("timeout"))
+            arrivesBeforeWrite?.let { arrivesBeforeWrite = null; note = it }
+            if (expected != note?.let { "v$version" }) {
+                return AdminActionResult.Failure("changed", httpCode = 409, kind = FailureKind.CONFLICT)
+            }
             writes++
             note = text
             holdsAnswers?.await()
