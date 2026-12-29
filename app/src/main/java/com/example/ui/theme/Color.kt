@@ -40,6 +40,12 @@ val WawasanLightError = Color(0xFFBA1A1A)
 val WawasanLightWarning = Color(0xFFA33A12)
 val WawasanLightSuccess = Color(0xFF256B2A)
 
+// The first screen only: its plain icons stand on the plaster and the leaves, with a soft halo in place of a round ground.
+val WawasanWelcomeInk = Color(0xFF963E08)
+val WawasanWelcomeHaloLight = Color(0xD9FFFAEE)
+val WawasanWelcomeHaloDark = Color(0xB30A0604)
+val WawasanWelcomeEdge = Color(0xFFC4A070)
+
 // The pins of the map, the same in both themes. The rider has the brand colour.
 val WawasanMapVenue = Color(0xFFC62828)
 val WawasanMapRestaurant = Color(0xFF4A342A)

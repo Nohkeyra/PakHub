@@ -28,9 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -165,6 +167,38 @@ fun BatikClothFoot(modifier: Modifier = Modifier) {
             drawContent()
             drawRect(Brush.verticalGradient(0f to ground, 0.3f to ground.copy(alpha = 0.7f), 0.7f to ground.copy(alpha = 0.1f), 1f to ground.copy(alpha = 0.1f)))
         },
+    )
+}
+
+/**
+ * The cloth at the foot of the first screen. It thins out instead of being painted over, so the wall stays behind it.
+ * In light mode it is calmer, most of all behind the buttons, and is cut and mirrored so the red flag is not on it.
+ */
+@Composable
+fun WelcomeClothFoot(modifier: Modifier = Modifier) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val rise = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { rise.animateTo(1f, tween(WawasanMotion.GRAND, easing = WawasanMotion.Emphasized)) }
+    // Height to how much of the cloth shows there.
+    val shows = if (isDark) {
+        arrayOf(0f to 0f, 0.3f to 0.3f, 0.7f to 0.9f, 1f to 0.9f)
+    } else {
+        arrayOf(0f to 0f, 0.15f to 0.15f, 0.3f to 0.29f, 0.45f to 0.4f, 0.6f to 0.39f, 0.72f to 0.34f, 0.85f to 0.43f, 1f to 0.62f)
+    }.map { (at, alpha) -> at to Color.Black.copy(alpha = alpha) }.toTypedArray()
+    Image(
+        painter = painterResource(if (isDark) R.drawable.batik_cloth else R.drawable.welcome_batik_day),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.BottomCenter,
+        modifier = modifier.fillMaxWidth()
+            .graphicsLayer {
+                alpha = rise.value
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .drawWithContent {
+                drawContent()
+                drawRect(Brush.verticalGradient(*shows), blendMode = BlendMode.DstIn)
+            },
     )
 }
 
