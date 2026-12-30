@@ -36,6 +36,7 @@
     <string name="selftest_code_turned_off">Turned off in Settings</string>
     <string name="selftest_code_reconnect">Turn notifications off, then on</string>
     <string name="selftest_code_not_confirmed">Could not confirm</string>
+    <string name="selftest_code_other_device">This account’s notifications go to another app or phone</string>
     <string name="selftest_code_empty_menu">The menu is empty</string>
     <string name="selftest_code_backup_menu">Showing the backup list</string>
     <string name="selftest_code_not_kept">The phone did not keep the data</string>
