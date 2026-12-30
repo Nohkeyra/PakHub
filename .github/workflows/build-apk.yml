@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -195,6 +195,21 @@ jobs:
         shell: bash
         run: |
           rm -f my-upload-key.jks app/google-services.json
+
+      - name: Push screen pictures (check branch only)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/out
+          cp app/build/screens/43-*.jpg app/build/screens/44-*.jpg app/build/screens/3C-*.jpg /tmp/out/ || true
+          cp app/src/test/screens/3C-tetapan-pelanggan.jpg /tmp/out/lama-3C-tetapan-pelanggan.jpg || true
+          cd /tmp/out
+          git init -q
+          git checkout -qb out
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screen pictures"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:check/diagnostik-gambar-out
 
       - name: Warn about changed screens
         if: ${{ !cancelled() }}
