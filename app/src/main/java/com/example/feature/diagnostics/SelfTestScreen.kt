@@ -1,5 +1,7 @@
 package com.example.feature.diagnostics
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +32,7 @@ import com.example.core.designsystem.announced
 import com.example.core.diagnostics.Delivery
 import com.example.core.diagnostics.SelfTest
 import com.example.data.remote.CheckResultDto
+import com.example.data.remote.DiagnosticReportDto
 import com.example.di.AppContainer
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
@@ -42,14 +45,15 @@ enum class ReportState { SENDING, DELIVERED, PENDING, REJECTED }
 
 private val WAITS = listOf(2_000L, 6_000L)
 
-/** The self-test anyone signed in can run, the same as "App diagnostics" in Pu. */
+/** The self-test anyone can run, the same as "App diagnostics" in Pu. [uid] is null for a guest, who copies the result. */
 @Composable
-fun SelfTestScreen(container: AppContainer, uid: String, onBack: () -> Unit) {
+fun SelfTestScreen(container: AppContainer, uid: String?, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var results by remember { mutableStateOf<List<CheckResultDto>>(emptyList()) }
     var isRunning by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<ReportState?>(null) }
+    var toCopy by remember { mutableStateOf<DiagnosticReportDto?>(null) }
 
     suspend fun send() {
         report = ReportState.SENDING
@@ -61,6 +65,7 @@ fun SelfTestScreen(container: AppContainer, uid: String, onBack: () -> Unit) {
         }
     }
 
+    val ids = if (uid == null) SelfTest.GUEST_IDS else SelfTest.IDS
     SelfTestContent(
         results = results,
         isRunning = isRunning,
@@ -68,10 +73,15 @@ fun SelfTestScreen(container: AppContainer, uid: String, onBack: () -> Unit) {
         onRun = {
             isRunning = true
             report = null
+            toCopy = null
             results = emptyList()
             scope.launch {
-                val done = SelfTest.run(container.selfTestChecks()) { results = results + it }
+                val done = SelfTest.run(container.selfTestChecks(isGuest = uid == null), ids) { results = results + it }
                 isRunning = false
+                if (uid == null) {
+                    toCopy = buildReport(done)
+                    return@launch
+                }
                 container.reportOutbox.add(uid, buildReport(done))
                 // Should the app be closed while it sends, the report still goes out.
                 WawasanWork.sendReports(context, afterSeconds = 60)
@@ -80,6 +90,8 @@ fun SelfTestScreen(container: AppContainer, uid: String, onBack: () -> Unit) {
         },
         onResend = { scope.launch { send() } },
         onBack = onBack,
+        isGuest = uid == null,
+        toCopy = toCopy,
     )
 }
 
@@ -91,8 +103,13 @@ fun SelfTestContent(
     onRun: () -> Unit,
     onResend: () -> Unit,
     onBack: () -> Unit,
+    isGuest: Boolean = false,
+    /** A guest's finished result: it goes nowhere by itself. */
+    toCopy: DiagnosticReportDto? = null,
 ) {
-    val listed = SelfTest.IDS.mapNotNull { id -> results.firstOrNull { it.id == id } }
+    val ids = if (isGuest) SelfTest.GUEST_IDS else SelfTest.IDS
+    val listed = ids.mapNotNull { id -> results.firstOrNull { it.id == id } }
+    val rows = SelfTest.rows(listed)
     ToolScreen(
         title = stringResource(R.string.selftest_title),
         onBack = onBack,
@@ -106,8 +123,9 @@ fun SelfTestContent(
             )
         },
     ) {
-        item { ToolMessage(stringResource(R.string.selftest_disclosure)) }
-        if (!isRunning && listed.size == SelfTest.IDS.size) item { Summary(listed) }
+        item { ToolMessage(stringResource(if (isGuest) R.string.selftest_disclosure_guest else R.string.selftest_disclosure)) }
+        if (!isRunning && listed.size == ids.size) item { Summary(rows) }
+        toCopy?.let { item { CopyResult(it) } }
         report?.let { state ->
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,9 +146,9 @@ fun SelfTestContent(
         if (listed.isNotEmpty()) {
             item {
                 WawasanSurfaceCard(contentPadding = RowCardPadding) {
-                    listed.forEachIndexed { index, result ->
+                    rows.forEachIndexed { index, row ->
                         if (index > 0) HorizontalDivider(color = WawasanTheme.colors.border)
-                        ResultRow(result)
+                        ResultRow(rowName(row), row.status, row.error)
                     }
                 }
             }
@@ -140,7 +158,7 @@ fun SelfTestContent(
 
 /** How many of each, the failures first. */
 @Composable
-private fun Summary(results: List<CheckResultDto>) {
+private fun Summary(results: List<SelfTest.Row>) {
     val words = listOf(SelfTest.FAIL, SelfTest.WARNING, SelfTest.PASS, SelfTest.NOT_TESTED).mapNotNull { status ->
         val count = results.count { it.status == status }
         if (count == 0) null else "$count ${stringResource(statusWord(status))}"
@@ -149,17 +167,37 @@ private fun Summary(results: List<CheckResultDto>) {
 }
 
 @Composable
-internal fun ResultRow(result: CheckResultDto) {
+private fun CopyResult(report: DiagnosticReportDto) {
+    val context = LocalContext.current
+    val title = stringResource(R.string.selftest_title)
+    val text = resultText(report)
+    var isCopied by remember(report) { mutableStateOf(false) }
+    SoftButton(
+        onClick = {
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, text))
+            isCopied = true
+        },
+        modifier = Modifier.fillMaxWidth().testTag("self_test_copy"),
+    ) {
+        Text(stringResource(if (isCopied) R.string.selftest_copied else R.string.selftest_copy), Modifier.announced())
+    }
+}
+
+@Composable
+internal fun ResultRow(result: CheckResultDto) = ResultRow(checkName(result.id), result.status, result.error)
+
+@Composable
+private fun ResultRow(name: String, status: String, error: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {}) {
         Row {
             Text(
-                checkName(result.id),
+                name,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            Text(stringResource(statusWord(result.status)), color = statusColor(result.status))
+            Text(stringResource(statusWord(status)), color = statusColor(status))
         }
-        if (result.status != SelfTest.PASS && result.error.isNotBlank()) ToolMessage(codeWords(result.error))
+        if (status != SelfTest.PASS && error.isNotBlank()) ToolMessage(codeWords(error))
     }
 }

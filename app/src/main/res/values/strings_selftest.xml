@@ -3,6 +3,9 @@
     <!-- "App diagnostics" and the admin's user reports; the same words as in Pu. -->
     <string name="selftest_title">App diagnostics</string>
     <string name="selftest_disclosure">Checks this app and sends the result to the admin: the results, error codes, app version, phone model, system version and time. No password, token, message, location or order detail is sent.</string>
+    <string name="selftest_disclosure_guest">Checks this app without an account. The result is not sent to anyone. If you need help, copy it and send it to us.</string>
+    <string name="selftest_copy">Copy result</string>
+    <string name="selftest_copied">Copied</string>
     <string name="selftest_run">Run diagnostics</string>
     <string name="selftest_pass">Pass</string>
     <string name="selftest_fail">Fail</string>
@@ -15,6 +18,7 @@
     <string name="selftest_resend">Send again now</string>
     <string name="selftest_network">Internet</string>
     <string name="selftest_backend">Restaurant server</string>
+    <string name="selftest_signin_service">Sign-in service</string>
     <string name="selftest_authentication">Sign-in</string>
     <string name="selftest_session">Session</string>
     <string name="selftest_cloud">Cloud connection</string>
@@ -27,6 +31,7 @@
     <string name="selftest_code_offline">No internet</string>
     <string name="selftest_code_slow">Slow answer</string>
     <string name="selftest_code_timeout">No answer in time</string>
+    <string name="selftest_code_needs_sign_in">Needs a sign-in</string>
     <string name="selftest_code_sign_in">Sign in again</string>
     <string name="selftest_code_admin_session">Admin session ended. Sign in again</string>
     <string name="selftest_code_no_permission">Location not allowed yet</string>

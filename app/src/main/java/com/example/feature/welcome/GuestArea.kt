@@ -20,11 +20,12 @@ import com.example.core.preferences.UiPreferences
 import com.example.di.AppContainer
 import com.example.feature.auth.AuthScreen
 import com.example.feature.booking.BookingScreen
+import com.example.feature.diagnostics.SelfTestScreen
 import com.example.feature.help.HelpScreen
 import com.example.feature.settings.SettingsScreen
 import com.example.ui.BookingViewModel
 
-private enum class GuestPage { WELCOME, BOOKING, SIGN_IN, SETTINGS, HELP }
+private enum class GuestPage { WELCOME, BOOKING, SIGN_IN, SETTINGS, HELP, SELF_TEST }
 
 /** Everything that works without an account. A booking made here continues after signing in. */
 @Composable
@@ -51,7 +52,7 @@ fun GuestArea(
     // Declared first: the booking steps add their own back handler, which then wins.
     val goBack = {
         page = when {
-            page == GuestPage.HELP -> GuestPage.SETTINGS
+            page == GuestPage.HELP || page == GuestPage.SELF_TEST -> GuestPage.SETTINGS
             page == GuestPage.SIGN_IN && isSending -> GuestPage.BOOKING
             else -> GuestPage.WELCOME
         }
@@ -72,8 +73,10 @@ fun GuestArea(
                 SettingsScreen(
                     preferences, onChangePreferences, goBack,
                     onHelp = { page = GuestPage.HELP }, update = update, onCheckUpdate = container.appUpdates::check,
+                    onSelfTest = { page = GuestPage.SELF_TEST },
                 )
             }
+            GuestPage.SELF_TEST -> Box(Modifier.safeDrawingPadding()) { SelfTestScreen(container, uid = null, goBack) }
             GuestPage.HELP -> Box(Modifier.safeDrawingPadding()) { HelpScreen(goBack) }
             GuestPage.BOOKING -> {
                 val model: BookingViewModel = viewModel(

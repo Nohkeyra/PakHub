@@ -58,8 +58,6 @@ class AccountSettings(
     val isAdmin: Boolean,
     val muted: Set<CustomerNotice>?,
     val onNotice: suspend (CustomerNotice, Boolean) -> Boolean,
-    /** "App diagnostics", for anyone signed in. */
-    val onSelfTest: () -> Unit = {},
 )
 
 /** Every setting of the app in one place, for a guest as well. [onHelp] is for a guest, who has no "More" page. */
@@ -72,6 +70,7 @@ fun SettingsScreen(
     onHelp: (() -> Unit)? = null,
     update: UpdateState = UpdateState(),
     onCheckUpdate: () -> Unit = {},
+    onSelfTest: () -> Unit = {},
     version: String = BuildConfig.VERSION_NAME,
 ) = ToolScreen(stringResource(R.string.settings_title), onBack, Modifier.testTag("settings_screen")) {
     item { WawasanSectionHeader(stringResource(R.string.settings_section_appearance)) }
@@ -119,16 +118,13 @@ fun SettingsScreen(
             VersionRow(version, update, onCheckUpdate)
         }
     }
-    if (account != null) {
-        item {
-            WawasanSurfaceCard(contentPadding = RowCardPadding) {
-                LinkRow(stringResource(R.string.selftest_title), account.onSelfTest)
+    item {
+        WawasanSurfaceCard(contentPadding = RowCardPadding) {
+            LinkRow(stringResource(R.string.selftest_title), onSelfTest)
+            if (onHelp != null) {
+                HorizontalDivider(color = WawasanTheme.colors.border)
+                LinkRow(stringResource(R.string.help_title), onHelp)
             }
-        }
-    }
-    if (onHelp != null) {
-        item {
-            WawasanSurfaceCard(contentPadding = RowCardPadding) { LinkRow(stringResource(R.string.help_title), onHelp) }
         }
     }
 }

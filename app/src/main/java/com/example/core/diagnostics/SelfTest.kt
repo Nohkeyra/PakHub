@@ -18,6 +18,16 @@ object SelfTest {
         "network", "backend", "authentication", "session", "firebase", "firestore",
         "notifications", "location", "menu", "storage", "version",
     )
+    /** These ask about an account, so without one they are not run. */
+    val ACCOUNT_IDS = listOf("authentication", "session", "firestore")
+
+    /** A guest's list: one check more, for whoever cannot get in, and the three that need an account last. */
+    val GUEST_IDS = listOf(
+        "network", "backend", "signin_service", "firebase", "notifications", "location", "menu", "storage", "version",
+    ) + ACCOUNT_IDS
+
+    /** What a check says that cannot run without an account. */
+    const val NEEDS_SIGN_IN = "needs-sign-in"
     const val PASS = "pass"
     const val FAIL = "fail"
     const val WARNING = "warning"
@@ -32,10 +42,11 @@ object SelfTest {
 
     suspend fun run(
         checks: Map<String, suspend () -> Outcome>,
+        ids: List<String> = IDS,
         timeoutMs: Long = TIMEOUT_MS,
         onResult: (CheckResultDto) -> Unit = {},
     ): List<CheckResultDto> = coroutineScope {
-        IDS.map { id ->
+        ids.map { id ->
             async {
                 val outcome = try {
                     withTimeoutOrNull(timeoutMs) { checks.getValue(id).invoke() } ?: fail("timeout")
@@ -48,6 +59,15 @@ object SelfTest {
             }
         }.awaitAll()
     }
+
+    /** One row for each check, and one row together for what only needs a sign-in. */
+    fun rows(results: List<CheckResultDto>): List<Row> {
+        val (locked, others) = results.partition { it.error == NEEDS_SIGN_IN }
+        val rows = others.map { Row(listOf(it.id), it.status, it.error) }
+        return if (locked.isEmpty()) rows else rows + Row(locked.map { it.id }, NOT_TESTED, NEEDS_SIGN_IN)
+    }
+
+    data class Row(val ids: List<String>, val status: String, val error: String)
 
     /** A short code, never the message: a message can carry an address or a name. */
     fun errorCode(error: Throwable): String = when (error) {
