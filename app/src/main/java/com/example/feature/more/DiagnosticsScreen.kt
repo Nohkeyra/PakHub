@@ -30,6 +30,7 @@ import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.announced
 import com.example.core.designsystem.failureTextRes
 import com.example.data.remote.AppErrorDto
+import com.example.data.remote.DiagnosticReportsDto
 import com.example.data.remote.FailedJobDto
 import com.example.data.remote.HealthRowDto
 import com.example.data.remote.JobRetryDto
@@ -66,6 +67,8 @@ fun DiagnosticsScreen(container: AppContainer, english: Boolean, onBack: () -> U
     var queues by remember { mutableStateOf("") }
     var jobs by remember { mutableStateOf<List<FailedJobDto>>(emptyList()) }
     var errors by remember { mutableStateOf<List<AppErrorDto>>(emptyList()) }
+    var reports by remember { mutableStateOf<DiagnosticReportsDto?>(null) }
+    var areReportsUnread by remember { mutableStateOf(false) }
     var round by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     var isRetrying by remember { mutableStateOf(false) }
@@ -114,6 +117,11 @@ fun DiagnosticsScreen(container: AppContainer, english: Boolean, onBack: () -> U
         launch {
             val listed = container.authedCaller.call { container.operationsApi.appErrors(it) }
             errors = (listed as? AdminActionResult.Success)?.value?.errors.orEmpty()
+        }
+        launch {
+            val sentIn = container.authedCaller.call { container.operationsApi.reports(it) }
+            reports = (sentIn as? AdminActionResult.Success)?.value
+            areReportsUnread = sentIn is AdminActionResult.Failure
         }
     }
 
@@ -200,6 +208,8 @@ fun DiagnosticsScreen(container: AppContainer, english: Boolean, onBack: () -> U
         }
         if (jobs.isNotEmpty()) item { FailedJobs(jobs, isRetrying, retry) }
         if (errors.isNotEmpty()) item { AppErrorCard(errors) }
+        reports?.let { item { UserReports(it) } }
+        if (areReportsUnread) item { ErrorNotice(stringResource(R.string.selftest_reports_error)) }
     }
 }
 

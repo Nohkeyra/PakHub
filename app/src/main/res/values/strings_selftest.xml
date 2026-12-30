@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "App diagnostics" and the admin's user reports; the same words as in Pu. -->
+    <string name="selftest_title">App diagnostics</string>
+    <string name="selftest_disclosure">Checks this app and sends the result to the admin: the results, error codes, app version, phone model, system version and time. No password, token, message, location or order detail is sent.</string>
+    <string name="selftest_run">Run diagnostics</string>
+    <string name="selftest_pass">Pass</string>
+    <string name="selftest_fail">Fail</string>
+    <string name="selftest_warning">Warning</string>
+    <string name="selftest_not_tested">Not tested</string>
+    <string name="selftest_sending">Sending the report…</string>
+    <string name="selftest_delivered">Report delivered to the admin.</string>
+    <string name="selftest_pending">Report not delivered yet. It will be sent again by itself.</string>
+    <string name="selftest_rejected">The report was not accepted. Update the app, then test again.</string>
+    <string name="selftest_resend">Send again now</string>
+    <string name="selftest_network">Internet</string>
+    <string name="selftest_backend">Restaurant server</string>
+    <string name="selftest_authentication">Sign-in</string>
+    <string name="selftest_session">Session</string>
+    <string name="selftest_cloud">Cloud connection</string>
+    <string name="selftest_data">Your account data</string>
+    <string name="selftest_notifications">Notifications</string>
+    <string name="selftest_location">Location</string>
+    <string name="selftest_menu">Menu</string>
+    <string name="selftest_storage">Storage on this phone</string>
+    <string name="selftest_version">App version</string>
+    <string name="selftest_code_offline">No internet</string>
+    <string name="selftest_code_slow">Slow answer</string>
+    <string name="selftest_code_timeout">No answer in time</string>
+    <string name="selftest_code_sign_in">Sign in again</string>
+    <string name="selftest_code_admin_session">Admin session ended. Sign in again</string>
+    <string name="selftest_code_no_permission">Location not allowed yet</string>
+    <string name="selftest_code_no_position">Could not find the location. Turn on GPS</string>
+    <string name="selftest_code_web">Only in the Android app</string>
+    <string name="selftest_code_not_allowed">Not allowed in phone settings</string>
+    <string name="selftest_code_turned_off">Turned off in Settings</string>
+    <string name="selftest_code_reconnect">Turn notifications off, then on</string>
+    <string name="selftest_code_not_confirmed">Could not confirm</string>
+    <string name="selftest_code_empty_menu">The menu is empty</string>
+    <string name="selftest_code_backup_menu">Showing the backup list</string>
+    <string name="selftest_code_not_kept">The phone did not keep the data</string>
+    <string name="selftest_code_unknown">Could not check</string>
+    <string name="selftest_code_server_data">The server cannot read the data</string>
+    <string name="selftest_code_latest">Version %1$s is out</string>
+    <string name="selftest_reports">User reports</string>
+    <string name="selftest_reports_none">No reports yet.</string>
+    <string name="selftest_reports_error">The user reports could not be read.</string>
+    <string name="selftest_reports_count">Reports: %1$d · with a failure: %2$d</string>
+    <string name="selftest_reports_recurring">Failures that repeat</string>
+    <string name="selftest_reports_versions">App versions</string>
+    <string name="selftest_reports_errors">Common errors</string>
+    <string name="selftest_reports_customer">Customer</string>
+    <string name="selftest_reports_admin">Admin</string>
+</resources>

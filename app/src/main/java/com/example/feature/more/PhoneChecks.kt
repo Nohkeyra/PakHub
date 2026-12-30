@@ -58,8 +58,10 @@ private fun isGiven(context: Context, permission: String) =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
 /** On in this app, allowed by Android, and the order channel not silenced. */
-private fun canNotify(context: Context): Boolean {
-    if (!PushManager.isEnabled(context)) return false
+private fun canNotify(context: Context) = PushManager.isEnabled(context) && isAllowedToNotify(context)
+
+/** Allowed by Android, and the order channel not silenced. */
+fun isAllowedToNotify(context: Context): Boolean {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !isGiven(context, Manifest.permission.POST_NOTIFICATIONS)) return false
     val manager = NotificationManagerCompat.from(context)
     return manager.areNotificationsEnabled() &&

@@ -42,6 +42,9 @@ class WawasanApplication : Application(), ImageLoaderFactory {
         WidgetWallpaper.watch(this)
         scope.launch { DishCache.warmIndex(this@WawasanApplication) }
         scope.launch(Dispatchers.IO) { CrashLog.send(this@WawasanApplication) { appContainer.operationsApi } }
+        scope.launch(Dispatchers.IO) {
+            if (appContainer.reportOutbox.waiting().isNotEmpty()) WawasanWork.sendReports(this@WawasanApplication)
+        }
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

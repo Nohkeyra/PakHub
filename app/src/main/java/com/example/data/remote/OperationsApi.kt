@@ -178,6 +178,16 @@ interface OperationsApi {
     @GET("readyz")
     suspend fun ready(): Response<ResponseBody>
 
+    // The self-test anyone signed in can run, and its reports
+    @GET("api/diagnostics/self")
+    suspend fun selfCheck(@Header(AUTH) bearer: String): Response<SelfCheckDto>
+
+    @POST("api/diagnostics/reports")
+    suspend fun sendReport(@Body body: DiagnosticReportDto, @Header(AUTH) bearer: String): Response<ReportReceivedDto>
+
+    @GET("api/diagnostics/reports")
+    suspend fun reports(@Header(AUTH) bearer: String): Response<DiagnosticReportsDto>
+
     @GET("api/diagnostics/booking-jobs/failed")
     suspend fun failedJobs(@Header(AUTH) bearer: String): Response<FailedJobsDto>
 
