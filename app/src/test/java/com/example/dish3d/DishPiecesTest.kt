@@ -96,13 +96,15 @@ class DishPiecesTest {
     }
 
     @Test
-    fun `soup never leaves its bowl`() {
+    fun `soup never leaves its bowl and condensed milk is named on its stream`() {
         for (name in names) {
             val dish = DishPieces.read(context.assets, name)
             assertEquals(name, dish.vessel.isBowl, dish.vessel.gravy != null)
             val named = dish.pieces.mapNotNull { it.name }
             val inBowl = dish.labels.map { it.name } - named.toSet()
-            assertEquals(name, if (dish.vessel.isBowl) 1 else 0, inBowl.size)
+            // Teh tarik and Milo pour their condensed milk, so it has a name and no part.
+            val poured = name == "teh_tarik" || name == "milo"
+            assertEquals(name, if (dish.vessel.isBowl || poured) 1 else 0, inBowl.size)
         }
     }
 
