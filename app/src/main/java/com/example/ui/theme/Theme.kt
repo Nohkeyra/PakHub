@@ -1,5 +1,7 @@
 package com.example.ui.theme
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -10,10 +12,20 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.core.designsystem.VibrationSetting
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 
 enum class AppThemeMode {
     DARK,
     LIGHT,
+    /** Light or dark as the phone itself is set. */
+    SYSTEM;
+
+    /** Whether the app is dark now. Outside a screen, such as for a widget, the phone is asked. */
+    fun isDark(phone: Configuration = Resources.getSystem().configuration): Boolean = when (this) {
+        DARK -> true
+        LIGHT -> false
+        SYSTEM -> phone.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_NO
+    }
 }
 
 @Immutable
@@ -143,7 +155,7 @@ fun RestoranWawasanTheme(
     vibrates: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val isDark = themeMode == AppThemeMode.DARK
+    val isDark = themeMode.isDark(LocalConfiguration.current)
     val colorScheme = if (isDark) WawasanDarkColorScheme else WawasanLightColorScheme
     val extendedColors = if (isDark) DarkExtendedColors else LightExtendedColors
 
