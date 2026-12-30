@@ -34,6 +34,27 @@ data class PricingUiState(
     val savedInvoiceNo: String? = null,
 )
 
+/** What saving a price sends to the server, at [now]. */
+internal fun billingRequest(order: OrderRecord, input: PricingInput, now: String): AdminOrderRequestDto {
+    val quote = input.quote
+    return AdminOrderRequestDto(
+        action = "update",
+        orderId = order.id,
+        data = AdminOrderDataDto(
+            status = "billed",
+            prices = quote.pricesCents.mapValues { it.value / 100.0 },
+            deliveryCharge = quote.deliveryCents / 100.0,
+            serviceChargeRate = quote.serviceRateHundredths / 100.0,
+            serviceChargeAmount = quote.serviceCents / 100.0,
+            totalAmount = quote.totalCents / 100.0,
+            billingMode = if (input.consolidated) "consolidated" else "individual",
+            approvedAt = order.approvedAt.ifBlank { now },
+            billedAt = order.billedAtRaw.ifBlank { now },
+        ),
+        expectedTotalAmount = input.seenTotal,
+    )
+}
+
 class PricingViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _state = MutableStateFlow(PricingUiState())
@@ -52,25 +73,9 @@ class PricingViewModel(private val container: AppContainer) : ViewModel() {
         if (_state.value.isBusy) return
         _state.update { it.copy(isBusy = true, error = null) }
         viewModelScope.launch {
+            val request = billingRequest(order, input, isoNow())
             val quote = input.quote
-            val mode = if (input.consolidated) "consolidated" else "individual"
-            val now = isoNow()
-            val request = AdminOrderRequestDto(
-                action = "update",
-                orderId = order.id,
-                data = AdminOrderDataDto(
-                    status = "billed",
-                    prices = quote.pricesCents.mapValues { it.value / 100.0 },
-                    deliveryCharge = quote.deliveryCents / 100.0,
-                    serviceChargeRate = quote.serviceRateHundredths / 100.0,
-                    serviceChargeAmount = quote.serviceCents / 100.0,
-                    totalAmount = quote.totalCents / 100.0,
-                    billingMode = mode,
-                    approvedAt = order.approvedAt.ifBlank { now },
-                    billedAt = order.billedAtRaw.ifBlank { now },
-                ),
-                expectedTotalAmount = input.seenTotal,
-            )
+            val mode = request.data?.billingMode.orEmpty()
             // The same prices pressed again after "no answer" carry the same key.
             val action = "bill|${order.id}|$quote|$mode"
             val result = container.idempotencyKeys.run(action) { key ->
