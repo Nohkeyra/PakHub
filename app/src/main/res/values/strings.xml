@@ -19,6 +19,7 @@
     <!-- Language & Theme -->
     <string name="theme_to_light">Switch to light</string>
     <string name="theme_to_dark">Switch to dark</string>
+    <string name="follow_system">System</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="language_en">English</string>
