@@ -181,7 +181,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease ${GRADLE_VERSION_ARGS:-} --no-daemon
+          # The release lint runs in unit-tests, which publishing also needs, so R8 has the machine to itself.
+          ./gradlew :app:assembleRelease -x lintVitalRelease ${GRADLE_VERSION_ARGS:-} --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx8g -Dfile.encoding=UTF-8"
 
       # Before the Firebase config is removed below: the debug app is compiled here.
       - name: Build the test of the rider's map
@@ -270,12 +272,12 @@ jobs:
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
           restore-keys: robolectric-
 
-      - name: Unit tests
+      - name: Unit tests and release lint
         shell: bash
         run: |
           cp tools/firebase-emulator.json app/google-services.json
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest --no-daemon --continue
+          ./gradlew :app:testDebugUnitTest :app:lintVitalRelease --no-daemon --continue
 
       - name: Warn about changed screens
         if: ${{ !cancelled() }}
