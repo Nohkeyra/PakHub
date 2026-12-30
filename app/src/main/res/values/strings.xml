@@ -23,7 +23,7 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="language_en">English</string>
-    <string name="language_ms">Bahasa Melayu</string>
+    <string name="language_ms">Melayu</string>
 
     <!-- Auth Screen -->
     <string name="auth_screen_heading">Sign in to your account</string>
@@ -217,6 +217,7 @@
     <string name="text_size_large">Large</string>
     <string name="text_size_largest">Largest</string>
     <string name="settings_vibration">Vibration</string>
+    <string name="settings_opener_sound">Opening sound</string>
     <string name="settings_screen_on">Keep the screen on</string>
     <string name="settings_full_screen">Full screen</string>
     <string name="settings_storage">Temporary files</string>

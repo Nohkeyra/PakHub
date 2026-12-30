@@ -134,14 +134,15 @@ class OpenerTest {
     }
 
     @Test
-    fun `silent on a phone set to silent or vibrate`() {
+    fun `silent when switched off, and on a phone set to silent or vibrate`() {
         val audio = context.getSystemService(AudioManager::class.java)
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
-        assertTrue(isSoundWanted(context))
+        assertTrue(isSoundWanted(context, isOn = true))
+        assertFalse("switched off in Settings", isSoundWanted(context, isOn = false))
         audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
-        assertFalse(isSoundWanted(context))
+        assertFalse(isSoundWanted(context, isOn = true))
         audio.ringerMode = AudioManager.RINGER_MODE_SILENT
-        assertFalse(isSoundWanted(context))
+        assertFalse(isSoundWanted(context, isOn = true))
     }
 
     /** The icon that was drawn must be the icon on the home screen. */

@@ -86,9 +86,9 @@ fun isOpenerDue(context: Context, intent: Intent, isNewStart: Boolean, lastSeen:
         intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
-/** The pencil is heard only on a phone that rings, never on one set to silent or vibrate. */
-fun isSoundWanted(context: Context): Boolean =
-    context.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL
+/** The pencil is heard only while it [isOn] in Settings, and on a phone that rings, never on one set to silent or vibrate. */
+fun isSoundWanted(context: Context, isOn: Boolean): Boolean =
+    isOn && context.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL
 
 /** Played like a sound of the phone itself, so it follows that volume and leaves other music playing. */
 private fun pencilSound(context: Context): MediaPlayer? = try {
@@ -109,7 +109,7 @@ private fun pencilSound(context: Context): MediaPlayer? = try {
  * [content] learns when it comes into view. [onReady] is called when the first picture can be shown.
  */
 @Composable
-fun Opener(isDue: Boolean, onReady: () -> Unit, onSeen: () -> Unit, content: @Composable (isInView: Boolean) -> Unit) {
+fun Opener(isDue: Boolean, onReady: () -> Unit, onSeen: () -> Unit, hasSound: Boolean = true, content: @Composable (isInView: Boolean) -> Unit) {
     var isRunning by remember { mutableStateOf(isDue) }
     var isInView by remember { mutableStateOf(!isDue) }
     val zoom = remember { mutableFloatStateOf(0f) }
@@ -123,14 +123,14 @@ fun Opener(isDue: Boolean, onReady: () -> Unit, onSeen: () -> Unit, content: @Co
             },
         ) { content(isInView) }
         if (isRunning) {
-            Drawing(zoom, onReady = { ready(); seen() }, onReveal = { isInView = true }, onEnd = { isInView = true; isRunning = false })
+            Drawing(zoom, hasSound, onReady = { ready(); seen() }, onReveal = { isInView = true }, onEnd = { isInView = true; isRunning = false })
         }
     }
     LaunchedEffect(Unit) { if (!isDue) ready() }
 }
 
 @Composable
-private fun Drawing(zoom: MutableFloatState, onReady: () -> Unit, onReveal: () -> Unit, onEnd: () -> Unit) {
+private fun Drawing(zoom: MutableFloatState, hasSound: Boolean, onReady: () -> Unit, onReveal: () -> Unit, onEnd: () -> Unit) {
     val context = LocalContext.current
     val resources = context.resources
     val night = colorResource(R.color.wawasan_dark_bg)
@@ -171,7 +171,7 @@ private fun Drawing(zoom: MutableFloatState, onReady: () -> Unit, onReveal: () -
             onEnd()
             return@LaunchedEffect
         }
-        if (isSoundWanted(context)) sound = pencilSound(context)
+        if (isSoundWanted(context, hasSound)) sound = pencilSound(context)
         // Ready only in the first frame, back on the screen's own thread: the page and the pens then begin together.
         var last = withFrameNanos { it }
         onReady()

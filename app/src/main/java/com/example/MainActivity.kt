@@ -200,6 +200,7 @@ class MainActivity : ComponentActivity() {
                         isDue = isOpenerDue,
                         onReady = { isPictureReady = true },
                         onSeen = { appViewModel.changePreferences { it.copy(openerDay = today) } },
+                        hasSound = uiPrefs.hasOpenerSound,
                     ) { isInView ->
                         if (!isUnlocked) {
                             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
