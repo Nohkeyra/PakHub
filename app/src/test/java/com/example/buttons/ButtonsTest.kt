@@ -44,6 +44,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -708,7 +709,9 @@ class ButtonsTest {
         openShell(isAdmin = true)
         tab("more")
         pressInList("more_screen", "Tetapan")
-        pressInList("settings_screen", "Diagnostik app")
+        // The tag is on the frame around the list, and this row is below what is drawn first.
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("settings_screen"))).performScrollToNode(button("Diagnostik app"))
+        press("Diagnostik app")
         press("Jalankan diagnostik")
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Laporan sudah sampai kepada admin.")).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(listOf("report pakhub 11"), calls)
