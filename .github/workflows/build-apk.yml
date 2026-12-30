@@ -83,13 +83,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Keep the Android of the tests
-        uses: actions/cache@v5
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
-          restore-keys: robolectric-
-
       - name: Prepare Release Keystore (from GitHub secrets)
         shell: bash
         env:
@@ -180,7 +173,7 @@ jobs:
             echo "- versionCode: $VERSION_CODE"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Test and build Release APK
+      - name: Build Release APK
         shell: bash
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
@@ -188,13 +181,101 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease ${GRADLE_VERSION_ARGS:-} --no-daemon --continue
+          ./gradlew :app:assembleRelease ${GRADLE_VERSION_ARGS:-} --no-daemon
+
+      # Before the Firebase config is removed below: the debug app is compiled here.
+      - name: Build the test of the rider's map
+        if: env.FULL_TEST == 'true'
+        run: |
+          # A throwaway key: these two APKs only ever run on the test emulator.
+          [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Emulator test"
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       - name: Clean up decoded secrets
         if: always()
         shell: bash
         run: |
           rm -f my-upload-key.jks app/google-services.json
+
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: pakhub-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload the test of the rider's map
+        if: env.FULL_TEST == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: map-test
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  # Beside the build, so the emulator does not wait for these. The build needs the live Firebase config
+  # and the signing key; the tests need neither. Publishing waits for both.
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK Platform 37.0 and Build-Tools 37.0.0
+        shell: bash
+        run: |
+          ANDROID_SDK_PATH="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_SDK_PATH/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $ANDROID_SDK_PATH"
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
+          if [ -d "$ANDROID_SDK_PATH/platforms/android-37.0" ] && [ ! -e "$ANDROID_SDK_PATH/platforms/android-37" ]; then
+            ln -s "$ANDROID_SDK_PATH/platforms/android-37.0" "$ANDROID_SDK_PATH/platforms/android-37"
+          fi
+          test -d "$ANDROID_SDK_PATH/platforms/android-37.0"
+          test -d "$ANDROID_SDK_PATH/build-tools/37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Keep the Android of the tests
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+
+      - name: Unit tests
+        shell: bash
+        run: |
+          cp tools/firebase-emulator.json app/google-services.json
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --continue
 
       - name: Warn about changed screens
         if: ${{ !cancelled() }}
@@ -217,33 +298,6 @@ jobs:
           path: app/build/screens-changed
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Upload Release APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: pakhub-apk
-          path: app/build/outputs/apk/release/*.apk
-          retention-days: 30
-          if-no-files-found: error
-
-      - name: Build the test of the rider's map
-        if: env.FULL_TEST == 'true'
-        run: |
-          # A throwaway key: these two APKs only ever run on the test emulator.
-          [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Emulator test"
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
-
-      - name: Upload the test of the rider's map
-        if: env.FULL_TEST == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: map-test
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          retention-days: 1
-          if-no-files-found: error
 
   # The app's own order code against a copy of the Pu server on the Firebase emulators, as Pu's
   # real-stack test does. It needs no secrets and reaches no live data. See tools/order_flow.sh.
@@ -378,7 +432,7 @@ jobs:
 
   # Phones only get a version that the emulator has opened and used, and that can still take an order.
   publish:
-    needs: [build-apk, emulator, order-flow]
+    needs: [build-apk, unit-tests, emulator, order-flow]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
