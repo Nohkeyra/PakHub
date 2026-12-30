@@ -440,6 +440,7 @@ def main():
                 break
             adb("shell", "input", "swipe", "540", "1500", "540", "900", "400")
             time.sleep(1)
+        tap("Tengah hari|Lunch")
         tap("Hi-tea|Hi-Tea|Hi tea|Hi Tea|Petang|Minum petang")
         tap("Seterusnya: menu|Next: menu")
         if theme == "light":
@@ -457,8 +458,10 @@ def main():
             except (SystemExit, subprocess.TimeoutExpired) as error:
                 print("SKIPPED", name, theme, error, flush=True)
                 picture(f"{word}-{theme}-gagal")
-                adb("shell", "input", "keyevent", "BACK")
-                time.sleep(3)
+                try:
+                    tap("Padam carian|Clear search")
+                except SystemExit:
+                    adb("shell", "input", "keyevent", "BACK")
     print("EMULATOR OK")
 
 
