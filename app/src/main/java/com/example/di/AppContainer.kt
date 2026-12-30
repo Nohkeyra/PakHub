@@ -5,6 +5,9 @@ import com.example.core.auth.EmailCodes
 import com.example.core.auth.ServerEmailCodes
 import com.example.BuildConfig
 import com.example.core.config.BackendConfig
+import com.example.core.diagnostics.Delivery
+import com.example.core.diagnostics.ReportOutbox
+import com.example.core.diagnostics.SelfTest
 import com.example.core.preferences.AppPreferencesRepository
 import com.example.core.preferences.DataStoreAppPreferencesRepository
 import com.example.data.local.BookingDraftStore
@@ -18,6 +21,7 @@ import com.example.data.remote.InMemoryAuthTokenProvider
 import com.example.data.remote.OperationsApi
 import com.example.data.remote.ReadRetryInterceptor
 import com.example.data.remote.WawasanApiService
+import com.example.data.repository.AdminActionResult
 import com.example.data.repository.AuthedCaller
 import com.example.data.repository.AdminActionRepository
 import com.example.data.repository.AppUpdates
@@ -37,7 +41,10 @@ import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
 import com.example.feature.delivery.RiderService
+import com.example.feature.diagnostics.phoneSelfTest
 import com.example.push.PushManager
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +82,12 @@ interface AppContainer {
     val idempotencyKeys: IdempotencyKeys
     val messageDrafts: OrderMessageDrafts
     val appUpdates: AppUpdates
+
+    /** Self-test reports on their way to the server. */
+    val reportOutbox: ReportOutbox
+
+    /** The real checks of "App diagnostics"; a test gives its own. */
+    fun selfTestChecks(): Map<String, suspend () -> SelfTest.Outcome>
 
     /** The next person on this phone must not find this account's files, notifications or deliveries. */
     suspend fun leaveDevice()
@@ -205,6 +218,23 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val idempotencyKeys: IdempotencyKeys by lazy { IdempotencyKeys() }
 
     override val messageDrafts = OrderMessageDrafts()
+
+    override val reportOutbox: ReportOutbox by lazy {
+        ReportOutbox(
+            appContext.getSharedPreferences("wawasan_reports", Context.MODE_PRIVATE),
+            moshi,
+            currentUid = { runCatching { Firebase.auth.currentUser?.uid }.getOrNull() },
+        ) { report ->
+            when (val sent = authedCaller.call { operationsApi.sendReport(report, it) }) {
+                is AdminActionResult.Success -> Delivery.DELIVERED
+                // Only a report the server will never take is given up.
+                is AdminActionResult.Failure ->
+                    if (sent.httpCode == 400 || sent.httpCode == 413) Delivery.REJECTED else Delivery.PENDING
+            }
+        }
+    }
+
+    override fun selfTestChecks() = phoneSelfTest(appContext, this)
 
     override suspend fun leaveDevice() {
         withContext(Dispatchers.IO) { File(appContext.cacheDir, "pdfs").deleteRecursively() }

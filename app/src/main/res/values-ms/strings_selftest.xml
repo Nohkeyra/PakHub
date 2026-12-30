@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "App diagnostics" and the admin's user reports; the same words as in Pu. -->
+    <string name="selftest_title">Diagnostik app</string>
+    <string name="selftest_disclosure">Menyemak app ini dan menghantar keputusan kepada admin: keputusan ujian, kod ralat, versi app, model telefon, versi sistem dan masa. Tiada kata laluan, token, mesej, lokasi atau butiran tempahan dihantar.</string>
+    <string name="selftest_run">Jalankan diagnostik</string>
+    <string name="selftest_pass">Lulus</string>
+    <string name="selftest_fail">Gagal</string>
+    <string name="selftest_warning">Amaran</string>
+    <string name="selftest_not_tested">Tak diuji</string>
+    <string name="selftest_sending">Menghantar laporan…</string>
+    <string name="selftest_delivered">Laporan sudah sampai kepada admin.</string>
+    <string name="selftest_pending">Laporan belum sampai. Ia akan dihantar semula sendiri.</string>
+    <string name="selftest_rejected">Laporan tak diterima. Kemas kini app, kemudian uji semula.</string>
+    <string name="selftest_resend">Hantar semula sekarang</string>
+    <string name="selftest_network">Internet</string>
+    <string name="selftest_backend">Server restoran</string>
+    <string name="selftest_authentication">Log masuk</string>
+    <string name="selftest_session">Sesi</string>
+    <string name="selftest_cloud">Sambungan cloud</string>
+    <string name="selftest_data">Data akaun anda</string>
+    <string name="selftest_notifications">Notifikasi</string>
+    <string name="selftest_location">Lokasi</string>
+    <string name="selftest_menu">Menu</string>
+    <string name="selftest_storage">Storan telefon ini</string>
+    <string name="selftest_version">Versi app</string>
+    <string name="selftest_code_offline">Tiada internet</string>
+    <string name="selftest_code_slow">Jawapan lambat</string>
+    <string name="selftest_code_timeout">Tiada jawapan dalam masa</string>
+    <string name="selftest_code_sign_in">Log masuk semula</string>
+    <string name="selftest_code_admin_session">Sesi admin tamat. Log masuk semula</string>
+    <string name="selftest_code_no_permission">Lokasi belum dibenarkan</string>
+    <string name="selftest_code_no_position">Lokasi tak dijumpai. Hidupkan GPS</string>
+    <string name="selftest_code_web">Hanya dalam app Android</string>
+    <string name="selftest_code_not_allowed">Tak dibenarkan dalam tetapan telefon</string>
+    <string name="selftest_code_turned_off">Ditutup dalam Tetapan</string>
+    <string name="selftest_code_reconnect">Tutup notifikasi, kemudian buka semula</string>
+    <string name="selftest_code_not_confirmed">Tak dapat disahkan</string>
+    <string name="selftest_code_empty_menu">Menu kosong</string>
+    <string name="selftest_code_backup_menu">Senarai sandaran dipaparkan</string>
+    <string name="selftest_code_not_kept">Telefon tak simpan data</string>
+    <string name="selftest_code_unknown">Tak dapat disemak</string>
+    <string name="selftest_code_server_data">Server tak dapat baca data</string>
+    <string name="selftest_code_latest">Versi %1$s dah keluar</string>
+    <string name="selftest_reports">Laporan pengguna</string>
+    <string name="selftest_reports_none">Belum ada laporan.</string>
+    <string name="selftest_reports_error">Laporan pengguna tak dapat dibaca.</string>
+    <string name="selftest_reports_count">Laporan: %1$d · ada kegagalan: %2$d</string>
+    <string name="selftest_reports_recurring">Kegagalan berulang</string>
+    <string name="selftest_reports_versions">Versi app</string>
+    <string name="selftest_reports_errors">Ralat biasa</string>
+    <string name="selftest_reports_customer">Pelanggan</string>
+    <string name="selftest_reports_admin">Admin</string>
+</resources>
