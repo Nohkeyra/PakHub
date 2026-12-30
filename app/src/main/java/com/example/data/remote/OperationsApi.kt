@@ -180,7 +180,11 @@ interface OperationsApi {
 
     // The self-test anyone signed in can run, and its reports
     @GET("api/diagnostics/self")
-    suspend fun selfCheck(@Header(AUTH) bearer: String): Response<SelfCheckDto>
+    suspend fun selfCheck(
+        @Header(AUTH) bearer: String,
+        /** A hash of this phone's notification address, to tell it from another one's. */
+        @Query("device") device: String?,
+    ): Response<SelfCheckDto>
 
     @POST("api/diagnostics/reports")
     suspend fun sendReport(@Body body: DiagnosticReportDto, @Header(AUTH) bearer: String): Response<ReportReceivedDto>
