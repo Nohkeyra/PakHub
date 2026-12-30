@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
@@ -6,6 +7,7 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
+  alias(libs.plugins.firebase.crashlytics)
 }
 
 val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 51
@@ -61,6 +63,8 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
+      // Lets Crashlytics turn the shortened names in a crash back into the code's own.
+      configure<CrashlyticsExtension> { mappingFileUploadEnabled = file("google-services.json").exists() }
     }
     debug {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
@@ -73,6 +77,7 @@ android {
       initWith(getByName("release"))
       signingConfig = signingConfigs.getByName("debugConfig")
       matchingFallbacks += "release"
+      configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
     }
   }
   // The app speaks English and Malay. Without this the libraries bring every language, and Android
@@ -125,6 +130,7 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.crashlytics)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.material.icons.extended)

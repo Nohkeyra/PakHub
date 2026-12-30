@@ -57,7 +57,7 @@
     </string-array>
     <string-array name="help_privacy_bodies">
         <item>Restoran Wawasan collects information you voluntarily provide when requesting catering quotes or placing orders, including full name, WhatsApp phone number, delivery/event venue address, event date, and menu preferences.</item>
-        <item>Your information is used to generate quotation proposals, schedule catering logistics, create official PDF invoices, arrange on-time food delivery to your venue, and send order status updates.</item>
+        <item>Your information is used to generate quotation proposals, schedule catering logistics, create official PDF invoices, arrange on-time food delivery to your venue, and send order status updates. When the app runs into a problem, technical error reports (Firebase Crashlytics and our own server) are sent so we can fix it.</item>
         <item>We NEVER sell, rent, or disclose your personal data to third parties for marketing. All data transmissions are encrypted using industry-standard SSL/TLS protocols.</item>
         <item>You have the right to review, update, or request permanent deletion of your profile and cached data at any time via the in-app account settings or by contacting our management team.</item>
     </string-array>

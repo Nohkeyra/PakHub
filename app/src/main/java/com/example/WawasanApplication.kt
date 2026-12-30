@@ -9,6 +9,7 @@ import coil.memory.MemoryCache
 import com.example.background.CacheHygieneWorker
 import com.example.background.WawasanWork
 import com.example.core.auth.SignedOutCache
+import com.example.core.diagnostics.CrashLog
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
 import com.example.feature.dish3d.DishCache
@@ -32,6 +33,7 @@ class WawasanApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         SignedOutCache.watch(this)
         appContainer = DefaultAppContainer(this)
         PushManager.createChannel(this)
@@ -39,6 +41,7 @@ class WawasanApplication : Application(), ImageLoaderFactory {
         WawasanWork.scheduleAll(this)
         WidgetWallpaper.watch(this)
         scope.launch { DishCache.warmIndex(this@WawasanApplication) }
+        scope.launch(Dispatchers.IO) { CrashLog.send(this@WawasanApplication) { appContainer.operationsApi } }
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

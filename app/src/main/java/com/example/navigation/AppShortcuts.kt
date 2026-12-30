@@ -24,6 +24,9 @@ enum class AppPlace(val key: String, @StringRes val label: Int, @DrawableRes val
 
     /** Where the notification of a message from the restaurant leads; not offered on the app's icon. */
     INBOX("inbox", R.string.inbox_title, R.drawable.ic_notification),
+
+    /** Where the server's own alert leads; not offered on the app's icon. */
+    HEALTH("health", R.string.diagnostics_title, R.drawable.ic_notification),
     ;
 
     companion object {

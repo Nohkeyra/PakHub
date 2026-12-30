@@ -157,6 +157,27 @@ interface OperationsApi {
     @GET("api/diagnostics/{type}")
     suspend fun diagnostic(@Path("type") type: String, @Header(AUTH) bearer: String): Response<DiagnosticDto>
 
+    /** One pass or fail for each thing the business depends on; the words come from the server, the same as in Pu. */
+    @GET("api/diagnostics/health")
+    suspend fun health(@Header(AUTH) bearer: String): Response<HealthDto>
+
+    @GET("api/diagnostics/client-errors")
+    suspend fun appErrors(@Header(AUTH) bearer: String): Response<AppErrorsDto>
+
+    /** Open to every install, so that a crash before sign-in is heard too. */
+    @POST("api/client-errors")
+    suspend fun reportAppError(@Body body: AppErrorReportDto): Response<SuccessDto>
+
+    /** To the signed-in admin's own address only. */
+    @POST("api/diagnostics/email")
+    suspend fun testEmail(@Header(AUTH) bearer: String): Response<TestEmailDto>
+
+    @POST("api/admin/send-test-push")
+    suspend fun testPush(@Body body: TestPushDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    @GET("readyz")
+    suspend fun ready(): Response<ResponseBody>
+
     @GET("api/diagnostics/booking-jobs/failed")
     suspend fun failedJobs(@Header(AUTH) bearer: String): Response<FailedJobsDto>
 
@@ -416,6 +437,48 @@ data class DiagnosticDto(
     val message: String? = null,
     val queues: Map<String, Map<String, QueueCountDto>>? = null,
 )
+
+@JsonClass(generateAdapter = true)
+data class WordsDto(val en: String = "", val bm: String = "") {
+    fun pick(english: Boolean): String = if (english) en else bm
+}
+
+@JsonClass(generateAdapter = true)
+data class HealthRowDto(val id: String, val ok: Boolean = false, val name: WordsDto = WordsDto(), val help: WordsDto? = null)
+
+@JsonClass(generateAdapter = true)
+data class HealthDto(val checks: List<HealthRowDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class AppErrorDto(
+    val key: String,
+    val app: String = "",
+    val version: String = "",
+    val device: String = "",
+    val screen: String = "",
+    val message: String = "",
+    val count: Int = 1,
+    val lastSeen: String = "",
+)
+
+@JsonClass(generateAdapter = true)
+data class AppErrorsDto(val errors: List<AppErrorDto> = emptyList())
+
+@JsonClass(generateAdapter = true)
+data class AppErrorReportDto(
+    val app: String,
+    val version: String,
+    val device: String,
+    val screen: String,
+    val message: String,
+    val stack: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class TestEmailDto(val to: String = "")
+
+@JsonClass(generateAdapter = true)
+data class TestPushDto(val target: String, val token: String, val title: String, val body: String)
 
 @JsonClass(generateAdapter = true)
 data class FailedJobDto(val id: String, val orderId: String = "", val kind: String = "", val attempts: Int = 0)

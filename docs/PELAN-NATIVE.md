@@ -101,8 +101,9 @@
 | Anggaran minit rider sampai (1.23.0): masa jalan ditambah 30% untuk trafik, hanya bila rider berkongsi lokasi. Pu pun tunjuk (30 Dis 2026). Pelanggan tiada butang telefon atau mesej kepada rider (pilihan Noh) | Siap, belum diuji di telefon |
 | Bunyi "thock" bila menekan, warna aksen admin | Tidak dibina: keputusan Noh, 24 Dis 2026 |
 | Segerak tempahan luar talian dalam Tetapan | Tidak dibina: PakHub tidak menyimpan tempahan yang belum dihantar; ia tinggal dalam draf sehingga server menjawab |
-| Mod pembangun | Tidak dibina: alat untuk membaiki halaman web. "Semakan server" kekal |
+| Mod pembangun | Tidak dibina: alat untuk membaiki halaman web. "Kesihatan sistem" kekal |
 | Eksport, diagnostik admin | Siap, belum diuji di telefon |
+| Kesihatan sistem (sama seperti Pu): semakan server dan telefon, e-mel dan notifikasi ujian, kerja tertunggak, ralat app; server semak sendiri setiap 6 jam dan beritahu admin; crash dihantar ke Crashlytics dan server (30 Dis 2026) | Siap, belum diuji di telefon |
 | Semakan kesihatan 23 Dis: senarai order admin tanpa had 400; tindakan tanpa jawapan server ditunjuk "mungkin dah berjaya, semak order dulu"; OkHttp tak ulang tulisan sendiri; butang WhatsApp kini betul-betul buka WhatsApp dengan mesej invois (dulu app kata "dihantar" tapi tiada apa dibuka); ralat dalam BM/English biasa; CI gagal tanpa kunci tandatangan | Siap, belum diuji di telefon |
 | Nama di bawah ikon "Wawasan✘Order" (`launcher_name`); dalam app kekal "Restoran Wawasan" | Siap, belum diuji di telefon |
 

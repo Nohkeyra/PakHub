@@ -57,7 +57,7 @@
     </string-array>
     <string-array name="help_privacy_bodies">
         <item>Restoran Wawasan mengumpul maklumat yang anda berikan secara sukarela semasa membuat pesanan katering, termasuk nama penuh, nombor telefon WhatsApp, alamat penghantaran/lokasi majlis, tarikh acara, dan pilihan menu makanan.</item>
-        <item>Maklumat anda digunakan untuk penyediaan sebut harga, pengesahan jadual katering, penjanaan invois PDF rasmi, penghantaran makanan ke lokasi majlis dan komunikasi status pesanan.</item>
+        <item>Maklumat anda digunakan untuk penyediaan sebut harga, pengesahan jadual katering, penjanaan invois PDF rasmi, penghantaran makanan ke lokasi majlis dan komunikasi status pesanan. Apabila app mengalami masalah, laporan ralat teknikal (Firebase Crashlytics dan server kami sendiri) dihantar supaya kami dapat membaikinya.</item>
         <item>Kami TIDAK AKAN menjual, menyewa, atau berkongsi data peribadi anda kepada mana-mana pihak ketiga bagi tujuan pemasaran. Semua penghantaran data disulitkan menggunakan standard industri SSL/TLS.</item>
         <item>Anda berhak untuk menyemak, mengemas kini, atau meminta pemadaman sepenuhnya rekod profil anda pada bila-bila masa melalui tetapan akaun aplikasi atau menghubungi pengurusan Restoran Wawasan.</item>
     </string-array>
