@@ -199,6 +199,10 @@
     <string name="advice_invoices_matched">Matched invoices</string>
     <string name="advice_reason_label">Review note</string>
     <string name="advice_action_mark_reviewed">Mark reviewed</string>
+    <string name="advice_action_delete">Delete</string>
+    <string name="advice_delete_title">Delete this email?</string>
+    <string name="advice_delete_body">It leaves this list. Orders already marked paid stay paid.</string>
+    <string name="advice_feedback_deleted">Email deleted.</string>
     <string name="advice_feedback_reviewed">Payment Advice marked as reviewed.</string>
     <string name="advice_action_refresh">Refresh inbox</string>
     <string name="advice_no_subject">(No subject)</string>
