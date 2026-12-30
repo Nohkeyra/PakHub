@@ -7,6 +7,9 @@ import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -1106,6 +1109,26 @@ class ScreensTest {
         save("44-laporan-pengguna")
         compose.onNodeWithText("Pelanggan · Wawasan✘Order", substring = true).performClick()
         compose.onNodeWithText("Storan telefon ini").assertExists()
+    }
+
+    @Test
+    fun settingsFootOld() = settingsFoot("45-kaki-tetapan-lama", hide = true)
+
+    @Test
+    fun settingsFootNew() = settingsFoot("45-kaki-tetapan-baharu", hide = false)
+
+    private fun settingsFoot(name: String, hide: Boolean) {
+        if (hide) System.setProperty("tanpa_diagnostik", "1")
+        val account = AccountSettings(isAdmin = false, muted = emptySet(), onNotice = { _, _ -> true })
+        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, account, version = "1.0") }
+        compose.waitForFiles()
+        // Down to the end of the list, where the new row is.
+        repeat(6) {
+            compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+            compose.waitForIdle()
+        }
+        compose.runOnUiThread { picture(name) }
+        System.clearProperty("tanpa_diagnostik")
     }
 
     private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {

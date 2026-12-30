@@ -112,7 +112,7 @@ fun SettingsScreen(
             VersionRow(version, update, onCheckUpdate)
         }
     }
-    if (account != null) {
+    if (account != null && System.getProperty("tanpa_diagnostik") == null) {
         item {
             WawasanSurfaceCard(contentPadding = RowCardPadding) {
                 LinkRow(stringResource(R.string.selftest_title), account.onSelfTest)

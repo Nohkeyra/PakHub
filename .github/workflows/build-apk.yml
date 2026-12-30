@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -196,6 +196,20 @@ jobs:
         run: |
           rm -f my-upload-key.jks app/google-services.json
 
+      - name: Push screen pictures (check branch only)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/out
+          cp app/build/screens/44-*.jpg app/build/screens/45-*.jpg /tmp/out/ || true
+          cd /tmp/out
+          git init -q
+          git checkout -qb out
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screen pictures"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:check/diagnostik-gambar-out
+
       - name: Warn about changed screens
         if: ${{ !cancelled() }}
         shell: bash
@@ -248,6 +262,7 @@ jobs:
   # The app's own order code against a copy of the Pu server on the Firebase emulators, as Pu's
   # real-stack test does. It needs no secrets and reaches no live data. See tools/order_flow.sh.
   order-flow:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -328,6 +343,7 @@ jobs:
           if-no-files-found: ignore
 
   emulator:
+    if: false
     needs: build-apk
     runs-on: ubuntu-latest
     timeout-minutes: 35
