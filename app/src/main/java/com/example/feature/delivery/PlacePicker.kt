@@ -519,13 +519,15 @@ private fun NearbyNumbers(chooser: PlaceChooser, onScreen: (MapPoint) -> Offset?
     val size = tileSize()
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         val (width, height) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
-        // A whole tile inside the map. One that would cover the names of the map makers, lower left, sits just above them.
+        // A place on the map keeps its whole tile inside it, and above the names of the map makers in the lower left.
         val half = with(density) { size.toPx() / 2 }
         val (creditWidth, creditHeight) = with(density) { CREDIT_WIDTH.toPx() to CREDIT_HEIGHT.toPx() }
         fun Offset.isInside() = x in half..width - half && y in half..height - half
         fun Offset.isOnCredit() = x - half <= creditWidth && y + half >= height - creditHeight
         fun Offset.isSeen() = isInside() && !isOnCredit()
-        fun Offset.clearOfCredit() = if (isOnCredit()) copy(y = height - creditHeight - half - 1f) else this
+        fun Offset.isOnMap() = x in 0f..width && y in 0f..height
+        fun Offset.keptInside() = Offset(x.coerceIn(half, max(half, width - half)), y.coerceIn(half, max(half, height - half)))
+            .let { if (it.isOnCredit()) it.copy(y = height - creditHeight - half - 1f) else it }
         chooser.person?.let(onScreen)?.takeIf { it.isSeen() }?.let { at ->
             Box(
                 Modifier
@@ -538,7 +540,7 @@ private fun NearbyNumbers(chooser: PlaceChooser, onScreen: (MapPoint) -> Offset?
         val spots = chooser.nearby.orEmpty().withIndex()
             // The sign itself stands there.
             .filter { (_, near) -> near.place.point != chooser.point }
-            .mapNotNull { (index, near) -> onScreen(near.place.point)?.takeIf { it.isInside() }?.let { index to it.clearOfCredit() } }
+            .mapNotNull { (index, near) -> onScreen(near.place.point)?.takeIf { it.isOnMap() }?.let { index to it.keptInside() } }
         val apart = MapPlaces.spread(spots.map { it.second.x to it.second.y }, with(density) { (size + 4.dp).toPx() })
         spots.forEachIndexed { order, (index, _) ->
             val (x, y) = apart[order]
