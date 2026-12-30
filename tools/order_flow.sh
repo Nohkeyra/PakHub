@@ -29,10 +29,33 @@ fi
 
 pu="$(cd "${1:?Give the Pu checkout}" && pwd)"
 mkdir -p "$app/build"
+
+# The app does not compile without a Firebase config. Where there is none, as in CI, this one names
+# the emulator project, so the test holds no key of the live one. It is removed afterwards.
+config="$app/app/google-services.json"
+made_config=""
+if [ ! -f "$config" ]; then
+  made_config=1
+  cat > "$config" <<'JSON'
+{
+  "project_info": { "project_number": "100000000000", "project_id": "demo-wawasan" },
+  "client": [{
+    "client_info": {
+      "mobilesdk_app_id": "1:100000000000:android:0000000000000000000000",
+      "android_client_info": { "package_name": "com.wawasan.hub" }
+    },
+    "oauth_client": [{ "client_id": "100000000000-emulator.apps.googleusercontent.com", "client_type": 3 }],
+    "api_key": [{ "current_key": "AIzaEmulatorOnlyNotARealKey000000000000" }]
+  }],
+  "configuration_version": "1"
+}
+JSON
+fi
+
 cd "$pu"
 node e2e-real/support/mailSink.mjs 3125 3126 &
 sink=$!
-trap 'kill "$sink" 2>/dev/null || true' EXIT
+trap 'kill "$sink" 2>/dev/null || true; if [ -n "$made_config" ]; then rm -f "$config"; fi' EXIT
 
 # The values of Pu's e2e-real/support/stackEnv.ts: throwaways for the emulators only. CI is cleared,
 # because with it the server swaps in an in-memory database in place of the emulator.
