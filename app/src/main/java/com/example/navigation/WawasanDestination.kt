@@ -31,6 +31,7 @@ sealed class WawasanDestination(val route: String) {
     data object Inbox : WawasanDestination(ROUTE_INBOX)
     data object Help : WawasanDestination(ROUTE_HELP)
     data object PaymentAdvice : WawasanDestination(ROUTE_PAYMENT_ADVICE)
+    data object SelfTest : WawasanDestination(ROUTE_SELF_TEST)
 
     companion object {
         const val ROUTE_DASHBOARD = "dashboard"
@@ -53,6 +54,7 @@ sealed class WawasanDestination(val route: String) {
         const val ROUTE_INBOX = "inbox"
         const val ROUTE_HELP = "help"
         const val ROUTE_PAYMENT_ADVICE = "payment_advice"
+        const val ROUTE_SELF_TEST = "self_test"
     }
 }
 

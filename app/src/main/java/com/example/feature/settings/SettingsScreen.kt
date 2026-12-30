@@ -58,6 +58,8 @@ class AccountSettings(
     val isAdmin: Boolean,
     val muted: Set<CustomerNotice>?,
     val onNotice: suspend (CustomerNotice, Boolean) -> Boolean,
+    /** "App diagnostics", for anyone signed in. */
+    val onSelfTest: () -> Unit = {},
 )
 
 /** Every setting of the app in one place, for a guest as well. [onHelp] is for a guest, who has no "More" page. */
@@ -111,6 +113,13 @@ fun SettingsScreen(
             TemporaryFilesRow()
             HorizontalDivider(color = WawasanTheme.colors.border)
             VersionRow(version, update, onCheckUpdate)
+        }
+    }
+    if (account != null) {
+        item {
+            WawasanSurfaceCard(contentPadding = RowCardPadding) {
+                LinkRow(stringResource(R.string.selftest_title), account.onSelfTest)
+            }
         }
     }
     if (onHelp != null) {

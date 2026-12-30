@@ -43,6 +43,17 @@ import com.example.R
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.localization.localized
+import com.example.core.diagnostics.SelfTest
+import com.example.data.remote.CheckResultDto
+import com.example.data.remote.DiagnosticReportsDto
+import com.example.data.remote.ErrorCountDto
+import com.example.data.remote.FailureCountDto
+import com.example.data.remote.ReportSummaryDto
+import com.example.data.remote.StoredReportDto
+import com.example.data.remote.VersionCountDto
+import com.example.feature.diagnostics.ReportState
+import com.example.feature.diagnostics.SelfTestContent
+import com.example.feature.more.UserReports
 import com.example.core.preferences.TextSize
 import com.example.core.preferences.UiPreferences
 import com.example.data.remote.CalendarNoteDto
@@ -1048,6 +1059,53 @@ class ScreensTest {
         state = UpdateState(release, hasFailed = true)
         compose.onNodeWithText("Kemas kini tak berjaya. Semak internet dan cuba lagi.").assertExists()
         plainWords()
+    }
+
+    @Test
+    fun selfTestInTheDarkTheme() = selfTest(AppThemeMode.DARK, "43-diagnostik-gelap")
+
+    @Test
+    fun selfTestInTheLightTheme() = selfTest(AppThemeMode.LIGHT, "43-diagnostik-cerah")
+
+    private fun selfTest(theme: AppThemeMode, name: String) {
+        var ran = 0
+        show(theme) { SelfTestContent(selfTestResults, isRunning = false, ReportState.DELIVERED, onRun = { ran++ }, onResend = {}, onBack = {}) }
+        save(name)
+        compose.onNodeWithText("Jalankan diagnostik").performClick()
+        assertEquals(1, ran)
+    }
+
+    @Test
+    fun `a report that did not arrive can be sent again`() {
+        var resent = 0
+        show { SelfTestContent(selfTestResults, isRunning = false, ReportState.PENDING, onRun = {}, onResend = { resent++ }, onBack = {}) }
+        save("43-diagnostik-belum-sampai")
+        compose.onNodeWithText("Hantar semula sekarang").performClick()
+        assertEquals(1, resent)
+    }
+
+    private val selfTestResults = SelfTest.IDS.map { id ->
+        when (id) {
+            "notifications" -> CheckResultDto(id, SelfTest.FAIL, "server-none")
+            "location" -> CheckResultDto(id, SelfTest.NOT_TESTED, "no-permission")
+            "menu" -> CheckResultDto(id, SelfTest.WARNING, "built-in-list")
+            else -> CheckResultDto(id, SelfTest.PASS)
+        }
+    }
+
+    @Test
+    fun userReports() {
+        val report = StoredReportDto("r1", "pakhub", "1.36.303", "Google Pixel 7", "Android 16", "customer", "2026-12-30T12:00:00.000Z", selfTestResults)
+        val summary = ReportSummaryDto(
+            total = 1, withFailures = 1, failures = listOf(FailureCountDto("notifications", 1)),
+            versions = listOf(VersionCountDto("pakhub", "1.36.303", 1, 1)), errors = listOf(ErrorCountDto("notifications", "server-none", 1)),
+        )
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { UserReports(DiagnosticReportsDto(listOf(report), summary)) }
+        }
+        save("44-laporan-pengguna")
+        compose.onNodeWithText("Pelanggan · Wawasan✘Order", substring = true).performClick()
+        compose.onNodeWithText("Storan telefon ini").assertExists()
     }
 
     private fun show(theme: AppThemeMode = AppThemeMode.DARK, content: @Composable () -> Unit) = compose.setContent {

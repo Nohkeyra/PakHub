@@ -44,6 +44,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -77,6 +78,9 @@ import com.example.core.auth.EmailCodes
 import com.example.core.auth.findActivity
 import com.example.core.designsystem.SwipeAction
 import com.example.core.designsystem.SwipeActions
+import com.example.core.diagnostics.Delivery
+import com.example.core.diagnostics.ReportOutbox
+import com.example.core.diagnostics.SelfTest
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
@@ -698,6 +702,19 @@ class ButtonsTest {
         }
         tab("dashboard")
         compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `app diagnostics is in Settings and its report reaches the admin`() {
+        openShell(isAdmin = true)
+        tab("more")
+        pressInList("more_screen", "Tetapan")
+        // The tag is on the frame around the list, and this row is below what is drawn first.
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("settings_screen"))).performScrollToNode(button("Diagnostik app"))
+        press("Diagnostik app")
+        press("Jalankan diagnostik")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Laporan sudah sampai kepada admin.")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf("report pakhub 11"), calls)
     }
 
     @Test
@@ -1535,6 +1552,19 @@ class ButtonsTest {
             OperationsApi::class.java.classLoader,
             arrayOf(OperationsApi::class.java),
         ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
+
+        /** The phone's checks, answered here: none reaches Firebase or a server. */
+        override fun selfTestChecks(): Map<String, suspend () -> SelfTest.Outcome> = SelfTest.IDS.associateWith { id ->
+            val check: suspend () -> SelfTest.Outcome = { if (id == "location") SelfTest.notTested("no-permission") else SelfTest.pass }
+            check
+        }
+
+        override val reportOutbox = ReportOutbox(
+            context.getSharedPreferences("test_reports", Context.MODE_PRIVATE), Moshi.Builder().build(), currentUid = { "u" },
+        ) {
+            calls += "report ${it.app} ${it.checks.size}"
+            Delivery.DELIVERED
+        }
 
         override val emailCodes = object : EmailCodes {
             override suspend fun send(email: String, lang: String) = EmailCodeSending.Failed(EmailCodeProblem.OFFLINE)
