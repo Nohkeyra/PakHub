@@ -2,10 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Choosing the event place: the phone's bars follow the theme, and a nearby number no longer disappears behind the map credit"
+      "Choosing the event place: a nearby number at the edge of the map is shown again"
     ],
     "ms": [
-      "Pilih tempat majlis: bar telefon ikut tema, dan nombor tempat berdekatan tak lagi hilang di belakang kredit peta"
+      "Pilih tempat majlis: nombor tempat berdekatan di tepi peta kini dipaparkan semula"
     ]
   }
 }
