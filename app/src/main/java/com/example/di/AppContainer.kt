@@ -140,7 +140,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
         AppUpdates(appContext, client, moshi, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     }
 
-    override val routeRepository by lazy { RouteRepository(apiService, okHttpClient, moshi) }
+    override val routeRepository by lazy { RouteRepository(apiService) }
 
     override val weatherRepository by lazy {
         // Without the interceptors of our own server: the sign-in token must never reach the weather service.

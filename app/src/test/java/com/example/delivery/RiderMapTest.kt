@@ -30,6 +30,13 @@ class RiderMapTest {
     }
 
     @Test
+    fun `a building drawn in parts is not drawn once more as one block`() {
+        val style = File("src/main/assets/map/style.json").readText()
+        val buildings = style.substringAfter("\"id\": \"buildings\"").substringBefore("\"id\": \"chosen\"")
+        assertTrue("hide_3d" in buildings)
+    }
+
+    @Test
     fun `the road is read as longitude and then latitude`() {
         val json = """{"code":"Ok","routes":[{"geometry":{"type":"LineString","coordinates":[[101.69,2.92],[101.7,2.93]]},"distance":1}]}"""
         val road = Moshi.Builder().build().adapter(RouteResponseDto::class.java).fromJson(json)!!

@@ -130,6 +130,10 @@
     <string name="tracking_restaurant">Restoran Wawasan</string>
     <string name="tracking_venue">Lokasi majlis</string>
     <string name="tracking_rider">Rider</string>
+    <string name="tracking_recentre">Tunjuk semua pada peta</string>
+    <string name="tracking_whatsapp">WhatsApp restoran</string>
+    <string name="tracking_whatsapp_text">Salam, saya nak bertanya tentang penghantaran pesanan saya.</string>
+    <string name="map_pick_hint">Pilih tempat dalam senarai atau gerakkan peta.</string>
     <string name="tracking_about">Dijangka sampai dalam lebih kurang</string>
     <plurals name="tracking_minutes">
         <item quantity="other">minit</item>

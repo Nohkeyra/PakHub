@@ -197,12 +197,14 @@ internal fun rememberMapSheet(start: MapPoint, tilt: Double, zoom: Double = STAR
 
 /** The map with the names of its makers, which they ask for. */
 @Composable
-internal fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp, creditAt: Alignment = Alignment.BottomEnd) {
+internal fun MapSheet(
+    state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp, creditAt: Alignment = Alignment.BottomEnd, moreCredit: String? = null,
+) {
     val ground = if (WawasanTheme.colors.isDark) MapColors.DARK.ground else MapColors.LIGHT.ground
     Box(modifier = modifier.background(ground)) {
         if (state.view != null) AndroidView(factory = { state.view }, modifier = Modifier.fillMaxSize().clipToBounds())
         Text(
-            stringResource(R.string.map_credit),
+            listOfNotNull(stringResource(R.string.map_credit), moreCredit).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
@@ -216,16 +218,18 @@ internal fun MapSheet(state: MapSheetState, modifier: Modifier, foot: Dp = 0.dp,
 
 /**
  * The [road] is drawn under the names of the streets, the houses and the pins.
- * [foot] is the part of the map that something else covers.
+ * [foot] is the part of the map that something else covers. A higher [recentre] brings all pins into view again.
  */
 @Composable
-fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modifier, foot: Dp = 0.dp) {
+fun OrderMap(
+    pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modifier, foot: Dp = 0.dp, recentre: Int = 0, moreCredit: String? = null,
+) {
     val context = LocalContext.current
     val colors = WawasanTheme.colors
     val sheet = rememberMapSheet(MapPoint(RESTAURANT_LATITUDE, RESTAURANT_LONGITUDE), TILT)
     val style = sheet.style
     val seen = pins.joinToString { it.title }
-    MapSheet(sheet, modifier.semantics { contentDescription = seen }, foot)
+    MapSheet(sheet, modifier.semantics { contentDescription = seen }, foot, moreCredit = moreCredit)
 
     // Everything that lies on the map, made again when its colours change.
     LaunchedEffect(style) {
@@ -285,7 +289,7 @@ fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modi
     }
     // Zoom to fit when a pin appears or disappears, not on every movement: the user may be looking around.
     val map = sheet.map
-    LaunchedEffect(map, pins.map { it.kind }) {
+    LaunchedEffect(map, pins.map { it.kind }, recentre) {
         if (map == null || pins.isEmpty()) return@LaunchedEffect
         val turned = CameraPosition.Builder().tilt(TILT).bearing(BEARING)
         val places = pins.map { it.point.onMap() }
@@ -297,7 +301,8 @@ fun OrderMap(pins: List<MapPin>, road: List<MapPoint>, modifier: Modifier = Modi
             val fit = map.getCameraForLatLngBounds(LatLngBounds.fromLatLngs(places), intArrayOf(side, top, side, bottom), BEARING, TILT)
             turned.target(fit?.target ?: places[0]).zoom((fit?.zoom ?: START_ZOOM).coerceAtMost(MAX_FIT_ZOOM)).build()
         }
-        map.moveCamera(CameraUpdateFactory.newCameraPosition(target))
+        val move = CameraUpdateFactory.newCameraPosition(target)
+        if (recentre > 0) map.animateCamera(move) else map.moveCamera(move)
     }
 }
 

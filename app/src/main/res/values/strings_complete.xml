@@ -135,6 +135,10 @@
     <string name="tracking_restaurant">Restoran Wawasan</string>
     <string name="tracking_venue">Venue</string>
     <string name="tracking_rider">Rider</string>
+    <string name="tracking_recentre">Show all on the map</string>
+    <string name="tracking_whatsapp">WhatsApp the restaurant</string>
+    <string name="tracking_whatsapp_text">Hello, I have a question about my delivery.</string>
+    <string name="map_pick_hint">Choose a place from the list or move the map.</string>
     <string name="tracking_about">Arrives in about</string>
     <plurals name="tracking_minutes">
         <item quantity="one">minute</item>
