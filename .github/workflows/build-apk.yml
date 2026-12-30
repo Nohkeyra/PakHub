@@ -375,8 +375,8 @@ jobs:
         run: |
           sudo apt-get install -y imagemagick > /dev/null
           mkdir -p out && for f in emulator-pictures/*.png; do convert "$f" -resize 50% -quality 88 "out/$(basename "${f%.png}").jpg" || true; done
-          cd out && git init -q && git checkout -qb semak/lima-gambar-out && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm pictures
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" semak/lima-gambar-out
+          cd out && git init -q && git checkout -qb semak/lima-gambar-lama-out && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm pictures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" semak/lima-gambar-lama-out
 
       - name: Upload emulator pictures
         if: always()
