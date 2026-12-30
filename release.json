@@ -2,12 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Map: more accurate 3D buildings, a button to see the rider again, and a clearer choice of the event place",
-      "Order data kept on the phone is removed after you sign out"
+      "Map: more accurate 3D buildings, a button to see the rider again, and a clearer choice of the event place"
     ],
     "ms": [
-      "Peta: bangunan 3D lebih tepat, butang untuk nampak rider semula, dan pilihan tempat majlis yang lebih jelas",
-      "Data order yang tersimpan dalam telefon dipadam selepas log keluar"
+      "Peta: bangunan 3D lebih tepat, butang untuk nampak rider semula, dan pilihan tempat majlis yang lebih jelas"
     ]
   }
 }
