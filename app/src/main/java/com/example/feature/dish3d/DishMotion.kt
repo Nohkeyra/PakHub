@@ -168,8 +168,15 @@ internal class DishMotion(private val dish: DishPieces) {
     /** Where a named part is on the screen, for the line from its name. */
     fun anchor(name: String, view: DishView): Pair<Float, Float> {
         val named = dish.pieces.firstOrNull { it.name == name }
+        val pour = dish.pour
+        val foot = pour?.foot
         val at = if (named != null) {
             piece(named, view).let { if (named.kind == Kind.DOME) it.at + Vec3(0f, named.width * it.scale * 0.2f, 0f) else it.at }
+        } else if (pour != null && foot != null) {
+            // What has no piece of its own on a drink is what pours into it: half way up the stream.
+            val pose = vessel(view)
+            val middle = DishPieces.PICTURE / 2
+            pose.at + Vec3((foot.first - middle) * pose.scale, (middle - foot.second + pour.tall * 0.5f) * pose.scale, 0f)
         } else {
             // What has no piece of its own is the soup.
             val pose = vessel(view)

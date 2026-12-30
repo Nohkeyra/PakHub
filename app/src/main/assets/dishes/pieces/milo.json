@@ -1,10 +1,9 @@
 {
   "vessel": {"kind": "cup", "rim": [256, 256, 256, 256], "cup": [0, 0, 512, 512]},
-  "labels": {"milo_powder": [-1, 242], "condensed_milk": [1, 278]},
+  "labels": {"milo_powder": [-1, 242], "condensed_milk": [1, 262]},
   "pieces": [
-    {"kind": "puff", "thick": 40, "to": [-1.35, 84.0, 300, 1.12, -0.12, -0.25, 0.14, 0.0], "relief": 4, "name": "milo_powder", "lift": 0, "home": [127.0, 185.0, 208, 130], "cut": [516, 4, 208, 130]},
-    {"kind": "puff", "thick": 40, "to": [1.35, 84.0, 336, 1.12, -0.12, 0.0, 0.0, 0.05], "relief": 4, "name": "condensed_milk", "lift": 0, "home": [177.0, 159.0, 208, 182], "cut": [772, 4, 208, 182]}
+    {"kind": "puff", "thick": 40, "to": [-1.35, 84.0, 300, 1.12, -0.12, -0.25, 0.14, 0.0], "relief": 4, "name": "milo_powder", "lift": 0, "home": [152.0, 185.0, 208, 130], "cut": [516, 4, 208, 130]}
   ],
   "calm": 1,
-  "pour": {"cut": [8, 520, 313, 496], "tall": 300, "foot": [222, 128]}
+  "pour": {"cut": [8, 520, 132, 496], "tall": 300, "foot": [222, 128]}
 }
