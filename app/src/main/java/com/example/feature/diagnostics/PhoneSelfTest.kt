@@ -22,6 +22,8 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import com.google.firebase.messaging.messaging
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +70,21 @@ fun phoneSelfTest(context: Context, container: AppContainer): Map<String, suspen
                 !response.isSuccessful -> SelfTest.fail("HTTP ${response.code()}")
                 SystemClock.elapsedRealtime() - started > SLOW_MS -> SelfTest.warning("slow")
                 else -> SelfTest.pass
+            }
+        },
+        // Only a guest is shown this one: can the phone reach Google's sign-in service at all? Any answer will
+        // do, so it names no account and sends no key.
+        check("signin_service") {
+            withContext(Dispatchers.IO) {
+                val connection = URL(SIGN_IN_SERVICE).openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = SIGN_IN_WAIT_MS
+                    connection.readTimeout = SIGN_IN_WAIT_MS
+                    val code = connection.responseCode
+                    if (code >= 500) SelfTest.fail("HTTP $code") else SelfTest.pass
+                } finally {
+                    connection.disconnect()
+                }
             }
         },
         check("authentication") {
@@ -145,6 +162,13 @@ fun phoneSelfTest(context: Context, container: AppContainer): Map<String, suspen
     )
 }
 
+/** Without an account: nothing is asked in anyone's name, and what needs a sign-in is named, not failed. */
+fun guestSelfTest(context: Context, container: AppContainer): Map<String, suspend () -> SelfTest.Outcome> =
+    phoneSelfTest(context, container) +
+        SelfTest.ACCOUNT_IDS.map { check(it) { SelfTest.notTested(SelfTest.NEEDS_SIGN_IN) } } +
+        // A guest has no notifications yet, so only whether the phone would let them in, and a no is not a fault.
+        check("notifications") { if (isAllowedToNotify(context)) SelfTest.pass else SelfTest.notTested("not-allowed") }
+
 /** What the server's answer about the saved notification address comes to. */
 internal fun pushOutcome(push: String?): SelfTest.Outcome = when (push) {
     "ok" -> SelfTest.pass
@@ -166,10 +190,11 @@ fun buildReport(results: List<CheckResultDto>) = DiagnosticReportDto(
     model = "${Build.MANUFACTURER} ${Build.MODEL}".take(60),
     os = "Android ${Build.VERSION.RELEASE}",
     takenAt = isoNow(),
-    // In the order of the list, whichever finished first.
-    checks = SelfTest.IDS.mapNotNull { id -> results.firstOrNull { it.id == id } },
+    checks = results,
 )
 
 private fun check(id: String, body: suspend () -> SelfTest.Outcome) = id to body
 
 private const val SLOW_MS = 5_000L
+private const val SIGN_IN_SERVICE = "https://identitytoolkit.googleapis.com/v1/projects"
+private const val SIGN_IN_WAIT_MS = 9_000

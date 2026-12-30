@@ -1,6 +1,7 @@
 package com.example.buttons
 
 import android.appwidget.AppWidgetManager
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
@@ -1432,6 +1433,26 @@ class ButtonsTest {
     }
 
     @Test
+    fun `a guest runs app diagnostics and copies the result, and nothing is sent`() {
+        startFirebase()
+        val container = TestContainer(compose.activity.applicationContext, calls)
+        compose.setContent { Themed { GuestArea(container, preferences, { preferences = it(preferences) }, {}, {}) } }
+        compose.onNodeWithTag("welcome_settings").performClick()
+        compose.waitForIdle()
+        pressInList("settings_screen", "Diagnostik app")
+        press("Jalankan diagnostik")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Salin keputusan")).fetchSemanticsNodes().isNotEmpty() }
+        press("Salin keputusan")
+        sees("Disalin")
+        val copied = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        assertTrue(copied, copied.startsWith("Diagnostik app: Wawasan✘Order "))
+        assertTrue(copied, copied.endsWith("Log masuk, Sesi, Data akaun anda: Tak diuji (Perlu log masuk)"))
+        assertEquals(emptyList<String>(), calls)
+        back()
+        compose.onNodeWithTag("settings_screen").assertExists()
+    }
+
+    @Test
     fun `guest opens the menu and the sign-in page`() {
         startFirebase()
         val container = TestContainer(compose.activity.applicationContext)
@@ -1554,8 +1575,14 @@ class ButtonsTest {
         ) { _, method, _ -> error("Offline: ${method.name}") } as OperationsApi
 
         /** The phone's checks, answered here: none reaches Firebase or a server. */
-        override fun selfTestChecks(): Map<String, suspend () -> SelfTest.Outcome> = SelfTest.IDS.associateWith { id ->
-            val check: suspend () -> SelfTest.Outcome = { if (id == "location") SelfTest.notTested("no-permission") else SelfTest.pass }
+        override fun selfTestChecks(isGuest: Boolean): Map<String, suspend () -> SelfTest.Outcome> = SelfTest.GUEST_IDS.associateWith { id ->
+            val check: suspend () -> SelfTest.Outcome = {
+                when {
+                    isGuest && id in SelfTest.ACCOUNT_IDS -> SelfTest.notTested(SelfTest.NEEDS_SIGN_IN)
+                    id == "location" -> SelfTest.notTested("no-permission")
+                    else -> SelfTest.pass
+                }
+            }
             check
         }
 

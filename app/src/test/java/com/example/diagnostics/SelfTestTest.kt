@@ -5,8 +5,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.core.diagnostics.Delivery
 import com.example.core.diagnostics.ReportOutbox
 import com.example.core.diagnostics.SelfTest
+import com.example.data.remote.CheckResultDto
 import com.example.data.remote.DiagnosticReportDto
+import com.example.di.DefaultAppContainer
 import com.example.feature.diagnostics.addressHash
+import com.example.feature.diagnostics.guestSelfTest
 import com.example.feature.diagnostics.pushOutcome
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.squareup.moshi.Moshi
@@ -53,6 +56,33 @@ class SelfTestTest {
         assertEquals("offline", results.single { it.id == "menu" }.error)
         assertEquals("timeout", results.single { it.id == "location" }.error)
         assertEquals(9, results.count { it.status == SelfTest.PASS })
+    }
+
+    @Test
+    fun `a guest gets the checks without an account, and the rest is named, never failed`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        // The real map, of which only what needs no network is run here.
+        val checks = guestSelfTest(app, DefaultAppContainer(app))
+        assertTrue(checks.keys.containsAll(SelfTest.GUEST_IDS))
+        (SelfTest.ACCOUNT_IDS).forEach { assertEquals(SelfTest.notTested("needs-sign-in"), checks.getValue(it).invoke()) }
+        val notifications = checks.getValue("notifications").invoke().status
+        assertTrue(notifications, notifications == SelfTest.PASS || notifications == SelfTest.NOT_TESTED)
+
+        val results = SelfTest.GUEST_IDS.map {
+            if (it in SelfTest.ACCOUNT_IDS) CheckResultDto(it, SelfTest.NOT_TESTED, "needs-sign-in") else CheckResultDto(it, SelfTest.PASS)
+        }
+        assertEquals(SelfTest.Row(SelfTest.ACCOUNT_IDS, SelfTest.NOT_TESTED, "needs-sign-in"), SelfTest.rows(results).last())
+        assertEquals(10, SelfTest.rows(results).size)
+    }
+
+    @Test
+    fun `the list of someone signed in stays as the server knows it`() {
+        val known = listOf(
+            "network", "backend", "authentication", "session", "firebase", "firestore",
+            "notifications", "location", "menu", "storage", "version",
+        )
+        assertEquals(known, SelfTest.IDS)
+        assertEquals(known.map { listOf(it) }, SelfTest.rows(known.map { CheckResultDto(it, SelfTest.PASS) }).map { it.ids })
     }
 
     @Test

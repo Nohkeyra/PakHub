@@ -41,6 +41,7 @@ import com.example.data.repository.RemoteAdminActionRepository
 import com.example.data.repository.RemoteBookingRepository
 import com.example.data.repository.RemotePdfDocumentRepository
 import com.example.feature.delivery.RiderService
+import com.example.feature.diagnostics.guestSelfTest
 import com.example.feature.diagnostics.phoneSelfTest
 import com.example.push.PushManager
 import com.google.firebase.Firebase
@@ -87,7 +88,7 @@ interface AppContainer {
     val reportOutbox: ReportOutbox
 
     /** The real checks of "App diagnostics"; a test gives its own. */
-    fun selfTestChecks(): Map<String, suspend () -> SelfTest.Outcome>
+    fun selfTestChecks(isGuest: Boolean): Map<String, suspend () -> SelfTest.Outcome>
 
     /** The next person on this phone must not find this account's files, notifications or deliveries. */
     suspend fun leaveDevice()
@@ -234,7 +235,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
         }
     }
 
-    override fun selfTestChecks() = phoneSelfTest(appContext, this)
+    override fun selfTestChecks(isGuest: Boolean) =
+        if (isGuest) guestSelfTest(appContext, this) else phoneSelfTest(appContext, this)
 
     override suspend fun leaveDevice() {
         withContext(Dispatchers.IO) { File(appContext.cacheDir, "pdfs").deleteRecursively() }

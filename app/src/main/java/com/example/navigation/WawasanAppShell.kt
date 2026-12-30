@@ -968,8 +968,8 @@ fun WawasanAppShell(
                                     isAdmin = isAdmin,
                                     muted = if (isAdmin || profile == null) null else profile.data?.muted.orEmpty(),
                                     onNotice = account::setNotice,
-                                    onSelfTest = { openTool(WawasanDestination.SelfTest) },
                                 ),
+                                onSelfTest = { openTool(WawasanDestination.SelfTest) },
                             )
                         }
                         composable(WawasanDestination.SelfTest.route) { SelfTestScreen(container, session.uid, goBack) }

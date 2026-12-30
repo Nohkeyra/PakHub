@@ -6,7 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.example.R
+import com.example.core.designsystem.isEnglish
 import com.example.core.diagnostics.SelfTest
+import com.example.core.time.formatMoment
+import com.example.data.remote.DiagnosticReportDto
 import com.example.ui.theme.WawasanTheme
 
 /** The words of a self-test, the same in a person's own test and in the admin's reports. */
@@ -14,6 +17,7 @@ private val NAMES = mapOf(
     "network" to R.string.selftest_network,
     "backend" to R.string.selftest_backend,
     "authentication" to R.string.selftest_authentication,
+    "signin_service" to R.string.selftest_signin_service,
     "session" to R.string.selftest_session,
     "firebase" to R.string.selftest_cloud,
     "firestore" to R.string.selftest_data,
@@ -28,6 +32,7 @@ private val CODES = mapOf(
     "offline" to R.string.selftest_code_offline,
     "slow" to R.string.selftest_code_slow,
     "timeout" to R.string.selftest_code_timeout,
+    SelfTest.NEEDS_SIGN_IN to R.string.selftest_code_needs_sign_in,
     "no-token" to R.string.selftest_code_sign_in,
     "admin-session-missing" to R.string.selftest_code_admin_session,
     "no-permission" to R.string.selftest_code_no_permission,
@@ -64,6 +69,24 @@ fun statusColor(status: String): Color = when (status) {
     SelfTest.FAIL -> MaterialTheme.colorScheme.error
     SelfTest.WARNING -> WawasanTheme.colors.statusWarning
     else -> WawasanTheme.colors.textMuted
+}
+
+@Composable
+fun rowName(row: SelfTest.Row): String = row.ids.map { checkName(it) }.joinToString()
+
+/** What a guest copies: the fields the admin's report has, in words, and nothing about the person. */
+@Composable
+fun resultText(report: DiagnosticReportDto): String {
+    val rows = SelfTest.rows(report.checks).map { row ->
+        val why = if (row.status != SelfTest.PASS && row.error.isNotBlank()) " (${codeWords(row.error)})" else ""
+        "${rowName(row)}: ${stringResource(statusWord(row.status))}$why"
+    }
+    val head = listOf(
+        "${stringResource(R.string.selftest_title)}: Wawasan✘Order ${report.version} (${report.platform})",
+        "${report.model}, ${report.os}",
+        formatMoment(report.takenAt, isEnglish()),
+    )
+    return (head + rows).joinToString("\n")
 }
 
 /** A code in plain words; one without words (such as "HTTP 503") stays as it is. */

@@ -3,6 +3,9 @@
     <!-- "App diagnostics" and the admin's user reports; the same words as in Pu. -->
     <string name="selftest_title">Diagnostik app</string>
     <string name="selftest_disclosure">Menyemak app ini dan menghantar keputusan kepada admin: keputusan ujian, kod ralat, versi app, model telefon, versi sistem dan masa. Tiada kata laluan, token, mesej, lokasi atau butiran tempahan dihantar.</string>
+    <string name="selftest_disclosure_guest">Menyemak app ini tanpa akaun. Keputusan tidak dihantar kepada sesiapa. Jika perlu bantuan, salin dan hantar kepada kami.</string>
+    <string name="selftest_copy">Salin keputusan</string>
+    <string name="selftest_copied">Disalin</string>
     <string name="selftest_run">Jalankan diagnostik</string>
     <string name="selftest_pass">Lulus</string>
     <string name="selftest_fail">Gagal</string>
@@ -15,6 +18,7 @@
     <string name="selftest_resend">Hantar semula sekarang</string>
     <string name="selftest_network">Internet</string>
     <string name="selftest_backend">Server restoran</string>
+    <string name="selftest_signin_service">Servis log masuk</string>
     <string name="selftest_authentication">Log masuk</string>
     <string name="selftest_session">Sesi</string>
     <string name="selftest_cloud">Sambungan cloud</string>
@@ -27,6 +31,7 @@
     <string name="selftest_code_offline">Tiada internet</string>
     <string name="selftest_code_slow">Jawapan lambat</string>
     <string name="selftest_code_timeout">Tiada jawapan dalam masa</string>
+    <string name="selftest_code_needs_sign_in">Perlu log masuk</string>
     <string name="selftest_code_sign_in">Log masuk semula</string>
     <string name="selftest_code_admin_session">Sesi admin tamat. Log masuk semula</string>
     <string name="selftest_code_no_permission">Lokasi belum dibenarkan</string>

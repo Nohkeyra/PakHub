@@ -1,8 +1,10 @@
 package com.example.complete
 
+import android.content.ClipboardManager
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
+import com.example.data.remote.DiagnosticReportDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
 import androidx.compose.ui.test.performScrollToNode
@@ -1082,6 +1084,51 @@ class ScreensTest {
         save("43-diagnostik-belum-sampai")
         compose.onNodeWithText("Hantar semula sekarang").performClick()
         assertEquals(1, resent)
+    }
+
+    @Test
+    fun selfTestOfAGuestInTheDarkTheme() = selfTestOfAGuest(AppThemeMode.DARK, "43-diagnostik-tetamu-gelap")
+
+    @Test
+    fun selfTestOfAGuestInTheLightTheme() = selfTestOfAGuest(AppThemeMode.LIGHT, "43-diagnostik-tetamu-cerah")
+
+    private fun selfTestOfAGuest(theme: AppThemeMode, name: String) {
+        val results = SelfTest.GUEST_IDS.map { id ->
+            when (id) {
+                in SelfTest.ACCOUNT_IDS -> CheckResultDto(id, SelfTest.NOT_TESTED, SelfTest.NEEDS_SIGN_IN)
+                "location" -> CheckResultDto(id, SelfTest.NOT_TESTED, "no-permission")
+                "signin_service" -> CheckResultDto(id, SelfTest.FAIL, "offline")
+                else -> CheckResultDto(id, SelfTest.PASS)
+            }
+        }
+        val report = DiagnosticReportDto(
+            "11111111-2222-3333-4444-555555555555", "pakhub", "1.36.339", "android", "Google Pixel 7", "Android 16",
+            "2026-12-30T22:48:00.000Z", results,
+        )
+        show(theme) { SelfTestContent(results, isRunning = false, report = null, onRun = {}, onResend = {}, onBack = {}, isGuest = true, toCopy = report) }
+        plainWords()
+        save(name)
+        compose.onNodeWithTag("self_test_copy").performClick()
+        // The whole text, so anything added to it has to be looked at here first.
+        val copied = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        assertEquals(
+            """
+            Diagnostik app: Wawasan✘Order 1.36.339 (android)
+            Google Pixel 7, Android 16
+            31 Dis 26 · 6:48 AM
+            Internet: Lulus
+            Server restoran: Lulus
+            Servis log masuk: Gagal (Tiada internet)
+            Sambungan cloud: Lulus
+            Notifikasi: Lulus
+            Lokasi: Tak diuji (Lokasi belum dibenarkan)
+            Menu: Lulus
+            Storan telefon ini: Lulus
+            Versi app: Lulus
+            Log masuk, Sesi, Data akaun anda: Tak diuji (Perlu log masuk)
+            """.trimIndent(),
+            copied,
+        )
     }
 
     private val selfTestResults = SelfTest.IDS.map { id ->
