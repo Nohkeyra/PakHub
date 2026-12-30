@@ -65,6 +65,8 @@ import com.example.domain.booking.MenuDish
 import com.example.feature.dish3d.DishApart
 import com.example.feature.dish3d.DishCache
 import com.example.feature.dish3d.DishCrumbs
+import com.example.feature.dish3d.DishEgg
+import com.example.feature.dish3d.DishEggScene
 import com.example.feature.dish3d.DishFrame
 import com.example.feature.dish3d.DishMotion
 import com.example.feature.dish3d.DishMotion.Companion.mix
@@ -85,7 +87,7 @@ import kotlinx.coroutines.delay
 /**
  * What the menu leaves out of a dish, in a card as large as its words; a long press on the dish opens it.
  * Null in place of [onToggle] leaves the button out.
- * A dish that was cut into its parts comes apart above the card; the others only lean with the phone.
+ * A dish that was cut into its parts comes apart above the card, an egg cracks over the fried egg; the others only lean with the phone.
  */
 @Composable
 internal fun DishPopUp(
@@ -106,8 +108,10 @@ internal fun DishPopUp(
     BackHandler(onBack = close)
     val assets = LocalContext.current.assets
     val pieces = remember(dish.image) { DishPieces.find(assets, dish.image)?.let { DishCache.pieces(assets, it) } }
+    val isEgg = DishEgg.isFor(dish.image)
     LaunchedEffect(apart, pieces) {
         apart.setPieceCount(pieces?.pieces?.size ?: 1)
+        apart.fixedOpenMs = DishEgg.OPEN_MS.takeIf { isEgg }
     }
     val instant = rememberInstant()
     val lean by rememberLean(isStill = instant)
@@ -150,7 +154,8 @@ internal fun DishPopUp(
             dish.category,
             modifier
                 .graphicsLayer {
-                    alpha = 1 - smooth((apart.open - 0.004f) / 0.07f)
+                    // The fried egg stays on its plate while the other egg cracks above it.
+                    alpha = if (isEgg) 1f else 1 - smooth((apart.open - 0.004f) / 0.07f)
                     translationX = 12.dp.toPx() * lean.x
                     translationY = 12.dp.toPx() * lean.y
                 }
@@ -174,7 +179,7 @@ internal fun DishPopUp(
         val density = LocalDensity.current
         val frame = remember(constraints, cardHeight, plate, rise) {
             with(density) { apartFrame(maxWidth.toPx(), maxHeight.toPx(), cardHeight.toFloat(), plate.toPx(), rise.toPx()) }
-        }.takeIf { pieces != null && !isLow && !isPictureMissing && !apart.isUnavailable }
+        }.takeIf { (pieces != null || isEgg) && !isLow && !isPictureMissing && !apart.isUnavailable }
         val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         // Nothing of the menu shines through behind the names of the parts.
         val stage = MaterialTheme.colorScheme.background
@@ -262,7 +267,11 @@ internal fun DishPopUp(
                 }
                 if (!isLow) {
                     val size = Modifier.size(plate * 1.2f, if (isPictureMissing) 112.dp else plate)
-                    if (frame == null) picture(size.keepTaps()) else picture(size.partsOf(name, pieces!!, apart))
+                    if (frame == null) {
+                        picture(size.keepTaps())
+                    } else {
+                        picture(if (pieces != null) size.partsOf(name, pieces, apart) else size.cracks(name, apart))
+                    }
                 }
                 IconButton(onClick = close, modifier = Modifier.align(Alignment.TopEnd).padding(top = rise + 8.dp, end = 8.dp)) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.documents_detail_close), tint = WawasanTheme.colors.textMuted)
@@ -286,6 +295,16 @@ internal fun DishPopUp(
                 )
                 DishNames(pieces, view(), { shown })
             }
+            if (frame != null && isEgg) {
+                val tilt = with(density) { 9.dp.toPx() }
+                DishStageGlow(frame, { apart.open }, isDark, MaterialTheme.colorScheme.primary)
+                DishEggScene(
+                    apart,
+                    // Where the card has carried the plate to.
+                    centre = { Offset(frame.plateX + tilt * lean.x, frame.plateY + frame.cardDown * smooth(apart.open / 0.6f) + tilt * lean.y) },
+                    picture = frame.picture,
+                )
+            }
         }
     }
 }
@@ -298,6 +317,16 @@ private fun Modifier.partsOf(name: String, pieces: DishPieces, apart: DishApart)
     val action = stringResource(if (apart.isWanted) R.string.dish_together else R.string.dish_apart)
     return testTag("dish_parts").semantics {
         contentDescription = description
+        if (apart.isReady) onClick(action) { apart.toggle(); true }
+    }
+}
+
+/** The same for the egg, which has no parts to read out. */
+@Composable
+private fun Modifier.cracks(name: String, apart: DishApart): Modifier {
+    val action = stringResource(if (apart.isWanted) R.string.dish_together else R.string.dish_apart)
+    return testTag("dish_parts").semantics {
+        contentDescription = name
         if (apart.isReady) onClick(action) { apart.toggle(); true }
     }
 }
