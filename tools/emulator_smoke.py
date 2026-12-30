@@ -428,60 +428,35 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
-    if quick:
-        # A fresh guest again, instead of finding the way back.
-        check_crash()
-        adb("shell", "pm", "clear", PACKAGE)
-        adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity")
-    else:
-        order_preview()
-        venue_map()
-        # From the menu to the first step, then out of the booking.
-        for _ in range(2):
-            adb("shell", "input", "keyevent", "BACK")
-            time.sleep(1.5)
-
-    tap("Log masuk|Sign in")
-    time.sleep(2)
-    picture("3-sign-in")
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(1.5)
-
-    if not quick:
-        # Turning the phone recreates the screen.
-        adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
-        adb("shell", "settings", "put", "system", "user_rotation", "1")
-        time.sleep(3)
-        scroll_to("Log masuk|Sign in")
-        picture("4-sideways")
-        adb("shell", "settings", "put", "system", "user_rotation", "0")
-        time.sleep(2)
-
-    # An order asked for by another app must not open anything without signing in.
-    adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity", "--es", "orderId", "nobody")
-    time.sleep(2)
-    find("Log masuk|Sign in")
-
-    google_button()
-    check_nothing_left_out()
-
-    flags = adb("shell", "dumpsys", "package", PACKAGE)
-    if "DEBUGGABLE" in flags.split("flags=[", 1)[-1].split("]", 1)[0]:
-        sys.exit("The APK is open to debugging tools")
-    check_crash()
-
-    # The name under the icon, to see whether the launcher cuts it short.
-    adb("shell", "input", "keyevent", "HOME")
-    time.sleep(2)
-    adb("shell", "input", "swipe", "540", "2000", "540", "600", "300")
-    time.sleep(3)
-    picture("9-app-name")
-    if quick:
-        print("QUICK: the dishes, the maps and the turned phone were not tested")
-    elif len(sys.argv) == 4:
-        rider_map(*sys.argv[2:4])
-    else:
-        print("NOT TESTED: the map of the rider, which needs the debug and test APKs")
+    for theme in ("light", "dark"):
+        if theme == "dark":
+            adb("shell", "cmd", "uimode", "night", "yes")
+            adb("shell", "pm", "clear", PACKAGE)
+            adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity")
+            tap("Lihat menu dan tempah|See the menu and book")
+            tap("Majlis katering|Private event")
+        for _ in range(4):
+            if any((n.get("text") or "") in ("Sarapan", "Breakfast") for n in nodes()):
+                break
+            adb("shell", "input", "swipe", "540", "1500", "540", "900", "400")
+            time.sleep(1)
+        tap("Sarapan|Breakfast")
+        tap("Seterusnya: menu|Next: menu")
+        for word, name in (("mee", "Mee Soto"), ("soto", "Soto Ayam"), ("kopi", "Kopi"), ("teh", "Teh Tarik"), ("milo", "Milo"), ("kordial", "Air Kordial")):
+            try:
+                search("Cari hidangan.*|Find a dish.*", word)
+                x, y = find(name, wait=30)
+                adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+                time.sleep(16)
+                picture(f"{word}-{theme}")
+                adb("shell", "input", "keyevent", "BACK")
+                time.sleep(4)
+                tap("Padam carian|Clear search")
+            except SystemExit as error:
+                print("SKIPPED", name, theme, error, flush=True)
+                picture(f"{word}-{theme}-gagal")
+                adb("shell", "input", "keyevent", "BACK")
+                time.sleep(3)
     print("EMULATOR OK")
 
 

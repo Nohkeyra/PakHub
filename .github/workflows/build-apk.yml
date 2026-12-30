@@ -332,6 +332,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -367,6 +369,14 @@ jobs:
           script: |
             python3 tools/emulator_smoke.py "$(find . -maxdepth 2 -name '*.apk' ! -path './map-test/*' | head -n 1)" $(if [ "$FULL_TEST" = true ]; then echo map-test/debug/app-debug.apk map-test/androidTest/debug/app-debug-androidTest.apk; else echo --quick; fi)
             killall -INT crashpad_handler || true
+
+      - name: Push pictures
+        if: always()
+        run: |
+          sudo apt-get install -y imagemagick > /dev/null
+          mkdir -p out && for f in emulator-pictures/*.png; do convert "$f" -resize 50% -quality 88 "out/$(basename "${f%.png}").jpg" || true; done
+          cd out && git init -q && git checkout -qb semak/lima-gambar-out && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm pictures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" semak/lima-gambar-out
 
       - name: Upload emulator pictures
         if: always()
