@@ -145,7 +145,7 @@
     <string name="finance_waiting">Waiting</string>
     <string name="finance_unanswered">Not confirmed</string>
     <string name="finance_declined">Declined</string>
-    <string name="finance_hint_none">We email them once to ask for their yes.</string>
+    <string name="finance_hint_none">We’ll email them once to ask them to confirm.</string>
     <string name="finance_hint_accepted">Invoices go here, with a copy to you.</string>
     <string name="finance_hint_waiting">They have not confirmed yet. Until then, invoices go to you.</string>
     <string name="finance_hint_declined">Invoices go to you. Use another finance email in your profile.</string>
