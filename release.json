@@ -2,10 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "System health for the admin: checks the server and this phone, sends test email and notification, and shows app errors"
+      "The app now follows your phone's language",
+      "Settings: choose \"System\" for colours and language"
     ],
     "ms": [
-      "Kesihatan sistem untuk admin: semak server dan telefon ini, hantar e-mel dan notifikasi ujian, dan tunjuk ralat app"
+      "App sekarang ikut bahasa telefon",
+      "Tetapan: pilih \"Ikut sistem\" untuk tema dan bahasa"
     ]
   }
 }

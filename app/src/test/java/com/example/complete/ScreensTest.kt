@@ -559,7 +559,7 @@ class ScreensTest {
 
     @Test
     fun settings() {
-        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") }
+        show { SettingsScreen(UiPreferences(chosenLanguage = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") }
         compose.waitForFiles()
         save("3A-tetapan")
     }
@@ -569,7 +569,7 @@ class ScreensTest {
         ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("wawasan_device", Context.MODE_PRIVATE)
             .edit().putBoolean("push_enabled", true).commit()
         val account = AccountSettings(isAdmin = false, muted = emptySet(), onNotice = { _, _ -> true })
-        show { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, account, version = "1.0") }
+        show { SettingsScreen(UiPreferences(chosenLanguage = AppLanguage.BAHASA_MELAYU), {}, {}, account, version = "1.0") }
         compose.waitForFiles()
         save("3C-tetapan-pelanggan")
     }

@@ -47,11 +47,11 @@ class AppViewModel(
     }
 
     fun toggleThemeMode() = changePreferences {
-        it.copy(themeMode = if (it.themeMode == AppThemeMode.DARK) AppThemeMode.LIGHT else AppThemeMode.DARK)
+        it.copy(themeMode = if (it.themeMode.isDark()) AppThemeMode.LIGHT else AppThemeMode.DARK)
     }
 
     fun toggleLanguage() = changePreferences {
-        it.copy(language = if (it.language == AppLanguage.ENGLISH) AppLanguage.BAHASA_MELAYU else AppLanguage.ENGLISH)
+        it.copy(chosenLanguage = if (it.language == AppLanguage.ENGLISH) AppLanguage.BAHASA_MELAYU else AppLanguage.ENGLISH)
     }
 
     fun verifySessionWithBackend() {

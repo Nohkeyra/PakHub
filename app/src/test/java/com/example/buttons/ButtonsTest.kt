@@ -195,7 +195,7 @@ class ButtonsTest {
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasClickAction()
 
     private var shownTheme: AppThemeMode? = null
-    private var preferences by mutableStateOf(UiPreferences(language = AppLanguage.BAHASA_MELAYU))
+    private var preferences by mutableStateOf(UiPreferences(chosenLanguage = AppLanguage.BAHASA_MELAYU))
     private var lastDraft: BookingDraft? = null
 
     private fun press(text: String) {

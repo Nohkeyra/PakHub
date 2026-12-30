@@ -9,7 +9,6 @@ import com.example.WawasanApplication
 import com.example.core.localization.AppLanguage
 import com.example.domain.model.OrderRecord
 import com.example.feature.lock.AppLock
-import com.example.ui.theme.AppThemeMode
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -173,7 +172,7 @@ object OrderWidgets {
         val preferences = (context.applicationContext as WawasanApplication).appContainer.preferencesRepository.preferences.first()
         return WidgetView(
             content = content,
-            isDark = preferences.themeMode == AppThemeMode.DARK,
+            isDark = preferences.themeMode.isDark(),
             language = preferences.language,
             isPrivate = AppLock.isEnabled(context),
         )
