@@ -63,7 +63,15 @@ object OrderNotifications {
         if (status in ENDED) manager.cancel(deliveryId)
         manager.notify(
             messageId.hashCode(),
-            builder(context, orderId, AppPlace.INBOX.takeIf { status == InboxMessageDto.RESTAURANT })
+            builder(
+                context,
+                orderId,
+                when {
+                    data["type"] == "operational_exception" -> AppPlace.HEALTH
+                    status == InboxMessageDto.RESTAURANT -> AppPlace.INBOX
+                    else -> null
+                },
+            )
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

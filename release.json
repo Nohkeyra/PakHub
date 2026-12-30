@@ -2,10 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Rose syrup in drinks now pours as a glossy red ribbon, and liquids look smoother"
+      "System health for the admin: checks the server and this phone, sends test email and notification, and shows app errors"
     ],
     "ms": [
-      "Sirap ros dalam minuman kini tuangan merah berkilat, dan cecair nampak lebih licin"
+      "Kesihatan sistem untuk admin: semak server dan telefon ini, hantar e-mel dan notifikasi ujian, dan tunjuk ralat app"
     ]
   }
 }

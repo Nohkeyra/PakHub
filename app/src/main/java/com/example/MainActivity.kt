@@ -92,7 +92,9 @@ class MainActivity : ComponentActivity() {
 
     private fun readRequest(intent: Intent) {
         requestedOrderId = orderIdFrom(intent)
+        // The server's own alert arrives with its action beside the message when the app was closed.
         requestedPlace = AppPlace.of(intent.getStringExtra(EXTRA_PLACE))
+            ?: AppPlace.HEALTH.takeIf { intent.getStringExtra("action") == "diagnostics" }
         saveWidgetPosition(intent)
     }
 
@@ -187,7 +189,8 @@ class MainActivity : ComponentActivity() {
                 AppShortcuts.show(applicationContext, places, uiPrefs.language)
             }
             LaunchedEffect(signedInUid, adminState) {
-                if (signedInUid != null && adminState is AdminVerificationState.NotAdmin) PushManager.nameDevice(applicationContext)
+                val isKnown = adminState is AdminVerificationState.NotAdmin || adminState is AdminVerificationState.AdminVerified
+                if (signedInUid != null && isKnown) PushManager.nameDevice(applicationContext)
             }
 
             LocalizedContent(uiPrefs.language, uiPrefs.textSize.scale) {

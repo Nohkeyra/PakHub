@@ -106,6 +106,9 @@ class AppUpdates(
         }
     }
 
+    /** For System health: the newer version's name, "" when this one is the newest, null when it could not ask. */
+    suspend fun newer(): String? = latest()?.let { if (it.versionCode > installed) it.versionName else "" }
+
     fun later() {
         val release = _state.value.release ?: return
         job?.cancel()

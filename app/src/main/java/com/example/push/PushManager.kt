@@ -9,6 +9,7 @@ import com.example.WawasanApplication
 import com.example.data.remote.PAKHUB
 import com.example.data.remote.PushTokenDto
 import com.example.data.remote.PushTopicDto
+import com.example.data.remote.TestPushDto
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.failureOf
 import com.google.firebase.Firebase
@@ -27,6 +28,7 @@ object PushManager {
     private const val KEY_ENABLED = "push_enabled"
     private const val KEY_ADMIN = "push_admin"
     private const val KEY_NAMED = "push_named"
+    private const val KEY_ALERTS = "push_alerts"
 
     private fun preferences(context: Context) = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
@@ -74,14 +76,17 @@ object PushManager {
     }
 
     /**
-     * The server sends the delivery progress only to a device that it knows as PakHub. Phones that turned
-     * notifications on before that, or before the server learned it, register once more.
+     * The server sends the delivery progress only to a device that it knows as PakHub, and its own alerts
+     * only to the phone saved on an admin's account. Phones that turned notifications on before the server
+     * learned either of these register once more.
      */
     suspend fun nameDevice(context: Context) {
         val kept = preferences(context)
-        if (!isEnabled(context) || kept.getBoolean(KEY_ADMIN, false) || kept.getBoolean(KEY_NAMED, false)) return
+        if (!isEnabled(context)) return
+        val isAdmin = kept.getBoolean(KEY_ADMIN, false)
+        if (kept.getBoolean(if (isAdmin) KEY_ALERTS else KEY_NAMED, false)) return
         try {
-            register(context, Firebase.messaging.token.await(), isAdmin = false)
+            register(context, Firebase.messaging.token.await(), isAdmin)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -89,10 +94,26 @@ object PushManager {
         }
     }
 
+    /** A test notification from the server to this phone alone. Null on success. */
+    suspend fun sendTest(context: Context, title: String, body: String): AdminActionResult.Failure? = try {
+        val container = (context.applicationContext as WawasanApplication).appContainer
+        val token = Firebase.messaging.token.await()
+        container.authedCaller.call {
+            container.operationsApi.testPush(TestPushDto(target = "token", token = token, title = title, body = body), it)
+        } as? AdminActionResult.Failure
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        failureOf(e)
+    }
+
     private suspend fun register(context: Context, token: String, isAdmin: Boolean): AdminActionResult.Failure? {
         val container = (context.applicationContext as WawasanApplication).appContainer
         val result = container.authedCaller.call { bearer ->
             if (isAdmin) {
+                // The topic brings new orders; the saved phone is what the server's own alerts go to.
+                val saved = container.operationsApi.savePushToken(PushTokenDto(token), bearer)
+                preferences(context).edit().putBoolean(KEY_ALERTS, saved.isSuccessful).apply()
                 container.operationsApi.subscribeToTopic(PushTopicDto(token, ADMIN_TOPIC), bearer)
             } else {
                 container.operationsApi.savePushToken(PushTokenDto(token), bearer).also {

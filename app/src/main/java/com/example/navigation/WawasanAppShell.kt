@@ -59,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,6 +124,7 @@ import com.example.domain.delivery.arrivesAt
 import com.example.feature.documents.OrderExtraActions
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.menuadmin.MenuAdminScreen
+import com.example.core.diagnostics.CrashLog
 import com.example.feature.more.DiagnosticsScreen
 import com.example.feature.more.MoreMenu
 import com.example.feature.more.shareOrdersCsv
@@ -209,6 +211,8 @@ fun WawasanAppShell(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    // A crash report says which screen it was on.
+    SideEffect { CrashLog.screen = currentRoute.orEmpty() }
     val isAdmin = session.adminState is AdminVerificationState.AdminVerified
 
     // Do not compose either role workspace until the backend classifies this identity.
@@ -332,6 +336,7 @@ fun WawasanAppShell(
             AppPlace.BOOKING -> navigateToTopLevel(WawasanDestination.Booking)
             AppPlace.CALENDAR -> navigateToTopLevel(WawasanDestination.Calendar)
             AppPlace.DOCUMENTS -> navigateToTopLevel(WawasanDestination.Documents)
+            AppPlace.HEALTH -> navController.navigate(WawasanDestination.Diagnostics.route) { launchSingleTop = true }
             AppPlace.WAITING -> {
                 openFilter = DocumentFilter.PENDING
                 navigateToTopLevel(WawasanDestination.Documents)
@@ -875,7 +880,7 @@ fun WawasanAppShell(
                                         launchSingleTop = true
                                     }
                                 }
-                            } else { DiagnosticsScreen(container, goBack) 
+                            } else { DiagnosticsScreen(container, english, goBack) 
                             }
                         }
                         composable(WawasanDestination.Profile.route) {
