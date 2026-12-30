@@ -447,6 +447,25 @@ def main():
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
 
+    tap("Bantuan dan tetapan|Help and settings")
+    for _ in range(12):
+        if any(re.fullmatch("Diagnostik app|App diagnostics", n.get("text") or "") for n in nodes()):
+            break
+        adb("shell", "input", "swipe", "540", "1500", "540", "600", "300")
+        time.sleep(1)
+    picture("5-settings")
+    tap("Diagnostik app|App diagnostics")
+    tap("Jalankan diagnostik|Run diagnostics")
+    find("Salin keputusan|Copy result")
+    picture("6-guest-test")
+    print("RESULT", [n.get("text") for n in nodes() if n.get("text")], flush=True)
+    tap("Salin keputusan|Copy result")
+    find("Disalin|Copied")
+    picture("7-copied")
+    for _ in range(2):
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1.5)
+
     if not quick:
         # Turning the phone recreates the screen.
         adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")

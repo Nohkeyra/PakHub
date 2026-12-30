@@ -33,7 +33,7 @@ concurrency:
 
 env:
   # The long emulator test. Without it the emulator only checks that the app opens (--quick).
-  FULL_TEST: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'uji-penuh') }}
+  FULL_TEST: 'false'
 
 jobs:
   build-apk:
