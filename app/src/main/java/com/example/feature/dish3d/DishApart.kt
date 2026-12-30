@@ -53,6 +53,9 @@ internal class DishApart(private val scope: CoroutineScope) {
         pieceCount = count.coerceAtLeast(1)
     }
 
+    /** A dish with its own story, such as the cracking egg, says how long it takes to open. */
+    var fixedOpenMs: Int? = null
+
     /** Everything is where it was placed, so the names fit. */
     val isAtRest get() = isWanted && open >= DishMotion.APART
 
@@ -130,6 +133,7 @@ internal class DishApart(private val scope: CoroutineScope) {
     }
 
     private fun expandDurationMs(): Int {
+        fixedOpenMs?.let { return it }
         val share = ((pieceCount - MIN_PIECES).toFloat() / (MAX_PIECES - MIN_PIECES))
             .coerceIn(0f, 1f)
         return (MIN_EXPAND_MS + (MAX_EXPAND_MS - MIN_EXPAND_MS) * share).roundToInt()
