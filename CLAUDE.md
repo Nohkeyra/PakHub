@@ -71,7 +71,7 @@ These hold for every version, whatever the app looks like at the time.
 - GitHub Actions builds every pull request and `main`, about 20 minutes. The APK is the artifact `pakhub-apk`.
 - **Noh pays nothing for GitHub.** The repository is public, so Actions minutes are free. Still test here first (it is faster), and never propose a paid limit.
 - **The app runs in the container itself** (`tools/emulator.sh`, then `tools/emulator_smoke.py`): slow, but free and with real pictures. Try a change there before GitHub sees it.
-- On GitHub the emulator (`tools/emulator_smoke.py`, 20 minutes more) runs on every `main` build before it publishes: a failed run publishes nothing. On a pull request it runs only with the label `uji-penuh` added before the push, or by hand.
+- On GitHub the emulator runs on every build. The quick run (`tools/emulator_smoke.py --quick`) gates the release: if the app does not open, nothing is published. The full run (20 minutes more: dishes, maps, turned phone) runs with the label `uji-penuh` added before the push, or by hand; every version with a new screen or flow gets it first.
 - `ScreensTest` writes pictures to `app/build/screens`. Look at them after a visual change.
 - **A dish comes apart only into ingredients that look like the real thing** (Noh, 25 Dec 2026). Compare each one with photos of it before building. What another ingredient covers is not made up: ask Noh for a picture of the ingredient by itself.
 - Components live in `core/designsystem`; use or extend them there, not copies in a screen. `StandardTest` and `DesignGridTest` compare them with the record.
