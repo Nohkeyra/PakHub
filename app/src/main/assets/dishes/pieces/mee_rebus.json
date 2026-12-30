@@ -45,7 +45,12 @@
     ],
     "mee_rebus_gravy": [
       1,
-      80
+      96
+    ],
+    "dried_shrimp": [
+      1,
+      40,
+      "mee_rebus_gravy"
     ]
   },
   "pieces": [

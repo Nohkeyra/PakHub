@@ -73,6 +73,7 @@ private val NAMES = mapOf(
     "batter_crumbs" to R.string.part_batter_crumbs,
     "bean_sprouts" to R.string.part_bean_sprouts,
     "beef" to R.string.part_beef,
+    "belacan" to R.string.part_belacan,
     "bell_pepper" to R.string.part_bell_pepper,
     "berlada_sauce" to R.string.part_berlada_sauce,
     "bihun_noodles" to R.string.part_bihun_noodles,

@@ -101,7 +101,7 @@ class DishPiecesTest {
             val dish = DishPieces.read(context.assets, name)
             assertEquals(name, dish.vessel.isBowl, dish.vessel.gravy != null)
             val named = dish.pieces.mapNotNull { it.name }
-            val inBowl = dish.labels.map { it.part } - named.toSet()
+            val inBowl = dish.labels.map { it.part }.toSet() - named.toSet()
             // Teh tarik and Milo pour their condensed milk, so it has a name and no part.
             val poured = name == "teh_tarik" || name == "milo"
             assertEquals(name, if (dish.vessel.isBowl || poured) 1 else 0, inBowl.size)
@@ -110,7 +110,8 @@ class DishPiecesTest {
 
     /**
      * What a guest with an allergy looks for. The Hub's dishRiseLayout.test.ts keeps the same list. The owner confirmed the
-     * first six on 31 Dec 2026; the others stand in the menu text, in the name of the dish, or were already named in one app.
+     * first six on 31 Dec 2026; the others stand in the menu text, in the name of the dish, were already named in one app, or
+     * are in most published recipes: ghee, belacan in Asam Pedas, dried shrimp in Lontong, Mee Siam and Mee Rebus.
      */
     @Test
     fun `what a guest may not be able to eat has its name`() {
@@ -119,7 +120,10 @@ class DishPiecesTest {
             "nasi_goreng_kampung" to listOf("sambal_belacan", "anchovies", "fried_egg"),
             "bihun_goreng" to listOf("omelette"),
             "rojak_singapore" to listOf("egg", "tofu", "petis_sauce", "peanuts", "cakoi"),
-            "lontong_singapore" to listOf("egg", "tofu"),
+            "lontong_singapore" to listOf("egg", "tofu", "dried_shrimp"),
+            "mee_siam" to listOf("egg", "tofu", "dried_shrimp"),
+            "mee_rebus" to listOf("egg", "tofu", "dried_shrimp"),
+            "asam_pedas" to listOf("fish", "belacan"),
             "nasi_lemak_sambal_sotong" to listOf("anchovies", "squid", "egg", "peanuts"),
             "pucuk_paku_masak_lemak" to listOf("dried_shrimp"),
             "kerabu" to listOf("sambal_belacan", "anchovies"),

@@ -36,6 +36,11 @@
     "mee_siam_noodles": [
       1,
       220
+    ],
+    "dried_shrimp": [
+      -1,
+      82,
+      "mee_siam_noodles"
     ]
   },
   "pieces": [
