@@ -17,6 +17,7 @@
     <!-- Language & Theme -->
     <string name="theme_to_light">Tukar ke cerah</string>
     <string name="theme_to_dark">Tukar ke gelap</string>
+    <string name="follow_system">Ikut sistem</string>
     <string name="theme_dark">Gelap</string>
     <string name="theme_light">Cerah</string>
     <string name="language_en">English</string>
