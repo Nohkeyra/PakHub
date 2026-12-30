@@ -118,3 +118,18 @@ fun <T> WawasanSegments(
         }
     }
 }
+
+/** How far along something is: filled pieces on a quiet track. */
+@Composable
+fun StepsBar(count: Int, filled: Int, modifier: Modifier = Modifier, track: Color = WawasanTheme.colors.surfaceElevated) {
+    Row(modifier = modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(count) { index ->
+            val color by animateColorAsState(
+                if (index < filled) WawasanTheme.colors.accentFill else track,
+                tween(WawasanMotion.STANDARD),
+                label = "step",
+            )
+            Box(Modifier.weight(1f).fillMaxHeight().background(color, CircleShape))
+        }
+    }
+}
