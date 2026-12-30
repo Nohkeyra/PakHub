@@ -445,13 +445,15 @@ def main():
         tap("Seterusnya: menu|Next: menu")
         if theme == "light":
             tap("Tukar ke cerah|Switch to light")
-        for word, name in (("kordial", "Air Kordial"), ("soto", "Mee Soto"), ("kopi", "Kopi"), ("teh", "Teh Tarik")):
+        for word, name in (("soto", "Mee Soto"), ("nescafe", "Nescafe"), ("soto", "Soto Ayam"), ("milo", "Milo")):
             try:
                 search("Cari hidangan.*|Find a dish.*", word)
+                adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
+                time.sleep(1)
                 x, y = find(name, wait=40)
                 adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
                 time.sleep(16)
-                picture(f"{word}-{theme}")
+                picture(f"{name}-{theme}".replace(" ", "_"))
                 adb("shell", "input", "keyevent", "BACK")
                 time.sleep(4)
                 tap("Padam carian|Clear search")
