@@ -21,7 +21,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -132,7 +134,9 @@ private fun languageName(language: AppLanguage?): Int = when (language) {
 
 @Composable
 private fun <T> Choice(choices: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit) {
-    WawasanSegments(choices, chosen, onChoose) { stringResource(label(it)) }
+    // Three names side by side do not fit a phone once the text is large.
+    val isStacked = LocalDensity.current.fontScale >= 1.3f && LocalConfiguration.current.screenWidthDp < 600
+    WawasanSegments(choices, chosen, onChoose, isStacked = isStacked) { stringResource(label(it)) }
 }
 
 @Composable

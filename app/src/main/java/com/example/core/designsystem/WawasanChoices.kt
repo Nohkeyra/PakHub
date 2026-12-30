@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -74,58 +75,46 @@ fun <T> WawasanSegments(
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,
     isOnCard: Boolean = true,
+    /** One under the other, where large text would be cut inside a word side by side. */
+    isStacked: Boolean = false,
     label: @Composable (T) -> String,
 ) {
     val track = if (isOnCard) WawasanTheme.colors.surfaceElevated else MaterialTheme.colorScheme.surface
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(track, MaterialTheme.shapes.large)
-            .padding(4.dp)
-            .height(IntrinsicSize.Min)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        choices.forEach { choice ->
-            val isChosen = choice == chosen
-            val ground by animateColorAsState(
-                WawasanTheme.colors.accentFill.copy(alpha = if (isChosen) 1f else 0f),
-                tween(WawasanMotion.QUICK),
-                label = "segment",
+    val surround = modifier
+        .fillMaxWidth()
+        .background(track, MaterialTheme.shapes.large)
+        .padding(4.dp)
+    val segment: @Composable (T, Modifier) -> Unit = { choice, place ->
+        val isChosen = choice == chosen
+        val ground by animateColorAsState(
+            WawasanTheme.colors.accentFill.copy(alpha = if (isChosen) 1f else 0f),
+            tween(WawasanMotion.QUICK),
+            label = "segment",
+        )
+        Box(
+            modifier = place
+                .clip(MaterialTheme.shapes.large)
+                .background(ground)
+                .selectable(isChosen, role = Role.RadioButton) { onChoose(choice) }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label(choice),
+                style = MaterialTheme.typography.titleSmall,
+                color = if (isChosen) WawasanTheme.colors.onAccentFill else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
             )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(MaterialTheme.shapes.large)
-                    .background(ground)
-                    .selectable(isChosen, role = Role.RadioButton) { onChoose(choice) }
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label(choice),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (isChosen) WawasanTheme.colors.onAccentFill else MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
     }
-}
-
-/** How far along something is: filled pieces on a quiet track. */
-@Composable
-fun StepsBar(count: Int, filled: Int, modifier: Modifier = Modifier, track: Color = WawasanTheme.colors.surfaceElevated) {
-    Row(modifier = modifier.fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(count) { index ->
-            val color by animateColorAsState(
-                if (index < filled) WawasanTheme.colors.accentFill else track,
-                tween(WawasanMotion.STANDARD),
-                label = "step",
-            )
-            Box(Modifier.weight(1f).fillMaxHeight().background(color, CircleShape))
+    if (isStacked) {
+        Column(surround.selectableGroup(), Arrangement.spacedBy(4.dp)) {
+            choices.forEach { segment(it, Modifier.fillMaxWidth()) }
+        }
+    } else {
+        Row(surround.height(IntrinsicSize.Min).selectableGroup(), Arrangement.spacedBy(4.dp)) {
+            choices.forEach { segment(it, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
 }
