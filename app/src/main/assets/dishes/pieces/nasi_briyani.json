@@ -28,6 +28,11 @@
     "briyani_rice": [
       -1,
       110
+    ],
+    "ghee": [
+      -1,
+      196,
+      "briyani_rice"
     ]
   },
   "pieces": [

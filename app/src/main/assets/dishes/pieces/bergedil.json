@@ -32,6 +32,15 @@
     "sambal_kicap": [
       -1,
       88
+    ],
+    "egg_coating": [
+      1,
+      352,
+      "patty"
+    ],
+    "beef": [
+      -1,
+      156
     ]
   },
   "pieces": [
@@ -118,7 +127,8 @@
         304,
         224
       ],
-      "relief": 14
+      "relief": 14,
+      "name": "beef"
     },
     {
       "kind": "puff",

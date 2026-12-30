@@ -75,8 +75,11 @@ internal class DishPieces(
         val tiltX: Float, val tiltY: Float, val tiltZ: Float, val wait: Float,
     )
 
-    /** A name beside the dish: on the right or the left, at a height above the plate. */
-    class Label(val name: String, val isRight: Boolean, val height: Float)
+    /**
+     * A name beside the dish: on the right or the left, at a height above the plate. Its line runs to [part], which is
+     * another one where the ingredient is worked into it, such as the ghee in the rice.
+     */
+    class Label(val name: String, val isRight: Boolean, val height: Float, val part: String = name)
 
     companion object {
         const val PICTURE = 512f
@@ -110,8 +113,8 @@ internal class DishPieces(
                 ),
                 pieces = json.getJSONArray("pieces").let { list -> List(list.length()) { piece(list.getJSONObject(it)) } },
                 labels = labels.keys().asSequence().map { key ->
-                    val (side, height) = labels.getJSONArray(key).floats().toList()
-                    Label(key, isRight = side > 0, height)
+                    val label = labels.getJSONArray(key)
+                    Label(key, isRight = label.getDouble(0) > 0, label.getDouble(1).toFloat(), part = label.optString(2).ifEmpty { key })
                 }.toList(),
                 isCalm = json.optInt("calm") == 1,
                 pour = json.optJSONObject("pour")?.let { pour ->

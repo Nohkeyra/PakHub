@@ -2,10 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Cleaner ingredients when a dish or drink opens: condensed milk, soto broth and cordial"
+      "Dishes name every ingredient a guest with an allergy looks for: prawns, belacan, egg, anchovies, tofu, oyster sauce, ghee",
+      "Settings: switch the opening sound on or off"
     ],
     "ms": [
-      "Bahan lebih kemas bila hidangan atau minuman dibuka: susu pekat, kuah soto dan kordial"
+      "Hidangan sebut semua bahan yang tetamu alahan cari: udang, belacan, telur, ikan bilis, tauhu, sos tiram, minyak sapi",
+      "Tetapan: hidupkan atau tutup bunyi pembuka"
     ]
   }
 }

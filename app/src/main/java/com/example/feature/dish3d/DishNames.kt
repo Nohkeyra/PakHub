@@ -42,7 +42,7 @@ internal fun DishNames(dish: DishPieces, view: DishView, shown: () -> Float, mod
             )
             val side = if (label.isRight) 1 else -1
             val from = (if (label.isRight) size.width - edge - text.size.width else edge + text.size.width) - side * 6.dp.toPx()
-            val (toX, toY) = motion.anchor(label.name, view)
+            val (toX, toY) = motion.anchor(label.part, view)
             val whole = Path().apply {
                 moveTo(from, y)
                 // A part right beside its name needs no bend.
@@ -73,6 +73,7 @@ private val NAMES = mapOf(
     "batter_crumbs" to R.string.part_batter_crumbs,
     "bean_sprouts" to R.string.part_bean_sprouts,
     "beef" to R.string.part_beef,
+    "belacan" to R.string.part_belacan,
     "bell_pepper" to R.string.part_bell_pepper,
     "berlada_sauce" to R.string.part_berlada_sauce,
     "bihun_noodles" to R.string.part_bihun_noodles,
@@ -102,12 +103,15 @@ private val NAMES = mapOf(
     "dhal_curry" to R.string.part_dhal_curry,
     "dried_shrimp" to R.string.part_dried_shrimp,
     "egg" to R.string.part_egg,
+    "egg_coating" to R.string.part_egg_coating,
+    "egg_filling" to R.string.part_egg_filling,
     "fern_shoots" to R.string.part_fern_shoots,
     "fish" to R.string.part_fish,
     "fishball" to R.string.part_fishball,
     "fried_egg" to R.string.part_fried_egg,
     "fried_shallots" to R.string.part_fried_shallots,
     "garlic" to R.string.part_garlic,
+    "ghee" to R.string.part_ghee,
     "ginger" to R.string.part_ginger,
     "green_chilli" to R.string.part_green_chilli,
     "green_mango" to R.string.part_green_mango,
@@ -151,6 +155,8 @@ private val NAMES = mapOf(
     "patty" to R.string.part_patty,
     "peanuts" to R.string.part_peanuts,
     "petai" to R.string.part_petai,
+    "petis" to R.string.part_petis,
+    "petis_sauce" to R.string.part_petis_sauce,
     "pineapple" to R.string.part_pineapple,
     "porridge" to R.string.part_porridge,
     "potato" to R.string.part_potato,

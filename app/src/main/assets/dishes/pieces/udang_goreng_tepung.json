@@ -28,6 +28,10 @@
     "sweet_chilli_sauce": [
       1,
       88
+    ],
+    "batter_crumbs": [
+      -1,
+      226
     ]
   },
   "pieces": [
@@ -114,7 +118,8 @@
         262,
         245
       ],
-      "relief": 14
+      "relief": 14,
+      "name": "batter_crumbs"
     },
     {
       "kind": "puff",
