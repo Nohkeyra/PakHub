@@ -60,7 +60,14 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
         parts = listOfNotNull(
             if (dish.vessel.isCup) null else part(PieceMesh.vessel(dish.vessel), null),
             dish.vessel.gravy?.let { part(PieceMesh.gravy(dish.vessel, it, flat), null) },
-        ) + dish.pieces.map { piece -> part(PieceMesh.of(piece, flat, dish.vessel.seenFrom), piece) }
+        ) + dish.pieces.map { piece ->
+            val solid = if (piece.isFlat) {
+                PieceMesh.card(piece.width, -piece.height / 2, piece.height / 2)
+            } else {
+                PieceMesh.of(piece, flat, dish.vessel.seenFrom)
+            }
+            part(solid, piece)
+        }
 
         // Build empty ceramic ramekin shells seated on the plate for side bowls (e.g. dalcha, acar, sambal, dhal).
         sideShells = if (!dish.vessel.isBowl) {
@@ -175,7 +182,7 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
         GLES20.glDisable(GLES20.GL_BLEND)
         for (part in parts) {
             val piece = part.piece ?: continue
-            if (piece.kind == DishPieces.Kind.POOL) continue
+            if (piece.kind == DishPieces.Kind.POOL || piece.isFlat) continue
             val pose = motion.piece(piece, wanted, this.seconds)
             val isRice = piece.kind == DishPieces.Kind.DOME
             drawSolid(part, pose, isRice = isRice, isShell = false)
@@ -205,11 +212,12 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
         GLES20.glDrawElements(GLES20.GL_TRIANGLES, part.count, GLES20.GL_UNSIGNED_SHORT, 0)
     }
 
-    /** The cup and the stream, drawn last so that their soft edges lie over what is behind them. */
+    /** The cup, the stream and the other liquids, drawn last so that their soft edges lie over what is behind them. */
     private fun drawFlat(wanted: DishView, vesselPose: Pose) {
         val cupCut = dish.vessel.cup
         val pour = dish.pour
-        if (cupCut == null && pour == null) return
+        val liquids = parts.filter { it.piece?.isFlat == true }
+        if (cupCut == null && pour == null && liquids.isEmpty()) return
         GLES20.glUseProgram(flatProgram)
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
@@ -234,6 +242,11 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
         cup?.let {
             vesselPose.into(model)
             show(it, cupCut!!, shown = 1.01f, strength = 1f)
+        }
+        for (part in liquids) {
+            val piece = part.piece ?: continue
+            motion.piece(piece, wanted, this.seconds).into(model)
+            show(part, piece.cut ?: continue, shown = 1.01f, strength = 1f)
         }
         val falls = stream
         val fallen = DishMotion.smooth((wanted.open - 0.3f) / 0.6f)

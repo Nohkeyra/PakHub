@@ -65,6 +65,8 @@ internal class DishPieces(
         val isTumbling: Boolean,
         val cut: Cut?,
         val place: Place,
+        /** A liquid: its picture is shown flat, so that drops and soft edges stay as they are. */
+        val isFlat: Boolean = false,
     )
 
     /** Where a piece floats when the dish is apart. Angle 0 is in front; [height] is above the plate. */
@@ -139,6 +141,7 @@ internal class DishPieces(
                 isTumbling = json.optInt("tumbles") == 1,
                 cut = json.optJSONArray("cut")?.cut(),
                 place = Place(to[0], to[1], to[2], to[3], to[4], to[5], to[6], to[7]),
+                isFlat = json.optInt("flat") == 1,
             )
         }
 
