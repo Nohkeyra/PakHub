@@ -1,5 +1,9 @@
 """Installs the APK on the running emulator, uses it as a guest and fails on any crash.
 
+With --quick it only proves that the APK people install opens and reaches booking and sign-in without a crash
+or a class that R8 left out. That is the gate of every release, so it keeps to steps a slow emulator does not miss.
+The full run adds the dishes, the maps and the turned phone.
+
 It never signs in and never sends an order: the app talks to the real server.
 """
 import base64
@@ -92,6 +96,21 @@ def tap(pattern):
     x, y = find(pattern)
     adb("shell", "input", "tap", str(x), str(y))
     time.sleep(1.5)
+
+
+def scroll_to(pattern, wait=90):
+    """Swipes up until the label is on the screen. Right after a turn a busy emulator can ignore swipes,
+    so it keeps trying, in turn over the middle and over the margin beside the buttons."""
+    end = time.time() + wait
+    tries = 0
+    while time.time() < end:
+        if any(re.fullmatch(pattern, node.get("text") or node.get("content-desc") or "") for node in nodes()):
+            return
+        x = ("1200", "120")[tries % 2]
+        adb("shell", "input", "swipe", x, "900", x, "200", "300")
+        tries += 1
+        time.sleep(1)
+    find(pattern, wait=1)
 
 
 def search(hint, word):
@@ -391,6 +410,7 @@ def opener():
 
 
 def main():
+    quick = "--quick" in sys.argv
     install = subprocess.run(["adb", "install", "-r", sys.argv[1]], capture_output=True, text=True)
     print(install.stdout, install.stderr)
     if install.returncode:
@@ -408,12 +428,18 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
-    order_preview()
-    venue_map()
-    # From the menu to the first step, then out of the booking.
-    for _ in range(2):
-        adb("shell", "input", "keyevent", "BACK")
-        time.sleep(1.5)
+    if quick:
+        # A fresh guest again, instead of finding the way back.
+        check_crash()
+        adb("shell", "pm", "clear", PACKAGE)
+        adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity")
+    else:
+        order_preview()
+        venue_map()
+        # From the menu to the first step, then out of the booking.
+        for _ in range(2):
+            adb("shell", "input", "keyevent", "BACK")
+            time.sleep(1.5)
 
     tap("Log masuk|Sign in")
     time.sleep(2)
@@ -421,17 +447,15 @@ def main():
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(1.5)
 
-    # Turning the phone recreates the screen.
-    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
-    adb("shell", "settings", "put", "system", "user_rotation", "1")
-    time.sleep(3)
-    for _ in range(3):
-        adb("shell", "input", "swipe", "1200", "900", "1200", "200", "300")
-    time.sleep(1)
-    picture("4-sideways")
-    find("Log masuk|Sign in")
-    adb("shell", "settings", "put", "system", "user_rotation", "0")
-    time.sleep(2)
+    if not quick:
+        # Turning the phone recreates the screen.
+        adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+        adb("shell", "settings", "put", "system", "user_rotation", "1")
+        time.sleep(3)
+        scroll_to("Log masuk|Sign in")
+        picture("4-sideways")
+        adb("shell", "settings", "put", "system", "user_rotation", "0")
+        time.sleep(2)
 
     # An order asked for by another app must not open anything without signing in.
     adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity", "--es", "orderId", "nobody")
@@ -452,7 +476,9 @@ def main():
     adb("shell", "input", "swipe", "540", "2000", "540", "600", "300")
     time.sleep(3)
     picture("9-app-name")
-    if len(sys.argv) == 4:
+    if quick:
+        print("QUICK: the dishes, the maps and the turned phone were not tested")
+    elif len(sys.argv) == 4:
         rider_map(*sys.argv[2:4])
     else:
         print("NOT TESTED: the map of the rider, which needs the debug and test APKs")
