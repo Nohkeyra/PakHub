@@ -23,7 +23,7 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="language_en">English</string>
-    <string name="language_ms">Bahasa Melayu</string>
+    <string name="language_ms">Melayu</string>
 
     <!-- Auth Screen -->
     <string name="auth_screen_heading">Sign in to your account</string>
