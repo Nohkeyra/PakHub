@@ -20,7 +20,9 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
+import com.google.firebase.messaging.messaging
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -37,7 +39,15 @@ fun phoneSelfTest(context: Context, container: AppContainer): Map<String, suspen
     val asking = Mutex()
     var answer: AdminActionResult<SelfCheckDto>? = null
     suspend fun askServer(): AdminActionResult<SelfCheckDto> = asking.withLock {
-        answer ?: container.authedCaller.call { container.operationsApi.selfCheck(it) }.also { answer = it }
+        answer ?: run {
+            // Only while notifications are on: asking for an address otherwise would make a new one.
+            val address = if (PushManager.isEnabled(context)) {
+                runCatching { Firebase.messaging.token.await() }.getOrNull()
+            } else {
+                null
+            }
+            container.authedCaller.call { container.operationsApi.selfCheck(it, address?.let(::addressHash)) }
+        }.also { answer = it }
     }
     suspend fun serverSide(): SelfCheckDto? = (askServer() as? AdminActionResult.Success)?.value
 
@@ -93,11 +103,7 @@ fun phoneSelfTest(context: Context, container: AppContainer): Map<String, suspen
             when {
                 !isAllowedToNotify(context) -> SelfTest.warning("not-allowed")
                 !PushManager.isEnabled(context) -> SelfTest.warning("turned-off")
-                else -> when (val push = serverSide()?.push) {
-                    "ok" -> SelfTest.pass
-                    "none", "invalid" -> SelfTest.fail("server-$push")
-                    else -> SelfTest.warning("not-confirmed")
-                }
+                else -> pushOutcome(serverSide()?.push)
             }
         },
         // Never asks for permission, and the position stays on the phone.
@@ -138,6 +144,18 @@ fun phoneSelfTest(context: Context, container: AppContainer): Map<String, suspen
         },
     )
 }
+
+/** What the server's answer about the saved notification address comes to. */
+internal fun pushOutcome(push: String?): SelfTest.Outcome = when (push) {
+    "ok" -> SelfTest.pass
+    "none", "invalid" -> SelfTest.fail("server-$push")
+    // The account keeps one address, and it is another app's or phone's.
+    "other" -> SelfTest.warning("other-device")
+    else -> SelfTest.warning("not-confirmed")
+}
+
+internal fun addressHash(address: String): String =
+    MessageDigest.getInstance("SHA-256").digest(address.trim().toByteArray()).joinToString("") { "%02x".format(it) }
 
 /** What the admin receives: results and the phone's model and versions, nothing about the person. */
 fun buildReport(results: List<CheckResultDto>) = DiagnosticReportDto(

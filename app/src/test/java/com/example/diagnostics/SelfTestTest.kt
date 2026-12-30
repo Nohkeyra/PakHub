@@ -6,6 +6,9 @@ import com.example.core.diagnostics.Delivery
 import com.example.core.diagnostics.ReportOutbox
 import com.example.core.diagnostics.SelfTest
 import com.example.data.remote.DiagnosticReportDto
+import com.example.feature.diagnostics.addressHash
+import com.example.feature.diagnostics.pushOutcome
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.squareup.moshi.Moshi
 import java.io.IOException
 import kotlinx.coroutines.awaitCancellation
@@ -50,6 +53,20 @@ class SelfTestTest {
         assertEquals("offline", results.single { it.id == "menu" }.error)
         assertEquals("timeout", results.single { it.id == "location" }.error)
         assertEquals(9, results.count { it.status == SelfTest.PASS })
+    }
+
+    @Test
+    fun `notifications that go to another app or phone do not pass`() {
+        assertEquals(SelfTest.warning("other-device"), pushOutcome("other"))
+        assertEquals(SelfTest.pass, pushOutcome("ok"))
+        // The same hash the server makes of the saved address.
+        assertEquals("2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881", addressHash("x"))
+    }
+
+    @Test
+    fun `a database that cannot be reached reads as offline`() {
+        val error = FirebaseFirestoreException("x", FirebaseFirestoreException.Code.UNAVAILABLE)
+        assertEquals("offline", SelfTest.errorCode(error))
     }
 
     @Test

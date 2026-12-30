@@ -51,7 +51,11 @@ object SelfTest {
 
     /** A short code, never the message: a message can carry an address or a name. */
     fun errorCode(error: Throwable): String = when (error) {
-        is FirebaseFirestoreException -> error.code.name.lowercase().replace('_', '-')
+        is FirebaseFirestoreException -> if (error.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
+            "offline"
+        } else {
+            error.code.name.lowercase().replace('_', '-')
+        }
         is FirebaseAuthException -> error.errorCode.lowercase()
         is FirebaseNetworkException -> "offline"
         is InterruptedIOException -> "timeout"

@@ -39,6 +39,7 @@ private val CODES = mapOf(
     "server-none" to R.string.selftest_code_reconnect,
     "server-invalid" to R.string.selftest_code_reconnect,
     "not-confirmed" to R.string.selftest_code_not_confirmed,
+    "other-device" to R.string.selftest_code_other_device,
     "empty" to R.string.selftest_code_empty_menu,
     "built-in-list" to R.string.selftest_code_backup_menu,
     "not-kept" to R.string.selftest_code_not_kept,
