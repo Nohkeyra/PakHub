@@ -8,8 +8,8 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
-val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 50
-val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.35.0"
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 51
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.36.0"
 require(appVersionCode in 1..2_100_000_000) { "Invalid appVersionCode: $appVersionCode" }
 require(Regex("[0-9]+[.][0-9]+[.][0-9]+").matches(appVersionName)) { "Invalid appVersionName: $appVersionName" }
 

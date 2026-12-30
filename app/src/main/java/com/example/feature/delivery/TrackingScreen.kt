@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -52,9 +55,11 @@ import com.example.core.designsystem.BottomBar
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.RollingText
 import com.example.core.designsystem.RoundIconButton
+import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.ThemeSwitch
 import com.example.core.designsystem.failureText
 import com.example.core.chatWith
+import com.example.core.chatWithRestaurant
 import com.example.core.dial
 import com.example.core.open
 import com.example.core.permissions.PermissionSettings
@@ -150,6 +155,7 @@ fun TrackingScreen(
         riderPoint?.let { MapPin(MapPinKind.RIDER, it, riderTitle) },
     )
     var road by remember { mutableStateOf<Road?>(null) }
+    var recentre by remember { mutableIntStateOf(0) }
     // The road from the restaurant, to know how much of it is already ridden.
     var wholeSeconds by remember { mutableStateOf<Double?>(null) }
     val isFinished = order.effectiveDeliveryStage == "delivered"
@@ -187,8 +193,22 @@ fun TrackingScreen(
         ),
         failure = loadFailure,
         onBack = onBack,
-        map = { OrderMap(pins, road?.points.orEmpty(), it, foot = MAP_UNDER_SHEET) },
+        onRecentre = { recentre++ },
+        map = {
+            OrderMap(
+                pins, road?.points.orEmpty(), it, foot = MAP_UNDER_SHEET, recentre = recentre,
+                moreCredit = "openrouteservice.org by HeiGIT".takeIf { road?.isFromOpenRouteService == true },
+            )
+        },
     ) {
+        if (!isAdmin) {
+            val text = stringResource(R.string.tracking_whatsapp_text)
+            SoftButton(
+                onClick = { noApp = R.string.rider_no_app.takeUnless { context.chatWithRestaurant(text) } },
+                modifier = Modifier.fillMaxWidth().testTag("tracking_whatsapp"),
+            ) { Text(stringResource(R.string.tracking_whatsapp)) }
+            noApp?.let { ErrorNotice(stringResource(it)) }
+        }
         if (isAdmin && order.canUpdateDeliveryStage) {
             fun run(task: suspend () -> AdminActionResult.Failure?) {
                 isBusy = true
@@ -274,13 +294,21 @@ internal fun TrackingPage(
     message: String,
     failure: AdminActionResult.Failure?,
     onBack: () -> Unit,
+    onRecentre: () -> Unit = {},
     map: @Composable (Modifier) -> Unit,
     controls: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val tallest = maxHeight * 0.62f
         Column(Modifier.fillMaxSize()) {
-            map(Modifier.weight(1f).fillMaxWidth())
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                map(Modifier.fillMaxSize())
+                // Above the sheet and the names of the map makers.
+                RoundIconButton(
+                    Icons.Rounded.MyLocation, stringResource(R.string.tracking_recentre), onRecentre,
+                    Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = MAP_UNDER_SHEET + 44.dp).testTag("tracking_recentre"),
+                )
+            }
             // The map goes on under the round corners of the sheet.
             BottomBar(
                 Modifier.layout { measurable, constraints ->

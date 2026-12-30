@@ -79,6 +79,7 @@
 | Hidangan yang dipilih terbang ke butang pratonton (1.20.0) | Siap, belum diuji di telefon |
 | Garis OTW bergerak pada bar kemajuan pelanggan, dengan ikon motor (1.20.0) | Siap, belum diuji di telefon |
 | Peta rider seperti Pu: pin rider, majlis dan restoran berlainan, laluan jalan raya; alamat tanpa titik dicari sendiri (1.20.0) | Siap, belum diuji di telefon |
+| Jejak rider (30 Dis 2026): laluan diambil dari pelayan (openrouteservice bila kunci dipasang), butang untuk nampak semula semua pin, pelanggan ada butang WhatsApp restoran. Bangunan 3D dilukis ikut bahagian sebenar (`hide_3d`) dan tinggi sebenar | Siap, belum diuji di telefon |
 | Tetapan dalam satu halaman, juga untuk tetamu ("Bantuan dan tetapan" di bawah "Log masuk" pada skrin selamat datang): tema, bahasa, saiz tulisan, notifikasi, kunci app, getaran, skrin kekal menyala, skrin penuh, uji notifikasi, kosongkan fail sementara. "Lagi" tinggal menu dan akaun (1.21.0) | Siap, belum diuji di telefon |
 | Ikon bahasa dan tema di skrin selamat datang (Tetapan di teks bawahnya), dan ikon bahasa dan tema di skrin log masuk (1.21.0) | Siap, belum diuji di telefon |
 | Apa yang ditaip tidak hilang (1.21.1): borang hidangan kekal terbuka sehingga server menyimpannya, dan menu semasa disemak bila jawapan tidak pasti supaya hidangan tidak masuk dua kali; Profil kekal bila telefon dipusing; Profil tidak boleh disimpan sebelum ia dimuatkan; halaman harga, penghantaran dan versi invois memberitahu bila order sudah tiada | Siap, belum diuji di telefon |
@@ -97,7 +98,7 @@
 | Kad terurai 3D (1.26.0): tujuh gambar (Nasi Lemak Ayam Goreng, Nasi Campur, Soto Ayam, Asam Pedas, Kari Kambing, Kuih-Muih, dan Daging Masak Merah sejak 1.26.2) terurai kepada bahannya bila kad dibuka, nama bahan di kiri dan kanan. Sejak 1.26.2 bahan bercantum semula bila kad ditutup (0.38 saat), kemudian hidangan terbang balik ke menu; tutup dua kali untuk terus tutup. Seret dan pusing dibuang atas cadangan Noh; ketik pada hidangan untuk cantum atau urai kekal. Kuah dan sos kekal dalam mangkuk atau pinggan. Hidangan lain ditambah berperingkat, 8 hingga 10 setiap versi. Bahan dan tempatnya dibuat oleh `tools/dish_pieces`; nama bahan perlu disahkan Noh. Sejak 1.26.1 enam gambar itu dan Daging Masak Merah ialah gambar baharu daripada Noh: Asam Pedas tanpa tomato, Soto dengan kacang, Daging Masak Merah dengan lada benggala. Gambar dimasukkan dengan `tools/dish_pieces/bring_in.py` | Siap, belum diuji di telefon |
 | Kuih dikira ikut pcs (1.33.0): kotak Kuih Muih Campur yang dipilih bertanya "− 2 pcs per pax +" (1 hingga 10). Nombor itu ditulis bersama nama hidangan, "Kuih Muih Campur (4 pcs per pax)", dalam Semak, butiran, sebut harga, invois, e-mel, kalendar dan tempah semula, sama seperti Pu. Hidangan mana yang dikira begini ditentukan oleh `pricePcs` dalam menu server, atau menu dalam app selagi server belum menghantarnya; nama dihantar siap dengan nombor, jadi server lama pun menulisnya. Harga tetap ditetapkan admin | Siap, belum diuji di telefon |
 | Senget telefon pada kad hidangan lain: gambar bergerak lebih daripada kad (1.26.0). Tiada bila animasi telefon ditutup | Siap, belum diuji di telefon |
-| Anggaran minit rider sampai (1.23.0): masa jalan OSRM ditambah 30% untuk trafik, hanya bila rider berkongsi lokasi. **Tiada di Pu.** Pelanggan tiada butang telefon atau mesej kepada rider (pilihan Noh) | Siap, belum diuji di telefon |
+| Anggaran minit rider sampai (1.23.0): masa jalan ditambah 30% untuk trafik, hanya bila rider berkongsi lokasi. Pu pun tunjuk (30 Dis 2026). Pelanggan tiada butang telefon atau mesej kepada rider (pilihan Noh) | Siap, belum diuji di telefon |
 | Bunyi "thock" bila menekan, warna aksen admin | Tidak dibina: keputusan Noh, 24 Dis 2026 |
 | Segerak tempahan luar talian dalam Tetapan | Tidak dibina: PakHub tidak menyimpan tempahan yang belum dihantar; ia tinggal dalam draf sehingga server menjawab |
 | Mod pembangun | Tidak dibina: alat untuk membaiki halaman web. "Semakan server" kekal |
@@ -134,7 +135,7 @@ Bila fail asal berubah, fail PakHub perlu dikemas kini juga:
 
 | Izin | Untuk apa | Bila ditanya | Kalau ditolak |
 |---|---|---|---|
-| Internet, status rangkaian | Pelayan, Firestore, peta, cuaca, laluan jalan raya (OSRM, seperti Pu) | Tidak ditanya | – |
+| Internet, status rangkaian | Pelayan, Firestore, peta, cuaca, laluan jalan raya (melalui pelayan, seperti Pu) | Tidak ditanya | – |
 | Notifikasi (dan notifikasi hidup, Android 16) | Status tempahan, bar penghantaran, tempahan baru | Bila suis Notifikasi dihidupkan (Android 13+) | Notis dan butang ke tetapan Android |
 | Lokasi tepat dan anggaran | Kongsi lokasi rider; peta tempahan (senarai tempat berdekatan) | Bila rider mula berkongsi, atau bila butang "Lokasi saya" ditekan. Jika sudah dibenarkan, peta tempahan mencarinya sendiri semasa dibuka | Notis dan butang ke tetapan Android; peta masih boleh digerakkan sendiri |
 | Servis latar depan (lokasi) | Lokasi rider terus dihantar bila skrin padam | Tidak ditanya | – |

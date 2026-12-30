@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -73,6 +75,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import android.view.WindowManager
 import com.example.R
 import com.example.core.designsystem.BusyMark
 import com.example.core.designsystem.ErrorNotice
@@ -251,7 +256,8 @@ fun PlacePickerDialog(
     onDismiss: () -> Unit,
     findPlace: suspend (Context) -> CurrentPlace.Answer = CurrentPlace::find,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        ThemedDialogBars()
         var memory by rememberSaveable(stateSaver = chooserSaver) { mutableStateOf(PickerMemory(start)) }
         val opened = remember { memory }
         val begin = opened.place?.point ?: MapPoint(RESTAURANT_LATITUDE, RESTAURANT_LONGITUDE)
@@ -279,6 +285,27 @@ fun PlacePickerDialog(
             onSearch = onSearch,
             onClose = onDismiss,
         ) { modifier -> MapSheet(sheet, modifier, creditAt = Alignment.BottomStart) }
+    }
+}
+
+/** A dialog is a window of its own: without this its system bars stay a dimmed grey, whatever the theme. */
+@Composable
+private fun ThemedDialogBars() {
+    val view = LocalView.current
+    val isDark = WawasanTheme.colors.isDark
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        window.setDimAmount(0f)
+        @Suppress("DEPRECATION") // Android 15 ignores these; older versions need them.
+        run {
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        }
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
     }
 }
 
@@ -392,6 +419,14 @@ internal fun PlacePickerPage(
                         HereProblem.NOT_FOUND -> ErrorNotice(stringResource(R.string.map_here_not_found), onRetry = here.find)
                         null -> if (isMissing && !chooser.isList) ErrorNotice(stringResource(R.string.map_missing), onRetry = retry)
                     }
+                    // The button is grey until there is a place: say how to get one.
+                    if (isReady && chooser.picked == null && !chooser.isMoving) {
+                        Text(
+                            stringResource(R.string.map_pick_hint),
+                            style = MaterialTheme.typography.bodyMedium, color = WawasanTheme.colors.textMuted,
+                            modifier = Modifier.testTag("map_hint"),
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (!chooser.isList) {
                             RoundIconButton(
@@ -480,7 +515,11 @@ private fun NearbyNumbers(chooser: PlaceChooser, onScreen: (MapPoint) -> Offset?
     val size = tileSize()
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         val (width, height) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
-        fun Offset.isSeen() = x in 0f..width && y in 0f..height
+        // A whole tile inside the map, and not over the names of the map makers in its lower left corner.
+        val half = with(density) { size.toPx() / 2 }
+        val (creditWidth, creditHeight) = with(density) { CREDIT_WIDTH.toPx() to CREDIT_HEIGHT.toPx() }
+        fun Offset.isSeen() = x in half..width - half && y in half..height - half &&
+            (x - half > creditWidth || y + half < height - creditHeight)
         chooser.person?.let(onScreen)?.takeIf { it.isSeen() }?.let { at ->
             Box(
                 Modifier
@@ -497,10 +536,15 @@ private fun NearbyNumbers(chooser: PlaceChooser, onScreen: (MapPoint) -> Offset?
         val apart = MapPlaces.spread(spots.map { it.second.x to it.second.y }, with(density) { (size + 4.dp).toPx() })
         spots.forEachIndexed { order, (index, _) ->
             val (x, y) = apart[order]
+            // Moving tiles apart can push one off the map again; the list still names it.
+            if (!Offset(x, y).isSeen()) return@forEachIndexed
             NumberTile(index + 1, isChosen = false, Modifier.at(Offset(x, y), size).shadow(4.dp, MaterialTheme.shapes.small).clearAndSetSemantics {})
         }
     }
 }
+
+private val CREDIT_WIDTH = 280.dp
+private val CREDIT_HEIGHT = 32.dp
 
 @Composable
 private fun Modifier.at(middle: Offset, size: Dp): Modifier {

@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.data.repository.RouteResponseDto
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -67,6 +68,10 @@ interface WawasanApiService {
 
     @GET("api/locations/search")
     suspend fun searchLocations(@Query("q") query: String): Response<LocationSearchResponseDto>
+
+    /** Points are "latitude,longitude". */
+    @GET("api/locations/route")
+    suspend fun route(@Query("from") from: String, @Query("to") to: String): Response<RouteResponseDto>
 
     @GET("api/locations/reverse")
     suspend fun reverseLocation(
