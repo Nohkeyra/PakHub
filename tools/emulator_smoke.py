@@ -99,16 +99,16 @@ def tap(pattern):
 
 
 def scroll_to(pattern, wait=90):
-    """Swipes up until the label is on the screen. Right after a turn a busy emulator can ignore swipes,
-    so it keeps trying, in turn over the middle and over the margin beside the buttons."""
+    """Swipes up until the label is on the screen. A test build is older than the published one, so the offer
+    to update can lie over the page, also just after a turn; it has to go, or the swipes move the offer."""
     end = time.time() + wait
-    tries = 0
     while time.time() < end:
-        if any(re.fullmatch(pattern, node.get("text") or node.get("content-desc") or "") for node in nodes()):
+        screen = {node.get("text") or node.get("content-desc") or "": node for node in nodes()}
+        if any(re.fullmatch(pattern, label) for label in screen):
             return
-        x = ("1200", "120")[tries % 2]
-        adb("shell", "input", "swipe", x, "900", x, "200", "300")
-        tries += 1
+        close_other_app(screen)
+        close_update_offer(screen)
+        adb("shell", "input", "swipe", "1200", "900", "1200", "200", "300")
         time.sleep(1)
     find(pattern, wait=1)
 
