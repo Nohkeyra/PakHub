@@ -2,16 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "The app now follows your phone's language",
-      "Settings: choose \"System\" for colours and language",
-      "App diagnostics in Settings: test the app on your phone and send the results to the restaurant",
-      "Admins see the reports people sent, under System health"
+      "Cleaner ingredients when a dish or drink opens: condensed milk, soto broth and cordial"
     ],
     "ms": [
-      "App sekarang ikut bahasa telefon",
-      "Tetapan: pilih \"Ikut sistem\" untuk tema dan bahasa",
-      "Diagnostik app dalam Tetapan: uji app pada telefon anda dan hantar keputusan kepada restoran",
-      "Admin lihat laporan yang dihantar, dalam Kesihatan sistem"
+      "Bahan lebih kemas bila hidangan atau minuman dibuka: susu pekat, kuah soto dan kordial"
     ]
   }
 }
