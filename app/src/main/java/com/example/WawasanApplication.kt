@@ -8,6 +8,7 @@ import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.example.background.CacheHygieneWorker
 import com.example.background.WawasanWork
+import com.example.core.auth.SignedOutCache
 import com.example.di.AppContainer
 import com.example.di.DefaultAppContainer
 import com.example.feature.dish3d.DishCache
@@ -31,6 +32,7 @@ class WawasanApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        SignedOutCache.watch(this)
         appContainer = DefaultAppContainer(this)
         PushManager.createChannel(this)
         WawasanWork.createReminderChannel(this)
