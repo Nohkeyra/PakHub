@@ -133,4 +133,13 @@
     <string name="part_soy_garlic_sauce">Soy garlic sauce</string>
     <string name="part_turmeric">Turmeric</string>
     <string name="part_turmeric_leaf">Turmeric leaf</string>
+    <string name="part_coffee_beans">Coffee</string>
+    <string name="part_condensed_milk">Condensed milk</string>
+    <string name="part_cordial">Cordial</string>
+    <string name="part_ice">Ice</string>
+    <string name="part_milk">Milk</string>
+    <string name="part_milo_powder">Milo</string>
+    <string name="part_rose_syrup">Rose syrup</string>
+    <string name="part_sugar">Sugar</string>
+    <string name="part_tea_leaves">Tea leaves</string>
 </resources>

@@ -15,11 +15,11 @@
     ],
     "fried_shallots": [
       -1,
-      356
+      320
     ],
     "dried_shrimp": [
       1,
-      288
+      258
     ],
     "red_chilli": [
       -1,
@@ -27,7 +27,7 @@
     ],
     "lime": [
       1,
-      168
+      132
     ],
     "sambal_belacan": [
       -1,
@@ -290,5 +290,10 @@
       "relief": 6,
       "name": "lime"
     }
+  ],
+  "crumbs": [
+    "bawang_goreng",
+    "udang_kering",
+    "cili_merah"
   ]
 }

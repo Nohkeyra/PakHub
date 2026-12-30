@@ -13,10 +13,19 @@ internal class DishPieces(
     val vessel: Vessel,
     val pieces: List<Piece>,
     val labels: List<Label>,
+    /** Roti, kuih and whatever has gravy poured over it rise gently; the rest burst apart. */
+    val isCalm: Boolean = false,
+    /** The stream that falls into the bowl or the cup. */
+    val pour: Pour? = null,
+    /** The kinds of loose bits that fly out as the dish bursts. */
+    val crumbs: List<String> = emptyList(),
 ) {
     enum class Kind { PUFF, HALF, DISC, LEAF, POOL, DOME, BOX }
 
-    /** The plate or bowl: an oval in the picture, round in fact. */
+    /** The stream on the sheet, how tall it falls and, for a cup, where in the picture it lands. */
+    class Pour(val cut: Cut, val tall: Float, val foot: Pair<Float, Float>?)
+
+    /** The plate or bowl: an oval in the picture, round in fact. A drink has its pictured cup instead. */
     class Vessel(
         val isBowl: Boolean,
         val x: Float,
@@ -27,7 +36,11 @@ internal class DishPieces(
         /** Half the width of the soup and how deep it lies, against the rim. */
         val surface: Pair<Float, Float>,
         val gravy: Cut?,
-    )
+        /** The drink as pictured, on the sheet. It stays whole and upright. */
+        val cup: Cut? = null,
+    ) {
+        val isCup get() = cup != null
+    }
 
     /** Where a part lies on the sheet. */
     class Cut(val x: Int, val y: Int, val width: Int, val height: Int)
@@ -91,12 +104,19 @@ internal class DishPieces(
                     x = rim[0], y = rim[1], radius = rim[2], seenFrom = rim[3] / rim[2],
                     surface = vessel.optJSONArray("surface")?.floats()?.let { it[0] to it[1] } ?: (0f to 0f),
                     gravy = vessel.optJSONArray("gravy")?.cut(),
+                    cup = vessel.optJSONArray("cup")?.cut(),
                 ),
                 pieces = json.getJSONArray("pieces").let { list -> List(list.length()) { piece(list.getJSONObject(it)) } },
                 labels = labels.keys().asSequence().map { key ->
                     val (side, height) = labels.getJSONArray(key).floats().toList()
                     Label(key, isRight = side > 0, height)
                 }.toList(),
+                isCalm = json.optInt("calm") == 1,
+                pour = json.optJSONObject("pour")?.let { pour ->
+                    val foot = pour.optJSONArray("foot")?.floats()
+                    Pour(pour.getJSONArray("cut").cut(), pour.getDouble("tall").toFloat(), foot?.let { it[0] to it[1] })
+                },
+                crumbs = json.optJSONArray("crumbs")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(),
             )
         }
 

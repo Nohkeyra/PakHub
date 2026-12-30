@@ -15,19 +15,19 @@
     ],
     "tofu": [
       -1,
-      356
+      326
     ],
     "sawi": [
       1,
-      286
+      256
     ],
     "lime": [
       -1,
-      234
+      216
     ],
     "fried_shallots": [
       1,
-      184
+      148
     ],
     "red_chilli": [
       -1,
@@ -35,7 +35,7 @@
     ],
     "maggi_noodles": [
       1,
-      76
+      208
     ]
   },
   "pieces": [
@@ -296,5 +296,9 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "bawang_goreng",
+    "cili_merah"
   ]
 }

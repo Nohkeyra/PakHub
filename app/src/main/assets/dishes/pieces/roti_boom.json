@@ -15,7 +15,7 @@
     ],
     "curry_gravy": [
       -1,
-      356
+      320
     ],
     "sambal": [
       1,
@@ -263,5 +263,6 @@
       "relief": 8,
       "name": "butter"
     }
-  ]
+  ],
+  "calm": 1
 }

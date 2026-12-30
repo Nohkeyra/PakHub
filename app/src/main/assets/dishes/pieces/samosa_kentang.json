@@ -15,7 +15,7 @@
     ],
     "mint_chutney": [
       -1,
-      356
+      320
     ],
     "potato": [
       1,
@@ -23,11 +23,11 @@
     ],
     "green_peas": [
       -1,
-      236
+      212
     ],
     "coriander": [
       1,
-      168
+      210
     ],
     "sweet_chilli_sauce": [
       -1,
@@ -235,5 +235,8 @@
       ],
       "name": "coriander"
     }
+  ],
+  "crumbs": [
+    "bawang_goreng"
   ]
 }

@@ -64,6 +64,7 @@ import com.example.core.scene3d.rememberLean
 import com.example.domain.booking.MenuDish
 import com.example.feature.dish3d.DishApart
 import com.example.feature.dish3d.DishCache
+import com.example.feature.dish3d.DishCrumbs
 import com.example.feature.dish3d.DishFrame
 import com.example.feature.dish3d.DishMotion
 import com.example.feature.dish3d.DishMotion.Companion.mix
@@ -270,6 +271,7 @@ internal fun DishPopUp(
             if (frame != null && pieces != null) {
                 DishStageGlow(frame, { apart.open }, isDark, MaterialTheme.colorScheme.primary)
                 DishScene(pieces, view(), apart, Modifier.fillMaxSize())
+                DishCrumbs(pieces, view(), apart.isWanted && apart.isReady, instant)
                 DishSparkles(
                     seed = dish.id,
                     frame = frame,

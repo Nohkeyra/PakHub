@@ -15,7 +15,7 @@
     ],
     "curry_leaf": [
       -1,
-      314
+      302
     ],
     "red_chilli": [
       1,
@@ -23,7 +23,7 @@
     ],
     "spice_crumbs": [
       -1,
-      130
+      118
     ]
   },
   "pieces": [
@@ -310,5 +310,9 @@
         44
       ]
     }
+  ],
+  "crumbs": [
+    "daun_kari",
+    "cili_merah"
   ]
 }

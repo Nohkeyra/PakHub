@@ -15,27 +15,27 @@
     ],
     "green_peas": [
       -1,
-      364
+      340
     ],
     "scrambled_egg": [
       1,
-      336
+      306
     ],
     "spring_onion": [
       -1,
-      296
+      266
     ],
     "cucumber": [
       1,
-      228
+      198
     ],
     "carrot": [
       -1,
-      228
+      210
     ],
     "chinese_fried_rice": [
       1,
-      76
+      154
     ]
   },
   "pieces": [
@@ -271,5 +271,8 @@
       "relief": 6,
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "daun_bawang"
   ]
 }

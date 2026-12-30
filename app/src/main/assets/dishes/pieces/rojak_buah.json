@@ -15,7 +15,7 @@
     ],
     "green_mango": [
       -1,
-      356
+      332
     ],
     "rose_apple": [
       1,
@@ -384,5 +384,9 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "kacang",
+    "cili_merah"
   ]
 }

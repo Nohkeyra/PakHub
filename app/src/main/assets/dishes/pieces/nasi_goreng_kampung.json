@@ -15,27 +15,27 @@
     ],
     "kangkung": [
       -1,
-      356
+      332
     ],
     "anchovies": [
       1,
-      288
+      282
     ],
     "cucumber": [
       -1,
-      236
+      212
     ],
     "sambal_belacan": [
       1,
-      184
+      220
     ],
     "lime": [
       -1,
-      134
+      104
     ],
     "kampung_fried_rice": [
       1,
-      76
+      136
     ]
   },
   "pieces": [
@@ -269,5 +269,8 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "ikan_bilis"
   ]
 }

@@ -15,15 +15,15 @@
     ],
     "carrot": [
       -1,
-      356
+      332
     ],
     "bean_sprouts": [
       1,
-      288
+      258
     ],
     "coriander": [
       -1,
-      236
+      278
     ],
     "red_chilli": [
       1,
@@ -262,5 +262,8 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

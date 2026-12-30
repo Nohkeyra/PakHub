@@ -15,7 +15,7 @@
     ],
     "batter_crumbs": [
       -1,
-      352
+      310
     ],
     "banana": [
       1,
@@ -230,5 +230,8 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

@@ -15,15 +15,15 @@
     ],
     "long_bean": [
       -1,
-      358
+      334
     ],
     "carrot": [
       1,
-      290
+      272
     ],
     "kaffir_lime_leaf": [
       -1,
-      234
+      180
     ],
     "red_chilli": [
       1,
@@ -318,5 +318,8 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

@@ -15,19 +15,19 @@
     ],
     "chives": [
       -1,
-      356
+      332
     ],
     "salted_fish": [
       1,
-      288
+      276
     ],
     "spring_onion": [
       -1,
-      236
+      206
     ],
     "fried_shallots": [
       1,
-      184
+      142
     ],
     "red_chilli": [
       -1,
@@ -297,5 +297,10 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "daun_bawang",
+    "bawang_goreng",
+    "cili_merah"
   ]
 }
