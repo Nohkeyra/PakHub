@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.designsystem.RowCardPadding
 import com.example.core.designsystem.WawasanSurfaceCard
+import com.example.core.designsystem.isEnglish
 import com.example.core.diagnostics.SelfTest
+import com.example.core.time.formatMoment
 import com.example.data.remote.DiagnosticReportsDto
 import com.example.data.remote.StoredReportDto
 import com.example.feature.diagnostics.ResultRow
@@ -32,17 +34,8 @@ import com.example.feature.diagnostics.codeWords
 import com.example.feature.diagnostics.statusColor
 import com.example.feature.diagnostics.statusWord
 import com.example.ui.theme.WawasanTheme
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
 
 private fun appName(app: String) = if (app == "pakhub") "Wawasan✘Order" else "Wawasan Hub"
-
-/** The server's UTC time in the phone's own time zone. */
-private fun whenTaken(iso: String): String = runCatching {
-    val read = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
-    SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(requireNotNull(read.parse(iso)))
-}.getOrDefault(iso)
 
 /** The self-tests people sent: what keeps failing, then each report, opened by a tap. */
 @Composable
@@ -115,7 +108,7 @@ private fun ReportRow(report: StoredReportDto, isOpen: Boolean, onToggle: () -> 
             Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(whenTaken(report.takenAt), style = MaterialTheme.typography.titleMedium)
+                Text(formatMoment(report.takenAt, isEnglish()), style = MaterialTheme.typography.titleMedium)
                 ToolMessage("$who · ${appName(report.app)} ${report.version} · ${report.model} · ${report.os}")
             }
             val count = if (failures > 0) failures else warnings
