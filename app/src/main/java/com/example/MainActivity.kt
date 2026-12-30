@@ -270,6 +270,7 @@ class MainActivity : ComponentActivity() {
                                         val msgEmailQueued = androidx.compose.ui.res.stringResource(R.string.admin_feedback_email_queued)
                                         val msgWhatsappSent = androidx.compose.ui.res.stringResource(R.string.admin_feedback_whatsapp_sent)
                                         val msgAdviceReviewed = androidx.compose.ui.res.stringResource(R.string.advice_feedback_reviewed)
+                                        val msgAdviceDeleted = androidx.compose.ui.res.stringResource(R.string.advice_feedback_deleted)
 
                                         val msgCancelSent = androidx.compose.ui.res.stringResource(R.string.customer_feedback_cancel_sent)
                                         val msgReminded = androidx.compose.ui.res.stringResource(R.string.customer_feedback_reminded)
@@ -331,6 +332,9 @@ class MainActivity : ComponentActivity() {
                                             onRefreshPaymentAdvice = workspaceViewModel::loadPaymentAdvice,
                                             onMarkPaymentAdviceReviewed = { id ->
                                                 workspaceViewModel.markPaymentAdviceReviewed(id, msgAdviceReviewed)
+                                            },
+                                            onDeletePaymentAdvice = { id ->
+                                                workspaceViewModel.deletePaymentAdvice(id, msgAdviceDeleted)
                                             },
                                             onOpenOfficialPdf = workspaceViewModel::openOfficialPdf,
                                             onSwitchPdfLanguage = workspaceViewModel::switchPdfLanguage,

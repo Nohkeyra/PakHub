@@ -184,6 +184,7 @@ fun WawasanAppShell(
     onRetryFirestoreSync: () -> Unit,
     onRefreshPaymentAdvice: () -> Unit,
     onMarkPaymentAdviceReviewed: (String) -> Unit,
+    onDeletePaymentAdvice: (String) -> Unit = {},
     onOpenOfficialPdf: (OrderRecord, OfficialPdfType, String) -> Unit,
     onSwitchPdfLanguage: (String) -> Unit,
     onRetryPdfDownload: () -> Unit,
@@ -573,6 +574,7 @@ fun WawasanAppShell(
                                 language = language,
                                 onRefresh = onRefreshPaymentAdvice,
                                 onMarkReviewed = onMarkPaymentAdviceReviewed,
+                                onDelete = onDeletePaymentAdvice,
                                 onOpenMatchedOrderPdf = onOpenOfficialPdf,
                                 onBack = { navController.popBackStack() },
                             )

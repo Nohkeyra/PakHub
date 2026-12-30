@@ -23,11 +23,13 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,8 +77,35 @@ fun PaymentAdviceScreen(
     onOpenMatchedOrderPdf: (OrderRecord, OfficialPdfType, String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onDelete: (String) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
+
+    var toDelete by remember { mutableStateOf<PaymentAdviceItem?>(null) }
+    toDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text(stringResource(R.string.advice_delete_title)) },
+            text = {
+                Text(
+                    item.subject.ifBlank { stringResource(R.string.advice_no_subject) } + "\n\n" +
+                        stringResource(R.string.advice_delete_body),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        toDelete = null
+                        onDelete(item.id)
+                    },
+                    modifier = Modifier.testTag("advice_delete_confirm"),
+                ) {
+                    Text(stringResource(R.string.advice_action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
 
     var selectedFilter by rememberSaveable { mutableStateOf(PaymentAdviceFilter.ALL) }
     val defaultPdfLang = if (language == AppLanguage.ENGLISH) "en" else "bm"
@@ -231,6 +260,7 @@ fun PaymentAdviceScreen(
                                 isReviewing = reviewingId == item.id,
                                 linkedOrders = linkedOrders,
                                 onMarkReviewed = { onMarkReviewed(item.id) },
+                                onDelete = { toDelete = item },
                                 onOpenOrderPdf = { order ->
                                     onOpenMatchedOrderPdf(
                                         order,
@@ -255,6 +285,7 @@ private fun PaymentAdviceCard(
     isReviewing: Boolean,
     linkedOrders: List<OrderRecord>,
     onMarkReviewed: () -> Unit,
+    onDelete: () -> Unit,
     onOpenOrderPdf: (OrderRecord) -> Unit,
 ) {
     val statusLabelRes = when (item.status.trim().lowercase()) {
@@ -420,6 +451,15 @@ private fun PaymentAdviceCard(
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(text = stringResource(id = R.string.advice_action_mark_reviewed))
             }
+        }
+
+        TextButton(
+            onClick = onDelete,
+            modifier = Modifier
+                .align(Alignment.End)
+                .testTag("advice_delete_${item.id}"),
+        ) {
+            Text(text = stringResource(id = R.string.advice_action_delete), color = MaterialTheme.colorScheme.error)
         }
     }
 }

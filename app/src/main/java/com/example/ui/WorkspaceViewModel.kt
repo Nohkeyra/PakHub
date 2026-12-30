@@ -317,6 +317,24 @@ class WorkspaceViewModel(
         }
     }
 
+    fun deletePaymentAdvice(id: String, successLabel: String) {
+        val requestScope = activeScopeKey?.takeIf { it.endsWith("|true") } ?: return
+        viewModelScope.launch {
+            when (val result = adminActionRepository.deletePaymentAdvice(id)) {
+                is AdminActionResult.Success -> {
+                    if (activeScopeKey != requestScope) return@launch
+                    val current = (_paymentAdviceState.value as? LiveDataState.Ready)?.data
+                    if (current != null) _paymentAdviceState.value = LiveDataState.Ready(current.filterNot { it.id == id })
+                    _actionFeedback.value = AdminFeedbackMessage(successLabel, isError = false)
+                }
+                is AdminActionResult.Failure -> {
+                    if (activeScopeKey != requestScope) return@launch
+                    _actionFeedback.value = AdminFeedbackMessage.failed(result)
+                }
+            }
+        }
+    }
+
     fun openOfficialPdf(
         order: OrderRecord,
         docType: OfficialPdfType,

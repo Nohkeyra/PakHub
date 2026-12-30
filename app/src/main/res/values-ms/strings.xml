@@ -196,6 +196,10 @@
     <string name="advice_invoices_matched">Invois sepadan</string>
     <string name="advice_reason_label">Nota semakan</string>
     <string name="advice_action_mark_reviewed">Tanda disemak</string>
+    <string name="advice_action_delete">Padam</string>
+    <string name="advice_delete_title">Padam e-mel ini?</string>
+    <string name="advice_delete_body">Ia hilang dari senarai ini. Tempahan yang sudah ditanda dibayar kekal dibayar.</string>
+    <string name="advice_feedback_deleted">E-mel dipadam.</string>
     <string name="advice_feedback_reviewed">Payment Advice ditanda sebagai disemak.</string>
     <string name="advice_action_refresh">Segar semula peti masuk</string>
     <string name="advice_no_subject">(Tiada subjek)</string>

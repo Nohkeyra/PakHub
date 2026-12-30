@@ -596,12 +596,19 @@ class ScreensTest {
                 "needs_review", "Jumlah tidak sama", listOf("RW270001"), listOf("RW270001"), listOf("a"),
             ),
         )
+        var deleted: String? = null
         show(AppThemeMode.LIGHT) {
             com.example.feature.advice.PaymentAdviceScreen(
                 LiveDataState.Ready(advice), LiveDataState.Ready(listOf(order)), null, AppLanguage.BAHASA_MELAYU, {}, {}, { _, _, _ -> }, {},
+                onDelete = { deleted = it },
             )
         }
         save("24-bayaran-cerah")
+        compose.onNodeWithTag("advice_delete_p1").performScrollTo().performClick()
+        compose.onNodeWithText("Padam e-mel ini?").assertExists()
+        assertEquals(null, deleted)
+        compose.onNodeWithTag("advice_delete_confirm").performClick()
+        assertEquals("p1", deleted)
     }
 
     @Test

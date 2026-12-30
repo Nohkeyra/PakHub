@@ -4,6 +4,7 @@ import com.example.data.repository.RouteResponseDto
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
@@ -170,6 +171,12 @@ interface WawasanApiService {
 
     @POST("api/payments/advice/{id}/review")
     suspend fun markPaymentAdviceReviewed(
+        @Path("id") id: String,
+        @Header("Authorization") bearerAuthorization: String,
+    ): Response<PaymentAdviceReviewResponseDto>
+
+    @DELETE("api/payments/advice/{id}")
+    suspend fun deletePaymentAdvice(
         @Path("id") id: String,
         @Header("Authorization") bearerAuthorization: String,
     ): Response<PaymentAdviceReviewResponseDto>

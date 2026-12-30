@@ -60,6 +60,9 @@ interface AdminActionRepository {
     suspend fun getPaymentAdviceInbox(): AdminActionResult<List<PaymentAdviceItem>>
 
     suspend fun markPaymentAdviceReviewed(id: String): AdminActionResult<Boolean>
+
+    /** Takes an email off the inbox. Orders it marked paid stay paid. */
+    suspend fun deletePaymentAdvice(id: String): AdminActionResult<Unit>
 }
 
 /** What the PETRONAS Email Collector needs beyond the invoice: the admin's own confirmation, and papers in their order. */
@@ -322,6 +325,19 @@ class RemoteAdminActionRepository(
             val response = apiService.markPaymentAdviceReviewed(id, bearer)
             if (response.isSuccessful && response.body()?.success == true) {
                 AdminActionResult.Success(response.body()?.changed == true)
+            } else {
+                AdminActionResult.Failure(
+                    message = response.body()?.error ?: extractServerError(response),
+                    httpCode = response.code(),
+                )
+            }
+        }
+
+    override suspend fun deletePaymentAdvice(id: String): AdminActionResult<Unit> =
+        withAuth { bearer ->
+            val response = apiService.deletePaymentAdvice(id, bearer)
+            if (response.isSuccessful && response.body()?.success == true) {
+                AdminActionResult.Success(Unit)
             } else {
                 AdminActionResult.Failure(
                     message = response.body()?.error ?: extractServerError(response),
