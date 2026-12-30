@@ -36,6 +36,11 @@
     "nasi_minyak": [
       1,
       76
+    ],
+    "ghee": [
+      -1,
+      78,
+      "nasi_minyak"
     ]
   },
   "pieces": [

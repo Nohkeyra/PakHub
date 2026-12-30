@@ -36,6 +36,11 @@
     "nasi_tomato": [
       1,
       76
+    ],
+    "ghee": [
+      -1,
+      52,
+      "nasi_tomato"
     ]
   },
   "pieces": [

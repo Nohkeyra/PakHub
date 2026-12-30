@@ -33,7 +33,7 @@
       -1,
       134
     ],
-    "rojak_sauce": [
+    "petis_sauce": [
       1,
       84
     ]
@@ -65,7 +65,7 @@
         328,
         226
       ],
-      "name": "rojak_sauce"
+      "name": "petis_sauce"
     },
     {
       "kind": "puff",

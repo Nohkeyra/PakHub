@@ -81,10 +81,10 @@ class DishPiecesTest {
             val dish = DishPieces.read(context.assets, name)
             val motion = DishMotion(dish)
             val view = DishView(frame, open = 1f)
-            assertTrue("$name has ${dish.labels.size} labels", dish.labels.size in 2..7)
+            assertTrue("$name has ${dish.labels.size} labels", dish.labels.size in 2..9)
             for (label in dish.labels) {
                 partName(label.name)
-                val (x, y) = motion.anchor(label.name, view)
+                val (x, y) = motion.anchor(label.part, view)
                 assertTrue("$name ${label.name} at $x, $y", x in 60f..352f && y in 30f..560f)
                 assertTrue("$name ${label.name} at $x", if (label.isRight) x > 160 else x < 252)
             }
@@ -101,11 +101,59 @@ class DishPiecesTest {
             val dish = DishPieces.read(context.assets, name)
             assertEquals(name, dish.vessel.isBowl, dish.vessel.gravy != null)
             val named = dish.pieces.mapNotNull { it.name }
-            val inBowl = dish.labels.map { it.name } - named.toSet()
+            val inBowl = dish.labels.map { it.part } - named.toSet()
             // Teh tarik and Milo pour their condensed milk, so it has a name and no part.
             val poured = name == "teh_tarik" || name == "milo"
             assertEquals(name, if (dish.vessel.isBowl || poured) 1 else 0, inBowl.size)
         }
+    }
+
+    /**
+     * What a guest with an allergy looks for. The Hub's dishRiseLayout.test.ts keeps the same list. The owner confirmed the
+     * first six on 31 Dec 2026; the others stand in the menu text, in the name of the dish, or were already named in one app.
+     */
+    @Test
+    fun `what a guest may not be able to eat has its name`() {
+        val parts = mapOf(
+            "nasi_goreng_cina" to listOf("prawns", "scrambled_egg"),
+            "nasi_goreng_kampung" to listOf("sambal_belacan", "anchovies", "fried_egg"),
+            "bihun_goreng" to listOf("omelette"),
+            "rojak_singapore" to listOf("egg", "tofu", "petis_sauce", "peanuts", "cakoi"),
+            "lontong_singapore" to listOf("egg", "tofu"),
+            "nasi_lemak_sambal_sotong" to listOf("anchovies", "squid", "egg", "peanuts"),
+            "pucuk_paku_masak_lemak" to listOf("dried_shrimp"),
+            "kerabu" to listOf("sambal_belacan", "anchovies"),
+            "kangkung_belacan" to listOf("sambal_belacan", "dried_shrimp"),
+            "asam_laksa" to listOf("laksa_broth", "petis"),
+            "laksa_johor" to listOf("laksa_johor_gravy", "sambal_belacan"),
+            "sayur_campur" to listOf("oyster_sauce"),
+            "taugeh_goreng" to listOf("salted_fish", "tofu"),
+            "roti_telur" to listOf("egg_filling"),
+            "roti_canai" to listOf("butter"),
+            "roti_boom" to listOf("butter"),
+            "bergedil" to listOf("egg_coating", "beef", "sambal_kicap"),
+            "mee_soto" to listOf("patty", "sambal_kicap"),
+            "bubur_ayam" to listOf("cakoi"),
+            "pisang_goreng_crisp" to listOf("batter_crumbs", "sambal_kicap"),
+            "udang_goreng_tepung" to listOf("prawns", "batter_crumbs"),
+            "nasi_tomato" to listOf("ghee"),
+            "nasi_minyak" to listOf("ghee"),
+            "nasi_briyani" to listOf("ghee"),
+        )
+        for ((dish, wanted) in parts) {
+            val named = DishPieces.read(context.assets, dish).labels.map { it.name }
+            assertTrue("$dish misses ${wanted - named.toSet()}", named.containsAll(wanted))
+        }
+    }
+
+    /** The owner's words of 25 Dec 2026: the ingredients are the same in both apps, and Mee Kari has no cockles. */
+    @Test
+    fun `mee kari has everything the restaurant puts in it`() {
+        val named = DishPieces.read(context.assets, "mee_kari").labels.map { it.name }.sorted()
+        val wanted = listOf(
+            "bean_sprouts", "celery_leaf", "curry_gravy", "egg", "fishball", "fried_shallots", "red_chilli", "tofu", "yellow_noodles",
+        )
+        assertEquals(wanted, named)
     }
 
     @Test

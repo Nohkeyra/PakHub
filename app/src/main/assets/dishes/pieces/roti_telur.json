@@ -32,6 +32,10 @@
     "dhal_curry": [
       -1,
       88
+    ],
+    "egg_filling": [
+      -1,
+      162
     ]
   },
   "pieces": [
@@ -118,7 +122,8 @@
         332,
         169
       ],
-      "relief": 12
+      "relief": 12,
+      "name": "egg_filling"
     },
     {
       "kind": "puff",

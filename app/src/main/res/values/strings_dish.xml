@@ -142,4 +142,9 @@
     <string name="part_rose_syrup">Rose syrup</string>
     <string name="part_sugar">Sugar</string>
     <string name="part_tea_leaves">Tea leaves</string>
+    <string name="part_egg_coating">Egg coating</string>
+    <string name="part_egg_filling">Egg</string>
+    <string name="part_ghee">Ghee</string>
+    <string name="part_petis">Prawn paste</string>
+    <string name="part_petis_sauce">Petis sauce</string>
 </resources>

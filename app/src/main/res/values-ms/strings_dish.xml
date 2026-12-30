@@ -142,4 +142,9 @@
     <string name="part_rose_syrup">Sirap ros</string>
     <string name="part_sugar">Gula</string>
     <string name="part_tea_leaves">Daun teh</string>
+    <string name="part_egg_coating">Salutan telur</string>
+    <string name="part_egg_filling">Telur</string>
+    <string name="part_ghee">Minyak sapi</string>
+    <string name="part_petis">Petis udang</string>
+    <string name="part_petis_sauce">Sos petis</string>
 </resources>
