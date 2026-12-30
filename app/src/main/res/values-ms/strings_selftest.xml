@@ -36,6 +36,7 @@
     <string name="selftest_code_turned_off">Ditutup dalam Tetapan</string>
     <string name="selftest_code_reconnect">Tutup notifikasi, kemudian buka semula</string>
     <string name="selftest_code_not_confirmed">Tak dapat disahkan</string>
+    <string name="selftest_code_other_device">Notifikasi akaun ini pergi ke app atau telefon lain</string>
     <string name="selftest_code_empty_menu">Menu kosong</string>
     <string name="selftest_code_backup_menu">Senarai sandaran dipaparkan</string>
     <string name="selftest_code_not_kept">Telefon tak simpan data</string>
