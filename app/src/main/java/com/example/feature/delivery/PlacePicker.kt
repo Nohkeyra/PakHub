@@ -125,13 +125,15 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
         val source = tiles() ?: return null
         // One feature holds hundreds of houses of the same height, so each outline is looked at.
         val parts = source.querySourceFeatures(arrayOf("building"), null).flatMap { feature ->
+            // The outline of a building that is drawn in parts is not a part of it, as in the style.
+            if (feature.hasProperty("hide_3d") && feature.getBooleanProperty("hide_3d") == true) return@flatMap emptyList()
             val houses = when (val shape = feature.geometry()) {
                 is Polygon -> listOf(shape.coordinates())
                 is MultiPolygon -> shape.coordinates()
                 else -> emptyList()
             }
             // As the layer "buildings" of the style draws them.
-            val top = max((feature.getNumberProperty("render_height") ?: LOW_HOUSE).toDouble(), LOW_HOUSE)
+            val top = (feature.getNumberProperty("render_height") ?: UNKNOWN_HEIGHT).toDouble()
             val base = (feature.getNumberProperty("render_min_height") ?: 0).toDouble()
             houses.mapNotNull { rings ->
                 val first = rings.firstOrNull()?.firstOrNull() ?: return@mapNotNull null
@@ -190,7 +192,7 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
         if (hasNonNullValueForProperty(key)) getStringProperty(key)?.takeIf { it.isNotBlank() } else null
 
     private companion object {
-        const val LOW_HOUSE = 8.0
+        const val UNKNOWN_HEIGHT = 5.0
         const val AROUND_METERS = 500.0
 
         /** For the board over the roof, in dp. */

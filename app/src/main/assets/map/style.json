@@ -330,6 +330,14 @@
    "source": "o",
    "source-layer": "building",
    "minzoom": 13,
+   "filter": [
+    "!=",
+    [
+     "get",
+     "hide_3d"
+    ],
+    true
+   ],
    "paint": {
     "fill-extrusion-color": [
      "interpolate",
@@ -342,7 +350,7 @@
        "get",
        "render_height"
       ],
-      8
+      5
      ],
      0,
      "@low",
@@ -350,16 +358,12 @@
      "@high"
     ],
     "fill-extrusion-height": [
-     "max",
+     "coalesce",
      [
-      "coalesce",
-      [
-       "get",
-       "render_height"
-      ],
-      8
+      "get",
+      "render_height"
      ],
-     8
+     5
     ],
     "fill-extrusion-base": [
      "coalesce",
