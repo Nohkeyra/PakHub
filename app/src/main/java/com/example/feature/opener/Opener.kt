@@ -216,28 +216,32 @@ fun DrawScope.drawOpener(drawing: IconDrawing, time: Float, night: Color, zoom: 
     val eased = ZoomEasing.transform(zoom)
     // The circle grows by the same share each moment, which the eye reads as one even movement towards it.
     val grown = ((hypot(size.width, size.height) / 2 + 2f) / radius).pow(eased)
-    if (zoom <= 0f) {
-        drawRect(night)
-    } else if (zoom < 1f) {
-        // The page is seen where the circle and the page, still a little small, both are. All else stays night.
-        // A hair inside both, so that no light shows at either edge.
-        val circle = Path().apply { addOval(Rect(center, radius * grown - 1f)) }
-        val page = Path().apply {
-            val half = center * pageSize(zoom) - Offset(1f, 1f)
-            addRoundRect(RoundRect(Rect(center - half, center + half), CornerRadius(32.dp.toPx() * (1f - eased))))
-        }
-        val window = Path().apply { op(circle, page, PathOperation.Intersect) }
-        val whole = Path().apply { addRect(size.toRect()) }
-        drawPath(Path().apply { op(whole, window, PathOperation.Difference) }, night)
-    }
+    if (zoom <= 0f) drawRect(night)
     val shown = 1f - ((zoom - GROUND_LEAVES_AT) / FADE).coerceIn(0f, 1f)
-    if (shown <= 0f) return
-    val letters = 1f - ((zoom - LETTERS_LEAVE_AT) / FADE).coerceIn(0f, 1f)
+    if (shown > 0f) {
+        val letters = 1f - ((zoom - LETTERS_LEAVE_AT) / FADE).coerceIn(0f, 1f)
+        drawIcon(drawing, time, grown * side / IconDrawing.SHEET, shown, letters)
+    }
+    if (zoom <= 0f || zoom >= 1f) return
+    // On top of the icon: the page is seen only where the circle and the page, still a little small, both are.
+    // A hair inside both, so that no light shows at either edge.
+    val circle = Path().apply { addOval(Rect(center, radius * grown - 1f)) }
+    val page = Path().apply {
+        val half = Offset(center.x * pageSize(zoom) - 1f, center.y * pageSize(zoom) - 1f)
+        addRoundRect(RoundRect(Rect(center - half, center + half), CornerRadius(32.dp.toPx() * (1f - eased))))
+    }
+    val window = Path().apply { op(circle, page, PathOperation.Intersect) }
+    val whole = Path().apply { addRect(size.toRect()) }
+    drawPath(Path().apply { op(whole, window, PathOperation.Difference) }, night)
+}
+
+/** The icon [scale] times its sheet in the middle, [shown] from 0 to 1. */
+private fun DrawScope.drawIcon(drawing: IconDrawing, time: Float, scale: Float, shown: Float, letters: Float) {
     drawIntoCanvas { canvas ->
         val sheet = canvas.nativeCanvas
         val saved = if (shown < 1f) sheet.saveLayerAlpha(null, (shown * 255).toInt()) else sheet.save()
         sheet.translate(center.x, center.y)
-        sheet.scale(grown * side / IconDrawing.SHEET, grown * side / IconDrawing.SHEET)
+        sheet.scale(scale, scale)
         sheet.translate(-IconDrawing.SHEET / 2, -IconDrawing.SHEET / 2)
         drawing.draw(sheet, time, letters)
         sheet.restoreToCount(saved)
