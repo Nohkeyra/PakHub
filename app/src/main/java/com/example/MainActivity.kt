@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
@@ -55,7 +56,6 @@ import com.example.push.PushManager
 import com.example.ui.AppViewModel
 import com.example.ui.BookingViewModel
 import com.example.ui.WorkspaceViewModel
-import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.RestoranWawasanTheme
 import com.example.widget.OrderWidgets
 import com.example.widget.WidgetLooks
@@ -148,8 +148,9 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val credentialManager = remember(context) { CredentialManager.create(context) }
 
+            val isDark = uiPrefs.themeMode.isDark(LocalConfiguration.current)
             SideEffect {
-                val style = if (uiPrefs.themeMode == AppThemeMode.DARK) {
+                val style = if (isDark) {
                     SystemBarStyle.dark(Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)

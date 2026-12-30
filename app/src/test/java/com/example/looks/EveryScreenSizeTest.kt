@@ -177,7 +177,7 @@ class EveryScreenSizeTest {
             )
         },
         "profil" to { ProfileScreen(session, UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd"), true, AccountUiState(), true, true, {}, {}, {}, {}) },
-        "tetapan" to { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") },
+        "tetapan" to { SettingsScreen(UiPreferences(chosenLanguage = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") },
         "lagi" to { MoreScreen(session, false, false, {}, {}, {}, {}, menu = { MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}) }) },
         "bantuan" to { HelpScreen(onBack = {}) },
         "hantar-mesej" to {

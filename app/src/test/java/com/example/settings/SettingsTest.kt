@@ -1,5 +1,9 @@
 package com.example.settings
 
+import org.junit.Assert.assertNull
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
+import org.robolectric.RuntimeEnvironment
 import android.app.NotificationManager
 import android.content.Context
 import android.provider.Settings
@@ -117,7 +121,7 @@ class SettingsTest {
         val account = AccountSettings(isAdmin = false, muted = emptySet(), onNotice = { _, _ -> true })
         compose.setContent {
             LocalizedContent(AppLanguage.BAHASA_MELAYU) {
-                RestoranWawasanTheme { SettingsScreen(UiPreferences(language = AppLanguage.BAHASA_MELAYU), {}, {}, account) }
+                RestoranWawasanTheme { SettingsScreen(UiPreferences(chosenLanguage = AppLanguage.BAHASA_MELAYU), {}, {}, account) }
             }
         }
         compose.onNode(hasText("Hantar") and hasClickAction()).performClick()
@@ -128,7 +132,7 @@ class SettingsTest {
 
     @Test
     fun `every choice reaches the preferences`() {
-        var kept by mutableStateOf(UiPreferences(language = AppLanguage.BAHASA_MELAYU))
+        var kept by mutableStateOf(UiPreferences(chosenLanguage = AppLanguage.BAHASA_MELAYU))
         compose.setContent {
             LocalizedContent(kept.language, kept.textSize.scale) {
                 RestoranWawasanTheme(kept.themeMode) { SettingsScreen(kept, { kept = it(kept) }, {}) }
@@ -142,6 +146,35 @@ class SettingsTest {
             compose.waitForIdle()
         }
         assertEquals(UiPreferences(AppThemeMode.LIGHT, AppLanguage.ENGLISH, TextSize.LARGEST, false, true, true, hasOpenerSound = false), kept)
+    }
+
+    @Test
+    fun `the language of the phone is followed until one is chosen`() {
+        RuntimeEnvironment.setQualifiers("+ms-rMY")
+        assertEquals(AppLanguage.BAHASA_MELAYU, UiPreferences().language)
+        assertEquals(AppLanguage.ENGLISH, UiPreferences(chosenLanguage = AppLanguage.ENGLISH).language)
+        RuntimeEnvironment.setQualifiers("+en-rUS")
+        assertEquals(AppLanguage.ENGLISH, UiPreferences().language)
+    }
+
+    @Test
+    fun `the value older versions saved by themselves does not count as a choice`() {
+        val repository = DataStoreAppPreferencesRepository(ApplicationProvider.getApplicationContext())
+        val tag = stringPreferencesKey("language_tag")
+        assertNull(repository.read(preferencesOf(tag to "en")).chosenLanguage)
+        assertEquals(AppLanguage.BAHASA_MELAYU, repository.read(preferencesOf(tag to "ms")).chosenLanguage)
+        val choice = stringPreferencesKey("language_choice")
+        assertNull(repository.read(preferencesOf(choice to "system", tag to "ms")).chosenLanguage)
+        assertEquals(AppLanguage.ENGLISH, repository.read(preferencesOf(choice to "en")).chosenLanguage)
+    }
+
+    @Test
+    fun `system colours are those of the phone`() {
+        RuntimeEnvironment.setQualifiers("+night")
+        assertTrue(AppThemeMode.SYSTEM.isDark())
+        RuntimeEnvironment.setQualifiers("+notnight")
+        assertFalse(AppThemeMode.SYSTEM.isDark())
+        assertTrue(AppThemeMode.DARK.isDark())
     }
 
     @Test

@@ -21,7 +21,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -76,11 +78,12 @@ fun SettingsScreen(
     item {
         WawasanSurfaceCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Choice(AppThemeMode.entries, preferences.themeMode, { if (it == AppThemeMode.DARK) R.string.theme_dark else R.string.theme_light }) {
+                Choice(listOf(AppThemeMode.SYSTEM, AppThemeMode.DARK, AppThemeMode.LIGHT), preferences.themeMode, ::themeName) {
                     onChange { old -> old.copy(themeMode = it) }
                 }
-                Choice(AppLanguage.entries, preferences.language, { if (it == AppLanguage.ENGLISH) R.string.language_en else R.string.language_ms }) {
-                    onChange { old -> old.copy(language = it) }
+                // Null is "follow the phone", the same first choice as for the colours.
+                Choice(listOf(null, AppLanguage.ENGLISH, AppLanguage.BAHASA_MELAYU), preferences.chosenLanguage, ::languageName) {
+                    onChange { old -> old.copy(chosenLanguage = it) }
                 }
                 TextSizeRow(preferences.textSize) { onChange { old -> old.copy(textSize = it) } }
             }
@@ -130,9 +133,23 @@ fun SettingsScreen(
     }
 }
 
+private fun themeName(mode: AppThemeMode): Int = when (mode) {
+    AppThemeMode.SYSTEM -> R.string.follow_system
+    AppThemeMode.DARK -> R.string.theme_dark
+    AppThemeMode.LIGHT -> R.string.theme_light
+}
+
+private fun languageName(language: AppLanguage?): Int = when (language) {
+    null -> R.string.follow_system
+    AppLanguage.ENGLISH -> R.string.language_en
+    AppLanguage.BAHASA_MELAYU -> R.string.language_ms
+}
+
 @Composable
 private fun <T> Choice(choices: List<T>, chosen: T, label: (T) -> Int, onChoose: (T) -> Unit) {
-    WawasanSegments(choices, chosen, onChoose) { stringResource(label(it)) }
+    // Three names side by side do not fit a phone once the text is large.
+    val isStacked = LocalDensity.current.fontScale >= 1.3f && LocalConfiguration.current.screenWidthDp < 600
+    WawasanSegments(choices, chosen, onChoose, isStacked = isStacked) { stringResource(label(it)) }
 }
 
 @Composable
