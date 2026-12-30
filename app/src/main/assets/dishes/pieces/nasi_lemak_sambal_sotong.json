@@ -15,11 +15,11 @@
     ],
     "egg": [
       -1,
-      356
+      338
     ],
     "cucumber": [
       1,
-      288
+      264
     ],
     "anchovies": [
       -1,
@@ -35,7 +35,7 @@
     ],
     "banana_leaf": [
       1,
-      44
+      56
     ]
   },
   "pieces": [
@@ -275,5 +275,9 @@
       "relief": 4,
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "ikan_bilis",
+    "kacang"
   ]
 }

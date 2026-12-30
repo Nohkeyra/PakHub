@@ -19,7 +19,7 @@
     ],
     "fried_shallots": [
       1,
-      248
+      206
     ],
     "raisins": [
       -1,
@@ -317,5 +317,9 @@
       "relief": 6,
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "bawang_goreng",
+    "cili_merah"
   ]
 }

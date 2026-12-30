@@ -15,15 +15,15 @@
     ],
     "fried_shallots": [
       -1,
-      356
+      320
     ],
     "spring_onion": [
       1,
-      288
+      252
     ],
     "coriander": [
       -1,
-      236
+      200
     ],
     "red_chilli": [
       1,
@@ -233,5 +233,6 @@
       ],
       "tumbles": 1
     }
-  ]
+  ],
+  "calm": 1
 }

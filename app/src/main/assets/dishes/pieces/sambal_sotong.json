@@ -19,15 +19,15 @@
     ],
     "onion": [
       1,
-      290
+      260
     ],
     "coriander": [
       -1,
-      236
+      278
     ],
     "lime": [
       1,
-      168
+      204
     ],
     "sambal": [
       -1,
@@ -291,5 +291,8 @@
       "relief": 6,
       "name": "lime"
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

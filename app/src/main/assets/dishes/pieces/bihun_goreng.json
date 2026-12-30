@@ -15,19 +15,19 @@
     ],
     "sawi": [
       -1,
-      356
+      320
     ],
     "bean_sprouts": [
       1,
-      286
+      250
     ],
     "carrot": [
       -1,
-      236
+      218
     ],
     "fried_shallots": [
       1,
-      186
+      150
     ],
     "red_chilli": [
       -1,
@@ -35,7 +35,7 @@
     ],
     "bihun_noodles": [
       1,
-      76
+      106
     ]
   },
   "pieces": [
@@ -323,5 +323,9 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "bawang_goreng",
+    "cili_merah"
   ]
 }

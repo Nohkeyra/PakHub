@@ -19,15 +19,15 @@
     ],
     "tofu": [
       1,
-      288
+      264
     ],
     "chives": [
       -1,
-      236
+      206
     ],
     "lime": [
       1,
-      184
+      148
     ],
     "red_chilli": [
       -1,
@@ -35,7 +35,7 @@
     ],
     "mee_siam_noodles": [
       1,
-      76
+      220
     ]
   },
   "pieces": [
@@ -274,5 +274,8 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

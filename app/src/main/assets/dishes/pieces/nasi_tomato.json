@@ -19,7 +19,7 @@
     ],
     "fried_shallots": [
       1,
-      288
+      342
     ],
     "cinnamon": [
       -1,
@@ -27,11 +27,11 @@
     ],
     "star_anise": [
       1,
-      184
+      148
     ],
     "mint": [
       -1,
-      134
+      104
     ],
     "nasi_tomato": [
       1,
@@ -328,5 +328,10 @@
       "relief": 6,
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "bawang_goreng",
+    "rempah",
+    "daun_pudina"
   ]
 }

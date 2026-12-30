@@ -133,4 +133,13 @@
     <string name="part_soy_garlic_sauce">Sos kicap</string>
     <string name="part_turmeric">Kunyit</string>
     <string name="part_turmeric_leaf">Daun kunyit</string>
+    <string name="part_coffee_beans">Biji kopi</string>
+    <string name="part_condensed_milk">Susu pekat</string>
+    <string name="part_cordial">Kordial</string>
+    <string name="part_ice">Ais</string>
+    <string name="part_milk">Susu</string>
+    <string name="part_milo_powder">Milo</string>
+    <string name="part_rose_syrup">Sirap ros</string>
+    <string name="part_sugar">Gula</string>
+    <string name="part_tea_leaves">Daun teh</string>
 </resources>

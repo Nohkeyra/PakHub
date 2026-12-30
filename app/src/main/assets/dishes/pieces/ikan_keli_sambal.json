@@ -19,15 +19,15 @@
     ],
     "onion": [
       1,
-      290
+      260
     ],
     "kaffir_lime_leaf": [
       -1,
-      236
+      272
     ],
     "lime": [
       1,
-      168
+      198
     ],
     "sambal": [
       -1,
@@ -290,5 +290,8 @@
       "relief": 6,
       "name": "lime"
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

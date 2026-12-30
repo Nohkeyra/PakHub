@@ -15,7 +15,7 @@
     ],
     "batter_crumbs": [
       -1,
-      352
+      316
     ],
     "banana": [
       1,
@@ -258,5 +258,8 @@
       "relief": 6,
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "rempah"
   ]
 }

@@ -25,11 +25,11 @@
     ],
     "cakoi": [
       -1,
-      356
+      314
     ],
     "spring_onion": [
       1,
-      288
+      258
     ],
     "ginger": [
       -1,
@@ -37,7 +37,7 @@
     ],
     "fried_shallots": [
       1,
-      184
+      142
     ],
     "red_chilli": [
       -1,
@@ -45,7 +45,7 @@
     ],
     "porridge": [
       1,
-      44
+      56
     ]
   },
   "pieces": [
@@ -248,5 +248,10 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "daun_bawang",
+    "bawang_goreng",
+    "cili_merah"
   ]
 }

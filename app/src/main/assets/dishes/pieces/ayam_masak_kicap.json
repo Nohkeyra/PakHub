@@ -19,11 +19,11 @@
     ],
     "onion": [
       1,
-      290
+      260
     ],
     "coriander": [
       -1,
-      236
+      278
     ],
     "potato": [
       1,
@@ -347,5 +347,8 @@
       "relief": 12,
       "name": "potato"
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

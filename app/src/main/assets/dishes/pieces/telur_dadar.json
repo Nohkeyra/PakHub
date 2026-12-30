@@ -11,19 +11,19 @@
   "labels": {
     "omelette": [
       1,
-      446
+      476
     ],
     "onion": [
       -1,
-      356
+      320
     ],
     "spring_onion": [
       1,
-      288
+      258
     ],
     "coriander": [
       -1,
-      236
+      194
     ],
     "red_chilli": [
       1,
@@ -261,5 +261,6 @@
       ],
       "tumbles": 1
     }
-  ]
+  ],
+  "calm": 1
 }

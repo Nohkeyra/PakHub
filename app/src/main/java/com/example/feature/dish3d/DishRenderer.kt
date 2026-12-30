@@ -26,6 +26,12 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
     private var sideShells = emptyList<SideShell>()
     private var program = 0
     private var shadowProgram = 0
+    private var flatProgram = 0
+    /** A drink as pictured, and the stream that falls: flat, and as clear at the edges as their pictures. */
+    private var cup: Part? = null
+    private var stream: Part? = null
+    private var sheetWidth = 1f
+    private var sheetHeight = 1f
     private var shadowQuad = 0
     private var sheet = 0
     private var rice = 0
@@ -42,12 +48,17 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
         program = program(VERTEX, FRAGMENT)
         shadowProgram = program(SHADOW_VERTEX, SHADOW_FRAGMENT)
         shadowQuad = createQuad()
+        flatProgram = program(FLAT_VERTEX, FLAT_FRAGMENT)
         val bitmap = pictures.sheet
+        sheetWidth = bitmap.width.toFloat()
+        sheetHeight = bitmap.height.toFloat()
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         val flat = Sheet(pixels, bitmap.width, bitmap.height)
+        cup = dish.vessel.cup?.let { part(PieceMesh.vessel(dish.vessel), null) }
+        stream = dish.pour?.let { part(PieceMesh.card(it.tall * it.cut.width / it.cut.height, 0f, it.tall), null) }
         parts = listOfNotNull(
-            part(PieceMesh.vessel(dish.vessel), null),
+            if (dish.vessel.isCup) null else part(PieceMesh.vessel(dish.vessel), null),
             dish.vessel.gravy?.let { part(PieceMesh.gravy(dish.vessel, it, flat), null) },
         ) + dish.pieces.map { piece -> part(PieceMesh.of(piece, flat, dish.vessel.seenFrom), piece) }
 
@@ -169,6 +180,7 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
             val isRice = piece.kind == DishPieces.Kind.DOME
             drawSolid(part, pose, isRice = isRice, isShell = false)
         }
+        drawFlat(wanted, vesselPose)
         return isFloating
     }
 
@@ -193,7 +205,60 @@ internal class DishRenderer(private val read: () -> DishPictures) : GlScene<Dish
         GLES20.glDrawElements(GLES20.GL_TRIANGLES, part.count, GLES20.GL_UNSIGNED_SHORT, 0)
     }
 
+    /** The cup and the stream, drawn last so that their soft edges lie over what is behind them. */
+    private fun drawFlat(wanted: DishView, vesselPose: Pose) {
+        val cupCut = dish.vessel.cup
+        val pour = dish.pour
+        if (cupCut == null && pour == null) return
+        GLES20.glUseProgram(flatProgram)
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDepthMask(false)
+        bindTexture(0, sheet)
+        GLES20.glUniformMatrix4fv(uniform(flatProgram, "uCamera"), 1, false, projection, 0)
+        GLES20.glUniform1i(uniform(flatProgram, "uPicture"), 0)
+
+        fun show(part: Part, cut: DishPieces.Cut, shown: Float, strength: Float) {
+            GLES20.glUniform4f(
+                uniform(flatProgram, "uRect"),
+                cut.x / sheetWidth, cut.y / sheetHeight, cut.width / sheetWidth, cut.height / sheetHeight,
+            )
+            GLES20.glUniform1f(uniform(flatProgram, "uShown"), shown)
+            GLES20.glUniform1f(uniform(flatProgram, "uStrength"), strength)
+            GLES20.glUniformMatrix4fv(uniform(flatProgram, "uModel"), 1, false, model, 0)
+            bind(part.mesh)
+            GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, part.order)
+            GLES20.glDrawElements(GLES20.GL_TRIANGLES, part.count, GLES20.GL_UNSIGNED_SHORT, 0)
+        }
+
+        cup?.let {
+            vesselPose.into(model)
+            show(it, cupCut!!, shown = 1.01f, strength = 1f)
+        }
+        val falls = stream
+        val fallen = DishMotion.smooth((wanted.open - 0.3f) / 0.6f)
+        if (falls != null && pour != null && fallen > 0f) {
+            // It lands where the soup or the drink lies.
+            val own = floatArrayOf(
+                pour.foot?.let { it.first - DishPieces.PICTURE / 2 } ?: 0f,
+                pour.foot?.let { DishPieces.PICTURE / 2 - it.second } ?: -dish.vessel.surface.second * dish.vessel.radius,
+                0f, 1f,
+            )
+            vesselPose.into(model)
+            val foot = FloatArray(4)
+            Matrix.multiplyMV(foot, 0, model, 0, own, 0)
+            Matrix.setIdentityM(model, 0)
+            Matrix.translateM(model, 0, foot[0], foot[1], foot[2] + 2f)
+            Matrix.scaleM(model, 0, vesselPose.scale, vesselPose.scale, vesselPose.scale)
+            show(falls, pour.cut, shown = fallen, strength = min(1f, fallen * 3f))
+        }
+        GLES20.glDepthMask(true)
+        GLES20.glDisable(GLES20.GL_BLEND)
+    }
+
     private fun drawContactShadows(wanted: DishView, vesselPose: Pose) {
+        // A cup stands on nothing that could take a shadow.
+        if (dish.vessel.isCup) return
         val shadowStrength = DishMotion.smooth(wanted.open / 0.18f)
         if (shadowStrength <= 0.01f) return
 
@@ -336,6 +401,34 @@ void main() {
   float depthFade = clamp((-vPosition.z) / max(uAway * 0.9, 1.0), 0.0, 0.12);
   litColour = mix(litColour, litColour * vec3(0.95, 0.91, 0.86), depthFade);
   gl_FragColor = vec4(mix(colour, litColour, uLit), 1.0);
+}
+"""
+
+        const val FLAT_VERTEX = """
+attribute vec3 aPosition;
+attribute vec2 aPlace;
+uniform mat4 uCamera;
+uniform mat4 uModel;
+uniform vec4 uRect;
+varying vec2 vUv;
+varying float vDown;
+void main() {
+  vUv = uRect.xy + aPlace * uRect.zw;
+  vDown = aPlace.y;
+  gl_Position = uCamera * uModel * vec4(aPosition, 1.0);
+}
+"""
+
+        /** The colours come already multiplied by their opacity. [uShown] is how far down the picture has come. */
+        const val FLAT_FRAGMENT = """
+uniform sampler2D uPicture;
+uniform float uShown;
+uniform float uStrength;
+varying vec2 vUv;
+varying float vDown;
+void main() {
+  if (vDown > uShown) discard;
+  gl_FragColor = texture2D(uPicture, vUv) * uStrength;
 }
 """
 

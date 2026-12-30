@@ -19,7 +19,7 @@
     ],
     "onion": [
       1,
-      290
+      266
     ],
     "green_chilli": [
       -1,
@@ -27,7 +27,7 @@
     ],
     "lime": [
       1,
-      168
+      132
     ],
     "berlada_sauce": [
       -1,
@@ -319,5 +319,9 @@
       "relief": 6,
       "name": "lime"
     }
+  ],
+  "crumbs": [
+    "cili_merah",
+    "cili_hijau"
   ]
 }

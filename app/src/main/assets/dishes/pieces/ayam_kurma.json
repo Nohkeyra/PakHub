@@ -19,15 +19,15 @@
     ],
     "carrot": [
       1,
-      276
+      252
     ],
     "coriander": [
       -1,
-      212
+      182
     ],
     "green_chilli": [
       1,
-      166
+      142
     ],
     "kurma_gravy": [
       -1,
@@ -291,5 +291,8 @@
         117
       ]
     }
+  ],
+  "crumbs": [
+    "cili_hijau"
   ]
 }

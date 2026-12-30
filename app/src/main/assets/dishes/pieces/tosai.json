@@ -15,11 +15,11 @@
     ],
     "coconut_chutney": [
       -1,
-      356
+      308
     ],
     "tomato_chutney": [
       1,
-      288
+      252
     ],
     "curry_leaf": [
       -1,
@@ -262,5 +262,6 @@
       ],
       "tumbles": 1
     }
-  ]
+  ],
+  "calm": 1
 }

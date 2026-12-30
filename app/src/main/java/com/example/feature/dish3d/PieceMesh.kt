@@ -255,8 +255,24 @@ internal object PieceMesh {
         return if (line < BOX_LINES.size / 2) -half + soft * (at + 1) else half - soft * (1 - at)
     }
 
-    /** The plate or the bowl, turned on a wheel around the middle of its rim. */
+    /** A flat picture that faces the eye, from [bottom] to [top]; its places run from the top left corner. */
+    fun card(width: Float, bottom: Float, top: Float): Solid {
+        val build = CornerBuilder((CARD_LINES + 1) * (CARD_LINES + 1))
+        val order = ShortList()
+        for (row in 0..CARD_LINES) for (column in 0..CARD_LINES) {
+            val across = column / CARD_LINES.toFloat()
+            val down = row / CARD_LINES.toFloat()
+            build.corner((across - 0.5f) * width, top + (bottom - top) * down, 0f, across, down)
+        }
+        order.net(CARD_LINES, CARD_LINES)
+        return build.build(order) { _, _ -> WHITE to 0f }
+    }
+
+    private const val CARD_LINES = 12
+
+    /** The plate or the bowl, turned on a wheel around the middle of its rim. A cup is its own picture. */
     fun vessel(vessel: Vessel): Solid {
+        if (vessel.isCup) return card(DishPieces.PICTURE, -DishPieces.PICTURE / 2, DishPieces.PICTURE / 2)
         val outline = if (vessel.isBowl) rounded(BOWL) else PLATE
         val build = CornerBuilder(outline.size * (ROUND + 1))
         val order = ShortList()

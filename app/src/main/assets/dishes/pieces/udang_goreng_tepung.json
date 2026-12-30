@@ -19,11 +19,11 @@
     ],
     "coriander": [
       1,
-      256
+      220
     ],
     "lime": [
       -1,
-      176
+      152
     ],
     "sweet_chilli_sauce": [
       1,
@@ -286,5 +286,8 @@
       "relief": 6,
       "name": "lime"
     }
+  ],
+  "crumbs": [
+    "cili_merah"
   ]
 }

@@ -15,19 +15,19 @@
     ],
     "fried_shallots": [
       -1,
-      356
+      410
     ],
     "cinnamon": [
       1,
-      288
+      270
     ],
     "star_anise": [
       -1,
-      236
+      206
     ],
     "coriander": [
       1,
-      184
+      148
     ],
     "raisins": [
       -1,
@@ -355,5 +355,9 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "bawang_goreng",
+    "rempah"
   ]
 }

@@ -122,4 +122,54 @@ class DishPiecesTest {
             assertTrue("$away from the plate at $step", away < dish.vessel.radius * plate.scale * 0.03f)
         }
     }
+
+    @Test
+    fun `a lively dish flies past its place and settles, a calm one rises without`() {
+        fun furthest(name: String): Float {
+            val dish = DishPieces.read(context.assets, name)
+            val motion = DishMotion(dish)
+            val piece = dish.pieces.filter { it.kind != DishPieces.Kind.POOL }.maxBy { it.place.height }
+            fun size(open: Float) = motion.piece(piece, DishView(frame, open = open)).scale
+            val whole = size(0f)
+            return (1..40).maxOf { (size(it / 40f) - whole) / (size(1f) - whole) }
+        }
+        assertTrue(furthest("nasi_goreng_kampung") > 1.02f)
+        assertTrue(furthest("roti_canai") < 1.02f)
+    }
+
+    @Test
+    fun `what bursts, pours or is drunk has its pictures`() {
+        val crumbs = CrumbPictures.read(context.assets)
+        var cups = 0
+        var streams = 0
+        for (name in names) {
+            val dish = DishPieces.read(context.assets, name)
+            if (dish.crumbs.isNotEmpty()) assertTrue(name, crumbs.of(dish.crumbs).isNotEmpty() && !dish.isCalm)
+            val sheet = context.assets.open(DishPieces.sheet(name)).use { BitmapFactory.decodeStream(it) }
+            // Old graphics chips take no other sizes.
+            assertTrue(name, Integer.bitCount(sheet.width) == 1 && Integer.bitCount(sheet.height) == 1)
+            for (cut in listOfNotNull(dish.pour?.cut, dish.vessel.cup)) {
+                assertTrue(name, cut.x + cut.width <= sheet.width && cut.y + cut.height <= sheet.height)
+            }
+            if (dish.pour != null) {
+                streams++
+                assertTrue(name, dish.isCalm)
+                assertEquals(name, dish.vessel.isCup, dish.pour?.foot != null)
+            }
+            if (dish.vessel.isCup) cups++
+        }
+        assertEquals(10, cups)
+        assertEquals(13, streams)
+    }
+
+    @Test
+    fun `a cup stays upright while what is in it comes out`() {
+        val dish = DishPieces.read(context.assets, "teh_tarik")
+        val motion = DishMotion(dish)
+        for (step in 0..10) {
+            val cup = motion.vessel(DishView(frame, open = step / 10f, leanX = 0.5f))
+            assertEquals(0f, cup.turnX, 0f)
+            assertEquals(0f, cup.turnY, 0f)
+        }
+    }
 }

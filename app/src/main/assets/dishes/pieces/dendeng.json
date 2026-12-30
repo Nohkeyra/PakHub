@@ -19,11 +19,11 @@
     ],
     "kaffir_lime_leaf": [
       1,
-      252
+      174
     ],
     "fried_shallots": [
       -1,
-      174
+      132
     ],
     "dendeng_glaze": [
       1,
@@ -286,5 +286,9 @@
       ],
       "tumbles": 1
     }
+  ],
+  "crumbs": [
+    "bawang_goreng",
+    "cili_merah"
   ]
 }

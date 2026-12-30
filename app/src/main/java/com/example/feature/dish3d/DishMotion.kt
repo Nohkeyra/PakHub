@@ -7,6 +7,7 @@ import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -56,6 +57,7 @@ internal class DishMotion(private val dish: DishPieces) {
         ?: 0f
 
     fun vessel(view: DishView): Pose {
+        if (vessel.isCup) return cup(view)
         val tipped = smooth(view.open / 0.6f)
         val away = Vec3(
             vesselX(view) + LEAN * view.frame.unit * view.leanX, vesselY(view, tipped) - LEAN * view.frame.unit * view.leanY, 0f,
@@ -64,6 +66,18 @@ internal class DishMotion(private val dish: DishPieces) {
             away, mix(seenFrom, OPEN_ANGLE, tipped) + 0.08f * view.leanY, 0.1f * view.leanX * tipped, 0f,
             scale(view, mix(1f, PLATE_SCALE, tipped)), 1f, isStanding = true,
         )
+    }
+
+    /** The cup stays upright and only draws back and down, so that what is in it has room above. */
+    private fun cup(view: DishView): Pose {
+        val tipped = smooth(view.open / 0.6f)
+        val home = vesselY(view, 0f)
+        val apart = view.frame.height / 2 - view.frame.openY + CUP_LIFT * view.frame.unit
+        val away = Vec3(
+            vesselX(view) + LEAN * view.frame.unit * view.leanX * tipped,
+            mix(home, apart, tipped) - LEAN * view.frame.unit * view.leanY * tipped, 0f,
+        )
+        return Pose(away, 0f, 0f, 0f, scale(view, mix(1f, CUP_SCALE, tipped)), 1f, isStanding = true)
     }
 
     private fun scale(view: DishView, open: Float): Float {
@@ -91,22 +105,28 @@ internal class DishMotion(private val dish: DishPieces) {
         // mid-flight never jumps a piece between schedules in a single frame.
         val stagger = mix(place.wait, latestWait - place.wait, view.closeMix.coerceIn(0f, 1f))
         val share = smooth((view.open - stagger) / 0.74f)
-        val out = smooth(share * 1.15f)
-        val rise = smooth(share * 1.25f)
+        // A lively dish bursts: off fast, a little past its place, then back to rest.
+        val isLively = !dish.isCalm
+        val out = if (isLively) burst((view.open - stagger) / 0.74f) else smooth(share * 1.15f)
+        val rise = if (isLively) burst((view.open - stagger) / 0.66f) else smooth(share * 1.25f)
         val swing = sin(PI.toFloat() * share)
         val isStanding = piece.kind == Kind.DOME || piece.kind == Kind.LEAF || piece.kind == Kind.BOX
 
         val fromX = frame.plateX - frame.width / 2 + (piece.x - DishPieces.PICTURE / 2) * whole
         val fromY = frame.height / 2 - (frame.plateY + (piece.y - DishPieces.PICTURE / 2) * whole)
-        val angle = place.angle - (1 - share) * SPIRAL
+        val angle = place.angle - (1 - share) * if (isLively) LIVELY_SPIRAL else SPIRAL
+        // And turns as it flies, every other part the other way.
+        val kick = if (isLively) (if (piece.x < vessel.x) -KICK else KICK) * (1 - out).coerceIn(-1f, 1f) * smooth(view.open / 0.2f) else 0f
         val toX = frame.plateX - frame.width / 2 + sin(angle) * place.radius * frame.unit
         val toY = frame.height / 2 - frame.openY + place.height * frame.unit
         // On the plate whatever lies nearer the front of it is nearer the eye.
         val onPlate = (piece.y - vessel.y) * cos(seenFrom) / max(0.2f, sin(seenFrom))
-        val fromZ = (onPlate + piece.lift + if (isStanding) 0f else piece.thickness * 0.2f) * whole
+        // What goes into a drink comes up from behind the cup.
+        val fromZ = if (vessel.isCup) -(piece.thickness + 40f) * whole
+        else (onPlate + piece.lift + if (isStanding) 0f else piece.thickness * 0.2f) * whole
         val toZ = cos(angle) * place.radius * frame.unit
         // Zero-endpoint springy lift arc + subtle weightless hover once floating (only when seconds > 0).
-        val arc = swing * (if (isStanding) 10f else 22f) * frame.unit
+        val arc = swing * (if (isStanding || isLively) 10f else 22f) * frame.unit
         val hoverWeight = if (seconds > 0f) smooth((view.open - 0.72f) / 0.28f) else 0f
         val hoverPhase = place.angle * 1.7f + place.height * 0.02f
         val hoverY = sin(seconds * 1.65f + hoverPhase) * (if (isStanding) 1.8f else 3.6f) * frame.unit * hoverWeight
@@ -122,7 +142,7 @@ internal class DishMotion(private val dish: DishPieces) {
             val spin = if (piece.kind == Kind.BOX) piece.turn + (place.tiltY + swing * 1.2f) * out else place.tiltY * out
             return Pose(
                 at, mix(seenFrom, OPEN_ANGLE, out) + place.tiltX * out + 0.08f * view.leanY, spin + 0.2f * view.leanX * out,
-                place.tiltZ * out + hoverRoll, scale, thin, isStanding = true,
+                place.tiltZ * out + hoverRoll + kick * 0.3f, scale, thin, isStanding = true,
             )
         }
         // It keeps its face to the eye on the way round, so a slice is never seen as a line.
@@ -132,7 +152,7 @@ internal class DishMotion(private val dish: DishPieces) {
             at,
             place.tiltX * out + (if (piece.isTumbling) spin * out else swing * 0.42f) + 0.12f * view.leanY * out,
             place.tiltY * out + face * out + (if (piece.isTumbling) spin * out else swing * -0.52f) + 0.2f * view.leanX * out,
-            place.tiltZ * out + hoverRoll, scale, thin, isStanding = false,
+            place.tiltZ * out + hoverRoll + kick, scale, thin, isStanding = false,
         )
     }
 
@@ -159,7 +179,38 @@ internal class DishMotion(private val dish: DishPieces) {
         return view.frame.width / 2 + at.x * near to view.frame.height / 2 - at.y * near
     }
 
+    /** Where one loose bit is, [seconds] after the dish was asked to open, or null while it is not in the air. */
+    fun crumb(index: Int, seconds: Float, view: DishView): Crumb? {
+        val t = (seconds - 0.2f - 0.03f * (index % 4)) / FLIGHT
+        if (t <= 0f || t >= 1f || dish.pieces.isEmpty()) return null
+        val piece = dish.pieces[index % dish.pieces.size]
+        val dot = PIECE * view.frame.unit * PLATE_SCALE
+        val angle = index * GOLDEN
+        val out = 1 - (1 - t) * (1 - t) * (1 - t)
+        val reach = (110 + index * 37 % 140) * dot
+        val fromX = view.frame.plateX + (piece.x - vessel.x) * dot
+        val fromY = view.frame.openY + (piece.y - vessel.y) * dot * 0.6f
+        return Crumb(
+            fromX + cos(angle) * reach * out,
+            // Mostly upwards, then a little weight.
+            fromY + (sin(angle) * 0.6f - 0.9f) * reach * out + 90 * dot * t * t,
+            angle + t * if (index % 2 == 1) 5f else -5f,
+            min(1f, (1 - t) / 0.35f),
+            dot,
+        )
+    }
+
+    /** A loose bit on the screen: [dot] is the size of one dot of its picture. */
+    class Crumb(val x: Float, val y: Float, val turn: Float, val alpha: Float, val dot: Float)
+
     companion object {
+        /** Seconds a loose bit flies before it is gone. */
+        private const val FLIGHT = 0.9f
+        /** From the first bit thrown to the last one gone. */
+        const val CRUMB_SECONDS = 1.3f
+        /** Turns the golden angle: neighbours in the list fly well apart. */
+        private const val GOLDEN = 2.39996f
+
         /** From here the names can be read. */
         const val APART = 0.97f
 
@@ -173,6 +224,14 @@ internal class DishMotion(private val dish: DishPieces) {
         /** How deep sauce lies below the rim, against half the width of the plate. */
         private const val POOL_DEPTH = 0.022f
         private const val SPIRAL = 1.85f
+        /** A burst flies almost straight out. */
+        private const val LIVELY_SPIRAL = 0.4f
+        /** How far a bursting part is turned as it leaves, in radians. */
+        private const val KICK = 0.9f
+
+        /** Half the picture of a drink is this far above the line the plates stand on, in units. */
+        private const val CUP_LIFT = 65f
+        private const val CUP_SCALE = 1.1f
 
         /** How many units the dish moves when the phone leans; the card moves less, so the dish is nearer. */
         private const val LEAN = 14f
@@ -189,5 +248,11 @@ internal class DishMotion(private val dish: DishPieces) {
         fun smooth(v: Float) = v.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
         fun mix(from: Float, to: Float, share: Float) = from + (to - from) * share
+
+        /** From 0 to 1, off fast and a little past before it settles: the same curve as Wawasan Hub. */
+        fun burst(v: Float): Float {
+            val t = v.coerceIn(0f, 1f) - 1
+            return 1 + 2.2f * t * t * t + 1.2f * t * t
+        }
     }
 }
