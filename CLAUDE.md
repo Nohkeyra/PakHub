@@ -68,7 +68,7 @@ These hold for every version, whatever the app looks like at the time.
 ## Build and test
 
 - `./gradlew :app:testDebugUnitTest :app:assembleDaily`. The APK people install is the `release` build; `daily` is the same build with the debug key, for the emulator and a test phone.
-- GitHub Actions builds every pull request and `main`, about 20 minutes. The APK is the artifact `pakhub-apk`.
+- GitHub Actions builds every pull request and `main`. The APK (`build-apk`, artifact `pakhub-apk`), the unit tests (`unit-tests`) and the order test (`order-flow`) run side by side, then the emulator uses the APK. Publishing needs all four.
 - **Noh pays nothing for GitHub.** The repository is public, so Actions minutes are free. Still test here first (it is faster), and never propose a paid limit.
 - **The app runs in the container itself** (`tools/emulator.sh`, then `tools/emulator_smoke.py`): slow, but free and with real pictures. Try a change there before GitHub sees it.
 - On GitHub the emulator runs on every build. The quick run (`tools/emulator_smoke.py --quick`) gates the release: if the app does not open, nothing is published. The full run (20 minutes more: dishes, maps, turned phone) runs with the label `uji-penuh` added before the push, or by hand; every version with a new screen or flow gets it first.

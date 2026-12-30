@@ -36,20 +36,7 @@ config="$app/app/google-services.json"
 made_config=""
 if [ ! -f "$config" ]; then
   made_config=1
-  cat > "$config" <<'JSON'
-{
-  "project_info": { "project_number": "100000000000", "project_id": "demo-wawasan" },
-  "client": [{
-    "client_info": {
-      "mobilesdk_app_id": "1:100000000000:android:0000000000000000000000",
-      "android_client_info": { "package_name": "com.wawasan.hub" }
-    },
-    "oauth_client": [{ "client_id": "100000000000-emulator.apps.googleusercontent.com", "client_type": 3 }],
-    "api_key": [{ "current_key": "AIzaEmulatorOnlyNotARealKey000000000000" }]
-  }],
-  "configuration_version": "1"
-}
-JSON
+  cp "$app/tools/firebase-emulator.json" "$config"
 fi
 
 cd "$pu"
