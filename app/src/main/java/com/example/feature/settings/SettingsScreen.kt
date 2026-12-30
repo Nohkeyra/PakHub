@@ -99,6 +99,10 @@ fun SettingsScreen(
                 onChange { old -> old.copy(vibrates = it) }
             }
             HorizontalDivider(color = WawasanTheme.colors.border)
+            SwitchRow(stringResource(R.string.settings_opener_sound), null, preferences.hasOpenerSound) {
+                onChange { old -> old.copy(hasOpenerSound = it) }
+            }
+            HorizontalDivider(color = WawasanTheme.colors.border)
             SwitchRow(stringResource(R.string.settings_screen_on), null, preferences.keepsScreenOn) {
                 onChange { old -> old.copy(keepsScreenOn = it) }
             }

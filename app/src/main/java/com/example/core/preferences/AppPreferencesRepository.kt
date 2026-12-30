@@ -28,6 +28,8 @@ data class UiPreferences(
     val vibrates: Boolean = true,
     val keepsScreenOn: Boolean = false,
     val isFullScreen: Boolean = false,
+    /** The pencil that is heard while the icon is drawn. */
+    val hasOpenerSound: Boolean = true,
     /** The day on which the icon was last drawn at the start of the app. */
     val openerDay: String? = null,
 )
@@ -49,6 +51,7 @@ class DataStoreAppPreferencesRepository(
         val KEEPS_SCREEN_ON = booleanPreferencesKey("keeps_screen_on")
         val FULL_SCREEN = booleanPreferencesKey("full_screen")
         val OPENER_DAY = stringPreferencesKey("opener_day")
+        val OPENER_SOUND = booleanPreferencesKey("opener_sound")
     }
 
     override val preferences: Flow<UiPreferences> =
@@ -72,6 +75,7 @@ class DataStoreAppPreferencesRepository(
             stored[Keys.KEEPS_SCREEN_ON] = next.keepsScreenOn
             stored[Keys.FULL_SCREEN] = next.isFullScreen
             next.openerDay?.let { stored[Keys.OPENER_DAY] = it }
+            stored[Keys.OPENER_SOUND] = next.hasOpenerSound
         }
     }
 
@@ -85,6 +89,7 @@ class DataStoreAppPreferencesRepository(
             keepsScreenOn = stored[Keys.KEEPS_SCREEN_ON] ?: usual.keepsScreenOn,
             isFullScreen = stored[Keys.FULL_SCREEN] ?: usual.isFullScreen,
             openerDay = stored[Keys.OPENER_DAY],
+            hasOpenerSound = stored[Keys.OPENER_SOUND] ?: usual.hasOpenerSound,
         )
     }
 }

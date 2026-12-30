@@ -213,6 +213,7 @@
     <string name="text_size_large">Besar</string>
     <string name="text_size_largest">Paling besar</string>
     <string name="settings_vibration">Getaran</string>
+    <string name="settings_opener_sound">Bunyi pembuka</string>
     <string name="settings_screen_on">Kekalkan skrin menyala</string>
     <string name="settings_full_screen">Skrin penuh</string>
     <string name="settings_storage">Fail sementara</string>

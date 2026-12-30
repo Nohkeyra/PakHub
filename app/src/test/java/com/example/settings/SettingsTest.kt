@@ -135,13 +135,13 @@ class SettingsTest {
             }
         }
         compose.onNodeWithTag("text_size").performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
-        listOf("Cerah", "Getaran", "Kekalkan skrin menyala", "Skrin penuh", "English").forEach {
+        listOf("Cerah", "Getaran", "Bunyi pembuka", "Kekalkan skrin menyala", "Skrin penuh", "English").forEach {
             val button = hasText(it) and hasClickAction()
             compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(button)
             compose.onNode(button).performClick()
             compose.waitForIdle()
         }
-        assertEquals(UiPreferences(AppThemeMode.LIGHT, AppLanguage.ENGLISH, TextSize.LARGEST, false, true, true), kept)
+        assertEquals(UiPreferences(AppThemeMode.LIGHT, AppLanguage.ENGLISH, TextSize.LARGEST, false, true, true, hasOpenerSound = false), kept)
     }
 
     @Test

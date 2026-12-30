@@ -2,12 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "App diagnostics in Settings: test the app on your phone and send the results to the restaurant",
-      "Admins see the reports people sent, under System health"
+      "Settings: switch the opening sound on or off"
     ],
     "ms": [
-      "Diagnostik app dalam Tetapan: uji app pada telefon anda dan hantar keputusan kepada restoran",
-      "Admin lihat laporan yang dihantar, dalam Kesihatan sistem"
+      "Tetapan: hidupkan atau tutup bunyi pembuka"
     ]
   }
 }
