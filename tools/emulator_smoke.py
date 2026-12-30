@@ -428,31 +428,33 @@ def main():
     tap("Lihat menu dan tempah|See the menu and book")
     tap("Majlis katering|Private event")
     picture("2-booking")
-    for theme in ("light", "dark"):
-        if theme == "dark":
-            adb("shell", "cmd", "uimode", "night", "yes")
+    for theme in ("dark", "light"):
+        if theme == "light":
+            adb("shell", "cmd", "uimode", "night", "no")
             adb("shell", "pm", "clear", PACKAGE)
             adb("shell", "am", "start", "-n", f"{PACKAGE}/com.example.MainActivity")
             tap("Lihat menu dan tempah|See the menu and book")
             tap("Majlis katering|Private event")
         for _ in range(4):
-            if any((n.get("text") or "") in ("Sarapan", "Breakfast") for n in nodes()):
+            if any((n.get("text") or "") in ("Hi-tea", "Hi-Tea", "Hi tea", "Hi Tea", "Petang", "Minum petang") for n in nodes()):
                 break
             adb("shell", "input", "swipe", "540", "1500", "540", "900", "400")
             time.sleep(1)
-        tap("Sarapan|Breakfast")
+        tap("Hi-tea|Hi-Tea|Hi tea|Hi Tea|Petang|Minum petang")
         tap("Seterusnya: menu|Next: menu")
-        for word, name in (("mee", "Mee Soto"), ("soto", "Soto Ayam"), ("kopi", "Kopi"), ("teh", "Teh Tarik"), ("milo", "Milo"), ("kordial", "Air Kordial")):
+        if theme == "light":
+            tap("Tukar ke cerah|Switch to light")
+        for word, name in (("kordial", "Air Kordial"), ("soto", "Mee Soto"), ("kopi", "Kopi"), ("teh", "Teh Tarik")):
             try:
                 search("Cari hidangan.*|Find a dish.*", word)
-                x, y = find(name, wait=30)
+                x, y = find(name, wait=40)
                 adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
                 time.sleep(16)
                 picture(f"{word}-{theme}")
                 adb("shell", "input", "keyevent", "BACK")
                 time.sleep(4)
                 tap("Padam carian|Clear search")
-            except SystemExit as error:
+            except (SystemExit, subprocess.TimeoutExpired) as error:
                 print("SKIPPED", name, theme, error, flush=True)
                 picture(f"{word}-{theme}-gagal")
                 adb("shell", "input", "keyevent", "BACK")
