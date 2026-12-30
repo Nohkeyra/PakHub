@@ -61,11 +61,19 @@ interface BookingRepository {
     suspend fun remindRestaurant(orderId: String): AdminActionResult<Unit>
 }
 
+/** The signed-in person's Firebase ID token, or null when nobody is signed in. */
+private suspend fun firebaseIdToken(forceRefresh: Boolean): String? {
+    val user = Firebase.auth.currentUser ?: return null
+    return user.getIdToken(forceRefresh).await().token ?: throw IOException("Missing Firebase ID token")
+}
+
 class RemoteBookingRepository(
     context: Context,
     private val apiService: WawasanApiService,
     private val tokenProvider: AuthTokenProvider,
     private val moshi: Moshi,
+    /** Who is signed in on this phone. OrderFlowTest names its own, against a local copy of the server. */
+    private val signedInToken: suspend (forceRefresh: Boolean) -> String? = ::firebaseIdToken,
 ) : BookingRepository {
 
     private val appContext = context.applicationContext
@@ -216,9 +224,7 @@ class RemoteBookingRepository(
         }
 
     private suspend fun bearerToken(forceRefresh: Boolean = false): String? {
-        val user = Firebase.auth.currentUser ?: return null
-        val token = user.getIdToken(forceRefresh).await().token
-            ?: throw IOException("Missing Firebase ID token")
+        val token = signedInToken(forceRefresh) ?: return null
         // The interceptor sends the cached token, so it must be the fresh one.
         tokenProvider.updateToken(token)
         return "Bearer $token"

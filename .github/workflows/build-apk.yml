@@ -245,6 +245,88 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # The app's own order code against a copy of the Pu server on the Firebase emulators, as Pu's
+  # real-stack test does. It needs no secrets and reaches no live data. See tools/order_flow.sh.
+  order-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # The server that the phones talk to, as it is on its main branch.
+      - name: Checkout the Pu server
+        uses: actions/checkout@v7
+        with:
+          repository: Nohkeyra/Pu
+          path: pu
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pu/package-lock.json
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK Platform 37.0 and Build-Tools 37.0.0
+        shell: bash
+        run: |
+          ANDROID_SDK_PATH="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_SDK_PATH/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
+          if [ ! -e "$ANDROID_SDK_PATH/platforms/android-37" ]; then
+            ln -s "$ANDROID_SDK_PATH/platforms/android-37.0" "$ANDROID_SDK_PATH/platforms/android-37"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Keep the Android of the tests
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+
+      - name: Build the Pu server
+        working-directory: pu
+        run: |
+          npm install --global npm@11.9.0
+          npm ci
+          npm run build:server
+
+      - name: Book, approve, bill, mail, deliver and pay an order
+        run: |
+          chmod +x gradlew
+          bash tools/order_flow.sh pu
+
+      - name: Keep the server log of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: order-flow-failure
+          path: |
+            build/order-flow-server.log
+            app/build/test-results/testDebugUnitTest
+          retention-days: 7
+          if-no-files-found: ignore
+
   emulator:
     needs: build-apk
     runs-on: ubuntu-latest
@@ -294,9 +376,9 @@ jobs:
           path: emulator-pictures
           retention-days: 7
 
-  # Phones only get a version that the emulator has opened and used.
+  # Phones only get a version that the emulator has opened and used, and that can still take an order.
   publish:
-    needs: [build-apk, emulator]
+    needs: [build-apk, emulator, order-flow]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
