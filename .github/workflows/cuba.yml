@@ -1,0 +1,102 @@
+name: Cuba pagar keluaran
+# Trial only: nothing here signs or publishes.
+on:
+  push:
+    branches: ['cuba/ci-laju']
+permissions:
+  contents: read
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo build
+
+  # Beside the build, so the emulator does not wait for these. The build needs the live Firebase config
+  # and the signing key; the tests need neither. Publishing waits for both.
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK Platform 37.0 and Build-Tools 37.0.0
+        shell: bash
+        run: |
+          ANDROID_SDK_PATH="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_SDK_PATH/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $ANDROID_SDK_PATH"
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
+          if [ -d "$ANDROID_SDK_PATH/platforms/android-37.0" ] && [ ! -e "$ANDROID_SDK_PATH/platforms/android-37" ]; then
+            ln -s "$ANDROID_SDK_PATH/platforms/android-37.0" "$ANDROID_SDK_PATH/platforms/android-37"
+          fi
+          test -d "$ANDROID_SDK_PATH/platforms/android-37.0"
+          test -d "$ANDROID_SDK_PATH/build-tools/37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Keep the Android of the tests
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+
+      - name: Unit tests and release lint
+        shell: bash
+        run: |
+          cp tools/firebase-emulator.json app/google-services.json
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintVitalRelease --no-daemon --continue
+
+      - name: Warn about changed screens
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          WARNINGS=app/build/screens-changed/warnings.txt
+          [ -f "$WARNINGS" ] || exit 0
+          sort -u "$WARNINGS" -o "$WARNINGS"
+          echo "::warning title=Screens look different::$(wc -l < "$WARNINGS") pictures differ from the approved ones or have none yet. See the summary and the screens-changed files of this run."
+          {
+            echo "### Screens that look different (warning only)"
+            sed 's/^/- /' "$WARNINGS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload pictures of changed screens
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screens-changed
+          path: app/build/screens-changed
+          retention-days: 7
+          if-no-files-found: ignore
+
+  publish:
+    name: PUBLISH PROBE (only prints)
+    needs: [build-apk, unit-tests]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/cuba/ci-laju'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "WOULD PUBLISH"
