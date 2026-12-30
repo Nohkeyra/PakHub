@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -27,6 +28,7 @@ object WawasanWork {
     private const val WORK_WIDGET_SYNC_NOW = "wawasan_widget_sync_now"
     private const val WORK_EVENT_REMINDERS = "wawasan_event_reminders"
     private const val WORK_CACHE_HYGIENE = "wawasan_cache_hygiene"
+    private const val WORK_REPORT_SEND = "wawasan_report_send"
 
     fun createReminderChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -69,6 +71,24 @@ object WawasanWork {
                 ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<CacheHygieneWorker>(24, TimeUnit.HOURS)
                     .setConstraints(idleMaintenance)
+                    .build(),
+            )
+        }
+    }
+
+    /** Sends waiting self-test reports once there is internet, and again with a growing wait. */
+    fun sendReports(context: Context, afterSeconds: Long = 0) {
+        runCatching {
+            val connected = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                WORK_REPORT_SEND,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<ReportSendWorker>()
+                    .setConstraints(connected)
+                    .setInitialDelay(afterSeconds, TimeUnit.SECONDS)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                     .build(),
             )
         }

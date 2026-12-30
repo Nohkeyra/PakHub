@@ -125,6 +125,7 @@ import com.example.feature.documents.OrderExtraActions
 import com.example.feature.home.CustomerHomeScreen
 import com.example.feature.menuadmin.MenuAdminScreen
 import com.example.core.diagnostics.CrashLog
+import com.example.feature.diagnostics.SelfTestScreen
 import com.example.feature.more.DiagnosticsScreen
 import com.example.feature.more.MoreMenu
 import com.example.feature.more.shareOrdersCsv
@@ -967,9 +968,11 @@ fun WawasanAppShell(
                                     isAdmin = isAdmin,
                                     muted = if (isAdmin || profile == null) null else profile.data?.muted.orEmpty(),
                                     onNotice = account::setNotice,
+                                    onSelfTest = { openTool(WawasanDestination.SelfTest) },
                                 ),
                             )
                         }
+                        composable(WawasanDestination.SelfTest.route) { SelfTestScreen(container, session.uid, goBack) }
                         composable(WawasanDestination.More.route) {
                             MoreScreen(
                                 session = session,
