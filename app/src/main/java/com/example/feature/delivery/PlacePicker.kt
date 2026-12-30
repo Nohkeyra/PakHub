@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -288,19 +289,22 @@ fun PlacePickerDialog(
     }
 }
 
-/** A dialog is a window of its own: without this its system bars stay a dimmed grey, whatever the theme. */
+/** A dialog is a window of its own: without this its system bars are grey or black, whatever the theme. */
 @Composable
 private fun ThemedDialogBars() {
     val view = LocalView.current
     val isDark = WawasanTheme.colors.isDark
+    val background = MaterialTheme.colorScheme.background.toArgb()
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
         window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
         window.setDimAmount(0f)
+        // Without this flag the window has no bar colours of its own and Android paints them black.
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         @Suppress("DEPRECATION") // Android 15 ignores these; older versions need them.
         run {
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
-            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            window.statusBarColor = background
+            window.navigationBarColor = background
         }
         WindowCompat.getInsetsController(window, view).run {
             isAppearanceLightStatusBars = !isDark
@@ -515,11 +519,13 @@ private fun NearbyNumbers(chooser: PlaceChooser, onScreen: (MapPoint) -> Offset?
     val size = tileSize()
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         val (width, height) = with(density) { maxWidth.toPx() to maxHeight.toPx() }
-        // A whole tile inside the map, and not over the names of the map makers in its lower left corner.
+        // A whole tile inside the map. One that would cover the names of the map makers, lower left, sits just above them.
         val half = with(density) { size.toPx() / 2 }
         val (creditWidth, creditHeight) = with(density) { CREDIT_WIDTH.toPx() to CREDIT_HEIGHT.toPx() }
-        fun Offset.isSeen() = x in half..width - half && y in half..height - half &&
-            (x - half > creditWidth || y + half < height - creditHeight)
+        fun Offset.isInside() = x in half..width - half && y in half..height - half
+        fun Offset.isOnCredit() = x - half <= creditWidth && y + half >= height - creditHeight
+        fun Offset.isSeen() = isInside() && !isOnCredit()
+        fun Offset.clearOfCredit() = if (isOnCredit()) copy(y = height - creditHeight - half - 1f) else this
         chooser.person?.let(onScreen)?.takeIf { it.isSeen() }?.let { at ->
             Box(
                 Modifier
@@ -532,7 +538,7 @@ private fun NearbyNumbers(chooser: PlaceChooser, onScreen: (MapPoint) -> Offset?
         val spots = chooser.nearby.orEmpty().withIndex()
             // The sign itself stands there.
             .filter { (_, near) -> near.place.point != chooser.point }
-            .mapNotNull { (index, near) -> onScreen(near.place.point)?.takeIf { it.isSeen() }?.let { index to it } }
+            .mapNotNull { (index, near) -> onScreen(near.place.point)?.takeIf { it.isInside() }?.let { index to it.clearOfCredit() } }
         val apart = MapPlaces.spread(spots.map { it.second.x to it.second.y }, with(density) { (size + 4.dp).toPx() })
         spots.forEachIndexed { order, (index, _) ->
             val (x, y) = apart[order]
