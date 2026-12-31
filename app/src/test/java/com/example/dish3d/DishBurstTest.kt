@@ -47,7 +47,8 @@ class DishBurstTest {
     fun `every part has its word in both languages`() {
         for (name in names) {
             val burst = burst(name)
-            assertTrue(name, burst.labels.size >= 3)
+            // Sambal Udang shows two: its prawns and its sambal.
+            assertTrue(name, burst.labels.size >= 2)
             for (part in burst.labels.map { it.name } + burst.also) {
                 assertTrue(part, DishBurst.word(assets, part, english = true).isNotBlank())
                 assertTrue(part, DishBurst.word(assets, part, english = false).isNotBlank())
