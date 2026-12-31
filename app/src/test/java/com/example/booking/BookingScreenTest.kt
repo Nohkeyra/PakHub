@@ -130,7 +130,7 @@ class BookingScreenTest {
             sheet.draw(Canvas(picture))
             picture.keep("2-hidangan-keterangan")
         }
-        compose.onNodeWithTag("dish_details").performTouchInput { click(center) }
+        compose.onNode(hasText(dish.description(english = false))).performTouchInput { click(center) }
         compose.waitForIdle()
         compose.onNodeWithTag("dish_details").assertExists()
         compose.onNodeWithTag("dish_details").performTouchInput { click(Offset(centerX, 20f)) }
