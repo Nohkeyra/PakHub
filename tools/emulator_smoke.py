@@ -165,7 +165,8 @@ def wait_for_parts(name, wait=90):
             print("NO PICTURE", len(data), flush=True)
             time.sleep(1)
             continue
-        strong = sum(max(dot) > 110 and max(dot) - min(dot) > 70 for dot in dots) / len(dots)
+        # Leaves and pale food count too; the menu behind the card is too dark to.
+        strong = sum(max(dot) > 90 and max(dot) - min(dot) > 40 for dot in dots) / len(dots)
         if strong > 0.04 and yellow_line(data, begin, width, height) < 25:
             print("PARTS", name, round(time.time() - start), "s", round(strong, 2), flush=True)
             return
