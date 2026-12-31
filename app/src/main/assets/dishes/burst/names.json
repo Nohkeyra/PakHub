@@ -190,5 +190,20 @@
   "ayam_goreng": {"en": "Fried chicken", "bm": "Ayam goreng"},
   "pandan": {"en": "Pandan leaf", "bm": "Daun pandan"},
   "light_soy": {"en": "Light soy sauce", "bm": "Kicap cair"},
-  "battered_prawns": {"en": "Battered prawns", "bm": "Udang goreng tepung"}
+  "battered_prawns": {"en": "Battered prawns", "bm": "Udang goreng tepung"},
+  "stir_fried_chicken": {"en": "Stir-fried chicken", "bm": "Ayam tumis"},
+  "chilli_paste": {"en": "Chilli paste", "bm": "Pes cili"},
+  "fish_cake": {"en": "Fish cake", "bm": "Kek ikan"},
+  "fried_fish": {"en": "Crispy fried fish", "bm": "Ikan goreng"},
+  "curry_powder": {"en": "Curry powder", "bm": "Serbuk kari"},
+  "mamak_sauce": {"en": "Chilli tomato soy sauce", "bm": "Sos cili tomato & kicap"},
+  "g_siam": {"en": "Tamarind and soybean gravy", "bm": "Kuah asam jawa & taucu"},
+  "omelette_strips": {"en": "Omelette strips", "bm": "Telur dadar hiris"},
+  "tamarind": {"en": "Tamarind", "bm": "Asam jawa"},
+  "petai": {"en": "Petai (stink beans)", "bm": "Petai"},
+  "snow_peas": {"en": "Snow peas", "bm": "Kacang pis manis"},
+  "oyster_chilli_sauce": {"en": "Oyster and chilli sauce", "bm": "Sos tiram & cili"},
+  "paprik_sauce": {"en": "Oyster and chilli sauce", "bm": "Sos tiram & cili"},
+  "tempe": {"en": "Tempeh", "bm": "Tempe"},
+  "g_rebus_udang": {"en": "Sweet potato and prawn gravy", "bm": "Kuah keledek & udang"}
 }
