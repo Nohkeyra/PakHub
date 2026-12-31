@@ -205,5 +205,19 @@
   "oyster_chilli_sauce": {"en": "Oyster and chilli sauce", "bm": "Sos tiram & cili"},
   "paprik_sauce": {"en": "Oyster and chilli sauce", "bm": "Sos tiram & cili"},
   "tempe": {"en": "Tempeh", "bm": "Tempe"},
-  "g_rebus_udang": {"en": "Sweet potato and prawn gravy", "bm": "Kuah keledek & udang"}
+  "g_rebus_udang": {"en": "Sweet potato and prawn gravy", "bm": "Kuah keledek & udang"},
+  "flour": {"en": "Wheat flour", "bm": "Tepung gandum"},
+  "grated_coconut": {"en": "Grated coconut", "bm": "Kelapa parut"},
+  "salted_radish": {"en": "Salted radish", "bm": "Lobak masin"},
+  "tofu_puffs": {"en": "Tofu puffs", "bm": "Tauhu pok"},
+  "butter_pat": {"en": "Butter", "bm": "Mentega"},
+  "egg_raw": {"en": "Egg", "bm": "Telur"},
+  "cumin": {"en": "Cumin", "bm": "Jintan putih"},
+  "sambar": {"en": "Sambar", "bm": "Kuah sambar"},
+  "tomato_chutney": {"en": "Tomato chutney", "bm": "Chutney tomato"},
+  "rice_urad": {"en": "Rice & black gram", "bm": "Beras & kacang ulundhu"},
+  "dressing": {"en": "Lime & fish sauce", "bm": "Jus limau & sos ikan"},
+  "sesame": {"en": "Toasted sesame", "bm": "Bijan"},
+  "rice_batter": {"en": "Rice flour batter", "bm": "Tepung beras"},
+  "g_kari_ikan": {"en": "Fish curry", "bm": "Kuah kari ikan"}
 }
