@@ -237,7 +237,13 @@ def check_nothing_left_out():
 
 
 def app_uid():
-    return re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE)).group(1)
+    # A busy emulator sometimes answers with nothing at all.
+    for _ in range(5):
+        found = re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE))
+        if found:
+            return found.group(1)
+        time.sleep(3)
+    sys.exit("The phone does not know the app's number")
 
 
 def order_preview():
