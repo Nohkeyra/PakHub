@@ -158,14 +158,15 @@ def wait_for_parts(name, wait=90):
         begin = len(data) - width * height * 4
         dots = [
             data[at:at + 3]
-            for y in range(int(height * 0.08), int(height * 0.24), 12)
+            for y in range(int(height * 0.08), int(height * 0.28), 12)
             for at in range(begin + (y * width + int(width * 0.3)) * 4, begin + (y * width + int(width * 0.7)) * 4, 12 * 4)
         ]
         if begin < 0 or not dots:  # A busy emulator sometimes hands over no picture at all.
             print("NO PICTURE", len(data), flush=True)
             time.sleep(1)
             continue
-        strong = sum(max(dot) > 110 and max(dot) - min(dot) > 70 for dot in dots) / len(dots)
+        # Leaves, pale food and a few small spices count too; the menu behind the card is too dark to, and a whole dish is lower.
+        strong = sum(max(dot) > 90 and max(dot) - min(dot) > 40 for dot in dots) / len(dots)
         if strong > 0.04 and yellow_line(data, begin, width, height) < 25:
             print("PARTS", name, round(time.time() - start), "s", round(strong, 2), flush=True)
             return
@@ -236,7 +237,13 @@ def check_nothing_left_out():
 
 
 def app_uid():
-    return re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE)).group(1)
+    # A busy emulator sometimes answers with nothing at all.
+    for _ in range(5):
+        found = re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", PACKAGE))
+        if found:
+            return found.group(1)
+        time.sleep(3)
+    sys.exit("The phone does not know the app's number")
 
 
 def order_preview():

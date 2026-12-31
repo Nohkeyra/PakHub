@@ -63,6 +63,10 @@ import com.example.core.designsystem.rememberInstant
 import com.example.core.scene3d.rememberLean
 import com.example.domain.booking.MenuDish
 import com.example.feature.dish3d.DishApart
+import com.example.feature.dish3d.DishBurst
+import com.example.feature.dish3d.DishBurstNames
+import com.example.feature.dish3d.DishBurstScene
+import com.example.feature.dish3d.DishBurstView
 import com.example.feature.dish3d.DishCache
 import com.example.feature.dish3d.DishCrumbs
 import com.example.feature.dish3d.DishEgg
@@ -107,11 +111,12 @@ internal fun DishPopUp(
     val close = { apart.close(onClose) }
     BackHandler(onBack = close)
     val assets = LocalContext.current.assets
-    val pieces = remember(dish.image) { DishPieces.find(assets, dish.image)?.let { DishCache.pieces(assets, it) } }
+    val burst = remember(dish.image) { DishBurst.find(assets, dish.image) }
+    val pieces = remember(dish.image) { if (burst != null) null else DishPieces.find(assets, dish.image)?.let { DishCache.pieces(assets, it) } }
     val isEgg = DishEgg.isFor(dish.image)
-    LaunchedEffect(apart, pieces) {
+    LaunchedEffect(apart, pieces, burst) {
         apart.setPieceCount(pieces?.pieces?.size ?: 1)
-        apart.fixedOpenMs = DishEgg.OPEN_MS.takeIf { isEgg }
+        apart.fixedOpenMs = if (burst != null) DishBurst.OPEN_MS else DishEgg.OPEN_MS.takeIf { isEgg }
     }
     val instant = rememberInstant()
     val lean by rememberLean(isStill = instant)
@@ -133,6 +138,16 @@ internal fun DishPopUp(
                 Text(
                     dish.description(english),
                     style = MaterialTheme.typography.bodyLarge,
+                    color = WawasanTheme.colors.textMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            if (burst != null && burst.also.isNotEmpty()) {
+                // A guest with an allergy must find it here even when the picture leaves it out.
+                Text(
+                    stringResource(R.string.dish_also, burst.also.joinToString { DishBurst.word(assets, it, english) }),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = WawasanTheme.colors.textMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
@@ -179,7 +194,7 @@ internal fun DishPopUp(
         val density = LocalDensity.current
         val frame = remember(constraints, cardHeight, plate, rise) {
             with(density) { apartFrame(maxWidth.toPx(), maxHeight.toPx(), cardHeight.toFloat(), plate.toPx(), rise.toPx()) }
-        }.takeIf { (pieces != null || isEgg) && !isLow && !isPictureMissing && !apart.isUnavailable }
+        }.takeIf { (pieces != null || burst != null || isEgg) && !isLow && !isPictureMissing && !apart.isUnavailable }
         val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         // Nothing of the menu shines through behind the names of the parts.
         val stage = MaterialTheme.colorScheme.background
@@ -270,7 +285,8 @@ internal fun DishPopUp(
                     if (frame == null) {
                         picture(size.keepTaps())
                     } else {
-                        picture(if (pieces != null) size.partsOf(name, pieces, apart) else size.cracks(name, apart))
+                        val parts = pieces?.labels?.map { stringResource(partName(it.name)) } ?: burst?.labels?.map { DishBurst.word(assets, it.name, english) }
+                        picture(if (parts != null) size.partsOf(name, parts, apart) else size.cracks(name, apart))
                     }
                 }
                 IconButton(onClick = close, modifier = Modifier.align(Alignment.TopEnd).padding(top = rise + 8.dp, end = 8.dp)) {
@@ -295,6 +311,15 @@ internal fun DishPopUp(
                 )
                 DishNames(pieces, view(), { shown })
             }
+            if (frame != null && burst != null) {
+                val burstView = remember(burst, frame) { with(density) { DishBurstView(burst, frame, top = 40.dp.toPx(), names = 24.dp.toPx()) } }
+                DishStageGlow(frame, { apart.open }, isDark, MaterialTheme.colorScheme.primary)
+                DishBurstScene(burst, burstView, apart)
+                val shown by animateFloatAsState(
+                    if (apart.isAtRest) 1f else 0f, tween(if (apart.isAtRest) WawasanMotion.GRAND else WawasanMotion.QUICK, easing = LinearEasing), label = "burst names",
+                )
+                DishBurstNames(burst, burstView, english, { shown })
+            }
             if (frame != null && isEgg) {
                 val tilt = with(density) { 9.dp.toPx() }
                 DishStageGlow(frame, { apart.open }, isDark, MaterialTheme.colorScheme.primary)
@@ -311,9 +336,8 @@ internal fun DishPopUp(
 
 /** What a screen reader says of the dish, and how it is taken apart without a finger on it. */
 @Composable
-private fun Modifier.partsOf(name: String, pieces: DishPieces, apart: DishApart): Modifier {
-    val parts = pieces.labels.map { stringResource(partName(it.name)) }.joinToString()
-    val description = stringResource(R.string.dish_parts, name, parts)
+private fun Modifier.partsOf(name: String, parts: List<String>, apart: DishApart): Modifier {
+    val description = stringResource(R.string.dish_parts, name, parts.joinToString())
     val action = stringResource(if (apart.isWanted) R.string.dish_together else R.string.dish_apart)
     return testTag("dish_parts").semantics {
         contentDescription = description

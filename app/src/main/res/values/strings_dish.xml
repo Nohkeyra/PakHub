@@ -4,6 +4,7 @@
     <string name="dish_apart">Take the dish apart</string>
     <string name="dish_together">Put the dish together</string>
     <string name="dish_parts">%1$s in 3D: %2$s</string>
+    <string name="dish_also">Also in this dish: %1$s</string>
     <string name="part_anchovies">Anchovies</string>
     <string name="part_banana_leaf">Banana leaf</string>
     <string name="part_bean_sprouts">Bean sprouts</string>
