@@ -1,11 +1,9 @@
 package com.example.feature.dish3d
 
 import android.content.res.AssetManager
-import android.graphics.BitmapFactory
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
@@ -17,16 +15,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * One sheet for a dish: the whole dish, the same dish without its toppings below it, then every topping by itself.
+ * The sheet below the upright picture, in the same file: the whole dish, the same dish without its toppings below it, then every topping by itself.
  * The same sheets as Wawasan Hub (explodedPlates.ts). Places on it are in dots, from the top left corner of the dish.
  */
 internal class ExplodedPlate(
+    /** The row where the upright picture ends and the sheet begins. */
+    val from: Int,
     /** The left edge of the dish in the upright picture; its top is the rim. */
     val left: Float,
     /** Dots of the upright picture for one dot of the sheet. */
     val scale: Float,
     val size: IntSize,
     val emptyTop: Int,
+    /** Rows of the sheet that stand out above the rim, such as a spoon or a slice of orange. */
+    val above: Float,
     val piles: List<Pile>,
     /** Where ingredients touch in the air, which is which, for every dot of the coarse map. */
     val parts: IntArray?,
@@ -38,25 +40,21 @@ internal class ExplodedPlate(
     }
 
     companion object {
-        private const val FOLDER = "${DishExploded.FOLDER}/plates"
-
         @Volatile
         private var plates: Map<String, ExplodedPlate>? = null
 
-        fun all(assets: AssetManager) = plates ?: assets.open("$FOLDER.json").bufferedReader().use { JSONObject(it.readText()) }
+        fun all(assets: AssetManager) = plates ?: assets.open("${DishExploded.FOLDER}/plates.json").bufferedReader().use { JSONObject(it.readText()) }
             .let { json -> json.keys().asSequence().associateWith { read(json.getJSONObject(it)) } }.also { plates = it }
 
-        fun sheet(assets: AssetManager, name: String): ImageBitmap = assets.open("$FOLDER/$name.webp").use { BitmapFactory.decodeStream(it) }!!.asImageBitmap()
-
-        private fun read(json: JSONObject) = ExplodedPlate(
-            json.getDouble("left").toFloat(), json.getDouble("scale").toFloat(), IntSize(json.getInt("width"), json.getInt("height")), json.getInt("emptyTop"),
+        private fun read(json: JSONObject, from: Int = json.getInt("from")) = ExplodedPlate(
+            from, json.getDouble("left").toFloat(), json.getDouble("scale").toFloat(), IntSize(json.getInt("width"), json.getInt("height")), json.getInt("emptyTop") - from, json.optDouble("above", 0.0).toFloat(),
             json.getJSONArray("piles").let { piles ->
                 List(piles.length()) { index ->
                     val pile = piles.getJSONObject(index)
                     val at = pile.getJSONArray("at")
                     val to = pile.getJSONArray("to")
                     Pile(
-                        IntOffset(at.getInt(0), at.getInt(1)), IntSize(at.getInt(2), at.getInt(3)),
+                        IntOffset(at.getInt(0), at.getInt(1) - from), IntSize(at.getInt(2), at.getInt(3)),
                         pile.getDouble("left").toFloat(), pile.getDouble("top").toFloat(), List(to.length()) { to.getDouble(it).toFloat() },
                     )
                 }
@@ -95,7 +93,7 @@ internal class PlateArt(val plate: ExplodedPlate, val sheet: ImageBitmap, privat
 internal fun DrawScope.drawPlate(art: ExplodedArt, own: PlateArt, motion: ExplodedMotion, shift: Offset, lean: Offset, arrived: Float, instant: Boolean) {
     val plate = own.plate
     val layers = art.layers.layers
-    val corner = Offset(plate.left, art.rim.toFloat()) + shift
+    val corner = Offset(plate.left, art.rim - plate.above * plate.scale) + shift
     val share = layers.indices.map { if (it == art.base) 0f else motion.at(it).coerceIn(0f, 1f) }
     val away = share.max()
 

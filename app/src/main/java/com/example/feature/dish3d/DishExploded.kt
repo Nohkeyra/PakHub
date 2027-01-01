@@ -134,8 +134,11 @@ internal class ExplodedArt(
         fun load(assets: AssetManager, dish: DishExploded): ExplodedArt {
             val picture = assets.open("${DishExploded.FOLDER}/${dish.name}.webp").use { BitmapFactory.decodeStream(it) }!!
             val width = picture.width
-            val height = picture.height
+            val plate = ExplodedPlate.all(assets)[dish.name]
+            // Below the upright picture some files hold the dish with and without its toppings.
+            val height = plate?.from ?: picture.height
             val dots = IntArray(width * height).also { picture.getPixels(it, 0, width, 0, 0, width, height) }
+            val sheet = plate?.let { Bitmap.createBitmap(picture, 0, height, width, picture.height - height).asImageBitmap() }
             picture.recycle()
             val mapHeight = (height * MAP_WIDTH.toFloat() / width).roundToInt()
             val sum = IntArray(MAP_WIDTH * mapHeight)
@@ -145,11 +148,10 @@ internal class ExplodedArt(
                 sum[at] += dots[y * width + x] ushr 24
                 count[at]++
             }
-            val plate = ExplodedPlate.all(assets)[dish.name]
             val layers = ExplodedLayers.find(IntArray(sum.size) { sum[it] / count[it] }, MAP_WIDTH, mapHeight, dish.rim.toFloat() / height, dish.pours, plate?.parts)
             return ExplodedArt(
                 layers, width, height, dish.rim, layers.layers.mapIndexed { index, _ -> cut(layers, index, dots, width, height, dish.rim) },
-                plate, plate?.let { ExplodedPlate.sheet(assets, dish.name) },
+                plate, sheet,
             )
         }
 

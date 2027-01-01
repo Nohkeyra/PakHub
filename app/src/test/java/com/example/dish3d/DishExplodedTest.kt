@@ -29,7 +29,7 @@ class DishExplodedTest {
 
     @Test
     fun `every picture on the menu opens, and no picture is left unused`() {
-        val pictures = assets.list(DishExploded.FOLDER).orEmpty().filter { it.endsWith(".webp") && '/' !in it }.map { it.removeSuffix(".webp") }.toSet()
+        val pictures = assets.list(DishExploded.FOLDER).orEmpty().filter { it.endsWith(".webp") }.map { it.removeSuffix(".webp") }.toSet()
         assertEquals(dishes.keys, pictures)
         for (name in assets.list("dishes/cutouts").orEmpty()) assertNotNull(name, DishExploded.find(assets, "/assets/dishes/cutouts/$name?v=2"))
         assertNotNull(DishExploded.find(assets, "/assets/drinks/cutouts/air_mineral_botol.webp"))
@@ -129,7 +129,6 @@ class DishExplodedTest {
     @Test
     fun `every topping that leaves its plate becomes something in the air`() {
         val plates = ExplodedPlate.all(assets)
-        assertEquals(plates.keys, assets.list("${DishExploded.FOLDER}/plates").orEmpty().map { it.removeSuffix(".webp") }.toSet())
         for ((name, plate) in plates) {
             val own = ExplodedArt.load(assets, dishes.getValue(name)).plate!!
             assertEquals(name, plate.piles.size, own.layers.count { it.isNotEmpty() })
