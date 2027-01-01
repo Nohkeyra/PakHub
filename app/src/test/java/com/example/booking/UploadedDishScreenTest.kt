@@ -2,6 +2,7 @@ package com.example.booking
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -27,11 +28,14 @@ import com.example.ui.theme.RestoranWawasanTheme
 import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -77,7 +81,15 @@ class UploadedDishScreenTest {
             }
         }
         // Ready only when the picture came and was cut into its layers.
-        compose.waitUntil(20_000) { apart.isReady }
+        // Its work goes back and forth between threads, and the main one runs only when it is asked to here.
+        for (turn in 1..600) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeByFrame()
+            if (apart.isReady || apart.isUnavailable) break
+            Thread.sleep(50)
+        }
+        assertFalse("the picture could not be opened", apart.isUnavailable)
+        assertTrue("the picture did not come", apart.isReady)
         compose.mainClock.advanceTimeBy(5_000)
         compose.waitForIdle()
         assertEquals(1f, apart.open)
