@@ -62,7 +62,7 @@ internal class DishExploded(
         const val OPEN_MS = 1_900
 
         /** Until the last of it is back on the plate. */
-        const val CLOSE_MS = 1_550
+        const val CLOSE_MS = 1_400
         const val FOLDER = "dishes/exploded"
 
         @Volatile
