@@ -1,6 +1,7 @@
 package com.example.data.remote
 
 import com.example.domain.booking.MenuDish
+import com.example.domain.booking.UploadedPicture
 import com.squareup.moshi.FromJson
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.JsonReader
@@ -64,6 +65,10 @@ interface OperationsApi {
 
     @PUT("api/admin/menu/{id}")
     suspend fun updateDish(@Path("id") id: String, @Body body: DishInputDto, @Header(AUTH) bearer: String): Response<SuccessDto>
+
+    /** The server cuts the dish out of its blue ground, keeps it and answers with its address. */
+    @POST("api/admin/menu/pictures")
+    suspend fun addDishPicture(@Body body: DishPhotoDto, @Header(AUTH) bearer: String): Response<DishPictureDto>
 
     @PATCH("api/admin/menu/{id}/toggle")
     suspend fun setDishAvailable(
@@ -325,6 +330,8 @@ data class DishInputDto(
     val category: String,
     val suitability: String?,
     val available: Boolean,
+    /** Only a picture that was uploaded; without one the server keeps what the dish has. */
+    val image: String? = null,
 ) {
     companion object {
         fun from(dish: MenuDish) = DishInputDto(
@@ -336,9 +343,17 @@ data class DishInputDto(
             category = dish.category,
             suitability = dish.suitability,
             available = dish.available,
+            image = UploadedPicture.read(dish.image)?.copy(pours = dish.isDrink)?.path,
         )
     }
 }
+
+/** [photo] is the file in base64. */
+@JsonClass(generateAdapter = true)
+data class DishPhotoDto(val photo: String)
+
+@JsonClass(generateAdapter = true)
+data class DishPictureDto(val image: String = "")
 
 @JsonClass(generateAdapter = true)
 data class DishAvailabilityDto(val available: Boolean)

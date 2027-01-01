@@ -5,6 +5,7 @@
     <string name="dish_together">Satukan hidangan</string>
     <string name="dish_parts">%1$s dalam 3D: %2$s</string>
     <string name="dish_contains">Bahan: %1$s</string>
+    <string name="dish_allergens">Mengandungi: %1$s</string>
     <string name="part_anchovies">Ikan bilis</string>
     <string name="part_banana_leaf">Daun pisang</string>
     <string name="part_bean_sprouts">Taugeh</string>

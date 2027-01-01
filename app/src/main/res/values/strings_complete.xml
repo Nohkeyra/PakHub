@@ -426,6 +426,13 @@
     <string name="conflicts_empty">No price conflicts.</string>
     <string name="conflicts_review">Open order</string>
     <string name="conflicts_dismiss">Remove</string>
+    <string name="menu_admin_picture_choose">Choose a picture with a blue ground</string>
+    <string name="menu_admin_picture_change">Change the picture</string>
+    <string name="menu_admin_picture_line">Where the plate begins</string>
+    <string name="menu_admin_picture_contains">Contains</string>
+    <string name="menu_admin_picture_not_blue">The ground must be one flat blue (#0047FF), without shadow or shading.</string>
+    <string name="menu_admin_picture_empty">No dish was found in the picture.</string>
+    <string name="menu_admin_picture_unreadable">The picture could not be read. Use an upright JPG or PNG.</string>
     <string name="menu_admin_repair">Repair pictures</string>
     <string name="menu_admin_repaired_none">No picture needed repair.</string>
     <plurals name="menu_admin_repaired"><item quantity="one">%1$d picture repaired.</item><item quantity="other">%1$d pictures repaired.</item></plurals>

@@ -1,5 +1,9 @@
 package com.example.feature.menuadmin
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +47,7 @@ import com.example.core.designsystem.flushStart
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.formatCents
 import com.example.domain.booking.MenuDish
+import com.example.domain.booking.UploadedPicture
 import com.example.feature.booking.BookingTextField
 import com.example.feature.booking.categoryLabel
 import com.example.feature.more.BusyButton
@@ -66,7 +72,10 @@ fun MenuAdminScreen(
     onRepairPictures: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    onPicture: (Uri) -> Unit = {},
+    onPictureTaken: () -> Unit = {},
 ) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(onPicture) }
     var query by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<MenuDish?>(null) }
     val shown = remember(state.dishes, query) {
@@ -136,8 +145,10 @@ fun MenuAdminScreen(
     state.editing?.let { dish ->
         DishDialog(
             dish = dish,
-            isBusy = state.busyDishId != null,
-            problem = state.error?.let { failureText(it) },
+            state = state,
+            english = english,
+            onChoosePicture = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onPictureTaken = onPictureTaken,
             onSave = onSave,
             onDelete = if (dish.id.isBlank()) null else ({ onEdit(null); deleting = dish }),
             onDismiss = { onEdit(null) },
@@ -158,22 +169,36 @@ fun MenuAdminScreen(
 @Composable
 private fun DishDialog(
     dish: MenuDish,
-    isBusy: Boolean,
-    problem: String?,
+    state: MenuAdminUiState,
+    english: Boolean,
+    onChoosePicture: () -> Unit,
+    onPictureTaken: () -> Unit,
     onSave: (MenuDish) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
+    val isBusy = state.busyDishId != null
     val form = rememberSaveable(dish, saver = DishForm.saver(dish)) { DishForm(dish) }
+    LaunchedEffect(state.newPicture) {
+        val made = UploadedPicture.read(state.newPicture) ?: return@LaunchedEffect
+        // What was ticked for the picture before it still holds.
+        form.draft = form.draft.copy(image = made.copy(has = UploadedPicture.read(form.draft.image)?.has.orEmpty()).path)
+        onPictureTaken()
+    }
     AlertDialog(
         onDismissRequest = { if (!isBusy) onDismiss() },
         title = { Text(stringResource(if (dish.id.isBlank()) R.string.menu_admin_add else R.string.menu_admin_edit)) },
         text = {
-            DishFields(form, problem, if (onDelete == null) null else ({ if (!isBusy) onDelete() }))
+            DishFields(form, state.error?.let { failureText(it) }, if (onDelete == null) null else ({ if (!isBusy) onDelete() })) {
+                DishPictureField(
+                    form.draft, english, state.isPictureBusy, state.pictureError?.let { failureText(it) },
+                    onChoose = onChoosePicture, onChange = { form.draft = it },
+                )
+            }
         },
         confirmButton = {
             TextButton(
-                enabled = form.finished != null && !isBusy,
+                enabled = form.finished != null && !isBusy && !state.isPictureBusy,
                 onClick = { form.finished?.let(onSave) },
             ) { ActionLabel(if (isBusy) ActionStep.BUSY else ActionStep.READY, stringResource(R.string.menu_admin_save), "") }
         },
@@ -196,12 +221,12 @@ internal class DishForm(dish: MenuDish) {
 
     companion object {
         fun saver(dish: MenuDish) = listSaver<DishForm, String?>(
-            save = { with(it.draft) { listOf(nameBm, nameEn, descBm, descEn, category, suitability, it.price) } },
+            save = { with(it.draft) { listOf(nameBm, nameEn, descBm, descEn, category, suitability, it.price, image) } },
             restore = {
                 DishForm(dish).apply {
                     draft = dish.copy(
                         nameBm = it[0].orEmpty(), nameEn = it[1].orEmpty(), descBm = it[2].orEmpty(), descEn = it[3].orEmpty(),
-                        category = it[4].orEmpty(), suitability = it[5],
+                        category = it[4].orEmpty(), suitability = it[5], image = it[7],
                     )
                     price = it[6].orEmpty()
                 }
@@ -211,7 +236,7 @@ internal class DishForm(dish: MenuDish) {
 }
 
 @Composable
-internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)?) {
+internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)?, picture: @Composable () -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Outside the scrolling part, so that it is seen wherever the form was left.
         if (problem != null) ErrorNotice(problem)
@@ -256,6 +281,7 @@ internal fun DishFields(form: DishForm, problem: String?, onDelete: (() -> Unit)
                         )
                     }
             }
+            picture()
             if (onDelete != null) {
                 TextButton(onClick = onDelete) {
                     Text(stringResource(R.string.menu_admin_delete), color = MaterialTheme.colorScheme.error)

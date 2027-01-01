@@ -37,6 +37,9 @@ private fun knownCode(code: String?): Int? = when (code) {
     "PRICE_CHANGED" -> R.string.error_price_changed
     "NO_APP_ACCOUNT" -> R.string.message_no_account
     "TOO_MANY_MESSAGES" -> R.string.message_too_many
+    "not_blue" -> R.string.menu_admin_picture_not_blue
+    "empty" -> R.string.menu_admin_picture_empty
+    "unreadable" -> R.string.menu_admin_picture_unreadable
     else -> null
 }
 

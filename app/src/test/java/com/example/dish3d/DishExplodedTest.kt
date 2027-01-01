@@ -2,6 +2,7 @@ package com.example.feature.dish3d
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.domain.booking.UploadedPicture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -36,6 +37,18 @@ class DishExplodedTest {
         assertNull(DishExploded.find(assets, "https://example.com/mee_kari.webp"))
         assertNull(DishExploded.find(assets, "/assets/dishes/cutouts/unknown.webp"))
         assertNull(DishExploded.find(assets, null))
+    }
+
+    @Test
+    fun `a picture the owner uploaded opens from its own address`() {
+        val image = "/api/menu-pictures/0123456789abcdef01234567/menu.webp?rim=1017&of=1365&pours=1&has=flour,unknown_thing,milk"
+        val dish = DishExploded.find(assets, image)!!
+        assertEquals("https://wawasanhub.vercel.app/api/menu-pictures/0123456789abcdef01234567/exploded.webp", dish.address)
+        assertEquals(1017, dish.rim)
+        assertTrue(dish.pours)
+        assertEquals(listOf("flour", "milk"), dish.contains)
+        assertNull(DishExploded.find(assets, image.replace("rim=1017", "rim=1360")))
+        for (name in UploadedPicture.ALLERGENS) assertTrue(name, DishExploded.word(assets, name, english = false).isNotBlank())
     }
 
     @Test

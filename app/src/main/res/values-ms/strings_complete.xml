@@ -414,6 +414,13 @@
     <string name="conflicts_empty">Tiada konflik harga.</string>
     <string name="conflicts_review">Buka tempahan</string>
     <string name="conflicts_dismiss">Buang</string>
+    <string name="menu_admin_picture_choose">Pilih gambar berlatar biru</string>
+    <string name="menu_admin_picture_change">Tukar gambar</string>
+    <string name="menu_admin_picture_line">Garisan di atas pinggan</string>
+    <string name="menu_admin_picture_contains">Mengandungi</string>
+    <string name="menu_admin_picture_not_blue">Latar mesti satu warna biru rata (#0047FF), tanpa bayang atau warna berlapis.</string>
+    <string name="menu_admin_picture_empty">Tiada hidangan dijumpai dalam gambar.</string>
+    <string name="menu_admin_picture_unreadable">Gambar tidak dapat dibaca. Guna JPG atau PNG yang menegak.</string>
     <string name="menu_admin_repair">Baiki gambar</string>
     <string name="menu_admin_repaired_none">Tiada gambar perlu dibaiki.</string>
     <plurals name="menu_admin_repaired"><item quantity="other">%1$d gambar dibaiki.</item></plurals>

@@ -1,8 +1,10 @@
 package com.example.feature.dish3d
 
+import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -32,6 +34,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import coil.imageLoader
+import coil.request.CachePolicy
+import coil.request.ImageRequest
+import coil.size.Size
+import com.example.domain.booking.UploadedPicture
+import com.example.feature.booking.webPicture
 import com.example.feature.dish3d.DishMotion.Companion.mix
 import com.example.feature.dish3d.DishMotion.Companion.smooth
 import kotlin.math.PI
@@ -56,6 +64,8 @@ internal class DishExploded(
     val pours: Boolean,
     /** What is in it, for a guest who cannot have something: the picture itself carries no names. */
     val contains: List<String>,
+    /** Where a picture the owner uploaded is, or null for one inside the app. */
+    val address: String? = null,
 ) {
     companion object {
         /** From the tap until the card is down and the dish open; what hovers settles a moment later. */
@@ -81,16 +91,20 @@ internal class DishExploded(
         }.also { dishes = it }
 
         /** The opened picture of a menu picture, or null when it has none. */
-        fun find(assets: AssetManager, image: String?): DishExploded? =
-            image?.takeIf { "/cutouts/" in it }?.substringAfterLast('/')?.substringBefore('?')?.substringBeforeLast('.')?.let { all(assets)[it] }
+        fun find(assets: AssetManager, image: String?): DishExploded? = uploaded(assets, image)
+            ?: image?.takeIf { "/cutouts/" in it }?.substringAfterLast('/')?.substringBefore('?')?.substringBeforeLast('.')?.let { all(assets)[it] }
+
+        private fun uploaded(assets: AssetManager, image: String?): DishExploded? = UploadedPicture.read(image)?.run {
+            DishExploded(id, rim, pours, has.filter { it in words(assets) }, webPicture(explodedPath))
+        }
 
         /** The words for a part: English and Malay. */
-        fun word(assets: AssetManager, part: String, english: Boolean): String {
-            val known = words ?: JSONObject(text(assets, "names")).let { json ->
+        fun word(assets: AssetManager, part: String, english: Boolean): String =
+            words(assets).getValue(part).let { if (english) it.first else it.second }
+
+        private fun words(assets: AssetManager): Map<String, Pair<String, String>> = words ?: JSONObject(text(assets, "names")).let { json ->
                 json.keys().asSequence().associateWith { key -> json.getJSONObject(key).run { getString("en") to getString("bm") } }
             }.also { words = it }
-            return known.getValue(part).let { if (english) it.first else it.second }
-        }
 
         private fun text(assets: AssetManager, name: String) = assets.open("$FOLDER/$name.json").bufferedReader().use { it.readText() }
     }
@@ -131,10 +145,23 @@ internal class ExplodedArt(
         /** Dots over which what rose out of a bowl fades into it. */
         private const val ROOT_FADE = 26
 
+        /** One the owner uploaded comes from the server the first time and from the phone after that. */
+        suspend fun load(context: Context, dish: DishExploded): ExplodedArt {
+            if (dish.address == null) return load(context.assets, dish)
+            val request = ImageRequest.Builder(context).data(dish.address).size(Size.ORIGINAL).allowHardware(false)
+                // This one is recycled after it is cut up.
+                .memoryCachePolicy(CachePolicy.DISABLED).build()
+            val picture = (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap ?: error("No picture of ${dish.name}")
+            return cutUp(picture, dish, null)
+        }
+
         fun load(assets: AssetManager, dish: DishExploded): ExplodedArt {
             val picture = assets.open("${DishExploded.FOLDER}/${dish.name}.webp").use { BitmapFactory.decodeStream(it) }!!
+            return cutUp(picture, dish, ExplodedPlate.all(assets)[dish.name])
+        }
+
+        private fun cutUp(picture: Bitmap, dish: DishExploded, plate: ExplodedPlate?): ExplodedArt {
             val width = picture.width
-            val plate = ExplodedPlate.all(assets)[dish.name]
             // Below the upright picture some files hold the dish with and without its toppings.
             val height = plate?.from ?: picture.height
             val dots = IntArray(width * height).also { picture.getPixels(it, 0, width, 0, 0, width, height) }
@@ -228,9 +255,9 @@ internal class ExplodedView(private val art: ExplodedArt, private val frame: Dis
 internal fun DishExplodedScene(
     dish: DishExploded, frame: DishFrame, top: Float, apart: DishApart, lean: () -> Offset, instant: Boolean, modifier: Modifier = Modifier,
 ) {
-    val assets = LocalContext.current.assets
+    val context = LocalContext.current
     val art by produceState<ExplodedArt?>(null, dish) {
-        value = withContext(Dispatchers.Default) { runCatching { ExplodedArt.load(assets, dish) }.getOrNull() }
+        value = withContext(Dispatchers.Default) { runCatching { ExplodedArt.load(context, dish) }.getOrNull() }
         if (value == null) apart.giveUp()
     }
     val shown = art ?: return

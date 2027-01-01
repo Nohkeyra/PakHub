@@ -142,7 +142,7 @@ internal fun DishPopUp(
             if (exploded != null && exploded.contains.isNotEmpty()) {
                 // A guest with an allergy must find it here: the picture carries no names.
                 Text(
-                    stringResource(R.string.dish_contains, exploded.contains.joinToString { DishExploded.word(assets, it, english) }),
+                    stringResource(if (exploded.address == null) R.string.dish_contains else R.string.dish_allergens, exploded.contains.joinToString { DishExploded.word(assets, it, english) }),
                     style = MaterialTheme.typography.bodyMedium,
                     color = WawasanTheme.colors.textMuted,
                     textAlign = TextAlign.Center,
