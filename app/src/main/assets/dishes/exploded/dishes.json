@@ -22,7 +22,7 @@
   "kari_kambing": {"rim": 1020, "pours": false, "contains": ["cardamom", "star_anise", "cinnamon", "curry_leaf", "potato", "g_kari", "mutton"]},
   "kerabu": {"rim": 1078, "pours": false, "contains": ["dressing", "lime", "dried_shrimp", "peanuts_crushed", "red_chilli", "shallot", "green_mango", "sambal_belacan", "anchovies"]},
   "kopi": {"rim": 968, "pours": true, "contains": ["brewed_coffee", "evaporated_milk", "condensed_milk", "foam"]},
-  "kopi_o": {"rim": 1042, "pours": true, "contains": ["hot_water", "ground_coffee", "brewed_coffee", "sugar"]},
+  "kopi_o": {"rim": 960, "pours": true, "contains": ["hot_water", "ground_coffee", "brewed_coffee", "sugar"]},
   "kuih_muih_campur": {"rim": 1080, "pours": false, "contains": ["pandan", "grated_coconut", "curry_puff", "kuih_lapis", "ondeh_ondeh", "seri_muka"]},
   "laksa_johor": {"rim": 1108, "pours": false, "contains": ["lime", "sambal_belacan", "salted_radish", "mint", "long_bean", "cucumber", "bean_sprouts", "fish", "g_johor", "spaghetti"]},
   "lontong_singapore": {"rim": 1065, "pours": false, "contains": ["sambal", "serunding", "egg", "tempe", "tofu", "carrot", "long_bean", "cabbage", "rice_cubes", "g_lodeh", "dried_shrimp"]},
