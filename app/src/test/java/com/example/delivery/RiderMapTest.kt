@@ -37,6 +37,14 @@ class RiderMapTest {
     }
 
     @Test
+    fun `Putrajaya has its own buildings and the plain ones stay out`() {
+        val style = File("src/main/assets/map/style.json").readText()
+        val plain = style.substringAfter("\"id\": \"buildings\"").substringBefore("\"id\": \"putrajaya\"")
+        assertTrue("distance" in plain)
+        assertTrue("https://wawasanhub.vercel.app/map/{z}/{x}/{y}.pbf" in style)
+    }
+
+    @Test
     fun `the road is read as longitude and then latitude`() {
         val json = """{"code":"Ok","routes":[{"geometry":{"type":"LineString","coordinates":[[101.69,2.92],[101.7,2.93]]},"distance":1}]}"""
         val road = Moshi.Builder().build().adapter(RouteResponseDto::class.java).fromJson(json)!!

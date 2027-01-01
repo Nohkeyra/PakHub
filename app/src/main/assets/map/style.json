@@ -5,6 +5,20 @@
    "type": "vector",
    "url": "https://tiles.openfreemap.org/planet"
   },
+  "putrajaya": {
+   "type": "vector",
+   "tiles": [
+    "https://wawasanhub.vercel.app/map/{z}/{x}/{y}.pbf"
+   ],
+   "minzoom": 13,
+   "maxzoom": 15,
+   "bounds": [
+    101.623545,
+    2.855273,
+    101.755361,
+    2.986917
+   ]
+  },
   "chosen": {
    "type": "geojson",
    "data": {
@@ -331,12 +345,49 @@
    "source-layer": "building",
    "minzoom": 13,
    "filter": [
-    "!=",
+    "all",
     [
-     "get",
-     "hide_3d"
+     "!=",
+     [
+      "get",
+      "hide_3d"
+     ],
+     true
     ],
-    true
+    [
+     ">",
+     [
+      "distance",
+      {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          101.623935,
+          2.855663
+         ],
+         [
+          101.754971,
+          2.855663
+         ],
+         [
+          101.754971,
+          2.986527
+         ],
+         [
+          101.623935,
+          2.986527
+         ],
+         [
+          101.623935,
+          2.855663
+         ]
+        ]
+       ]
+      }
+     ],
+     0
+    ]
    ],
    "paint": {
     "fill-extrusion-color": [
@@ -373,7 +424,52 @@
      ],
      0
     ],
-    "fill-extrusion-opacity": 0.92,
+    "fill-extrusion-opacity": 1,
+    "fill-extrusion-vertical-gradient": true
+   }
+  },
+  {
+   "id": "putrajaya",
+   "type": "fill-extrusion",
+   "source": "putrajaya",
+   "source-layer": "building",
+   "minzoom": 13,
+   "paint": {
+    "fill-extrusion-color": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "coalesce",
+      [
+       "get",
+       "render_height"
+      ],
+      5
+     ],
+     0,
+     "@low",
+     60,
+     "@high"
+    ],
+    "fill-extrusion-height": [
+     "coalesce",
+     [
+      "get",
+      "render_height"
+     ],
+     5
+    ],
+    "fill-extrusion-base": [
+     "coalesce",
+     [
+      "get",
+      "render_min_height"
+     ],
+     0
+    ],
+    "fill-extrusion-opacity": 1,
     "fill-extrusion-vertical-gradient": true
    }
   },
@@ -399,6 +495,14 @@
    "type": "symbol",
    "source": "o",
    "source-layer": "place",
+   "filter": [
+    "!=",
+    [
+     "get",
+     "class"
+    ],
+    "state"
+   ],
    "layout": {
     "text-field": [
      "coalesce",

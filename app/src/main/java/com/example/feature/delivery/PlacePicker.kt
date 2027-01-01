@@ -128,9 +128,14 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
     }
 
     override fun buildingAt(point: MapPoint): Building? {
-        val source = tiles() ?: return null
+        // Putrajaya has buildings of its own, in their true shapes; the map leaves the plain ones out there.
+        val parts = partsNear(point, tiles("putrajaya")).ifEmpty { partsNear(point, tiles()) }
+        return MapPlaces.buildingAt(point, parts)
+    }
+
+    private fun partsNear(point: MapPoint, source: VectorSource?): List<BuildingPart> =
         // One feature holds hundreds of houses of the same height, so each outline is looked at.
-        val parts = source.querySourceFeatures(arrayOf("building"), null).flatMap { feature ->
+        source?.querySourceFeatures(arrayOf("building"), null).orEmpty().flatMap { feature ->
             // The outline of a building that is drawn in parts is not a part of it, as in the style.
             if (feature.hasProperty("hide_3d") && feature.getBooleanProperty("hide_3d") == true) return@flatMap emptyList()
             val houses = when (val shape = feature.geometry()) {
@@ -147,8 +152,6 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
                 BuildingPart(rings.map { ring -> ring.map { MapPoint(it.latitude(), it.longitude()) } }, base, top)
             }
         }
-        return MapPlaces.buildingAt(point, parts)
-    }
 
     override fun light(building: Building?) {
         val style = sheet.style
@@ -192,7 +195,7 @@ private class LivePlaceMap(private val sheet: MapSheetState) : PlaceMap {
         return sheet.map?.projection?.toScreenLocation(point.onMap())?.let { Offset(it.x, it.y) }
     }
 
-    private fun tiles() = sheet.style?.takeIf { it.isFullyLoaded }?.getSourceAs<VectorSource>("o")
+    private fun tiles(name: String = "o") = sheet.style?.takeIf { it.isFullyLoaded }?.getSourceAs<VectorSource>(name)
 
     private fun Feature.text(key: String) =
         if (hasNonNullValueForProperty(key)) getStringProperty(key)?.takeIf { it.isNotBlank() } else null
