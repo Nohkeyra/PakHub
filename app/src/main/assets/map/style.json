@@ -8,7 +8,7 @@
   "putrajaya": {
    "type": "vector",
    "tiles": [
-    "https://wawasanhub.vercel.app/map/{z}/{x}/{y}.pbf"
+    "https://wawasanhub.vercel.app/map/{z}/{x}/{y}.pbf?v=2"
    ],
    "minzoom": 13,
    "maxzoom": 15,

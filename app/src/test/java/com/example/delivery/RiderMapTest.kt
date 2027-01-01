@@ -41,7 +41,7 @@ class RiderMapTest {
         val style = File("src/main/assets/map/style.json").readText()
         val plain = style.substringAfter("\"id\": \"buildings\"").substringBefore("\"id\": \"putrajaya\"")
         assertTrue("distance" in plain)
-        assertTrue("https://wawasanhub.vercel.app/map/{z}/{x}/{y}.pbf" in style)
+        assertTrue("https://wawasanhub.vercel.app/map/{z}/{x}/{y}.pbf?v=2" in style)
     }
 
     @Test
