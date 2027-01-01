@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -33,17 +31,19 @@ import com.example.R
 import com.example.core.designsystem.ActionLabel
 import com.example.core.designsystem.ActionStep
 import com.example.core.designsystem.ErrorNotice
+import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanChip
 import com.example.domain.booking.MenuDish
 import com.example.domain.booking.UploadedPicture
 import com.example.feature.booking.webPicture
 import com.example.feature.dish3d.DishExploded
+import com.example.ui.theme.WawasanDarkSurface
+import com.example.ui.theme.WawasanLightSurface
 import com.example.ui.theme.WawasanTheme
 import kotlin.math.roundToInt
 
 /** The two grounds a dish is seen on, whichever theme the admin uses. */
-private val DAY = Color(0xFFFBF6EE)
-private val NIGHT = Color(0xFF16120F)
+private val GROUNDS = listOf(WawasanLightSurface, WawasanDarkSurface)
 
 /** The picture of a dish: cut out by the server, a line where its plate begins, and what guests may be allergic to. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -55,7 +55,7 @@ internal fun DishPictureField(dish: MenuDish, english: Boolean, isBusy: Boolean,
         if (own != null) {
             val line = MaterialTheme.colorScheme.primary
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (ground in listOf(DAY, NIGHT)) {
+                for (ground in GROUNDS) {
                     Box(
                         Modifier.weight(1f).aspectRatio(768f / own.height).clip(MaterialTheme.shapes.medium).background(ground).drawWithContent {
                             drawContent()
@@ -87,7 +87,7 @@ internal fun DishPictureField(dish: MenuDish, english: Boolean, isBusy: Boolean,
                 }
             }
         }
-        OutlinedButton(onClick = onChoose, enabled = !isBusy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        SoftButton(onClick = onChoose, enabled = !isBusy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             val text = stringResource(if (own == null) R.string.menu_admin_picture_choose else R.string.menu_admin_picture_change)
             ActionLabel(if (isBusy) ActionStep.BUSY else ActionStep.READY, text, "")
         }
