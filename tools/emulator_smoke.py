@@ -369,6 +369,12 @@ def venue_map():
     x, y = find("Hantar ke sini|Deliver here")
     print("DELIVER", x, y, [(n.get("text") or n.get("content-desc"), n.get("bounds")) for n in nodes() if n.get("text") or n.get("content-desc")], flush=True)
     adb("shell", "input", "tap", str(x), str(y))
+    # A finger can leave the map on a spot without a name of its own. The app then asks for one, as it should.
+    time.sleep(SCENE_SECONDS)
+    if any((n.get("text") or "") in ("Nama tempat", "Name of the place") for n in nodes()):
+        tap("Nama|Name")
+        adb("shell", "input", "text", "Ujian")
+        tap("Simpan|Save")
     # The small map in the form has taken the place of the large one.
     find("Ubah pada peta|Change on the map")
     time.sleep(SCENE_SECONDS)
