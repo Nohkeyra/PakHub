@@ -38,6 +38,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +59,10 @@ internal class DishExploded(
 ) {
     companion object {
         /** From the tap until the card is down and the dish open; what hovers settles a moment later. */
-        const val OPEN_MS = 1_500
+        const val OPEN_MS = 1_900
+
+        /** Until the last of it is back on the plate. */
+        const val CLOSE_MS = 1_400
         const val FOLDER = "dishes/exploded"
 
         @Volatile
@@ -93,11 +97,17 @@ internal class DishExploded(
 }
 
 /** The picture cut into its layers, each a little picture of its own. Made away from the screen's own thread. */
-internal class ExplodedArt(val layers: ExplodedLayers, val width: Int, val height: Int, val rim: Int, private val cuts: List<Cut>) {
+internal class ExplodedArt(
+    val layers: ExplodedLayers, val width: Int, val height: Int, val rim: Int, private val cuts: List<Cut>,
+    plate: ExplodedPlate? = null, sheet: ImageBitmap? = null,
+) {
     class Cut(val picture: ImageBitmap, val x: Int, val y: Int)
 
     /** What stands on the table. */
     val base = layers.layers.indexOfFirst { it.isBase }
+
+    /** The dish with and without its toppings, for a dish that has both pictures. */
+    val plate = if (plate == null || sheet == null) null else PlateArt(plate, sheet, cuts.map { Offset(it.x + it.picture.width / 2f, it.y + it.picture.height / 2f) }, base)
 
     /** The dish without what pours into it. */
     val dishLeft: Int
@@ -124,8 +134,11 @@ internal class ExplodedArt(val layers: ExplodedLayers, val width: Int, val heigh
         fun load(assets: AssetManager, dish: DishExploded): ExplodedArt {
             val picture = assets.open("${DishExploded.FOLDER}/${dish.name}.webp").use { BitmapFactory.decodeStream(it) }!!
             val width = picture.width
-            val height = picture.height
+            val plate = ExplodedPlate.all(assets)[dish.name]
+            // Below the upright picture some files hold the dish with and without its toppings.
+            val height = plate?.from ?: picture.height
             val dots = IntArray(width * height).also { picture.getPixels(it, 0, width, 0, 0, width, height) }
+            val sheet = plate?.let { Bitmap.createBitmap(picture, 0, height, width, picture.height - height).asImageBitmap() }
             picture.recycle()
             val mapHeight = (height * MAP_WIDTH.toFloat() / width).roundToInt()
             val sum = IntArray(MAP_WIDTH * mapHeight)
@@ -135,8 +148,11 @@ internal class ExplodedArt(val layers: ExplodedLayers, val width: Int, val heigh
                 sum[at] += dots[y * width + x] ushr 24
                 count[at]++
             }
-            val layers = ExplodedLayers.find(IntArray(sum.size) { sum[it] / count[it] }, MAP_WIDTH, mapHeight, dish.rim.toFloat() / height, dish.pours)
-            return ExplodedArt(layers, width, height, dish.rim, layers.layers.mapIndexed { index, _ -> cut(layers, index, dots, width, height, dish.rim) })
+            val layers = ExplodedLayers.find(IntArray(sum.size) { sum[it] / count[it] }, MAP_WIDTH, mapHeight, dish.rim.toFloat() / height, dish.pours, plate?.parts)
+            return ExplodedArt(
+                layers, width, height, dish.rim, layers.layers.mapIndexed { index, _ -> cut(layers, index, dots, width, height, dish.rim) },
+                plate, sheet,
+            )
         }
 
         private fun cut(map: ExplodedLayers, index: Int, dots: IntArray, width: Int, height: Int, rim: Int): Cut {
@@ -187,14 +203,20 @@ internal class ExplodedView(private val art: ExplodedArt, private val frame: Dis
         back,
     )
 
+    /** A flat plate lies a little lower on the card, as in its menu picture. */
+    val drop = if (art.layers.isPour) 0f else max(0f, frame.picture * LOW - (art.dishBottom - art.dishTop) * zoom(0f) / 2)
+
     /** Where the dot of the picture's top left corner is. */
     fun corner(back: Float): Offset = zoom(back).let { zoom ->
-        Offset(frame.plateX - mix(middleX, art.width / 2f, back) * zoom, mix(frame.plateY, frame.openY, back) - middleY * zoom)
+        Offset(frame.plateX - mix(middleX, art.width / 2f, back) * zoom, mix(frame.plateY + drop, frame.openY, back) - middleY * zoom)
     }
 
     private companion object {
         const val WHOLE = 0.97f
         const val TALLEST = 0.86f
+
+        /** The foot of every dish stands at least this far below the middle of its picture. */
+        const val LOW = 0.24f
 
         /** Nothing in the pictures reaches their outer edges. */
         const val WIDEST = 0.78f
@@ -254,7 +276,7 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
     val dish = layers.layers[art.base]
     val tall = (art.dishBottom - art.dishTop).toFloat()
     val wide = (art.dishRight - art.dishLeft).toFloat()
-    val surface = if (layers.isPour) art.rim + 16f else art.dishTop + tall * 0.42f
+    val surface = art.dishTop + tall * 0.42f
 
     fun shadow(x: Float, y: Float, width: Float, height: Float, alpha: Float) {
         if (alpha <= 0.008f) return
@@ -263,6 +285,12 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
 
     withTransform({ translate(corner.x, corner.y); scale(zoom, zoom, Offset.Zero) }) {
         shadow(view.middleX, art.dishBottom - 8f, wide * 0.9f, max(38f, tall * if (layers.isPour) 0.09f else 0.3f), 0.28f * open * arrived)
+
+        art.plate?.let { plate ->
+            val bob = if (instant) 0f else sin(time * 1.2f + dish.phase) * 1.3f * open
+            drawPlate(art, plate, motion, Offset(lean.x * dish.depth * LEAN_X * 0.09f * open, bob + lean.y * dish.depth * LEAN_Y * 0.09f * open), lean, arrived, instant)
+            return@withTransform
+        }
 
         // What flies comes up from behind the dish and never shows below it.
         clipRect(-4_000f, -4_000f, 4_000f, art.dishTop + tall * if (layers.isPour) 1f else 0.6f) {
@@ -281,7 +309,7 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
                 val y = middleY + (art.rim - middleY) * (1 - at) * 0.96f + lift +
                     sin(time * (if (isHeavy) 1.2f else 1.62f) + layer.phase) * sway + lean.y * layer.depth * LEAN_Y * share
                 val size = if (layers.isPour) 0.56f + at * 0.44f else if (isHeavy) 0.8f + at * 0.2f else 0.66f + at * 0.34f
-                val turn = (1 - share) * (if (index % 2 == 1) 1 else -1) * (if (isHeavy) 0.09f else 0.24f) +
+                val turn = (1 - share) * (if (index % 2 == 1) 1 else -1) * (if (isHeavy) 0.03f else 0.08f) +
                     if (instant) 0f else sin(time * (if (isHeavy) 1.05f else 1.45f) + layer.phase) * (if (isHeavy) 0.012f else 0.028f) * share
                 withTransform({
                     translate(x, y)
@@ -314,11 +342,13 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
                 while (row < solid) {
                     val rows = min(SLICE, solid - row)
                     val loose = (1 - row.toFloat() / solid).let { it * it }
+                    // The head of the stream thins out, never a straight edge.
+                    val head = soft((cut.y + row - art.rim * (1 - poured)) / (STREAM_HEAD * (1 - 0.9f * poured.coerceAtMost(1f).pow(8))))
                     val wave = if (instant) 0f else (sin(time * 2.25f + row * 0.013f) * 9.2f + sin(time * 1.15f - row * 0.008f) * 3.8f) * loose * poured.coerceAtMost(1f)
                     withTransform({ translate(wave + leanX * loose * 0.72f, bob * loose * 0.36f) }) {
                         drawImage(
-                            cut.picture, IntOffset(0, row), IntSize(cut.picture.width, rows), IntOffset(cut.x, cut.y + row), IntSize(cut.picture.width, rows + 1),
-                            alpha = min(1f, poured / 0.14f) * arrived, filterQuality = FilterQuality.Medium,
+                            cut.picture, IntOffset(0, row), IntSize(cut.picture.width, rows), IntOffset(cut.x, cut.y + row), IntSize(cut.picture.width, if (head < 1f) rows else rows + 1),
+                            alpha = min(1f, poured / 0.14f) * head * arrived, filterQuality = FilterQuality.Medium,
                         )
                     }
                     row += rows
@@ -326,7 +356,8 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
             }
         }
 
-        // Each thing in the air throws a soft shadow on the dish, fainter the higher it is.
+        // Each thing in the air throws a soft shadow on the dish, fainter the higher it is. A glass has no room for one.
+        if (layers.isPour) return@withTransform
         layers.layers.forEachIndexed { index, layer ->
             val share = motion.at(index).coerceIn(0f, 1f)
             if (layer.isBase || share <= 0.02f) return@forEachIndexed
@@ -334,7 +365,7 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
             val high = ((surface - piece.y - piece.picture.height / 2f) / (art.height * 0.68f)).coerceIn(0f, 1.35f)
             val across = min(wide * 0.62f, piece.picture.width * 0.88f) * (1 - min(0.46f, high * 0.38f))
             val away = ((piece.x + piece.picture.width / 2f - view.middleX) * 0.68f).coerceIn(-wide * 0.33f, wide * 0.33f)
-            val strength = if (layers.isPour) 0.16f else if (layer.weight == ExplodedLayers.Weight.HEAVY) 0.3f else 0.22f
+            val strength = if (layer.weight == ExplodedLayers.Weight.HEAVY) 0.3f else 0.22f
             shadow(view.middleX + away, surface + (layer.middleY - 0.5f) * tall * 0.12f, across, across * 0.32f, share * strength * (1 - min(0.78f, high * 0.68f)))
         }
     }
@@ -350,7 +381,10 @@ private val SHADOW = Brush.radialGradient(
 /** Rows of a stream that sway as one. */
 private const val SLICE = 14
 
+/** Dots over which the head of a rising stream thins out. */
+private const val STREAM_HEAD = 150f
+
 /** How far something near moves when the phone leans, in dots of the picture. */
-private const val LEAN_X = 32f
-private const val LEAN_Y = 27f
+internal const val LEAN_X = 32f
+internal const val LEAN_Y = 27f
 private const val TILT = 4f

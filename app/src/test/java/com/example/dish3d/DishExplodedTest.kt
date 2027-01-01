@@ -2,7 +2,6 @@ package com.example.feature.dish3d
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.example.feature.dish3d.ExplodedLayers.Weight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -91,7 +90,7 @@ class DishExplodedTest {
             val frame = DishFrame(width = 1080f, height = 2200f, plateX = 540f, plateY = 700f, openY = 1300f, picture = 620f, unit = 2.4f, cardDown = 600f)
             val view = ExplodedView(art, frame, top = 100f)
             assertEquals(dish.name, 540f, view.corner(0f).x + view.middleX * view.zoom(0f), 1f)
-            assertEquals(dish.name, 700f, view.corner(0f).y + view.middleY * view.zoom(0f), 1f)
+            assertEquals(dish.name, 700f + view.drop, view.corner(0f).y + view.middleY * view.zoom(0f), 1f)
             assertTrue(dish.name, view.corner(1f).y >= 99f)
         }
     }
@@ -107,7 +106,7 @@ class DishExplodedTest {
                 return seconds
             }
             val opening = run(true)
-            assertTrue("$name $opening", opening in 0.5f..2.5f)
+            assertTrue("$name $opening", opening in 0.5f..3.2f)
             assertTrue(layers.layers.indices.all { motion.at(it) == 1f } && motion.back == 1f)
             val closing = run(false)
             assertTrue("$name $closing", closing < opening)
@@ -118,12 +117,26 @@ class DishExplodedTest {
     }
 
     @Test
-    fun `heavy food leaves first and light food goes higher`() {
+    fun `what lies on top leaves first and comes home last`() {
         val layers = ExplodedArt.load(assets, dishes.getValue("nasi_lemak_biasa")).layers.layers
-        val heavy = layers.filter { it.weight == Weight.HEAVY }
-        val light = layers.filter { it.weight == Weight.LIGHT }
-        assertTrue(heavy.isNotEmpty() && light.isNotEmpty())
-        assertTrue(heavy.minOf { it.open.delay } < light.minOf { it.open.delay })
-        assertTrue(light.all { it.lift > 1f })
+        val (high, low) = layers.filter { !it.isBase }.sortedBy { it.middleY }.let { it.first() to it.last() }
+        assertTrue(high.open.delay < low.open.delay)
+        assertTrue(high.close.delay > low.close.delay)
+        // Nothing swings past its place.
+        for (spring in layers.flatMap { listOf(it.open, it.close) }) assertTrue(spring.damping * spring.damping >= 4 * spring.stiffness)
+    }
+
+    @Test
+    fun `every topping that leaves its plate becomes something in the air`() {
+        val plates = ExplodedPlate.all(assets)
+        for ((name, plate) in plates) {
+            val own = ExplodedArt.load(assets, dishes.getValue(name)).plate!!
+            assertEquals(name, plate.piles.size, own.layers.count { it.isNotEmpty() })
+            for (pile in plate.piles) {
+                assertTrue(name, pile.at.x + pile.size.width <= own.sheet.width && pile.at.y + pile.size.height <= own.sheet.height)
+                assertTrue(name, pile.left > -6 && pile.left + pile.size.width < plate.size.width + 9 && pile.top + pile.size.height < plate.size.height + 1)
+            }
+        }
+        assertTrue("cockles" in dishes.getValue("mee_kari").contains)
     }
 }
