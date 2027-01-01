@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.BuildConfig
 import com.example.core.designsystem.plateShadow
 import com.example.domain.booking.MenuDish
 import com.example.feature.dish3d.DishCache
@@ -70,6 +71,13 @@ internal fun dishImageModel(path: String?): String? {
     return if (path.startsWith("/assets/dishes/cutouts/") && file in bundled) {
         "file:///android_asset/dishes/cutouts/$file"
     } else {
-        WEB_ASSET_HOST + "/" + path.trimStart('/')
+        webPicture(path)
     }
 }
+
+/**
+ * A picture on the website. The phone keeps it without asking again, so the version of the app is part of its address:
+ * a new version fetches the pictures once more, and a replaced one does not stay old.
+ */
+internal fun webPicture(path: String, version: Int = BuildConfig.VERSION_CODE): String =
+    WEB_ASSET_HOST + "/" + path.trimStart('/') + (if ('?' in path) "&" else "?") + "app=" + version
