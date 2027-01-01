@@ -22,6 +22,7 @@ import coil.compose.AsyncImage
 import com.example.BuildConfig
 import com.example.core.designsystem.plateShadow
 import com.example.domain.booking.MenuDish
+import com.example.domain.booking.UploadedPicture
 import com.example.feature.dish3d.DishCache
 import com.example.ui.theme.WawasanTheme
 
@@ -80,4 +81,6 @@ internal fun dishImageModel(path: String?): String? {
  * a new version fetches the pictures once more, and a replaced one does not stay old.
  */
 internal fun webPicture(path: String, version: Int = BuildConfig.VERSION_CODE): String =
-    WEB_ASSET_HOST + "/" + path.trimStart('/') + (if ('?' in path) "&" else "?") + "app=" + version
+    // The address of an uploaded picture changes with the picture.
+    if (path.startsWith(UploadedPicture.FOLDER)) WEB_ASSET_HOST + path
+    else WEB_ASSET_HOST + "/" + path.trimStart('/') + (if ('?' in path) "&" else "?") + "app=" + version

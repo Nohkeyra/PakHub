@@ -1,5 +1,7 @@
 package com.example.buttons
 
+import com.example.feature.menuadmin.DishPictureField
+import com.example.domain.booking.UploadedPicture
 import android.appwidget.AppWidgetManager
 import android.content.ClipboardManager
 import android.content.ComponentName
@@ -703,6 +705,23 @@ class ButtonsTest {
         }
         tab("dashboard")
         compose.onNodeWithTag("dashboard_list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the picture of a dish is chosen, and what it contains is ticked`() {
+        var dish by mutableStateOf(MenuDish("x", nameBm = "Aglio Olio", category = "lunch"))
+        compose.setContent { Themed { DishPictureField(dish, english = false, isBusy = false, problem = null, onChoose = { calls += "choose" }, onChange = { dish = it }) } }
+        press("Pilih gambar berlatar biru")
+        assertEquals(listOf("choose"), calls)
+        dish = dish.copy(image = "/api/menu-pictures/0123456789abcdef01234567/menu.webp?rim=1017&of=1365")
+        compose.waitForIdle()
+        sees("Tukar gambar")
+        for (name in listOf("Tepung gandum", "Telur")) compose.onNodeWithText(name).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("flour", "egg_raw"), UploadedPicture.read(dish.image)!!.has)
+        compose.onNodeWithText("Telur").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("flour"), UploadedPicture.read(dish.image)!!.has)
     }
 
     @Test

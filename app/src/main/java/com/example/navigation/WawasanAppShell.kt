@@ -123,6 +123,7 @@ import com.example.data.repository.MapPoint
 import com.example.domain.delivery.arrivesAt
 import com.example.feature.documents.OrderExtraActions
 import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.menuadmin.DishPhoto
 import com.example.feature.menuadmin.MenuAdminScreen
 import com.example.core.diagnostics.CrashLog
 import com.example.feature.diagnostics.SelfTestScreen
@@ -858,6 +859,7 @@ fun WawasanAppShell(
                             } else {
                             val model: MenuAdminViewModel = viewModel { MenuAdminViewModel(container) }
                             val state by model.state.collectAsStateWithLifecycle()
+                            val photos = LocalContext.current.applicationContext
                             MenuAdminScreen(
                                 state = state,
                                 english = english,
@@ -868,6 +870,8 @@ fun WawasanAppShell(
                                 onRepairPictures = model::repairPictures,
                                 onRetry = model::reload,
                                 onBack = goBack,
+                                onPicture = { uri -> model.uploadPicture { DishPhoto.read(photos, uri) } },
+                                onPictureTaken = model::pictureTaken,
                             )
                         
                             }

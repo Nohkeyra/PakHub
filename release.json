@@ -2,10 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Opened dishes look clean in the light theme: noodles, rice, flour and water without dark patches"
+      "Add your own dish with a picture on a blue ground; it opens into its ingredients by itself",
+      "Opened dishes look clean in the light theme"
     ],
     "ms": [
-      "Hidangan yang dibuka kini bersih dalam tema cerah: bihun, nasi, tepung dan air tanpa tompok gelap"
+      "Tambah hidangan sendiri dengan gambar berlatar biru; ia terurai kepada bahannya dengan sendiri",
+      "Hidangan yang dibuka kini bersih dalam tema cerah"
     ]
   }
 }

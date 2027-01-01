@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.remote.DishAvailabilityDto
 import com.example.data.remote.DishInputDto
+import com.example.data.remote.DishPhotoDto
 import com.example.data.remote.OperationsApi
 import com.example.data.remote.SuccessDto
 import com.example.data.repository.AdminActionResult
@@ -27,6 +28,10 @@ data class MenuAdminUiState(
     /** The dish whose form is open. It stays open until the server has the dish; a new one has no id. */
     val editing: MenuDish? = null,
     val error: AdminActionResult.Failure? = null,
+    val isPictureBusy: Boolean = false,
+    /** The address of a picture that was just uploaded, until the open form has taken it. */
+    val newPicture: String? = null,
+    val pictureError: AdminActionResult.Failure? = null,
     /** How many dishes the last repair gave a picture. */
     val repaired: Int? = null,
 )
@@ -59,7 +64,33 @@ class MenuAdminViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Null closes the form. */
-    fun edit(dish: MenuDish?) = _state.update { it.copy(editing = dish, error = null, repaired = null) }
+    fun edit(dish: MenuDish?) = _state.update { it.copy(editing = dish, error = null, repaired = null, newPicture = null, pictureError = null) }
+
+    /** [read] gives the chosen picture in base64, or null when it cannot be read. */
+    fun uploadPicture(read: suspend () -> String?) {
+        if (_state.value.isPictureBusy) return
+        val form = _state.value.editing ?: return
+        _state.update { it.copy(isPictureBusy = true, newPicture = null, pictureError = null) }
+        viewModelScope.launch {
+            val photo = read()
+            val result = if (photo == null) {
+                AdminActionResult.Failure("unreadable", 422, code = "unreadable")
+            } else {
+                container.authedCaller.call { container.operationsApi.addDishPicture(DishPhotoDto(photo), it) }
+            }
+            _state.update {
+                // Another dish may have been opened meanwhile; its form does not take this picture.
+                if (it.editing != form) return@update it.copy(isPictureBusy = false)
+                it.copy(
+                    isPictureBusy = false,
+                    newPicture = (result as? AdminActionResult.Success)?.value?.image,
+                    pictureError = result as? AdminActionResult.Failure,
+                )
+            }
+        }
+    }
+
+    fun pictureTaken() = _state.update { it.copy(newPicture = null) }
 
     fun save(dish: MenuDish) {
         if (_state.value.busyDishId != null) return
