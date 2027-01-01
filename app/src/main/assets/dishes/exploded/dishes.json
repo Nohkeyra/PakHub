@@ -1,7 +1,7 @@
 {
   "air_kordial": {"rim": 891, "pours": true, "contains": ["cold_water", "orange_cordial", "ice"]},
   "air_mineral_botol": {"rim": 768, "pours": true, "contains": []},
-  "air_tetra_pak_berperisa": {"rim": 1060, "pours": true, "contains": []},
+  "air_tetra_pak_berperisa": {"rim": 1052, "pours": true, "contains": []},
   "asam_laksa": {"rim": 1002, "pours": false, "contains": ["petis", "torch_ginger", "mint", "pineapple", "cucumber", "shallot", "fish", "g_laksa", "laksa_noodles"]},
   "asam_pedas": {"rim": 1018, "pours": false, "contains": ["torch_ginger", "laksa_leaf", "okra", "g_asam_pedas", "fish", "belacan"]},
   "ayam_goreng_berempah": {"rim": 1032, "pours": false, "contains": ["coriander_seed", "cumin", "garlic", "ginger", "turmeric", "curry_leaf", "spice_crumbs", "chicken"]},
@@ -29,7 +29,7 @@
   "maggi_goreng": {"rim": 1079, "pours": false, "contains": ["curry_powder", "g_kicap", "lime", "red_chilli", "tofu", "sawi", "scrambled_egg", "maggi_noodles"]},
   "masak_lemak_cili_api": {"rim": 1059, "pours": false, "contains": ["turmeric_leaf", "lemongrass", "chili_api", "g_lemak", "ayam"]},
   "mee_goreng_mamak": {"rim": 1079, "pours": false, "contains": ["mamak_sauce", "g_kicap", "lime", "tomato", "squid", "scrambled_egg", "sawi", "bean_sprouts", "yellow_noodles", "potato", "tofu"]},
-  "mee_kari": {"rim": 1057, "pours": false, "contains": ["mint", "bean_sprouts", "egg", "tofu_puffs", "fishball", "shredded_chicken", "g_kari", "yellow_noodles"]},
+  "mee_kari": {"rim": 1057, "pours": false, "contains": ["mint", "bean_sprouts", "egg", "tofu_puffs", "fishball", "shredded_chicken", "cockles", "g_kari", "yellow_noodles"]},
   "mee_rebus": {"rim": 1008, "pours": false, "contains": ["lime", "fried_shallots", "green_chilli", "bean_sprouts", "tofu", "egg", "g_rebus_udang", "yellow_noodles"]},
   "mee_siam": {"rim": 1104, "pours": false, "contains": ["sambal", "lime", "chives", "tofu", "omelette_strips", "g_siam", "mee_siam_noodles", "dried_shrimp"]},
   "mee_soto": {"rim": 1034, "pours": false, "contains": ["kicap_cili_padi", "spring_onion", "fried_shallots", "bean_sprouts", "begedil", "shredded_chicken", "g_soto", "yellow_noodles"]},
@@ -68,8 +68,8 @@
   "teh_tarik": {"rim": 976, "pours": true, "contains": ["hot_water", "tea_leaves", "brewed_tea", "evaporated_milk", "condensed_milk", "foam"]},
   "telur_dadar": {"rim": 1066, "pours": false, "contains": ["spring_onion", "red_chilli", "shallot", "omelette"]},
   "telur_mata_sapi": {"rim": 1061, "pours": false, "contains": []},
-  "tetra_pak_mineral_water": {"rim": 972, "pours": true, "contains": []},
-  "tetra_pak_peel_fresh_kecil": {"rim": 936, "pours": true, "contains": []},
+  "tetra_pak_mineral_water": {"rim": 966, "pours": true, "contains": []},
+  "tetra_pak_peel_fresh_kecil": {"rim": 930, "pours": true, "contains": []},
   "tosai": {"rim": 1040, "pours": false, "contains": ["tomato_chutney", "sambar", "coconut_chutney", "rice_urad", "tosai"]},
   "udang_goreng_tepung": {"rim": 1030, "pours": false, "contains": ["red_chilli", "curry_leaf", "battered_prawns"]}
 }

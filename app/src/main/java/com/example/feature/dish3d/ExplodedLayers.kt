@@ -66,8 +66,11 @@ internal class ExplodedLayers(
         private const val SEEN = 20
         private const val SMALLEST = 10
 
-        /** [alpha] from 0 to 255 for every dot; [rim] is how far down the picture the plate, bowl or glass begins. */
-        fun find(alpha: IntArray, width: Int, height: Int, rim: Float, pours: Boolean): ExplodedLayers {
+        /**
+         * [alpha] from 0 to 255 for every dot; [rim] is how far down the picture the plate, bowl or glass begins.
+         * [parts] tells apart, dot by dot, ingredients that touch in the air.
+         */
+        fun find(alpha: IntArray, width: Int, height: Int, rim: Float, pours: Boolean, parts: IntArray? = null): ExplodedLayers {
             val total = width * height
             val raw = IntArray(total) { -1 }
             val queue = IntArray(total)
@@ -93,7 +96,7 @@ internal class ExplodedLayers(
                     }
                 }
             }
-            for (at in 0 until total) if (raw[at] == -1 && alpha[at] > SEEN) flood(at) { raw[it] == -1 && alpha[it] > SEEN }
+            for (at in 0 until total) if (raw[at] == -1 && alpha[at] > SEEN) flood(at) { raw[it] == -1 && alpha[it] > SEEN && (parts == null || parts[it] == parts[at]) }
             if (islands.isEmpty()) return ExplodedLayers(width, height, false, raw, emptyList())
 
             // The dish is what fills the picture below the rim, however large a cluster hangs above.
@@ -155,45 +158,46 @@ internal class ExplodedLayers(
                     island.left, island.top, island.right, island.bottom, middleY, weight, kept[index].id in rooted, order,
                     depth = if (weight == Weight.BASE) 0.14f else (0.34f + (1 - middleY) * 0.66f).coerceAtMost(1f),
                     phase = (noise - floor(noise)) * 2 * PI.toFloat(),
-                    open = open(isPour, weight, order), close = close(isPour, weight, order),
+                    open = open(weight, order), close = close(isPour, weight, order),
                     lift = if (isPour || weight != Weight.LIGHT) 1f else 1.08f + order * 0.06f,
                 )
             }
             return ExplodedLayers(width, height, isPour, labels, layers)
         }
 
-        private fun open(isPour: Boolean, weight: Weight, order: Float) = when {
-            isPour && weight == Weight.BASE -> Spring(96f, 16f, 0.04f)
-            isPour -> Spring(102f, 13.5f, 0.08f + order * 0.24f)
-            weight == Weight.BASE -> Spring(118f, 22f, 0f)
-            weight == Weight.HEAVY -> Spring(112f, 20.5f, order * 0.16f)
-            else -> Spring(86f, 11.2f, 0.15f + order * 0.34f)
-        }
+        // What is highest leaves first and comes home last, so nothing overtakes on the way. Of a drink the stream goes
+        // home last, when every drop is back in it. Each slows into its place and never passes it.
+        private fun open(weight: Weight, order: Float) = Spring(20.25f, 9f, if (weight == Weight.BASE) 0f else (1 - order) * 0.3f)
 
-        private fun close(isPour: Boolean, weight: Weight, order: Float) = when {
-            isPour && weight == Weight.BASE -> Spring(126f, 20f, 0f)
-            isPour -> Spring(142f, 19.5f, (1 - order) * 0.14f)
-            weight == Weight.BASE -> Spring(112f, 22f, 0f)
-            weight == Weight.HEAVY -> Spring(106f, 20f, (1 - order) * 0.16f)
-            else -> Spring(84f, 14.2f, 0.12f + (1 - order) * 0.30f)
-        }
+        private fun close(isPour: Boolean, weight: Weight, order: Float) =
+            Spring(25f, 10f, if (weight != Weight.BASE) order * 0.24f else if (isPour) 0.2f else 0f)
     }
 }
 
-/** Moves every layer on its own spring. [at] is 0 while the dish is whole and 1 once it is open, and passes 1 a little. */
+/** Moves every layer on its own spring. [at] is 0 while the dish is whole and 1 once it is open. */
 internal class ExplodedMotion(private val layers: ExplodedLayers) {
     private class Moving(var at: Float = 0f, var speed: Float = 0f) {
-        /** True while it still moves. */
-        fun step(goal: Float, stiffness: Float, damping: Float, seconds: Float): Boolean {
+        /** Where it was when it was last sent somewhere. */
+        var from = at
+
+        /** True while it still moves. [asked] is how much of the move has been asked for. */
+        fun step(goal: Float, asked: Float, spring: ExplodedLayers.Spring, seconds: Float): Boolean {
+            if (from == goal && at == goal) return false
+            val aim = from + (goal - from) * soft(asked)
             val part = seconds / STEPS
             repeat(STEPS) {
-                speed += ((goal - at) * stiffness - speed * damping) * part
+                speed += ((aim - at) * spring.stiffness - speed * spring.damping) * part
                 at += speed * part
             }
-            if (kotlin.math.abs(goal - at) >= 0.003f || kotlin.math.abs(speed) >= 0.015f) return true
-            at = goal
-            speed = 0f
+            if (asked < 1f || kotlin.math.abs(goal - at) >= 0.003f || kotlin.math.abs(speed) >= 0.015f) return true
+            rest(goal)
             return false
+        }
+
+        fun rest(goal: Float) {
+            at = goal
+            from = goal
+            speed = 0f
         }
     }
 
@@ -217,9 +221,10 @@ internal class ExplodedMotion(private val layers: ExplodedLayers) {
         if (heading != isOpen) {
             heading = isOpen
             since = 0f
+            (parts + view).forEach { it.from = it.at }
         }
         if (instant) {
-            (parts + view).forEach { it.at = goal; it.speed = 0f }
+            (parts + view).forEach { it.rest(goal) }
             return false
         }
         // The card waits for the dish to be whole, so it closes brisker than it opens.
@@ -227,21 +232,26 @@ internal class ExplodedMotion(private val layers: ExplodedLayers) {
         since += step
         seconds += passed
         var isMoving = false
-        fun move(part: Moving, stiffness: Float, damping: Float, delay: Float) {
-            if (since < delay) isMoving = isMoving || part.at != goal
-            else if (part.step(goal, stiffness, damping, step)) isMoving = true
+        fun move(part: Moving, spring: ExplodedLayers.Spring) {
+            if (part.step(goal, (since - spring.delay) / GLIDE, spring, step)) isMoving = true
         }
-        // A drink waits a little, so that it is back in its glass first.
-        if (isOpen) move(view, 90f, 16f, 0f) else move(view, 86f, 17f, if (layers.isPour) 0.22f else 0.08f)
-        layers.layers.forEachIndexed { index, layer ->
-            val spring = if (isOpen) layer.open else layer.close
-            move(parts[index], spring.stiffness, spring.damping, spring.delay)
-        }
+        move(view, if (isOpen) VIEW_OPEN else VIEW_CLOSE)
+        layers.layers.forEachIndexed { index, layer -> move(parts[index], if (isOpen) layer.open else layer.close) }
         return isMoving
     }
 
     private companion object {
         const val STEPS = 4
-        const val CLOSE_PACE = 1.5f
+        const val CLOSE_PACE = 1.35f
+
+        /** Seconds over which a move is asked for, so that everything sets off as softly as it arrives. */
+        const val GLIDE = 0.7f
+
+        /** The eye draws back with what rises, and stays back until what hangs highest has left the top of the screen. */
+        val VIEW_OPEN = ExplodedLayers.Spring(20.25f, 9f, 0f)
+        val VIEW_CLOSE = ExplodedLayers.Spring(25f, 10f, 0.24f)
     }
 }
+
+/** From 0 to 1 with a soft start and a soft end, as in Wawasan Hub. */
+internal fun soft(share: Float) = share.coerceIn(0f, 1f).let { it * it * it * (it * (it * 6 - 15) + 10) }

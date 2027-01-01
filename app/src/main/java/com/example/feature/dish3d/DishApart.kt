@@ -56,6 +56,9 @@ internal class DishApart(private val scope: CoroutineScope) {
     /** A dish with its own motion, such as one that opens as a picture, says how long it takes to open. */
     var fixedOpenMs: Int? = null
 
+    /** And how long until it is whole. */
+    var fixedCloseMs: Int? = null
+
     /** Everything is where it was placed, so the names fit. */
     val isAtRest get() = isWanted && open >= DishMotion.APART
 
@@ -139,7 +142,7 @@ internal class DishApart(private val scope: CoroutineScope) {
         return (MIN_EXPAND_MS + (MAX_EXPAND_MS - MIN_EXPAND_MS) * share).roundToInt()
     }
 
-    private fun collapseDurationMs(): Int = (expandDurationMs() * COLLAPSE_RATIO)
+    private fun collapseDurationMs(): Int = fixedCloseMs ?: (expandDurationMs() * COLLAPSE_RATIO)
         .roundToInt()
         .coerceIn(MIN_COLLAPSE_MS, MAX_COLLAPSE_MS)
 

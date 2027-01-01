@@ -112,6 +112,7 @@ internal fun DishPopUp(
     LaunchedEffect(apart, pieces, exploded) {
         apart.setPieceCount(pieces?.pieces?.size ?: 1)
         apart.fixedOpenMs = DishExploded.OPEN_MS.takeIf { exploded != null }
+        apart.fixedCloseMs = DishExploded.CLOSE_MS.takeIf { exploded != null }
     }
     val instant = rememberInstant()
     val lean by rememberLean(isStill = instant)

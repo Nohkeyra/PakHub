@@ -2,12 +2,14 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Every dish and drink opens as its new picture, with its ingredients hovering above it",
-      "The ingredients are listed on the card"
+      "New dish pictures, the same on the menu and when opened",
+      "Ingredients now rise from their own place on the plate, and return to it",
+      "Calmer, smoother motion"
     ],
     "ms": [
-      "Setiap hidangan dan minuman terbuka dengan gambar baharu, bahannya terapung di atas",
-      "Bahan hidangan disenaraikan pada kad"
+      "Gambar hidangan baharu, sama di menu dan bila dibuka",
+      "Bahan kini naik dari tempatnya di pinggan, dan kembali ke situ",
+      "Gerakan lebih tenang dan licin"
     ]
   }
 }
