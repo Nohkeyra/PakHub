@@ -53,7 +53,7 @@ internal class DishApart(private val scope: CoroutineScope) {
         pieceCount = count.coerceAtLeast(1)
     }
 
-    /** A dish with its own story, such as the cracking egg, says how long it takes to open. */
+    /** A dish with its own motion, such as one that opens as a picture, says how long it takes to open. */
     var fixedOpenMs: Int? = null
 
     /** Everything is where it was placed, so the names fit. */
