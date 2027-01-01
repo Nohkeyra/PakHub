@@ -2,10 +2,12 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "App diagnostics now works before you sign in: open Settings, run it, then copy the result"
+      "Every dish and drink opens as its new picture, with its ingredients hovering above it",
+      "The ingredients are listed on the card"
     ],
     "ms": [
-      "Diagnostik app kini boleh dijalankan sebelum log masuk: buka Tetapan, jalankan, kemudian salin keputusan"
+      "Setiap hidangan dan minuman terbuka dengan gambar baharu, bahannya terapung di atas",
+      "Bahan hidangan disenaraikan pada kad"
     ]
   }
 }
