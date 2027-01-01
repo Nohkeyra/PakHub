@@ -38,6 +38,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
@@ -273,7 +274,7 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
     val dish = layers.layers[art.base]
     val tall = (art.dishBottom - art.dishTop).toFloat()
     val wide = (art.dishRight - art.dishLeft).toFloat()
-    val surface = if (layers.isPour) art.rim + 16f else art.dishTop + tall * 0.42f
+    val surface = art.dishTop + tall * 0.42f
 
     fun shadow(x: Float, y: Float, width: Float, height: Float, alpha: Float) {
         if (alpha <= 0.008f) return
@@ -339,11 +340,13 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
                 while (row < solid) {
                     val rows = min(SLICE, solid - row)
                     val loose = (1 - row.toFloat() / solid).let { it * it }
+                    // The head of the stream thins out, never a straight edge.
+                    val head = soft((cut.y + row - art.rim * (1 - poured)) / (STREAM_HEAD * (1 - 0.9f * poured.coerceAtMost(1f).pow(8))))
                     val wave = if (instant) 0f else (sin(time * 2.25f + row * 0.013f) * 9.2f + sin(time * 1.15f - row * 0.008f) * 3.8f) * loose * poured.coerceAtMost(1f)
                     withTransform({ translate(wave + leanX * loose * 0.72f, bob * loose * 0.36f) }) {
                         drawImage(
-                            cut.picture, IntOffset(0, row), IntSize(cut.picture.width, rows), IntOffset(cut.x, cut.y + row), IntSize(cut.picture.width, rows + 1),
-                            alpha = min(1f, poured / 0.14f) * arrived, filterQuality = FilterQuality.Medium,
+                            cut.picture, IntOffset(0, row), IntSize(cut.picture.width, rows), IntOffset(cut.x, cut.y + row), IntSize(cut.picture.width, if (head < 1f) rows else rows + 1),
+                            alpha = min(1f, poured / 0.14f) * head * arrived, filterQuality = FilterQuality.Medium,
                         )
                     }
                     row += rows
@@ -351,7 +354,8 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
             }
         }
 
-        // Each thing in the air throws a soft shadow on the dish, fainter the higher it is.
+        // Each thing in the air throws a soft shadow on the dish, fainter the higher it is. A glass has no room for one.
+        if (layers.isPour) return@withTransform
         layers.layers.forEachIndexed { index, layer ->
             val share = motion.at(index).coerceIn(0f, 1f)
             if (layer.isBase || share <= 0.02f) return@forEachIndexed
@@ -359,7 +363,7 @@ private fun DrawScope.drawExploded(art: ExplodedArt, motion: ExplodedMotion, vie
             val high = ((surface - piece.y - piece.picture.height / 2f) / (art.height * 0.68f)).coerceIn(0f, 1.35f)
             val across = min(wide * 0.62f, piece.picture.width * 0.88f) * (1 - min(0.46f, high * 0.38f))
             val away = ((piece.x + piece.picture.width / 2f - view.middleX) * 0.68f).coerceIn(-wide * 0.33f, wide * 0.33f)
-            val strength = if (layers.isPour) 0.16f else if (layer.weight == ExplodedLayers.Weight.HEAVY) 0.3f else 0.22f
+            val strength = if (layer.weight == ExplodedLayers.Weight.HEAVY) 0.3f else 0.22f
             shadow(view.middleX + away, surface + (layer.middleY - 0.5f) * tall * 0.12f, across, across * 0.32f, share * strength * (1 - min(0.78f, high * 0.68f)))
         }
     }
@@ -374,6 +378,9 @@ private val SHADOW = Brush.radialGradient(
 
 /** Rows of a stream that sway as one. */
 private const val SLICE = 14
+
+/** Dots over which the head of a rising stream thins out. */
+private const val STREAM_HEAD = 150f
 
 /** How far something near moves when the phone leans, in dots of the picture. */
 internal const val LEAN_X = 32f
