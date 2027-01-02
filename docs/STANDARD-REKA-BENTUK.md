@@ -167,6 +167,7 @@ Setiap halaman yang mengambil data ada empat keadaan: memuatkan (`SkeletonCards`
 | 1.34.0 | E-mel kewangan: `15A-*`, `15B-*`, `15-profil*`, `saiz/*-profil`; borang `3-butiran*`, `3P-*` hingga `3R-*`; `10A-harga-emel-kewangan`; butiran tempahan `22-*`; semak invois `29A-*`, `29B-*`. Kotak biasa dalam semua keadaan; hanya ikon "Disahkan" menyala hijau neon | Noh, 25 Dis 2026 ("Keluarkan", helaian lama di sebelah baharu; "kekalkan icon menyala sahaja") |
 | 1.35.0 | Ingatan bayaran 30 hari: `17B-*`, `29C-*`, `29D-*` | Noh, 25 Dis 2026 ("Ya keluarkan dengan ayat itu sekali", helaian gambar). Fail rujukan belum disimpan, jadi larian memberi amaran |
 | Selepas 1.35.221 | Selamat datang `16-*`, `1F-*`, `saiz/*-selamat-datang` (dinding, logo kecil, dua ikon biasa, batik lembut) | Noh, 29 Dis 2026 ("Nak A lah", gambar contoh) |
+| Selepas 1.35.221 | Selamat datang `16-*`, `1F-*`, `saiz/*-selamat-datang`: hanya "Katering halal di Putrajaya sejak 1986" menjadi "Est. Since 1986" (ayat lama tidak benar) | Noh, 2 Jan 2027 ("betulkan teks 1986 di skrin welcome app") |
 
 ## 9. Sebelum ciri baharu dianggap siap
 
