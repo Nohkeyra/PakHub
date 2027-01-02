@@ -330,11 +330,12 @@ data class DishInputDto(
     val category: String,
     val suitability: String?,
     val available: Boolean,
-    /** Only a picture that was uploaded; without one the server keeps what the dish has. */
+    /** Only an uploaded picture that is new or changed; without one the server keeps what the dish has. */
     val image: String? = null,
 ) {
     companion object {
-        fun from(dish: MenuDish) = DishInputDto(
+        /** [opened] is the dish as its form opened: a picture left alone is not sent, so it undoes nobody else's change. */
+        fun from(dish: MenuDish, opened: MenuDish? = null) = DishInputDto(
             nameEn = dish.nameEn.trim(),
             nameBm = dish.nameBm.trim(),
             descEn = dish.descEn.trim(),
@@ -343,8 +344,10 @@ data class DishInputDto(
             category = dish.category,
             suitability = dish.suitability,
             available = dish.available,
-            image = UploadedPicture.read(dish.image)?.copy(pours = dish.isDrink)?.path,
+            image = pictureOf(dish)?.takeIf { it != opened?.let(::pictureOf) },
         )
+
+        private fun pictureOf(dish: MenuDish) = UploadedPicture.read(dish.image)?.copy(pours = dish.isDrink)?.path
     }
 }
 

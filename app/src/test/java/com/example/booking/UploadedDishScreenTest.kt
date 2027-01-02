@@ -10,7 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import coil.Coil
 import coil.ImageLoader
@@ -103,13 +105,33 @@ class UploadedDishScreenTest {
             LocalizedContent(AppLanguage.BAHASA_MELAYU) {
                 RestoranWawasanTheme(AppThemeMode.LIGHT) {
                     Surface(color = MaterialTheme.colorScheme.background) {
-                        Column(Modifier.padding(16.dp)) { DishPictureField(dish, english = false, isBusy = false, problem = null, onChoose = {}, onChange = {}) }
+                        Column(Modifier.padding(16.dp)) { DishPictureField(dish, english = false, isBusy = false, onChoose = {}, onChange = {}) }
                     }
                 }
             }
         }
         compose.waitForIdle()
         picture("3D-hidangan-gambar")
+    }
+
+    @Test
+    fun aPictureThatDoesNotLoadSaysSoAndIsTriedAgain() {
+        var tries = 0
+        val noNetwork = Interceptor { tries++; throw java.io.IOException("offline") }
+        Coil.setImageLoader(ImageLoader.Builder(compose.activity).dispatcher(Dispatchers.Main.immediate).components { add(noNetwork) }.build())
+        compose.setContent {
+            LocalizedContent(AppLanguage.BAHASA_MELAYU) {
+                RestoranWawasanTheme(AppThemeMode.LIGHT) {
+                    Column { DishPictureField(dish, english = false, isBusy = false, onChoose = {}, onChange = {}) }
+                }
+            }
+        }
+        compose.onNodeWithText("Gambar tidak dapat dimuatkan. Semak internet dan cuba lagi.").assertExists()
+        val first = tries
+        compose.onNodeWithTag("retry").performClick()
+        compose.waitForIdle()
+        assertTrue("it asks again", tries > first)
+        compose.onNodeWithTag("retry").assertExists()
     }
 
     private fun picture(name: String) = compose.runOnUiThread {

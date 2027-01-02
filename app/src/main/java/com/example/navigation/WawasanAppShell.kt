@@ -142,6 +142,7 @@ import com.example.ui.BookingActions
 import com.example.ui.BookingUiState
 import com.example.ui.CalendarViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.createSavedStateHandle
 import com.example.data.repository.RemoteCalendarServer
 import com.example.feature.calendar.NoteActions
 import com.example.ui.ConsolidatedViewModel
@@ -857,7 +858,7 @@ fun WawasanAppShell(
                                     }
                                 }
                             } else {
-                            val model: MenuAdminViewModel = viewModel { MenuAdminViewModel(container) }
+                            val model: MenuAdminViewModel = viewModel { MenuAdminViewModel(container, createSavedStateHandle()) }
                             val state by model.state.collectAsStateWithLifecycle()
                             val photos = LocalContext.current.applicationContext
                             MenuAdminScreen(
