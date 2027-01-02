@@ -3,6 +3,7 @@ package com.example.booking
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.ExifInterface
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -18,6 +19,7 @@ import com.example.domain.booking.MenuDish
 import com.example.feature.menuadmin.DishPhoto
 import com.example.ui.MenuAdminViewModel
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -149,7 +151,19 @@ class DishPictureUploadTest {
         assertEquals(20 to 40, upright.width to upright.height)
     }
 
-    private class Offline(context: Context) : AppContainer by DefaultAppContainer(context) {
+    @Test
+    fun `the note a camera leaves about the turned phone is read`() {
+        val file = File.createTempFile("photo", ".jpg")
+        file.outputStream().use { Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        assertEquals(0f, DishPhoto.turnOf(file.readBytes()))
+        ExifInterface(file.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_ROTATE_90.toString())
+            saveAttributes()
+        }
+        assertEquals(90f, DishPhoto.turnOf(file.readBytes()))
+    }
+
+    internal class Offline(context: Context) : AppContainer by DefaultAppContainer(context) {
         override val bookingRepository = Proxy.newProxyInstance(
             BookingRepository::class.java.classLoader, arrayOf(BookingRepository::class.java),
         ) { _, method, _ ->

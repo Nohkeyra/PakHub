@@ -30,7 +30,7 @@ internal object DishPhoto {
     }
 
     /** How far a camera's picture must be turned to stand upright. Making it smaller leaves that note behind. */
-    private fun turnOf(bytes: ByteArray): Float =
+    internal fun turnOf(bytes: ByteArray): Float =
         when (ExifInterface(bytes.inputStream()).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
             ExifInterface.ORIENTATION_ROTATE_90 -> 90f
             ExifInterface.ORIENTATION_ROTATE_180 -> 180f
