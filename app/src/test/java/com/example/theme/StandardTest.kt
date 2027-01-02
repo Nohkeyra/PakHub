@@ -40,6 +40,7 @@ import com.example.core.designsystem.StatusTone
 import com.example.core.designsystem.StatusWord
 import com.example.core.designsystem.StepsBar
 import com.example.core.designsystem.WawasanChip
+import com.example.core.designsystem.WawasanDropdown
 import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSearch
@@ -65,7 +66,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Keeps docs/STANDARD-REKA-BENTUK.md true, and draws every component in every state in both themes. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], application = Application::class, qualifiers = "w412dp-h1480dp-xhdpi")
+@Config(sdk = [36], application = Application::class, qualifiers = "w412dp-h1540dp-xhdpi")
 class StandardTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -183,6 +184,10 @@ private fun Everything() = Column(Modifier.padding(20.dp), verticalArrangement =
         WawasanChip("Biasa", false, {})
         WawasanTag("Tag")
         WawasanTag("Ditanda", isMarked = true)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        WawasanDropdown(listOf("Semua", "Menunggu"), "Semua", {}, "Tapis") { it }
+        WawasanDropdown(listOf("Semua", "Menunggu"), "Menunggu", {}, "Tapis", isNarrowed = true) { it }
     }
     WawasanSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

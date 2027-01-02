@@ -97,6 +97,7 @@ Angka yang penting guna `figure()`, empat saiz sahaja. Nombor RW dan QT guna `as
 | `Button`, `SoftButton` | Sedia, ditekan, mati, sibuk, siap (`ActionStep`) |
 | `WawasanField`, `WawasanSearch` | Kosong, berisi, sedang ditaip, salah dengan sebab |
 | `WawasanChip`, `WawasanSegments` | Dipilih, biasa |
+| `WawasanDropdown` | Semua (biasa), ditapis (emas), terbuka dengan kiraan |
 | `WawasanSwitch` | Hidup, tutup, mati |
 | `BusyMark` | Menunggu; dengan nama bila tiada teks di sebelahnya |
 | `StatusWord` | Lima nada; warna sentiasa bersama perkataan |

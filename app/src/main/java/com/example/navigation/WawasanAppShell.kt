@@ -1,23 +1,5 @@
 package com.example.navigation
 
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Badge
-import com.example.core.designsystem.Button
-import com.example.core.designsystem.SoftButton
-import com.example.feature.conflicts.ConflictsScreen
-import com.example.feature.inbox.InboxBell
-import com.example.feature.inbox.InboxScreen
-import com.example.feature.documents.OrderMessageActions
-import com.example.feature.documents.OrderMessageScreen
-import com.example.feature.documents.RevisionsScreen
-import com.example.feature.help.HelpScreen
-import com.example.feature.profile.SavedLocationActions
-import com.example.ui.ConflictsViewModel
-import com.example.ui.LocationMessage
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -39,6 +21,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -49,10 +33,8 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
-import com.example.core.designsystem.DONE_MILLIS
-import kotlinx.coroutines.delay
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
@@ -68,13 +50,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -85,15 +73,24 @@ import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.core.auth.GoogleCredentialHelper
 import com.example.core.auth.GoogleSignInOutcome
+import com.example.core.designsystem.Button
+import com.example.core.designsystem.DONE_MILLIS
+import com.example.core.designsystem.SoftButton
 import com.example.core.designsystem.WawasanBrandEmblem
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.failureTextRes
+import com.example.core.diagnostics.CrashLog
 import com.example.core.localization.AppLanguage
+import com.example.core.preferences.UiPreferences
 import com.example.data.remote.InvoiceEmailPreviewPayloadDto
+import com.example.data.repository.CollectorSubmission
+import com.example.data.repository.MapPoint
+import com.example.data.repository.RemoteCalendarServer
 import com.example.di.AppContainer
 import com.example.domain.billing.InvoiceRecipients
 import com.example.domain.booking.BookingDraft
 import com.example.domain.booking.Reorder
+import com.example.domain.delivery.arrivesAt
 import com.example.domain.model.AdminVerificationState
 import com.example.domain.model.AuthenticatedSession
 import com.example.domain.model.BackendHealthState
@@ -107,33 +104,39 @@ import com.example.domain.model.PaymentAdviceItem
 import com.example.domain.model.PdfViewerUiState
 import com.example.domain.model.UserProfileRecord
 import com.example.feature.advice.PaymentAdviceScreen
+import com.example.feature.auth.EmailCodeDialog
 import com.example.feature.billing.ConsolidatedScreen
 import com.example.feature.billing.PricingScreen
-import com.example.feature.auth.EmailCodeDialog
 import com.example.feature.booking.BookingScreen
 import com.example.feature.calendar.CalendarScreen
+import com.example.feature.calendar.NoteActions
 import com.example.feature.clients.ClientsScreen
+import com.example.feature.conflicts.ConflictsScreen
 import com.example.feature.dashboard.DashboardScreen
+import com.example.feature.debts.DebtsScreen
 import com.example.feature.delivery.TrackingScreen
+import com.example.feature.diagnostics.SelfTestScreen
 import com.example.feature.documents.AdminEmailPreviewDialog
 import com.example.feature.documents.DocumentsScreen
-import com.example.feature.documents.OrderPage
 import com.example.feature.documents.OfficialPdfViewerOverlay
-import com.example.data.repository.MapPoint
-import com.example.domain.delivery.arrivesAt
 import com.example.feature.documents.OrderExtraActions
+import com.example.feature.documents.OrderMessageActions
+import com.example.feature.documents.OrderMessageScreen
+import com.example.feature.documents.OrderPage
+import com.example.feature.documents.RevisionsScreen
+import com.example.feature.help.HelpScreen
 import com.example.feature.home.CustomerHomeScreen
+import com.example.feature.inbox.InboxBell
+import com.example.feature.inbox.InboxScreen
+import com.example.feature.kitchen.KitchenScreen
 import com.example.feature.menuadmin.DishPhoto
 import com.example.feature.menuadmin.MenuAdminScreen
-import com.example.core.diagnostics.CrashLog
-import com.example.feature.diagnostics.SelfTestScreen
 import com.example.feature.more.DiagnosticsScreen
 import com.example.feature.more.MoreMenu
+import com.example.feature.more.MoreScreen
 import com.example.feature.more.shareOrdersCsv
 import com.example.feature.profile.ProfileScreen
-import com.example.core.preferences.UiPreferences
-import com.example.data.repository.CollectorSubmission
-import com.example.feature.more.MoreScreen
+import com.example.feature.profile.SavedLocationActions
 import com.example.feature.settings.AccountSettings
 import com.example.feature.settings.SettingsScreen
 import com.example.ui.AccountViewModel
@@ -141,22 +144,21 @@ import com.example.ui.AdminFeedbackMessage
 import com.example.ui.BookingActions
 import com.example.ui.BookingUiState
 import com.example.ui.CalendarViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.createSavedStateHandle
-import com.example.data.repository.RemoteCalendarServer
-import com.example.feature.calendar.NoteActions
+import com.example.ui.ConflictsViewModel
 import com.example.ui.ConsolidatedViewModel
 import com.example.ui.InboxViewModel
-import com.example.ui.OrderMessageViewModel
 import com.example.ui.InvoiceEmailPreviewUiState
+import com.example.ui.LocationMessage
 import com.example.ui.MenuAdminViewModel
 import com.example.ui.OrderActionViewModel
+import com.example.ui.OrderMessageViewModel
 import com.example.ui.PricingViewModel
 import com.example.ui.RevisionsViewModel
 import com.example.ui.theme.WawasanTheme
 import com.example.widget.OrderWidgets
-import kotlinx.coroutines.launch
 import java.io.File
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun WawasanAppShell(
@@ -311,12 +313,18 @@ fun WawasanAppShell(
     }
 
     val navigateToTopLevel: (WawasanDestination) -> Unit = { destination ->
-        navController.navigate(destination.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
+        val isOnTab = topLevelNavItems.any { it.destination.route == navController.currentDestination?.route }
+        if (!isOnTab && navController.previousBackStackEntry?.destination?.route == destination.route) {
+            // A page opened from this tab: its tab leads back. Restoring would only open the page again.
+            navController.popBackStack()
+        } else {
+            navController.navigate(destination.route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
-            launchSingleTop = true
-            restoreState = true
         }
     }
 
@@ -546,7 +554,15 @@ fun WawasanAppShell(
                                 onRetry = onRetryFirestoreSync,
                                 conflictCount = conflictsState.conflicts.size,
                                 onConflicts = { openTool(WawasanDestination.Conflicts) },
+                                onKitchen = { openTool(WawasanDestination.Kitchen) },
+                                onDebts = { openTool(WawasanDestination.Debts) },
                             )
+                        }
+                        composable(WawasanDestination.Kitchen.route) {
+                            if (isAdmin) KitchenScreen(ordersState, english, openOrder, onRetryFirestoreSync, goBack) else LaunchedEffect(Unit) { goBack() }
+                        }
+                        composable(WawasanDestination.Debts.route) {
+                            if (isAdmin) DebtsScreen(ordersState, openOrder, onRetryFirestoreSync, goBack) else LaunchedEffect(Unit) { goBack() }
                         }
                         composable(WawasanDestination.Inbox.route) {
                             val lang = if (english) "en" else "bm"

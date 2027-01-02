@@ -7,14 +7,12 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -32,7 +30,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.core.designsystem.WawasanChip
+import com.example.core.designsystem.WawasanDropdown
 import com.example.core.designsystem.WawasanMotion
 import com.example.core.designsystem.WawasanSearch
 import com.example.core.designsystem.frostedGlass
@@ -40,7 +38,7 @@ import com.example.domain.model.DocumentFilter
 import com.example.ui.theme.WawasanTheme
 
 private val EDGE = 8.dp
-private val FILTERS = listOf(
+private val FILTERS = mapOf(
     DocumentFilter.ALL to R.string.documents_filter_all,
     DocumentFilter.PENDING to R.string.documents_filter_pending,
     DocumentFilter.UNPAID to R.string.documents_badge_unpaid,
@@ -56,7 +54,7 @@ internal class DocumentsBarState(val list: LazyListState, density: Density) {
     private val edge = with(density) { EDGE.roundToPx() }
 
     /** The height of the empty row: that of the bar at rest. */
-    var rowHeight by mutableIntStateOf(with(density) { 112.dp.roundToPx() })
+    var rowHeight by mutableIntStateOf(with(density) { 52.dp.roundToPx() })
 
     /** Pixels from the top of the list to the bar. */
     val top: Int
@@ -113,23 +111,42 @@ internal fun DocumentsBar(
             .testTag("documents_bar"),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(modifier = Modifier.widthIn(max = 760.dp).padding(vertical = EDGE), verticalArrangement = Arrangement.spacedBy(12.dp - 8.dp * pinned.value)) {
+        val height = 52.dp - 4.dp * pinned.value
+        val search: @Composable (Modifier) -> Unit = { place ->
             WawasanSearch(
                 query = query,
                 onQuery = onQuery,
-                hint = stringResource(R.string.documents_search_placeholder),
-                modifier = Modifier.padding(horizontal = 20.dp).testTag("documents_search_input"),
-                minHeight = 52.dp - 4.dp * pinned.value,
+                name = stringResource(R.string.documents_search_placeholder),
+                hint = stringResource(R.string.documents_search_hint),
+                modifier = place.testTag("documents_search_input"),
+                minHeight = height,
             )
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(FILTERS) { (option, label) ->
-                    WawasanChip(
-                        text = stringResource(label) + counts?.let { " ${it[option] ?: 0}" }.orEmpty(),
-                        isChosen = filter == option,
-                        onClick = { onFilter(option) },
-                        modifier = Modifier.testTag("documents_filter_${option.name.lowercase()}"),
-                    )
-                }
+        }
+        val choice: @Composable () -> Unit = {
+            WawasanDropdown(
+                choices = FILTERS.keys.toList(),
+                chosen = filter,
+                onChoose = onFilter,
+                name = stringResource(R.string.documents_filter),
+                modifier = Modifier.testTag("documents_filter"),
+                isNarrowed = filter != DocumentFilter.ALL,
+                minHeight = height,
+                figure = { option -> counts?.let { "${it[option] ?: 0}" } },
+                tag = { "documents_filter_${it.name.lowercase()}" },
+                label = { stringResource(FILTERS.getValue(it)) },
+            )
+        }
+        val place = Modifier.widthIn(max = 760.dp).padding(horizontal = 20.dp, vertical = EDGE)
+        // Large letters leave no room to type beside the button.
+        if (LocalDensity.current.fontScale >= 1.3f) {
+            Column(place, Arrangement.spacedBy(8.dp)) {
+                search(Modifier)
+                choice()
+            }
+        } else {
+            Row(place, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                search(Modifier.weight(1f))
+                choice()
             }
         }
     }

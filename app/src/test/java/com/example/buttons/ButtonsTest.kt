@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.HardwareRenderer
@@ -375,6 +376,98 @@ class ButtonsTest {
     @Test
     fun `search and filters stay on top of a long list, light`() = longList(AppThemeMode.LIGHT, "cerah")
 
+    @Test
+    fun `with very large letters the filter goes under the search`() {
+        Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, 2f)
+        openShell(isAdmin = true)
+        tab("documents")
+        fun place(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        assertTrue(place("documents_filter").top >= place("documents_search_input").bottom)
+        compose.onNodeWithTag("documents_filter").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("documents_filter_quotations").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("documents_filter").assert(hasText("Sebut harga"))
+    }
+
+    private fun withData(): List<OrderRecord> {
+        val today = com.example.domain.calendar.CalendarMonth.todayKey()
+        val order = base.copy(quoteNo = "", status = OrderStatus.APPROVED, rawStatus = "approved", eventDateRaw = today, meals = listOf("lunch"), menu = "Tengahari: Ayam Masak Merah, Nasi Putih")
+        fun bill(id: String, no: String, rm: Double) = order.copy(
+            id = id, eventDateRaw = "2026-11-18", officialInvoiceNo = no, totalAmount = rm, status = OrderStatus.BILLED, rawStatus = "billed",
+            billedAt = "2026-11-20T04:00:00.000Z", billedAtRaw = "2026-11-20T04:00:00.000Z", deliveryStage = "delivered",
+        )
+        return listOf(
+            order.copy(id = "k1", quantity = 120, time = "12:30"), order.copy(id = "k2", to = "Contoh Gas Sdn Bhd", quantity = 45, time = "13:00"),
+            order.copy(id = "n1", status = OrderStatus.PENDING, rawStatus = "pending"),
+            bill("u1", "RW260041", 5920.0), bill("u2", "RW260052", 2400.0),
+        )
+    }
+
+    private fun sharedText(): String {
+        val chooser = shadowOf(compose.activity).nextStartedActivity
+        @Suppress("DEPRECATION")
+        return chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getStringExtra(Intent.EXTRA_TEXT)!!
+    }
+
+    private fun adminWithData(theme: AppThemeMode, suffix: String) {
+        startFirebase()
+        openShell(isAdmin = true, orders = withData(), theme = theme)
+        compose.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("dashboard_kitchen"))
+        compose.onNodeWithTag("dashboard_kitchen").performClick()
+        compose.waitForIdle()
+        assertEquals(2, compose.onAllNodes(hasText("165")).fetchSemanticsNodes().size)
+        save("60-dapur-$suffix", "kitchen")
+        compose.onNodeWithTag("kitchen_share").performClick()
+        assertTrue(sharedText().contains("Ayam Masak Merah: 165"))
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("dashboard_list").performScrollToNode(hasText("Invois belum dibayar"))
+        compose.onNodeWithText("Invois belum dibayar").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("debt_RW260041").performClick()
+        compose.waitForIdle()
+        save("61-hutang-$suffix", "debts")
+        compose.onNodeWithTag("debt_share").performClick()
+        assertTrue(sharedText().contains("RM 8,320.00"))
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        tab("documents")
+        compose.onNodeWithTag("documents_list").performScrollToNode(hasTestTag("order_card_n1"))
+        compose.onNodeWithTag("order_card_n1").performClick()
+        compose.waitForIdle()
+        save("62-luluskan-$suffix", "order_approve")
+        compose.onNodeWithTag("order_approve").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_approve").assertDoesNotExist()
+    }
+
+    @Test
+    fun `admin with orders, dark`() = adminWithData(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `admin with orders, light`() = adminWithData(AppThemeMode.LIGHT, "cerah")
+
+    private fun customerOwes(theme: AppThemeMode, suffix: String) {
+        startFirebase()
+        openShell(isAdmin = false, orders = withData(), theme = theme)
+        compose.onNodeWithTag("customer_home").performScrollToNode(hasTestTag("home_unpaid"))
+        compose.onNodeWithText("RM 8,320.00").assertExists()
+        save("63-belum-bayar-$suffix", "home_unpaid")
+        compose.onNodeWithTag("home_receipt").performClick()
+        val link = shadowOf(compose.activity).nextStartedActivity.dataString.orEmpty()
+        assertTrue(link, link.contains("60173157721") && link.contains("RW260041"))
+        compose.onNodeWithTag("home_unpaid_RW260041").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("sheet_open_invoice_pdf_button").assertExists()
+    }
+
+    @Test
+    fun `a customer who owes sees it at home, dark`() = customerOwes(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `a customer who owes sees it at home, light`() = customerOwes(AppThemeMode.LIGHT, "cerah")
+
     private fun longList(theme: AppThemeMode, suffix: String) {
         val many = (10..29).map { invoiced.copy(id = "o$it", to = "Syarikat $it Sdn Bhd", officialInvoiceNo = "RW9900$it") } +
             invoiced.copy(id = "road", to = "Atas Jalan Sdn Bhd", deliveryStage = "on_the_way", eventDateRaw = "2099-01-05")
@@ -392,9 +485,16 @@ class ButtonsTest {
         assertEquals(0f, top())
         hardwarePicture("28-dokumen-melekat-$suffix")
 
+        compose.onNodeWithTag("documents_filter").performClick()
+        compose.waitForIdle()
+        save("27A-dokumen-tapis-$suffix", "documents_filter_pending")
         compose.onNodeWithTag("documents_filter_pending").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("order_card_o1").assertIsDisplayed()
+        compose.onNodeWithTag("documents_filter").assert(hasText("Menunggu"))
+        save("27B-dokumen-menunggu-$suffix", "documents_list")
+        compose.onNodeWithTag("documents_filter").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("documents_filter_all").performClick()
         compose.waitForIdle()
         list.performScrollToIndex(12)

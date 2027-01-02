@@ -224,6 +224,14 @@ internal fun OrderSheet(
             add(invoicePdf)
         }
         if (isAdmin) {
+            // The answer a new customer waits for; the price may come later.
+            if (order.status == OrderStatus.PENDING) {
+                add(
+                    SheetAction(Icons.Outlined.CheckCircle, stringResource(R.string.sheet_approve), "order_approve") {
+                        onRequestStatusChange(OrderStatus.APPROVED)
+                    },
+                )
+            }
             if (order.canEmailIssuedInvoice) {
                 add(
                     SheetAction(

@@ -91,6 +91,8 @@ fun DashboardScreen(
     today: String = rememberToday(),
     conflictCount: Int = 0,
     onConflicts: () -> Unit = {},
+    onKitchen: () -> Unit = {},
+    onDebts: () -> Unit = {},
 ) {
     val day = remember(ordersState, today) {
         (ordersState as? LiveDataState.Ready)?.data?.let { AdminDay.from(it, today) }
@@ -129,7 +131,7 @@ fun DashboardScreen(
             }
 
             item { SectionTitle(stringResource(R.string.admin_home_todo)) }
-            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, today, english, unreviewedAdviceCount, conflictCount, onOpenOrder, onShowOrders, onPaymentAdvice, onConflicts) } }
+            item(key = "todo") { Box(Modifier.riseIn(1)) { Todos(day, today, english, unreviewedAdviceCount, conflictCount, onOpenOrder, onShowOrders, onPaymentAdvice, onConflicts, onDebts) } }
 
             item {
                 SectionTitle(stringResource(R.string.admin_home_today))
@@ -143,6 +145,14 @@ fun DashboardScreen(
                             val time = formatTime(order.time).ifBlank { "—" }
                             AgendaRow(order, time.substringBefore(' '), time.substringAfter(' ', "").ifBlank { null }, isToday = true) { onOpenOrder(order) }
                         }
+                    }
+                }
+            }
+
+            if (day.today.isNotEmpty() || day.next.any { it.eventDateKey == CalendarMonth.dayAfter(today) }) {
+                item {
+                    TextButton(modifier = Modifier.flushStart().testTag("dashboard_kitchen"), onClick = onKitchen) {
+                        Text(stringResource(R.string.kitchen_title))
                     }
                 }
             }
@@ -261,6 +271,7 @@ private fun Todos(
     onShowOrders: (DocumentFilter) -> Unit,
     onPaymentAdvice: () -> Unit,
     onConflicts: () -> Unit,
+    onDebts: () -> Unit,
 ) {
     val todos = listOf(
         Todo(
@@ -282,7 +293,8 @@ private fun Todos(
             stringResource(R.string.admin_home_unpaid),
             formatCents(day.unpaidCents),
             day.unpaid.size,
-        ) { onShowOrders(DocumentFilter.UNPAID) },
+            onClick = onDebts,
+        ),
         Todo(
             stringResource(R.string.admin_home_advice),
             null,

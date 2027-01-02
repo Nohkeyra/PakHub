@@ -187,7 +187,15 @@ private fun Modifier.fieldGround(source: MutableInteractionSource, shape: Shape,
 
 /** The search of a list. Material's own field cannot be lower than 56 dp without cutting its letters. */
 @Composable
-fun WawasanSearch(query: String, onQuery: (String) -> Unit, hint: String, modifier: Modifier = Modifier, minHeight: Dp = 52.dp) {
+fun WawasanSearch(
+    query: String,
+    onQuery: (String) -> Unit,
+    hint: String,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = 52.dp,
+    /** What TalkBack reads, where there is only room for a short hint. */
+    name: String = hint,
+) {
     val source = remember { MutableInteractionSource() }
     val style = MaterialTheme.typography.bodyLarge
     BasicTextField(
@@ -197,7 +205,7 @@ fun WawasanSearch(query: String, onQuery: (String) -> Unit, hint: String, modifi
         textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         interactionSource = source,
-        modifier = modifier.fillMaxWidth().semantics { contentDescription = hint },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = name },
     ) { field ->
         Row(
             modifier = Modifier
