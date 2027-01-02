@@ -20,11 +20,15 @@ object PaymentReminder {
     fun dueDays(order: OrderRecord, now: Long = System.currentTimeMillis()): Int {
         if (order.deletedByAdmin || !order.isUnpaidInvoice || order.status == OrderStatus.CANCEL_REQUESTED) return 0
         if ((order.totalAmount ?: 0.0) <= 0.0) return 0
-        // A consolidated invoice has its own date: its orders were priced earlier.
-        val issued = listOf(order.invoiceIssuedAt, order.billedAtRaw, order.approvedAt).firstNotNullOfOrNull(::millisOf) ?: return 0
-        val days = ((now - issued) / DAY_MS).toInt()
+        val days = ageDays(order, now) ?: return 0
         return if (days >= DUE_DAYS) days else 0
     }
+
+    /** Days since the invoice was issued; null when its date is unknown. */
+    fun ageDays(order: OrderRecord, now: Long = System.currentTimeMillis()): Int? =
+        // A consolidated invoice has its own date: its orders were priced earlier.
+        listOf(order.invoiceIssuedAt, order.billedAtRaw, order.approvedAt).firstNotNullOfOrNull(::millisOf)
+            ?.let { ((now - it) / DAY_MS).toInt().coerceAtLeast(0) }
 
     /** When the last reminder went out. One that failed never reached anyone. */
     fun lastSent(order: OrderRecord): Long? =

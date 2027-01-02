@@ -30,6 +30,8 @@ sealed class WawasanDestination(val route: String) {
     data object Conflicts : WawasanDestination(ROUTE_CONFLICTS)
     data object Inbox : WawasanDestination(ROUTE_INBOX)
     data object Help : WawasanDestination(ROUTE_HELP)
+    data object Kitchen : WawasanDestination(ROUTE_KITCHEN)
+    data object Debts : WawasanDestination(ROUTE_DEBTS)
     data object PaymentAdvice : WawasanDestination(ROUTE_PAYMENT_ADVICE)
     data object SelfTest : WawasanDestination(ROUTE_SELF_TEST)
 
@@ -53,6 +55,8 @@ sealed class WawasanDestination(val route: String) {
         const val ROUTE_CONFLICTS = "conflicts"
         const val ROUTE_INBOX = "inbox"
         const val ROUTE_HELP = "help"
+        const val ROUTE_KITCHEN = "kitchen"
+        const val ROUTE_DEBTS = "debts"
         const val ROUTE_PAYMENT_ADVICE = "payment_advice"
         const val ROUTE_SELF_TEST = "self_test"
     }

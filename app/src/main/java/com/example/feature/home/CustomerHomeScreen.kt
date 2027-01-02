@@ -30,11 +30,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -44,9 +48,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.core.chatWithRestaurant
 import com.example.core.designsystem.BrandHeader
 import com.example.core.designsystem.Button
 import com.example.core.designsystem.DateBlock
+import com.example.core.designsystem.EndsRow
 import com.example.core.designsystem.ErrorNotice
 import com.example.core.designsystem.GoldPanel
 import com.example.core.designsystem.HeritageCream
@@ -63,13 +69,17 @@ import com.example.core.designsystem.storyFoot
 import com.example.core.time.formatDay
 import com.example.core.time.formatTime
 import com.example.core.time.rememberToday
+import com.example.domain.billing.formatCents
 import com.example.domain.booking.MenuDish
 import com.example.domain.model.LiveDataState
 import com.example.domain.model.OrderRecord
+import com.example.domain.model.UnpaidInvoice
 import com.example.domain.model.ordersToRepeat
 import com.example.feature.booking.dishImageModel
 import com.example.feature.more.BusyButton
+import com.example.ui.theme.FigureSize
 import com.example.ui.theme.WawasanTheme
+import com.example.ui.theme.figure
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.TimeZone
@@ -97,6 +107,7 @@ fun CustomerHomeScreen(
         orders.filter { it.eventDateKey >= today && orderProgress(it).let { step -> step != null && step < 5 } }
             .sortedBy { it.eventDateKey }
     }
+    val unpaid = remember(orders) { UnpaidInvoice.listOf(orders) }
     val repeat = remember(orders, today) { ordersToRepeat(orders, today) }
     val list = rememberLazyListState()
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -127,6 +138,7 @@ fun CustomerHomeScreen(
             items(upcoming, key = { it.id }) { order ->
                 UpcomingCard(order, english, onOpen = { onOpenOrder(order) }, onTrack = { onTrack(order) }, Modifier.animateItem())
             }
+            if (unpaid.isNotEmpty()) item(key = "unpaid") { UnpaidCard(unpaid, onOpenOrder) }
             if (repeat.isNotEmpty()) item(key = "repeat") { RepeatOrders(repeat, onReorder) }
             if (menu.isNotEmpty()) item(key = "dishes") { TemptingDishes(menu, english, onPickDish) }
             if (orders.size > upcoming.size) {
@@ -202,6 +214,63 @@ private fun UpcomingCard(order: OrderRecord, english: Boolean, onOpen: () -> Uni
         }
     }
 }
+
+/** What is still to be paid, also after the event. The bank account stands on the invoice. */
+@Composable
+private fun UnpaidCard(invoices: List<UnpaidInvoice>, onOpenOrder: (OrderRecord) -> Unit) {
+    val context = LocalContext.current
+    var isAll by rememberSaveable { mutableStateOf(false) }
+    var hasNoApp by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.testTag("home_unpaid"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EndsRow(Modifier.padding(top = 12.dp)) {
+            Text(
+                stringResource(R.string.documents_badge_unpaid),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Text(formatCents(invoices.sumOf { it.cents }), style = figure(FigureSize.MEDIUM), color = MaterialTheme.colorScheme.onBackground)
+        }
+        WawasanSurfaceCard(contentPadding = RowCardPadding) {
+            (if (isAll) invoices else invoices.take(SHOWN_INVOICES)).forEach { invoice ->
+                EndsRow(
+                    Modifier
+                        .clickable { onOpenOrder(invoice.first) }
+                        .heightIn(min = 60.dp)
+                        .padding(vertical = 8.dp)
+                        .testTag("home_unpaid_${invoice.number}"),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(invoice.number, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            invoice.first.displayEventDate(isEnglish()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WawasanTheme.colors.textMuted,
+                        )
+                    }
+                    // One invoice is the total above it already.
+                    if (invoices.size > 1) {
+                        Text(formatCents(invoice.cents), style = figure(FigureSize.SMALL), color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = WawasanTheme.colors.textMuted)
+                }
+            }
+            val text = stringResource(R.string.home_receipt_text, invoices.joinToString(", ") { it.number })
+            Row {
+                TextButton(
+                    onClick = { hasNoApp = !context.chatWithRestaurant(text) },
+                    modifier = Modifier.flushStart().testTag("home_receipt"),
+                ) { Text(stringResource(R.string.home_receipt)) }
+                if (!isAll && invoices.size > SHOWN_INVOICES) {
+                    TextButton(onClick = { isAll = true }) { Text(stringResource(R.string.home_unpaid_all, invoices.size)) }
+                }
+            }
+        }
+        if (hasNoApp) ErrorNotice(stringResource(R.string.rider_no_app))
+    }
+}
+
+private const val SHOWN_INVOICES = 3
 
 /** One press fills a new booking with an old order; only the date is left to choose. */
 @Composable

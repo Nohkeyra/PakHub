@@ -74,6 +74,10 @@
 | Butang admin bertukar jadi tanda siap selepas server sahkan; cahaya di tepi kad tempahan yang OTW; gelang dan kilau bila tempahan dihantar atau invois keluar (1.17.0) | Siap, belum diuji di telefon |
 | Dokumen: carian dan penapis melekat di atas bila skrol, kaca kabur pada Android 12+ (1.17.0) | Siap, belum diuji di telefon |
 | Dokumen: lima penapis menjadi satu dropdown di sebelah carian; kiraan ada dalam senarainya dan butangnya emas bila senarai ditapis (1.40.2). Rupa sahaja, pilihan Noh, 2 Jan 2027 | Siap, belum diuji di telefon |
+| Utama pelanggan: invois belum bayar, juga selepas majlis; "Hantar resit" membuka WhatsApp restoran dengan nombor invois (1.41.0). Belum ada dalam Pu | Siap, belum diuji di telefon |
+| Senarai dapur hari ini dan esok: jumlah setiap hidangan daripada tempahan yang diluluskan, boleh dikongsi sebagai teks (1.41.0). Belum ada dalam Pu | Siap, belum diuji di telefon |
+| Invois belum dibayar ikut syarikat, dengan umur dan penyata teks; PDF rasmi kekal dari server (1.41.0). Belum ada dalam Pu | Siap, belum diuji di telefon |
+| "Luluskan" terus pada helaian tempahan baharu; peralihan status yang sama seperti Pu (1.41.0) | Siap, belum diuji di telefon |
 | Lembaran tempahan: satu langkah seterusnya, ikon untuk yang selalu guna, selebihnya dalam "Lagi"; OTW pada hari lain minta sahkan dahulu (1.19.0). Semua fungsi lama kekal, disemak `ButtonsTest` | Siap, belum diuji di telefon |
 | Tekan lama hidangan: gambar membesar dari kad ke halamannya, dan boleh terus dipilih (1.19.0) | Siap, belum diuji di telefon |
 | Pustaka Android, Compose, Firebase, Glance dan log masuk Google dinaik taraf (1.19.0) | Siap, belum diuji di telefon |

@@ -511,4 +511,27 @@
     <string name="health_push_title">Wawasan test</string>
     <string name="health_push_body">Notifications reach this phone.</string>
     <string name="health_app_errors">App errors</string>
+    <string name="kitchen_title">Kitchen list</string>
+    <string name="kitchen_share">Share list</string>
+    <string name="kitchen_tomorrow">Tomorrow</string>
+    <string name="kitchen_undecided">%1$d without an answer yet, not counted.</string>
+    <string name="kitchen_empty">Nothing to cook on this day.</string>
+    <string name="kitchen_orders">Orders</string>
+    <string name="kitchen_other">Other</string>
+    <string name="sheet_approve">Approve</string>
+    <string name="debts_empty">No unpaid invoices.</string>
+    <string name="debts_share">Share statement</string>
+    <string name="debts_statement">Unpaid invoices of %1$s:</string>
+    <string name="debts_total">Total: %1$s</string>
+    <string name="home_receipt">Send receipt</string>
+    <string name="home_receipt_text">Payment receipt for %1$s.</string>
+    <string name="home_unpaid_all">Show all %1$d</string>
+    <plurals name="debts_invoices">
+        <item quantity="one">%1$d invoice</item>
+        <item quantity="other">%1$d invoices</item>
+    </plurals>
+    <plurals name="debts_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

@@ -33,7 +33,7 @@ data class AdminDay(
                 nearestWaiting = waiting.firstOrNull { it.eventDateKey >= today } ?: waiting.lastOrNull(),
                 cancelRequests = visible.count { it.status == OrderStatus.CANCEL_REQUESTED },
                 unpaid = unpaid,
-                unpaidCents = unpaid.sumOf { Math.round((it.totalAmount?.takeIf(Double::isFinite) ?: 0.0) * 100) },
+                unpaidCents = unpaid.sumOf(UnpaidInvoice::centsOf),
                 emailProblems = visible.filter { it.canEmailIssuedInvoice && it.invoiceDeliveryStatus in EMAIL_PROBLEMS },
                 reminders = visible.filter { PaymentReminder.isWaiting(it) },
                 today = events.filter { it.eventDateKey == today },

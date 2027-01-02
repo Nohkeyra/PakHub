@@ -499,4 +499,25 @@
     <string name="health_push_title">Ujian Wawasan</string>
     <string name="health_push_body">Notifikasi sampai ke telefon ini.</string>
     <string name="health_app_errors">Ralat app</string>
+    <string name="kitchen_title">Senarai dapur</string>
+    <string name="kitchen_share">Kongsi senarai</string>
+    <string name="kitchen_tomorrow">Esok</string>
+    <string name="kitchen_undecided">%1$d belum dijawab, tidak dikira.</string>
+    <string name="kitchen_empty">Tiada masakan untuk hari tersebut.</string>
+    <string name="kitchen_orders">Tempahan</string>
+    <string name="kitchen_other">Lain</string>
+    <string name="sheet_approve">Luluskan</string>
+    <string name="debts_empty">Tiada invois belum dibayar.</string>
+    <string name="debts_share">Kongsi penyata</string>
+    <string name="debts_statement">Invois belum dibayar %1$s:</string>
+    <string name="debts_total">Jumlah: %1$s</string>
+    <string name="home_receipt">Hantar resit</string>
+    <string name="home_receipt_text">Resit bayaran untuk %1$s.</string>
+    <string name="home_unpaid_all">Lihat semua %1$d</string>
+    <plurals name="debts_invoices">
+        <item quantity="other">%1$d invois</item>
+    </plurals>
+    <plurals name="debts_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
 </resources>

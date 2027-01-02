@@ -16,3 +16,9 @@ fun Context.open(action: String, uri: Uri): Boolean = try {
 /** Opens the dialler with the number filled in; the user makes the call. */
 fun Context.dial(contact: String): Boolean =
     open(Intent.ACTION_DIAL, Uri.fromParts("tel", contact.filter { it.isDigit() || it == '+' }, null))
+
+/** Opens Android's share sheet with plain words, for WhatsApp, e-mail or anything else. */
+fun Context.shareText(text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
