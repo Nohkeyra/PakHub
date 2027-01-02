@@ -710,7 +710,7 @@ class ButtonsTest {
     @Test
     fun `the picture of a dish is chosen, and what it contains is ticked`() {
         var dish by mutableStateOf(MenuDish("x", nameBm = "Aglio Olio", category = "lunch"))
-        compose.setContent { Themed { DishPictureField(dish, english = false, isBusy = false, problem = null, onChoose = { calls += "choose" }, onChange = { dish = it }) } }
+        compose.setContent { Themed { DishPictureField(dish, english = false, isBusy = false, onChoose = { calls += "choose" }, onChange = { dish = it }) } }
         press("Pilih gambar berlatar biru")
         assertEquals(listOf("choose"), calls)
         dish = dish.copy(image = "/api/menu-pictures/0123456789abcdef01234567/menu.webp?rim=1017&of=1365")

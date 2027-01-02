@@ -433,6 +433,7 @@
     <string name="menu_admin_picture_not_blue">The ground must be one flat blue (#0047FF), without shadow or shading.</string>
     <string name="menu_admin_picture_empty">No dish was found in the picture.</string>
     <string name="menu_admin_picture_unreadable">The picture could not be read. Use an upright JPG or PNG.</string>
+    <string name="menu_admin_picture_missing">The picture did not load. Check the internet and try again.</string>
     <string name="menu_admin_repair">Repair pictures</string>
     <string name="menu_admin_repaired_none">No picture needed repair.</string>
     <plurals name="menu_admin_repaired"><item quantity="one">%1$d picture repaired.</item><item quantity="other">%1$d pictures repaired.</item></plurals>

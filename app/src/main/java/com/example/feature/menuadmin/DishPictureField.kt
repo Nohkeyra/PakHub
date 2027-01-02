@@ -15,6 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -48,12 +54,14 @@ private val GROUNDS = listOf(WawasanLightSurface, WawasanDarkSurface)
 /** The picture of a dish: cut out by the server, a line where its plate begins, and what guests may be allergic to. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DishPictureField(dish: MenuDish, english: Boolean, isBusy: Boolean, problem: String?, onChoose: () -> Unit, onChange: (MenuDish) -> Unit) {
+internal fun DishPictureField(dish: MenuDish, english: Boolean, isBusy: Boolean, onChoose: () -> Unit, onChange: (MenuDish) -> Unit) {
     val own = UploadedPicture.read(dish.image)
     val assets = LocalContext.current.assets
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (own != null) {
             val line = MaterialTheme.colorScheme.primary
+            var attempt by remember(own.id) { mutableIntStateOf(0) }
+            var isMissing by remember(own.id) { mutableStateOf(false) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (ground in GROUNDS) {
                     Box(
@@ -63,10 +71,16 @@ internal fun DishPictureField(dish: MenuDish, english: Boolean, isBusy: Boolean,
                             drawLine(line, Offset(0f, row), Offset(size.width, row), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
                         },
                     ) {
-                        AsyncImage(webPicture(own.explodedPath), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                        key(attempt) {
+                            AsyncImage(
+                                webPicture(own.explodedPath), contentDescription = null, contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(), onError = { isMissing = true },
+                            )
+                        }
                     }
                 }
             }
+            if (isMissing) ErrorNotice(stringResource(R.string.menu_admin_picture_missing), onRetry = { isMissing = false; attempt++ })
             val lineLabel = stringResource(R.string.menu_admin_picture_line)
             Text(lineLabel, style = MaterialTheme.typography.bodySmall, color = WawasanTheme.colors.textMuted)
             Slider(
@@ -91,6 +105,5 @@ internal fun DishPictureField(dish: MenuDish, english: Boolean, isBusy: Boolean,
             val text = stringResource(if (own == null) R.string.menu_admin_picture_choose else R.string.menu_admin_picture_change)
             ActionLabel(if (isBusy) ActionStep.BUSY else ActionStep.READY, text, "")
         }
-        if (problem != null) ErrorNotice(problem)
     }
 }

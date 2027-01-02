@@ -186,12 +186,13 @@ private fun DishDialog(
         onPictureTaken()
     }
     AlertDialog(
-        onDismissRequest = { if (!isBusy) onDismiss() },
+        // While a picture is sent, only Cancel closes the form, not a stray tap beside it.
+        onDismissRequest = { if (!isBusy && !state.isPictureBusy) onDismiss() },
         title = { Text(stringResource(if (dish.id.isBlank()) R.string.menu_admin_add else R.string.menu_admin_edit)) },
         text = {
-            DishFields(form, state.error?.let { failureText(it) }, if (onDelete == null) null else ({ if (!isBusy) onDelete() })) {
+            DishFields(form, (state.error ?: state.pictureError)?.let { failureText(it) }, if (onDelete == null) null else ({ if (!isBusy) onDelete() })) {
                 DishPictureField(
-                    form.draft, english, state.isPictureBusy, state.pictureError?.let { failureText(it) },
+                    form.draft, english, state.isPictureBusy,
                     onChoose = onChoosePicture, onChange = { form.draft = it },
                 )
             }

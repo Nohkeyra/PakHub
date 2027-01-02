@@ -3,11 +3,13 @@
   "notes": {
     "en": [
       "Add your own dish with a picture on a blue ground; it opens into its ingredients by itself",
-      "Opened dishes look clean in the light theme"
+      "Opened dishes look clean in the light theme",
+      "A dish picture no longer ends up on another dish, and a new price no longer undoes allergens ticked on another phone"
     ],
     "ms": [
       "Tambah hidangan sendiri dengan gambar berlatar biru; ia terurai kepada bahannya dengan sendiri",
-      "Hidangan yang dibuka kini bersih dalam tema cerah"
+      "Hidangan yang dibuka kini bersih dalam tema cerah",
+      "Gambar tidak lagi masuk ke hidangan lain, dan tukar harga tidak lagi memadam alahan yang ditanda di telefon lain"
     ]
   }
 }
