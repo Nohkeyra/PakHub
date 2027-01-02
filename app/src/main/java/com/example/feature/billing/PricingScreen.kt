@@ -255,6 +255,7 @@ private fun PriceHelp(hint: PriceHint?, market: LongRange?, onTake: (Long) -> Un
             Text(
                 when (hint) {
                     is PriceHint.Last -> stringResource(R.string.pricing_hint_last, price, formatDay(hint.date, SHORT_DAY, isEnglish()))
+                    is PriceHint.RiceSet -> stringResource(R.string.pricing_hint_set, price)
                     is PriceHint.Menu -> stringResource(R.string.pricing_hint_menu, price)
                 },
             )

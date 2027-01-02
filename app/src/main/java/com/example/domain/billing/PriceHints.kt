@@ -13,6 +13,9 @@ sealed interface PriceHint {
     /** What this client paid for the same dishes, on the event day [date]. */
     data class Last(override val cents: Long, val date: String) : PriceHint
 
+    /** What Noh normally asks for a rice set with a drink. */
+    data class RiceSet(override val cents: Long) : PriceHint
+
     /** The menu's own price, only when one dish was chosen: added up, the dishes of a set cost far too much. */
     data class Menu(override val cents: Long) : PriceHint
 }
@@ -38,7 +41,20 @@ object PriceHints {
     }
 
     fun of(order: OrderRecord, meal: String, orders: List<OrderRecord>, menu: List<MenuDish>): PriceHint? =
-        last(order, meal, orders, menu) ?: fromMenu(order, meal, menu)
+        last(order, meal, orders, menu) ?: riceSet(order, meal) ?: fromMenu(order, meal, menu)
+
+    /**
+     * "Nasi yang berset seperti nasi tomato, nasi briyani, nasi minyak set dgn air, normally saya charge RM20" (Noh, 2 January 2027).
+     * The menu holds the price of the rice alone, RM 5 for nasi minyak, so it may not speak for the set.
+     */
+    private fun riceSet(order: OrderRecord, meal: String): PriceHint.RiceSet? {
+        if (order.preparationType == "buffet") return null
+        val isSet = KitchenDay.dishesOf(order, meal).any { dish -> SET_RICE.any { dish.contains(it, ignoreCase = true) } }
+        return if (isSet) PriceHint.RiceSet(RICE_SET_CENTS) else null
+    }
+
+    private const val RICE_SET_CENTS = 2_000L
+    private val SET_RICE = listOf("nasi tomato", "nasi briyani", "nasi beriani", "nasi minyak")
 
     private fun last(order: OrderRecord, meal: String, orders: List<OrderRecord>, menu: List<MenuDish>): PriceHint.Last? {
         val client = OrderPricing.matchText(order.to)
@@ -60,6 +76,8 @@ object PriceHints {
     private fun fromMenu(order: OrderRecord, meal: String, menu: List<MenuDish>): PriceHint.Menu? {
         val written = KitchenDay.dishesOf(order, meal).singleOrNull() ?: return null
         val (name, pcs) = DishPcs.split(written)
+        // In a buffet too, the rice alone is not the price of the meal.
+        if (SET_RICE.any { name.contains(it, ignoreCase = true) }) return null
         val named = menu.filter { it.isNamed(name) }
         val category = if (KitchenDay.mealKey(meal) == "hi_tea") "hi tea" else meal
         val dish = named.firstOrNull { it.category == category } ?: named.firstOrNull() ?: return null

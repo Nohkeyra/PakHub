@@ -20,3 +20,8 @@ Lebih murah daripada julat ini memang ada: The Mimie's RM 5 sarapan dan RM 10 te
 - https://greatvalue.my/katering/
 
 Semak semula bila indeks baharu keluar, dan tukar `MARKET_YEAR` bersama angkanya.
+
+## Harga Noh sendiri
+
+- Nasi tomato, nasi briyani atau nasi minyak, set dengan air, bungkus: **RM 20** ("normally saya charge RM20", 2 Januari 2027).
+  Didahulukan daripada harga menu, kerana menu hanya ada harga nasi sahaja. Harga lepas client yang sama tetap didahulukan.

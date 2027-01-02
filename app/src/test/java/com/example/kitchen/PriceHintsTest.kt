@@ -56,6 +56,19 @@ class PriceHintsTest {
     }
 
     @Test
+    fun `a rice set has his own price, not that of the rice alone`() {
+        val rice = MenuDish("m", "Nasi Minyak", "Nasi Minyak", price = 5.0, category = "lunch")
+        val set = now.copy(meals = listOf("lunch"), menu = "Tengahari: Nasi Minyak, Ayam Masak Merah | Minuman: Sirap Bandung")
+        fun of(order: OrderRecord, vararg past: OrderRecord) = PriceHints.of(order, "lunch", past.toList(), menu + rice)
+        assertEquals(PriceHint.RiceSet(2_000), of(set))
+        assertEquals(PriceHint.RiceSet(2_000), of(set.copy(menu = "Tengahari: Nasi Minyak")))
+        assertEquals(PriceHint.RiceSet(2_000), of(set.copy(menu = "Menu Lain: nasi briyani ayam, acar")))
+        assertNull(of(set.copy(menu = "Tengahari: Nasi Minyak", preparationType = "buffet")))
+        val paid = set.copy(id = "p", eventDateRaw = "2026-12-12", prices = mapOf("lunch" to 18.0), status = OrderStatus.BILLED)
+        assertEquals(PriceHint.Last(1_800, "2026-12-12"), of(set, paid))
+    }
+
+    @Test
     fun `the market differs for a box and a buffet`() {
         assertEquals(1_440L..1_992L, PriceHints.market(now, "lunch"))
         assertEquals(4_145L..6_490L, PriceHints.market(now.copy(preparationType = "buffet"), "lunch"))
