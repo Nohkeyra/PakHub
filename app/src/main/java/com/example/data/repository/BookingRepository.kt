@@ -116,7 +116,7 @@ class RemoteBookingRepository(
                 when {
                     response.isSuccessful && !orderId.isNullOrBlank() -> SubmitOrderResult.Success(
                         orderId = orderId,
-                        reference = body?.invoiceNo?.takeIf { it.isNotBlank() } ?: orderId,
+                        reference = body.invoiceNo?.takeIf { it.isNotBlank() } ?: orderId,
                     )
                     response.isSuccessful || response.code() >= 500 -> {
                         SubmitOrderResult.Unconfirmed("HTTP ${response.code()}")

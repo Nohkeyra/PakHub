@@ -15,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -263,7 +263,7 @@ fun AdminEmailPreviewDialog(
                         modifier = Modifier.testTag("email_preview_confirm_send_button"),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Send,
+                            imageVector = Icons.AutoMirrored.Outlined.Send,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
