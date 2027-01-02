@@ -2,6 +2,8 @@ package com.example.data.repository
 
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import com.example.domain.model.deletedOrders
+import com.example.domain.model.visibleOrders
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
@@ -29,16 +31,17 @@ interface OrderRepository {
 data class FetchedOrders(val orders: List<OrderRecord>, val isOldCopy: Boolean)
 
 sealed interface OrderStreamResult {
-    data class Success(val orders: List<OrderRecord>) : OrderStreamResult
+    /** [deleted] is for the admin, who can bring those back. */
+    data class Success(val orders: List<OrderRecord>, val deleted: List<OrderRecord> = emptyList()) : OrderStreamResult
     data class Failure(val permissionDenied: Boolean, val detail: String) : OrderStreamResult
 }
 
 /**
  * Strictly read-only Firestore `(default)` listener aligned with production `firestore.rules`.
- * - Admin: reads every order and excludes `deletedByAdmin == true`. No `limit` and no `orderBy`,
+ * - Admin: reads every order; what was deleted is told apart by [visibleOrders]. No `limit` and no `orderBy`,
  *   like Pu's `useAdminOrders`: a limit without an order returns documents by id, so new orders
  *   could drop out silently, and an `orderBy` would hide old records that lack the field.
- * - Member: queries `whereEqualTo("userId", uid)` to satisfy rule proof and excludes `deletedByUser == true`.
+ * - Member: queries `whereEqualTo("userId", uid)` to satisfy rule proof.
  * No client writes ever occur here.
  */
 class FirestoreOrderRepository(
@@ -57,7 +60,8 @@ class FirestoreOrderRepository(
                 return@addSnapshotListener
             }
 
-            trySend(OrderStreamResult.Success(parseOrders(snapshot, isAdmin)))
+            val stored = parseOrders(snapshot)
+            trySend(OrderStreamResult.Success(visibleOrders(stored, isAdmin), if (isAdmin) deletedOrders(stored) else emptyList()))
         }
 
         awaitClose { registration.remove() }
@@ -65,7 +69,7 @@ class FirestoreOrderRepository(
 
     override suspend fun fetchOrders(uid: String, isAdmin: Boolean): FetchedOrders {
         val snapshot = ordersQuery(uid, isAdmin).get().await()
-        return FetchedOrders(parseOrders(snapshot, isAdmin), isOldCopy = snapshot.metadata.isFromCache)
+        return FetchedOrders(visibleOrders(parseOrders(snapshot), isAdmin), isOldCopy = snapshot.metadata.isFromCache)
     }
 
     private fun ordersQuery(uid: String, isAdmin: Boolean): Query {
@@ -73,11 +77,10 @@ class FirestoreOrderRepository(
         return if (isAdmin) orders else orders.whereEqualTo("userId", uid)
     }
 
-    private fun parseOrders(snapshot: QuerySnapshot?, isAdmin: Boolean): List<OrderRecord> =
+    private fun parseOrders(snapshot: QuerySnapshot?): List<OrderRecord> =
         snapshot?.documents
             .orEmpty()
             .mapNotNull { doc -> parseOrder(doc) }
-            .filter { order -> if (isAdmin) !order.deletedByAdmin else !order.deletedByUser }
             .sortedWith(
                 compareByDescending<OrderRecord> { it.createdAtMillis ?: Long.MIN_VALUE }
                     .thenBy { it.id },

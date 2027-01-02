@@ -157,6 +157,7 @@ class EveryScreenSizeTest {
         },
         "kalendar" to {
             CalendarScreen(
+                true,
                 CalendarUiState(
                     CalendarMonth(2027, 1), "2027-01-06", mapOf("2027-01-06" to mapOf("lunch" to SessionCountDto(2, 160))),
                     listOf(CalendarNoteDto("admin_2027-01-06", "2027-01-06", "Admin", "Bawa meja tambahan")),
@@ -178,7 +179,7 @@ class EveryScreenSizeTest {
         },
         "profil" to { ProfileScreen(session, UserProfileRecord("u", "Ahmad", "ahmad@example.com", "0123456789", "Contoh Sdn Bhd"), true, AccountUiState(), true, true, {}, {}, {}, {}) },
         "tetapan" to { SettingsScreen(UiPreferences(chosenLanguage = AppLanguage.BAHASA_MELAYU), {}, {}, onHelp = {}, version = "1.0") },
-        "lagi" to { MoreScreen(session, false, false, {}, {}, {}, {}, menu = { MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}) }) },
+        "lagi" to { MoreScreen(session, false, false, {}, {}, {}, {}, menu = { MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }) },
         "bantuan" to { HelpScreen(onBack = {}) },
         "hantar-mesej" to {
             val sent = OrderMessageDto("m1", "Pesanan anda sudah kami terima.", "2027-01-04T02:05:00.000Z", "saved")

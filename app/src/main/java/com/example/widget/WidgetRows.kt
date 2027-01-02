@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.R
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import com.example.domain.model.isRemovedByRestaurant
 import com.example.feature.billing.mealLabel
 import java.util.Calendar
 import java.util.GregorianCalendar
@@ -21,7 +22,7 @@ private val FINISHED = setOf(
 
 /** Orders still to come: every order for an admin, the customer's own orders otherwise. */
 fun upcomingOrders(orders: List<OrderRecord>, today: String): List<OrderRecord> = orders
-    .filter { it.eventDateKey >= today && it.status !in FINISHED && it.effectiveDeliveryStage != "delivered" }
+    .filter { it.eventDateKey >= today && it.status !in FINISHED && !it.isRemovedByRestaurant && it.effectiveDeliveryStage != "delivered" }
     .sortedWith(compareBy({ it.eventDateKey }, { it.time }, { it.id }))
 
 /** Same as `/api/widget/pending-orders` in Pu: a passed date still waits for an answer, no date goes last. */

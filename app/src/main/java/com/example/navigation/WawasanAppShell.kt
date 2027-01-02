@@ -112,6 +112,7 @@ import com.example.feature.calendar.CalendarScreen
 import com.example.feature.calendar.NoteActions
 import com.example.feature.clients.ClientsScreen
 import com.example.feature.conflicts.ConflictsScreen
+import com.example.feature.deleted.DeletedOrdersScreen
 import com.example.feature.dashboard.DashboardScreen
 import com.example.feature.debts.DebtsScreen
 import com.example.feature.delivery.TrackingScreen
@@ -171,6 +172,8 @@ fun WawasanAppShell(
     session: AuthenticatedSession,
     backendHealth: BackendHealthState,
     ordersState: LiveDataState<List<OrderRecord>>,
+    /** What the admin deleted, to bring back. */
+    deletedOrders: List<OrderRecord>,
     presetsState: LiveDataState<List<CompanyPresetRecord>>,
     profileState: LiveDataState<UserProfileRecord?>,
     bookingState: BookingUiState,
@@ -582,6 +585,13 @@ fun WawasanAppShell(
                         
                             }
                         }
+                        composable(WawasanDestination.DeletedOrders.route) {
+                            if (isAdmin) {
+                                DeletedOrdersScreen(deletedOrders, english, isOrderActionRunning, orderActions::restoreAsAdmin, goBack)
+                            } else {
+                                LaunchedEffect(Unit) { goBack() }
+                            }
+                        }
                         composable(WawasanDestination.PaymentAdvice.route) {
                             if (!isAdmin) {
                                 LaunchedEffect(Unit) {
@@ -688,6 +698,7 @@ fun WawasanAppShell(
                                 onPauseOrDispose { }
                             }
                             CalendarScreen(
+                                isAdmin = isAdmin,
                                 state = state,
                                 orders = orders,
                                 ownNoteId = model.ownNoteId(state.selectedDate),
@@ -1014,6 +1025,7 @@ fun WawasanAppShell(
                                         onPaymentAdvice = { openTool(WawasanDestination.PaymentAdvice) },
                                         onClients = { openTool(WawasanDestination.Clients) },
                                         onMenuAdmin = { openTool(WawasanDestination.MenuAdmin) },
+                                        onDeletedOrders = { openTool(WawasanDestination.DeletedOrders) },
                                         onExport = { scope.launch { shareOrdersCsv(context, orders) } },
                                         onDiagnostics = { openTool(WawasanDestination.Diagnostics) },
                                         onSettings = { openTool(WawasanDestination.Settings) },

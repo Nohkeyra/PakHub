@@ -179,10 +179,11 @@ data class OrderRecord(
 
     /** Waits for a decision from the restaurant. */
     val isWaiting: Boolean
-        get() = status == OrderStatus.PENDING || status == OrderStatus.APPROVED || status == OrderStatus.CANCEL_REQUESTED
+        get() = !deletedByAdmin &&
+            (status == OrderStatus.PENDING || status == OrderStatus.APPROVED || status == OrderStatus.CANCEL_REQUESTED)
 
     val isUnpaidInvoice: Boolean
-        get() = hasIssuedInvoice && !isPaid && !isStopped
+        get() = hasIssuedInvoice && !isPaid && !isStopped && !deletedByAdmin
 
     val displayClientTitle: String
         get() {
@@ -223,7 +224,7 @@ data class OrderRecord(
      * Mirrors `riderRoutes.ts` line 49 eligibility for manual delivery stage updates.
      */
     val canUpdateDeliveryStage: Boolean
-        get() = status in DELIVERY_ELIGIBLE_STATUSES && effectiveDeliveryStage != "delivered"
+        get() = status in DELIVERY_ELIGIBLE_STATUSES && effectiveDeliveryStage != "delivered" && !isRemovedByRestaurant
 
     val effectiveDeliveryStage: String
         get() = when {
@@ -235,7 +236,7 @@ data class OrderRecord(
 
     /** The food is on the road right now: not an old order whose stage was never closed. */
     val isOnTheWay: Boolean
-        get() = status in DELIVERY_ELIGIBLE_STATUSES && effectiveDeliveryStage == "on_the_way"
+        get() = status in DELIVERY_ELIGIBLE_STATUSES && effectiveDeliveryStage == "on_the_way" && !isRemovedByRestaurant
 
     /**
      * Mirrors `VALID_STATUS_TRANSITIONS` from `src/lib/orderStatus.ts`.

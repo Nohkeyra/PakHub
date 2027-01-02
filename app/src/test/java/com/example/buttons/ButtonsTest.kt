@@ -56,6 +56,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
@@ -90,6 +91,7 @@ import com.example.core.localization.LocalizedContent
 import com.example.core.preferences.UiPreferences
 import com.example.data.local.NoteDraft
 import com.example.data.remote.CalendarNoteDto
+import com.example.data.remote.SessionCountDto
 import com.example.data.remote.CreateOrderRequestDto
 import com.example.data.remote.InboxMessageDto
 import com.example.data.remote.LocationSuggestionDto
@@ -258,10 +260,11 @@ class ButtonsTest {
         orders: List<OrderRecord> = listOf(base, invoiced),
         theme: AppThemeMode = AppThemeMode.DARK,
         role: AdminVerificationState? = null,
+        deleted: List<OrderRecord> = emptyList(),
     ) {
         val container = TestContainer(compose.activity.applicationContext, calls)
         compose.setContent {
-            Themed(theme) { Shell(container, isAdmin, orders, role) }
+            Themed(theme) { Shell(container, isAdmin, orders, role, deleted) }
         }
         compose.waitForIdle()
     }
@@ -749,11 +752,11 @@ class ButtonsTest {
         compose.onNodeWithTag("order_details").performClick()
         save("22-tempahan-butiran-$suffix", "order_details")
         compose.onNodeWithTag("order_more").performScrollTo().performClick()
-        save("23-tempahan-lagi-$suffix", "order_delete")
+        save("23-tempahan-lagi-$suffix", "order_status")
         compose.onNodeWithTag("order_status").performClick()
         save("24-tempahan-status-$suffix", "admin_status_cancelled")
         phoneBack()
-        compose.onNodeWithTag("order_delete").assertExists()
+        compose.onNodeWithTag("order_status").assertExists()
         phoneBack()
         compose.onNodeWithTag("order_more").assertExists()
         phoneBack()
@@ -1237,8 +1240,12 @@ class ButtonsTest {
         compose.waitForIdle()
         listOf(
             "admin_stage_delivered_button", "admin_toggle_payment_button", "admin_email_invoice_button", "order_price",
-            "order_revisions", "sheet_open_quotation_pdf_button", "order_reorder", "order_status", "order_delete", "order_message",
+            "order_revisions", "sheet_open_quotation_pdf_button", "order_reorder", "order_status", "order_message",
         ).forEach { compose.onNodeWithTag(it).assertExists() }
+        // Each kind of action stands under its own name.
+        listOf("Penghantaran", "Invois & bayaran", "Tempahan").forEach { compose.onNode(hasText(it) and isHeading()).assertExists() }
+        // A debt stays on the list until it is paid or cancelled.
+        compose.onAllNodesWithTag("order_delete").assertCountEquals(0)
         compose.onNodeWithTag("order_page_back").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("order_more").assertIsDisplayed()
@@ -1385,13 +1392,11 @@ class ButtonsTest {
         compose.onNodeWithTag("order_card_o2").performClick()
         compose.waitForIdle()
         listOf(
-            "sheet_open_invoice_pdf_button", "sheet_open_quotation_pdf_button", "order_track", "order_reorder", "order_cancel", "order_hide",
+            "sheet_open_invoice_pdf_button", "sheet_open_quotation_pdf_button", "order_reorder", "order_cancel",
         ).forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
-        compose.onAllNodesWithTag("order_more").assertCountEquals(0)
-        save("31-pelanggan-dibil-$suffix", "order_hide")
-        compose.onNodeWithTag("order_hide").performClick()
-        sees("Restoran tetap menyimpan rekodnya.")
-        press("Batal")
+        // Nothing to follow before the food leaves, and an unpaid invoice stays in the list.
+        listOf("order_more", "order_track", "order_hide").forEach { compose.onAllNodesWithTag(it).assertCountEquals(0) }
+        save("31-pelanggan-dibil-$suffix", "order_cancel")
         compose.onNodeWithTag("sheet_open_invoice_pdf_button").performClick()
         compose.waitForIdle()
         assertEquals(listOf("pdf o2"), calls)
@@ -1495,7 +1500,7 @@ class ButtonsTest {
             closeConflict = { calls += "close" },
         )
         compose.setContent {
-            Themed { CalendarScreen(state, emptyList(), "u_$date", false, {}, {}, actions, {}, {}, { calls += "retry" }) }
+            Themed { CalendarScreen(true, state, emptyList(), "u_$date", false, {}, {}, actions, {}, {}, { calls += "retry" }) }
         }
         fun see(tag: String) = compose.onNodeWithTag("calendar_screen").performScrollToNode(hasTestTag(tag))
         see("note_save")
@@ -1535,6 +1540,98 @@ class ButtonsTest {
         assertEquals("mine 2 meja", calls.last())
         press("Guna nota terkini")
         assertEquals("theirs 3 kerusi", calls.last())
+    }
+
+    @Test
+    fun `a paid invoice can be hidden by the customer`() {
+        openShell(isAdmin = false, orders = listOf(invoiced.copy(paymentStatus = "paid")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_hide").performClick()
+        sees("Restoran tetap menyimpan rekodnya.")
+        press("Batal")
+    }
+
+    @Test
+    fun `the customer follows the food once it has left`() {
+        openShell(isAdmin = false, orders = listOf(invoiced.copy(deliveryStage = "on_the_way")))
+        tab("documents")
+        compose.onNodeWithTag("order_card_o2").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order_track").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an order the restaurant removed says so, dark`() = removedOrder(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `an order the restaurant removed says so, light`() = removedOrder(AppThemeMode.LIGHT, "cerah")
+
+    private fun removedOrder(theme: AppThemeMode, suffix: String) {
+        openShell(isAdmin = false, orders = listOf(base.copy(deletedByAdmin = true), invoiced.copy(deletedByAdmin = true)), theme = theme)
+        tab("documents")
+        compose.onNodeWithTag("order_card_o1").assert(hasText("Dibuang", substring = true))
+        compose.onNodeWithTag("order_card_o2").assert(hasText("Dibuang", substring = true)).assert(!hasText("Belum bayar", substring = true))
+        compose.onNodeWithTag("order_card_o1").performClick()
+        compose.waitForIdle()
+        sees("Restoran telah membuang tempahan ini. Tanya restoran jika anda masih memerlukannya.")
+        listOf("order_remind", "order_edit", "order_cancel", "order_track").forEach { compose.onAllNodesWithTag(it).assertCountEquals(0) }
+        listOf("order_reorder", "order_hide").forEach { compose.onNodeWithTag(it).assertIsDisplayed() }
+        save("32-pelanggan-dibuang-$suffix", "order_hide")
+    }
+
+    @Test
+    fun `a deleted order can come back, dark`() = deletedOrders(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `a deleted order can come back, light`() = deletedOrders(AppThemeMode.LIGHT, "cerah")
+
+    private fun deletedOrders(theme: AppThemeMode, suffix: String) {
+        openShell(isAdmin = true, theme = theme, deleted = listOf(invoiced, base).map { it.copy(deletedByAdmin = true) })
+        tab("more")
+        pressInList("more_screen", "Tempahan dipadam")
+        // The debt stands out, because it left the list of debts.
+        compose.onAllNodes(hasText("Belum bayar")).assertCountEquals(1)
+        savePage("38-tempahan-dipadam-$suffix")
+        compose.onNodeWithTag("restore_o2").performClick()
+        // Nothing reaches a server here, so the failure is said and the order stays in the list.
+        val spoken = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        compose.waitUntil(5_000) { compose.onAllNodes(spoken).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasText("Tempahan dipulihkan")).assertCountEquals(0)
+        compose.onNodeWithTag("restore_o2").assertExists()
+        back()
+        compose.onNodeWithTag("more_screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the customer's calendar tells only whether a day is taken, dark`() = customerCalendar(AppThemeMode.DARK, "gelap")
+
+    @Test
+    fun `the customer's calendar tells only whether a day is taken, light`() = customerCalendar(AppThemeMode.LIGHT, "cerah")
+
+    private fun customerCalendar(theme: AppThemeMode, suffix: String) {
+        // An older server still sends the real figures.
+        val taken = mapOf("lunch" to SessionCountDto(4, 300), "breakfast" to SessionCountDto(2, 90))
+        var state by mutableStateOf(
+            CalendarUiState(CalendarMonth(2099, 1), "2099-01-06", mapOf("2099-01-06" to taken, "2099-01-08" to taken)),
+        )
+        compose.setContent {
+            Themed(theme) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    CalendarScreen(false, state, emptyList(), "u_2099-01-06", false, {}, {}, NoteActions(), {}, {}, {})
+                }
+            }
+        }
+        sees("Ada tempahan")
+        listOf("pax", "390", "300").forEach { compose.onAllNodes(hasText(it, substring = true)).assertCountEquals(0) }
+        compose.onNodeWithContentDescription("8 Januari 2099, Ada tempahan").assertExists()
+        compose.onNodeWithContentDescription("9 Januari 2099, Kosong").assertExists()
+        compose.onAllNodesWithTag("note_save").assertCountEquals(0)
+        savePage("39-kalendar-pelanggan-$suffix")
+        state = state.copy(selectedDate = "2099-01-09")
+        compose.waitForIdle()
+        sees("Kosong")
     }
 
     @Test
@@ -1627,7 +1724,7 @@ class ButtonsTest {
     }
 
     @Composable
-    private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>, role: AdminVerificationState? = null) {
+    private fun Shell(container: AppContainer, isAdmin: Boolean, orders: List<OrderRecord>, role: AdminVerificationState? = null, deleted: List<OrderRecord> = emptyList()) {
         val booking = remember { BookingViewModel("u", container.bookingRepository, container.bookingDraftStore) }
         val bookingState by booking.state.collectAsState()
         lastDraft = bookingState.draft
@@ -1644,6 +1741,7 @@ class ButtonsTest {
             ),
             backendHealth = BackendHealthState.Unknown,
             ordersState = remember(orders) { LiveDataState.Ready(orders) },
+            deletedOrders = deleted,
             presetsState = LiveDataState.Ready(emptyList()),
             profileState = LiveDataState.Ready(null),
             bookingState = bookingState,

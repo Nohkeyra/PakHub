@@ -26,6 +26,7 @@ private fun OrderRecord.restaurantStep(): OrderStep? = when {
 }
 
 private fun OrderRecord.customerStep(): OrderStep? = when {
+    isRemovedByRestaurant -> OrderStep.REORDER
     status == OrderStatus.PENDING -> OrderStep.REMIND
     isOnTheWay -> OrderStep.TRACK
     isStopped -> OrderStep.REORDER

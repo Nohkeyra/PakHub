@@ -245,6 +245,11 @@ class OrderActionViewModel(private val container: AppContainer) : ViewModel() {
         container.operationsApi.updateOrder(com.example.data.remote.AdminOrderRequestDto("delete", order.id), bearer, key)
     }
 
+    /** Brings back an order that was deleted. */
+    fun restoreAsAdmin(order: OrderRecord) = run(R.string.order_done_restored, "restore|${order.id}") { bearer, key ->
+        container.operationsApi.updateOrder(com.example.data.remote.AdminOrderRequestDto("restore", order.id), bearer, key)
+    }
+
     fun outcomeShown() {
         _outcome.value = null
     }

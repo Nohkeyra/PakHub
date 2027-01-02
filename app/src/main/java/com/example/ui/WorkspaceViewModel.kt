@@ -107,6 +107,9 @@ class WorkspaceViewModel(
     private val _ordersState = MutableStateFlow<LiveDataState<List<OrderRecord>>>(LiveDataState.Loading)
     val ordersState: StateFlow<LiveDataState<List<OrderRecord>>> = _ordersState.asStateFlow()
 
+    private val _deletedOrders = MutableStateFlow<List<OrderRecord>>(emptyList())
+    val deletedOrders: StateFlow<List<OrderRecord>> = _deletedOrders.asStateFlow()
+
     private val _presetsState = MutableStateFlow<LiveDataState<List<CompanyPresetRecord>>>(LiveDataState.Loading)
     val presetsState: StateFlow<LiveDataState<List<CompanyPresetRecord>>> = _presetsState.asStateFlow()
 
@@ -186,6 +189,7 @@ class WorkspaceViewModel(
         lastPdfRequest = null
         _reviewingAdviceId.value = null
         _ordersState.value = LiveDataState.Loading
+        _deletedOrders.value = emptyList()
         _presetsState.value = LiveDataState.Loading
         _profileState.value = LiveDataState.Ready(null)
         _paymentAdviceState.value = LiveDataState.Ready(emptyList())
@@ -214,11 +218,13 @@ class WorkspaceViewModel(
         _actionFeedback.value = null
 
         _ordersState.value = LiveDataState.Loading
+        _deletedOrders.value = emptyList()
         _presetsState.value = LiveDataState.Loading
         _profileState.value = LiveDataState.Loading
 
         ordersJob = viewModelScope.launch {
             orderRepository.observeOrders(uid = uid, isAdmin = isAdmin).collect { result ->
+                if (result is OrderStreamResult.Success) _deletedOrders.value = result.deleted
                 _ordersState.value = when (result) {
                     is OrderStreamResult.Success -> LiveDataState.Ready(result.orders)
                     is OrderStreamResult.Failure -> LiveDataState.Error(

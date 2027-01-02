@@ -10,8 +10,8 @@ plugins {
   alias(libs.plugins.firebase.crashlytics)
 }
 
-val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 61
-val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.42.0"
+val appVersionCode = providers.gradleProperty("appVersionCode").orNull?.toIntOrNull() ?: 62
+val appVersionName = providers.gradleProperty("appVersionName").orNull ?: "1.43.0"
 require(appVersionCode in 1..2_100_000_000) { "Invalid appVersionCode: $appVersionCode" }
 require(Regex("[0-9]+[.][0-9]+[.][0-9]+").matches(appVersionName)) { "Invalid appVersionName: $appVersionName" }
 

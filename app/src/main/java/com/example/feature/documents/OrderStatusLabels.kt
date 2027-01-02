@@ -9,6 +9,7 @@ import com.example.core.designsystem.StatusTone
 import com.example.core.designsystem.StatusWord
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import com.example.domain.model.isRemovedByRestaurant
 
 @StringRes
 fun OrderStatus.labelResId(): Int = when (this) {
@@ -34,4 +35,8 @@ fun OrderStatus.tone(): StatusTone = when (this) {
 
 @Composable
 fun OrderStatusWord(order: OrderRecord, modifier: Modifier = Modifier) =
-    StatusWord(stringResource(order.status.labelResId()), order.status.tone(), modifier)
+    if (order.isRemovedByRestaurant) {
+        StatusWord(stringResource(R.string.status_order_removed), StatusTone.URGENT, modifier)
+    } else {
+        StatusWord(stringResource(order.status.labelResId()), order.status.tone(), modifier)
+    }

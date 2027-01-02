@@ -68,7 +68,9 @@
     <string name="menu_admin_delete_body">It disappears from the menu of every customer. To hide it for a while, switch it off instead.</string>
     <string name="calendar_previous">Previous month</string>
     <string name="calendar_next">Next month</string>
-    <string name="calendar_no_booking">No bookings</string>
+    <string name="calendar_no_booking">Free</string>
+    <string name="calendar_booked">Has bookings</string>
+    <string name="calendar_day_state">%1$s, %2$s</string>
     <plurals name="calendar_bookings">
         <item quantity="one">%1$d booking · %2$d pax</item>
         <item quantity="other">%1$d bookings · %2$d pax</item>
@@ -176,7 +178,7 @@
     <string name="order_hide">Hide from my list</string>
     <string name="order_hide_body">The restaurant keeps its own record.</string>
     <string name="order_delete">Delete order</string>
-    <string name="order_delete_body">%1$s disappears from the admin list. Billed orders stay in the records.</string>
+    <string name="order_delete_body">%1$s leaves the list. You can bring it back under More, Deleted orders.</string>
     <string name="reject_title">Why reject this order?</string>
     <string name="reject_full">Fully booked on that date</string>
     <string name="reject_date">Cannot meet the date or time</string>
@@ -538,4 +540,14 @@
     <string name="pricing_hint_set">Set with drink %1$s</string>
     <string name="pricing_hint_menu">Menu price %1$s</string>
     <string name="pricing_market">Market %1$d: %2$s–%3$s</string>
+    <string name="error_invoice_unpaid">This invoice is not paid yet. Mark it paid, or cancel the order, before deleting it.</string>
+    <string name="deleted_title">Deleted orders</string>
+    <string name="deleted_restore">Restore</string>
+    <string name="deleted_empty">No deleted orders</string>
+    <string name="order_done_restored">Order restored</string>
+    <string name="status_order_removed">Removed</string>
+    <string name="order_removed_note">The restaurant removed this order. Ask them if you still need it.</string>
+    <string name="sheet_group_delivery">Delivery</string>
+    <string name="sheet_group_billing">Invoice &amp; payment</string>
+    <string name="sheet_group_order">Order</string>
 </resources>

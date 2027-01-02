@@ -17,6 +17,7 @@ import com.example.WawasanApplication
 import com.example.core.localization.localized
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import com.example.domain.model.isRemovedByRestaurant
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -128,6 +129,7 @@ class EventReminderWorker(
         ): List<OrderRecord> = orders.filter { order ->
             order.eventDateKey == tomorrowDateKey &&
                 order.status in ACTIVE_STATUSES &&
+                !order.isRemovedByRestaurant &&
                 reminderKey(order) !in alreadyReminded
         }
 

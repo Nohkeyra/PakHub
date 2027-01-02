@@ -36,6 +36,7 @@ import com.example.R
 import com.example.core.designsystem.WawasanMotion
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
+import com.example.domain.model.isRemovedByRestaurant
 import com.example.ui.theme.WawasanTheme
 
 private const val ON_THE_WAY = 4
@@ -48,7 +49,7 @@ private val GAP = 4.dp
 
 /** Steps already reached, out of: received, confirmed, invoiced, on the way, done. Null when the order was stopped. */
 fun orderProgress(order: OrderRecord): Int? = when {
-    order.status in setOf(OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.CANCEL_REQUESTED) -> null
+    order.status in setOf(OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.CANCEL_REQUESTED) || order.isRemovedByRestaurant -> null
     order.status == OrderStatus.COMPLETED || order.effectiveDeliveryStage == "delivered" -> 5
     order.effectiveDeliveryStage == "on_the_way" -> 4
     order.hasIssuedInvoice -> 3

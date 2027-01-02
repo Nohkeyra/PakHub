@@ -56,7 +56,8 @@ data class NoteConflict(val date: String, val theirs: String, val mine: String)
  */
 class CalendarViewModel(
     private val uid: String,
-    isAdmin: Boolean,
+    /** Notes are kept for the restaurant. Customers are not shown any, as in Pu. */
+    private val isAdmin: Boolean,
     private val server: CalendarServer,
     private val draftStore: NoteDraftStore,
     private val now: () -> Long = System::currentTimeMillis,
@@ -109,11 +110,9 @@ class CalendarViewModel(
             val version = listVersion
             _state.update { it.copy(isLoading = true, error = null, notesError = null) }
             val sessions = server.sessions(month)
-            val notes = server.notes(month)
-            if (notes is AdminActionResult.Success) {
-                loadedAt = now()
-                if (version == listVersion) showNotes(month, notes.value)
-            }
+            val notes = if (isAdmin) server.notes(month) else null
+            if (notes is AdminActionResult.Success && version == listVersion) showNotes(month, notes.value)
+            if ((notes ?: sessions) is AdminActionResult.Success) loadedAt = now()
             _state.update {
                 it.copy(
                     isLoading = false,

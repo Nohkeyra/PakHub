@@ -108,8 +108,10 @@ import com.example.domain.model.CancelBlock
 import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.OrderStep
+import com.example.domain.model.canHideOwn
 import com.example.domain.model.cancelBlock
 import com.example.domain.model.formatMyr
+import com.example.domain.model.isRemovedByRestaurant
 import com.example.domain.model.nextStep
 import com.example.feature.billing.mealLabel
 import com.example.feature.booking.FinanceAccepted
@@ -268,7 +270,7 @@ internal fun OrderSheet(
                     ),
                 )
             }
-            if (order.status == OrderStatus.PENDING) {
+            if (order.status == OrderStatus.PENDING && !order.isRemovedByRestaurant) {
                 add(
                     SheetAction(
                         Icons.Outlined.Edit, stringResource(R.string.sheet_edit), "order_edit",
@@ -276,7 +278,6 @@ internal fun OrderSheet(
                     ) { dialog = SheetDialog.EDIT },
                 )
             }
-            if (order.canUpdateDeliveryStage && next != OrderStep.TRACK) add(track)
             if (next != OrderStep.REORDER) add(reorder)
             // Too close to the event the button stays, and says to phone.
             if (order.cancelBlock().let { it == null || it == CancelBlock.TOO_LATE }) {
@@ -287,8 +288,7 @@ internal fun OrderSheet(
                     ),
                 )
             }
-            // The server removes an order from the customer's history only after billing.
-            if (order.status == OrderStatus.BILLED) {
+            if (order.canHideOwn) {
                 add(
                     SheetAction(
                         Icons.Outlined.VisibilityOff, stringResource(R.string.sheet_hide), "order_hide",
@@ -299,16 +299,13 @@ internal fun OrderSheet(
         }
     }
 
-    val more = buildList {
-        add(
-            SheetAction(
-                Icons.AutoMirrored.Outlined.Send, stringResource(R.string.message_title), "order_message", changesOrder = false,
-            ) { run { extras.onMessage(order) } },
-        )
+    val delivery = buildList {
         if (order.canUpdateDeliveryStage) {
             if (next != OrderStep.ON_THE_WAY && !order.isOnTheWay) add(onTheWay)
             if (next != OrderStep.DELIVERED || page == SheetPage.MORE) add(delivered)
         }
+    }
+    val billing = buildList {
         if (order.canTogglePayment && next != OrderStep.MARK_PAID) add(payment)
         if (order.canEmailIssuedInvoice) {
             add(
@@ -340,14 +337,29 @@ internal fun OrderSheet(
                 ),
             )
         }
+    }
+    val ofOrder = buildList {
+        add(
+            SheetAction(
+                Icons.AutoMirrored.Outlined.Send, stringResource(R.string.message_title), "order_message", changesOrder = false,
+            ) { run { extras.onMessage(order) } },
+        )
         add(reorder)
         if (order.allowedQuickStatusTransitions.isNotEmpty()) add(status)
-        add(
-            SheetAction(Icons.Outlined.DeleteOutline, stringResource(R.string.order_delete), "order_delete", isDanger = true) {
-                dialog = SheetDialog.DELETE
-            },
-        )
+        // A debt stays on the list until it is paid or cancelled.
+        if (!order.isUnpaidInvoice) {
+            add(
+                SheetAction(Icons.Outlined.DeleteOutline, stringResource(R.string.order_delete), "order_delete", isDanger = true) {
+                    dialog = SheetDialog.DELETE
+                },
+            )
+        }
     }
+    val more = listOf(
+        R.string.sheet_group_delivery to delivery,
+        R.string.sheet_group_billing to billing,
+        R.string.sheet_group_order to ofOrder,
+    ).filter { (_, actions) -> actions.isNotEmpty() }
 
     val primary = when (next) {
         OrderStep.DECIDE -> SheetAction(
@@ -402,7 +414,10 @@ internal fun OrderSheet(
                 }
                 SheetPage.MORE -> {
                     PageTitle(stringResource(R.string.sheet_more), order, goBack)
-                    more.forEach { ActionRow(it, isEnabled = !(isActionRunning && it.changesOrder)) }
+                    more.forEachIndexed { index, (name, actions) ->
+                        GroupName(stringResource(name), isFirst = index == 0)
+                        actions.forEach { ActionRow(it, isEnabled = !(isActionRunning && it.changesOrder)) }
+                    }
                 }
                 SheetPage.STATUS -> {
                     PageTitle(stringResource(R.string.sheet_status), order, goBack)
@@ -499,7 +514,7 @@ private fun OrderSummary(
             color = if (hasPrice) MaterialTheme.colorScheme.onSurface else muted,
             modifier = Modifier.alignByBaseline(),
         )
-        if (order.hasIssuedInvoice) {
+        if (order.hasIssuedInvoice && !order.isRemovedByRestaurant) {
             Text(
                 stringResource(if (order.isPaid) R.string.documents_badge_paid else R.string.documents_badge_unpaid),
                 style = MaterialTheme.typography.bodyMedium,
@@ -662,6 +677,7 @@ private fun endedText(order: OrderRecord): String? {
     val charge = order.cancellationCharge?.takeIf { it > 0.0 }
     val reason = RejectionReason.entries.firstOrNull { it.code == order.rejectionReasonCode }
     return when {
+        order.isRemovedByRestaurant -> stringResource(R.string.order_removed_note)
         order.status == OrderStatus.CANCELLED && charge != null -> stringResource(R.string.order_cancellation_charge, formatMyr(charge))
         order.status == OrderStatus.REJECTED && reason != null -> stringResource(R.string.order_rejection_reason, stringResource(reason.labelResId()))
         else -> null
@@ -802,6 +818,14 @@ private fun PageTitle(title: String, order: OrderRecord, onBack: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun GroupName(text: String, isFirst: Boolean) = Text(
+    text,
+    style = MaterialTheme.typography.labelLarge,
+    color = WawasanTheme.colors.textMuted,
+    modifier = Modifier.padding(top = if (isFirst) 8.dp else 16.dp, bottom = 4.dp).semantics { heading() },
+)
 
 @Composable
 private fun ActionRow(action: SheetAction, isEnabled: Boolean) {
