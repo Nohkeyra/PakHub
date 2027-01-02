@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Storefront
@@ -172,7 +172,7 @@ private fun Facts(draft: BookingDraft, invoiceTo: String, onEditStep: ((Int) -> 
     )
     if (draft.notes.isNotBlank()) {
         Fact(
-            icon = Icons.Outlined.Notes,
+            icon = Icons.AutoMirrored.Outlined.Notes,
             title = stringResource(R.string.booking_notes),
             details = listOf(draft.notes),
             editLabel = stringResource(R.string.booking_notes),

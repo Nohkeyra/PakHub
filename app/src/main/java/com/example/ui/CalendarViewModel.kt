@@ -179,7 +179,7 @@ class CalendarViewModel(
         val isGone = result is AdminActionResult.Success ||
             (result as AdminActionResult.Failure).kind == FailureKind.NOT_FOUND ||
             result.mayBeDone && isOnServer(note.date) { it.textOf(note.id) == null }
-        if (isGone) deleted(note) else failed(note.date, result as AdminActionResult.Failure)
+        if (isGone) deleted(note) else failed(note.date, result)
     }
 
     /** The own words replace the ones just shown. If they changed again meanwhile, the question comes again. */
@@ -254,7 +254,7 @@ class CalendarViewModel(
 
     private fun setDraft(date: String, draft: NoteDraft?) {
         val isEmpty = draft == null || draft.text.isBlank() && draft.base.isNullOrBlank()
-        _state.update { it.copy(drafts = if (isEmpty) it.drafts - date else it.drafts + (date to draft!!)) }
+        _state.update { it.copy(drafts = if (isEmpty) it.drafts - date else it.drafts + (date to draft)) }
         draftStore.save(uid, SavedNotes(_state.value.drafts))
     }
 

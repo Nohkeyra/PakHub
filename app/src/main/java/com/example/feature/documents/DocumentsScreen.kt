@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PictureAsPdf
@@ -277,7 +277,7 @@ fun DocumentsScreen(
                             items(orders, key = { it.id }) { order ->
                                 SwipeActions(
                                     toRight = if (isAdmin && order.canEmailIssuedInvoice) {
-                                        SwipeAction(Icons.Outlined.Chat, "WhatsApp") {
+                                        SwipeAction(Icons.AutoMirrored.Outlined.Chat, "WhatsApp") {
                                             if (!isActionRunning) whatsappOrder = order
                                         }
                                     } else {

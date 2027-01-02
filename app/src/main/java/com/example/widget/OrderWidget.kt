@@ -234,7 +234,7 @@ internal fun WidgetScreen(
     val content = view.content
     val isAllowed = content is WidgetContent.Orders && (kind == WidgetKind.UPCOMING || content.isAdmin)
     val list = if (isAllowed) {
-        widgetList(context, kind, (content as WidgetContent.Orders).orders, today, view.isPrivate, look, LocalSize.current.width < SHORT_TITLE)
+        widgetList(context, kind, content.orders, today, view.isPrivate, look, LocalSize.current.width < SHORT_TITLE)
     } else {
         null
     }

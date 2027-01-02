@@ -41,7 +41,7 @@ class RouteRepository(private val api: WawasanApiService) {
         route?.geometry?.coordinates
             ?.mapNotNull { if (it.size >= 2) point(it[1], it[0]) else null }
             ?.takeIf { it.size > 1 }
-            ?.let { Road(it, route.duration, body?.provider == "openrouteservice") }
+            ?.let { Road(it, route.duration, body.provider == "openrouteservice") }
     }
 
     private fun point(latitude: Double, longitude: Double) =
