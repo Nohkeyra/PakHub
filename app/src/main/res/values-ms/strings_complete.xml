@@ -520,4 +520,7 @@
     <plurals name="debts_days">
         <item quantity="other">%1$d hari</item>
     </plurals>
+    <string name="pricing_hint_last">Harga lepas %1$s · %2$s</string>
+    <string name="pricing_hint_menu">Harga menu %1$s</string>
+    <string name="pricing_market">Pasaran %1$d: %2$s–%3$s</string>
 </resources>

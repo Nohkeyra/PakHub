@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -190,6 +191,25 @@ class ScreensTest {
         eventDateRaw = "2027-01-06", time = "12:30", quantity = 60, meals = listOf("breakfast", "lunch"),
         preparationType = "buffet", serviceChargeRate = 10.0, quoteNo = "QT270001", status = OrderStatus.PENDING, rawStatus = "pending",
     )
+
+    @Test
+    fun `the last price of the client fills in with one press`() {
+        val now = order.copy(preparationType = "meal_box", menuByMeal = mapOf("breakfast" to "Nasi Lemak Biasa, Kuih Lapis", "lunch" to "Nasi Campur"))
+        val past = now.copy(id = "b", eventDateRaw = "2026-12-12", status = OrderStatus.BILLED, rawStatus = "billed", prices = mapOf("breakfast" to 9.0))
+        val menu = listOf(com.example.domain.booking.MenuDish("nc", nameBm = "Nasi Campur", price = 12.0, category = "lunch"))
+        for ((theme, suffix) in listOf(AppThemeMode.DARK to "gelap")) {
+            show(theme) { PricingScreen(now, PricingUiState(), onSubmit = {}, onBack = {}, orders = listOf(now, past), menu = menu) }
+            save("64-cadangan-harga-$suffix")
+        }
+        compose.onNodeWithTag("price_hint_breakfast").performClick()
+        compose.onNodeWithTag("price_hint_lunch").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("price_hint_breakfast").assertDoesNotExist()
+        compose.onNodeWithTag("price_breakfast").assert(hasText("9"))
+        compose.onNodeWithTag("price_lunch").assert(hasText("12"))
+        compose.onNodeWithTag("pricing_submit").assertIsEnabled()
+        save("64A-cadangan-diambil-gelap")
+    }
 
     @Test
     fun pricing() {

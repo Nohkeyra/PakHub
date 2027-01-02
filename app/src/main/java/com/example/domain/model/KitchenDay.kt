@@ -45,6 +45,14 @@ data class KitchenDay(
             return KitchenDay(accepted, meals, day.size - accepted.size)
         }
 
+        /** The dishes of one meal of an order as they were written, "Kuih Muih Campur (4 pcs per pax)". */
+        fun dishesOf(order: OrderRecord, meal: String): List<String> {
+            val lines = linesOf(order)
+            // An order without meals has one price for everything.
+            val own = if (order.meals.isEmpty()) lines else lines.filter { it.meal == mealKey(meal) }
+            return own.map { DishPcs.nameWith(it.name, it.pcs) }.distinct()
+        }
+
         private class Line(val meal: String, val name: String, val pcs: Int?, val portions: Int)
 
         private fun linesOf(order: OrderRecord): List<Line> {
@@ -62,17 +70,18 @@ data class KitchenDay(
             text.split(" | ").map { it.trim() }.filter { it.isNotBlank() }.flatMap { section ->
                 val label = section.substringBefore(": ", "").trim().lowercase()
                 val body = section.substringAfter(": ").trim()
-                val at = order.meals.firstOrNull { same(it) == SECTION_MEAL[label] } ?: meal
+                val at = order.meals.firstOrNull { mealKey(it) == SECTION_MEAL[label] } ?: meal
                 val portions = order.paxByMeal[at] ?: order.quantity
                 // The customer's own words are not taken apart: a comma there does not always part two dishes.
                 val isList = label in SECTIONS || label.isEmpty() && !BookingPolicy.isEmptyMenuTitle(section)
                 val names = if (isList) body.split(", ") else listOf(if (label == OTHER) body else section)
                 names.map { it.trim() }.filter { it.isNotBlank() }.map { name ->
                     val (dish, pcs) = DishPcs.split(name)
-                    Line(same(at), dish, pcs, portions)
+                    Line(mealKey(at), dish, pcs, portions)
                 }
             }
 
-        private fun same(meal: String): String = if (meal == "hi_tea_break" || meal == "tea_break") "hi_tea" else meal
+        /** The two names of tea are one meal. */
+        fun mealKey(meal: String): String = if (meal == "hi_tea_break" || meal == "tea_break") "hi_tea" else meal
     }
 }

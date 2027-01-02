@@ -534,4 +534,7 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="pricing_hint_last">Last price %1$s · %2$s</string>
+    <string name="pricing_hint_menu">Menu price %1$s</string>
+    <string name="pricing_market">Market %1$d: %2$s–%3$s</string>
 </resources>
