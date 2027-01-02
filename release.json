@@ -2,18 +2,10 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Customer home: unpaid invoices, with a button to send the receipt",
-      "Restaurant: kitchen list for today and tomorrow, to share",
-      "Restaurant: unpaid invoices by company",
-      "Restaurant: approve a new order with one button",
-      "Documents: the filters are now one list beside the search"
+      "Restaurant: the price screen suggests the last price of the same client and dishes"
     ],
     "ms": [
-      "Utama pelanggan: invois belum bayar, dengan butang hantar resit",
-      "Restoran: senarai dapur hari ini dan esok, boleh dikongsi",
-      "Restoran: invois belum dibayar ikut syarikat",
-      "Restoran: luluskan tempahan baharu dengan satu butang",
-      "Dokumen: penapis kini satu senarai di sebelah carian"
+      "Restoran: skrin harga mencadangkan harga lepas bagi pelanggan dan hidangan yang sama"
     ]
   }
 }

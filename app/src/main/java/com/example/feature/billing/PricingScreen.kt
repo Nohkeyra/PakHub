@@ -17,9 +17,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +48,7 @@ import com.example.core.designsystem.WawasanField
 import com.example.core.designsystem.WawasanSegments
 import com.example.core.designsystem.WawasanSurfaceCard
 import com.example.core.designsystem.failureText
+import com.example.core.designsystem.flushStart
 import com.example.core.designsystem.gleam
 import com.example.core.designsystem.isEnglish
 import com.example.core.time.SHORT_DAY
@@ -53,7 +56,10 @@ import com.example.core.time.formatDay
 import com.example.domain.billing.FinanceEmail
 import com.example.domain.billing.OrderPricing
 import com.example.domain.billing.OrderQuote
+import com.example.domain.billing.PriceHint
+import com.example.domain.billing.PriceHints
 import com.example.domain.billing.formatCents
+import com.example.domain.booking.MenuDish
 import com.example.domain.model.OrderRecord
 import com.example.feature.more.BusyButton
 import com.example.feature.more.ToolMessage
@@ -73,6 +79,9 @@ fun PricingScreen(
     state: PricingUiState,
     onSubmit: (PricingInput) -> Unit,
     onBack: () -> Unit,
+    /** All orders and the menu, to suggest a price from. */
+    orders: List<OrderRecord> = emptyList(),
+    menu: List<MenuDish> = emptyList(),
 ) {
     val english = isEnglish()
     val meals = OrderPricing.mealsOf(order)
@@ -89,6 +98,7 @@ fun PricingScreen(
     var rememberClient by rememberSaveable(order.id) { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
 
+    val hints = remember(order, orders, menu) { meals.associateWith { PriceHints.of(order, it, orders, menu) } }
     val usualMode = OrderPricing.matchText(order.to) in state.consolidatedClients
     val consolidated = !order.hasOwnInvoice &&
         (chosenMode ?: if (order.billingMode.isNotBlank()) order.billingMode == "consolidated" else usualMode)
@@ -124,13 +134,21 @@ fun PricingScreen(
         item {
             AmountCard(stringResource(R.string.pricing_each)) {
                 meals.forEach { meal ->
-                    AmountRow(
-                        label = stringResource(mealLabel(meal)),
-                        hint = stringResource(R.string.pricing_per_pax, OrderPricing.paxOf(order, meal)),
-                        value = prices[meal].orEmpty(),
-                        onChange = { text -> prices = prices + (meal to text) },
-                        tag = "price_$meal",
-                    )
+                    Column {
+                        AmountRow(
+                            label = stringResource(mealLabel(meal)),
+                            hint = stringResource(R.string.pricing_per_pax, OrderPricing.paxOf(order, meal)),
+                            value = prices[meal].orEmpty(),
+                            onChange = { text -> prices = prices + (meal to text) },
+                            tag = "price_$meal",
+                        )
+                        PriceHelp(
+                            hint = hints[meal]?.takeIf { it.cents != OrderPricing.parseHundredths(prices[meal].orEmpty()) },
+                            market = PriceHints.market(order, meal),
+                            onTake = { cents -> prices = prices + (meal to amountText(cents / 100.0)) },
+                            tag = "price_hint_$meal",
+                        )
+                    }
                 }
             }
         }
@@ -224,6 +242,33 @@ private fun AmountRow(label: String, hint: String, value: String, onChange: (Str
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             textStyle = figure(FigureSize.MEDIUM).copy(textAlign = TextAlign.End),
             modifier = Modifier.width(144.dp).testTag(tag).semantics { contentDescription = "$label, $hint" },
+        )
+    }
+}
+
+/** One press fills the price in. What others ask stands beside it only to compare, in small letters. */
+@Composable
+private fun PriceHelp(hint: PriceHint?, market: LongRange?, onTake: (Long) -> Unit, tag: String) {
+    if (hint != null) {
+        val price = formatCents(hint.cents)
+        TextButton(onClick = { onTake(hint.cents) }, modifier = Modifier.flushStart().testTag(tag)) {
+            Text(
+                when (hint) {
+                    is PriceHint.Last -> stringResource(R.string.pricing_hint_last, price, formatDay(hint.date, SHORT_DAY, isEnglish()))
+                    is PriceHint.RiceSet -> stringResource(R.string.pricing_hint_set, price)
+                    is PriceHint.Menu -> stringResource(R.string.pricing_hint_menu, price)
+                },
+            )
+        }
+    }
+    if (market != null) {
+        Text(
+            stringResource(
+                R.string.pricing_market, PriceHints.MARKET_YEAR, formatCents(market.first), formatCents(market.last).removePrefix("RM "),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = WawasanTheme.colors.textMuted,
+            modifier = Modifier.padding(top = if (hint == null) 4.dp else 0.dp),
         )
     }
 }

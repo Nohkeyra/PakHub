@@ -737,7 +737,10 @@ fun WawasanAppShell(
                                         goBack()
                                     }
                                 }
-                                PricingScreen(order, state, onSubmit = { model.submit(order, it) }, onBack = goBack)
+                                PricingScreen(
+                                    order, state, onSubmit = { model.submit(order, it) }, onBack = goBack,
+                                    orders = orders, menu = bookingState.menu,
+                                )
                             }
                         
                             }
