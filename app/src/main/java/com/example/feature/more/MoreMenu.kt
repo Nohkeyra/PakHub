@@ -33,6 +33,7 @@ fun MoreMenu(
     onPaymentAdvice: () -> Unit,
     onClients: () -> Unit,
     onMenuAdmin: () -> Unit,
+    onDeletedOrders: () -> Unit,
     onExport: () -> Unit,
     onDiagnostics: () -> Unit,
     onSettings: () -> Unit,
@@ -51,6 +52,7 @@ fun MoreMenu(
                 add(R.string.more_payment_advice to onPaymentAdvice)
                 add(R.string.nav_clients to onClients)
                 add(R.string.menu_admin_title to onMenuAdmin)
+                add(R.string.deleted_title to onDeletedOrders)
                 add(R.string.more_export to onExport)
                 add(R.string.diagnostics_title to onDiagnostics)
             }

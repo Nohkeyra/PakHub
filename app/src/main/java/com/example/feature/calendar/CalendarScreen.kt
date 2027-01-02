@@ -70,10 +70,11 @@ import com.example.core.time.rememberToday
 import com.example.data.repository.AdminActionResult
 import com.example.data.repository.FailureKind
 import com.example.data.remote.CalendarNoteDto
-import com.example.data.remote.SessionCountDto
 import com.example.domain.booking.BookingPolicy
+import com.example.domain.calendar.MealBooking
+import com.example.domain.calendar.mealBookings
 import com.example.domain.model.OrderRecord
-import com.example.domain.model.OrderStatus
+import com.example.domain.model.isRemovedByRestaurant
 import com.example.feature.booking.BookingTextField
 import com.example.feature.documents.OrderDocumentCard
 import com.example.feature.more.ToolMessage
@@ -98,6 +99,7 @@ class NoteActions(
 
 @Composable
 fun CalendarScreen(
+    isAdmin: Boolean,
     state: CalendarUiState,
     orders: List<OrderRecord>,
     /** The server keeps one note per person and day under this name. */
@@ -112,8 +114,9 @@ fun CalendarScreen(
     today: String = rememberToday(),
 ) {
     val active = remember(orders) {
-        orders.filter { it.status != OrderStatus.CANCELLED && it.status != OrderStatus.REJECTED }.groupBy { it.eventDateKey }
+        orders.filter { !it.isStopped && !it.isRemovedByRestaurant }.groupBy { it.eventDateKey }
     }
+    val isBooked = { day: String -> !active[day].isNullOrEmpty() || state.sessions[day].orEmpty().values.any { it.count > 0 } }
     val date = state.selectedDate
     val holiday = BookingPolicy.holiday(date)
 
@@ -145,7 +148,7 @@ fun CalendarScreen(
                 if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             item {
-                MonthGrid(state, today, english, orderCount = { active[it].orEmpty().size }, onSelect = onSelect)
+                MonthGrid(state, today, english, bookings = { day -> if (isAdmin) active[day]?.size else null }, isBooked = isBooked, onSelect = onSelect)
             }
             state.error?.let { error ->
                 item {
@@ -153,9 +156,8 @@ fun CalendarScreen(
                 }
             }
             item {
-                val sessions = state.sessions[date].orEmpty()
-                val pax = sessions.values.sumOf { it.pax }
-                val isFree = sessions.values.all { it.count == 0 }
+                // Customers read only whether the day is taken; how much is the restaurant's business.
+                val meals = if (isAdmin) mealBookings(active[date].orEmpty()) else emptyMap()
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.padding(top = 8.dp)) {
                         Text(
@@ -164,15 +166,21 @@ fun CalendarScreen(
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f).alignByBaseline().semantics { heading() },
                         )
-                        if (!isFree) {
+                        if (meals.isNotEmpty()) {
                             Text(
-                                stringResource(R.string.documents_detail_pax_format, pax),
+                                stringResource(R.string.documents_detail_pax_format, meals.values.sumOf { it.pax }),
                                 style = figure(FigureSize.SMALL),
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.alignByBaseline(),
                             )
-                        } else if (state.error == null && active[date].isNullOrEmpty()) {
-                            // Without an answer from the server, or beside an order of this day, it would be untrue.
+                        } else if (isBooked(date)) {
+                            Text(
+                                stringResource(R.string.calendar_booked),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.alignByBaseline(),
+                            )
+                        } else if (state.error == null) {
+                            // Without an answer from the server it would be untrue.
                             Text(
                                 stringResource(R.string.calendar_no_booking),
                                 color = WawasanTheme.colors.textMuted,
@@ -183,11 +191,11 @@ fun CalendarScreen(
                     if (holiday != null) {
                         ToolMessage(stringResource(R.string.booking_holiday, if (english) holiday.nameEn else holiday.nameBm))
                     }
-                    if (!isFree) {
+                    if (meals.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             DAY_PARTS.forEach { part ->
                                 val first = active[date].orEmpty().filter { it.meals.singleOrNull() == part.meal && it.time.isNotBlank() }.minOfOrNull { it.time }
-                                MealLine(first ?: part.start, stringResource(part.label), sessions[part.meal])
+                                MealLine(first ?: part.start, stringResource(part.label), meals[part.meal])
                             }
                         }
                     }
@@ -196,8 +204,10 @@ fun CalendarScreen(
             items(active[date].orEmpty(), key = { it.id }) { order ->
                 OrderDocumentCard(order = order, onClick = { onOpenOrder(order) })
             }
-            item(key = "note_$date") {
-                DayNotes(state, ownNoteId, noteActions, onRetry)
+            if (isAdmin) {
+                item(key = "note_$date") {
+                    DayNotes(state, ownNoteId, noteActions, onRetry)
+                }
             }
         }
         if (date in today..BookingPolicy.LAST_DATE) {
@@ -337,7 +347,7 @@ private fun noteFailureText(failure: AdminActionResult.Failure): String = when (
 }
 
 @Composable
-private fun MealLine(time: String, meal: String, bookings: SessionCountDto?) {
+private fun MealLine(time: String, meal: String, bookings: MealBooking?) {
     val count = bookings?.count ?: 0
     val isBusy = count > 0
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -377,7 +387,9 @@ private fun MonthGrid(
     state: CalendarUiState,
     today: String,
     english: Boolean,
-    orderCount: (String) -> Int,
+    /** Null where only [isBooked] may be told. */
+    bookings: (String) -> Int?,
+    isBooked: (String) -> Boolean,
     onSelect: (String) -> Unit,
 ) {
     val days = if (english) listOf("M", "T", "W", "T", "F", "S", "S") else listOf("I", "S", "R", "K", "J", "S", "A")
@@ -400,15 +412,21 @@ private fun MonthGrid(
                         Box(modifier = Modifier.weight(1f))
                     } else {
                         val date = state.month.dateKey(day)
-                        val bookings = state.sessions[date].orEmpty().values.sumOf { it.count }
-                        val label = pluralStringResource(R.plurals.calendar_day_label, bookings, formatDay(date, "d MMMM yyyy", english), bookings)
+                        val name = formatDay(date, "d MMMM yyyy", english)
+                        val count = bookings(date)
+                        val label = if (count != null) {
+                            pluralStringResource(R.plurals.calendar_day_label, count, name, count)
+                        } else {
+                            val word = if (isBooked(date)) R.string.calendar_booked else R.string.calendar_no_booking
+                            stringResource(R.string.calendar_day_state, name, stringResource(word))
+                        }
                         DayCell(
                             day = day,
                             label = label,
                             isSelected = date == state.selectedDate,
                             isToday = date == today,
                             isRestricted = BookingPolicy.isRestrictedDay(date),
-                            dots = maxOf(bookings, orderCount(date)).coerceAtMost(MOST_DOTS),
+                            dots = count?.coerceAtMost(MOST_DOTS) ?: if (isBooked(date)) 1 else 0,
                             onClick = { onSelect(date) },
                             modifier = Modifier.weight(1f),
                         )

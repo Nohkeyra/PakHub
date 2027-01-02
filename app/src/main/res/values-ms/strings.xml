@@ -29,7 +29,7 @@
     <string name="auth_google_button">Teruskan dengan Google</string>
     <string name="auth_signing_in">Sedang log masuk…</string>
     <string name="auth_error_generic">Tidak dapat log masuk dengan Google. Cuba lagi.</string>
-    <string name="auth_role_verifying">Mengesahkan peranan…</string>
+    <string name="auth_role_verifying">Menyemak akaun…</string>
     <string name="auth_role_admin">Admin disahkan</string>
     <string name="auth_role_member">Akaun ahli</string>
     <string name="auth_role_unreachable">Tidak dapat disemak</string>
@@ -223,7 +223,7 @@
     <string name="settings_storage_clear">Kosongkan</string>
     <string name="settings_section_account">Akaun log masuk</string>
     <string name="settings_section_appearance">Paparan dan bahasa</string>
-    <string name="settings_verify_role_button">Sahkan semula peranan</string>
+    <string name="settings_verify_role_button">Semak semula akaun</string>
 
     <!-- Lembaran tempahan -->
     <string name="sheet_no_price">Belum ada harga</string>

@@ -497,7 +497,7 @@ class ScreensTest {
             notes = listOf(CalendarNoteDto("admin_2027-01-06", "2027-01-06", "Admin", "Bawa meja tambahan")),
         )
         show {
-            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), { booked = it }, {}, {}, today = "2027-01-04")
+            CalendarScreen(true, state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), { booked = it }, {}, {}, today = "2027-01-04")
         }
         save("13-kalendar")
         compose.onNodeWithText("Tempah tarikh ini").performClick()
@@ -519,7 +519,7 @@ class ScreensTest {
             failures = mapOf("2027-01-07" to AdminActionResult.Failure("x", kind = FailureKind.UNCERTAIN)),
         )
         var state by mutableStateOf(changed)
-        show(theme) { CalendarScreen(state, emptyList(), "admin_2027-01-07", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04") }
+        show(theme) { CalendarScreen(true, state, emptyList(), "admin_2027-01-07", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04") }
         compose.onNodeWithTag("calendar_screen").performScrollToNode(hasTestTag("note_save"))
         save("13A-nota-belum-simpan$end")
         state = changed.copy(failures = emptyMap(), conflict = NoteConflict("2027-01-07", "Bawa meja bulat, 8 unit", "Bawa meja dan 2 pemanas"))
@@ -567,7 +567,7 @@ class ScreensTest {
             MoreScreen(
                 session = session, isSigningOut = false, signOutAllError = false, onReverifyRole = {},
                 onSignOutCurrentDevice = {}, onSignOutAllDevices = {}, onDismissSignOutAllError = {},
-                menu = { MoreMenu(false, {}, {}, {}, {}, {}, {}, {}, {}, {}) },
+                menu = { MoreMenu(false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) },
             )
         }
         save(picture)
@@ -576,7 +576,7 @@ class ScreensTest {
     @Test
     fun adminMoreMenuDoesNotExposeCustomerProfile() {
         show {
-            MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            MoreMenu(true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
         compose.onNodeWithText(compose.activity.getString(R.string.profile_title)).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.consolidated_title)).assertExists()
@@ -585,7 +585,7 @@ class ScreensTest {
     @Test
     fun customerMoreMenuKeepsCustomerProfile() {
         show {
-            MoreMenu(false, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            MoreMenu(false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
         compose.onNodeWithText(compose.activity.getString(R.string.profile_title)).assertExists()
     }
@@ -766,7 +766,7 @@ class ScreensTest {
             ),
         )
         show(AppThemeMode.LIGHT) {
-            CalendarScreen(state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04")
+            CalendarScreen(true, state, listOf(order), "admin_2027-01-06", false, {}, {}, NoteActions(), {}, {}, {}, today = "2027-01-04")
         }
         save("13-kalendar-cerah")
     }

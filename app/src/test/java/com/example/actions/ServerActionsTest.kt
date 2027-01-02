@@ -119,6 +119,7 @@ class ServerActionsTest {
         assertEquals(R.string.customer_cancel_too_late, failureTextRes(AdminActionResult.Failure("Too late", 409, code = "CANCEL_TOO_LATE")))
         assertEquals(R.string.error_reminded_already, failureTextRes(AdminActionResult.Failure("Sudah", 429, code = "REMINDED_ALREADY")))
         assertEquals(R.string.error_price_changed, failureTextRes(AdminActionResult.Failure("Changed", 409, code = "PRICE_CHANGED")))
+        assertEquals(R.string.error_invoice_unpaid, failureTextRes(AdminActionResult.Failure("Not paid", 409, code = "INVOICE_UNPAID")))
         val context = ApplicationProvider.getApplicationContext<Context>()
         listOf(R.string.error_offline, R.string.error_uncertain, R.string.error_server).forEach {
             assertFalse(context.getString(it).contains("HTTP"))

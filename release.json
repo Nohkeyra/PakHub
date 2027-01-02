@@ -2,10 +2,16 @@
   "minVersionCode": 0,
   "notes": {
     "en": [
-      "Restaurant: the price screen suggests the last price of the same client and dishes"
+      "Calendar: customers see only whether a day has bookings",
+      "An unpaid invoice can no longer be hidden or deleted",
+      "An order the restaurant removed now says so",
+      "Restaurant: deleted orders can be restored under More"
     ],
     "ms": [
-      "Restoran: skrin harga mencadangkan harga lepas bagi pelanggan dan hidangan yang sama"
+      "Kalendar: pelanggan hanya nampak sama ada hari itu ada tempahan",
+      "Invois belum dibayar tidak lagi boleh disorok atau dipadam",
+      "Tempahan yang dibuang restoran kini diberitahu",
+      "Restoran: tempahan dipadam boleh dipulihkan di Lagi"
     ]
   }
 }

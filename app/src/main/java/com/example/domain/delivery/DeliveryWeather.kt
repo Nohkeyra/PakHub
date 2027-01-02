@@ -1,6 +1,7 @@
 package com.example.domain.delivery
 
 import com.example.domain.model.OrderRecord
+import com.example.domain.model.isRemovedByRestaurant
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -34,7 +35,7 @@ data class DeliveryWeather(val sky: Sky, val temperature: Int?) {
 /** When the food must be there, or null when nothing is on its way any more: only then the weather matters. */
 val OrderRecord.arrivesAt: Long?
     get() {
-        if (isStopped || isPickup || effectiveDeliveryStage == "delivered" || eventDateKey.isBlank() || time.isBlank()) return null
+        if (isStopped || isRemovedByRestaurant || isPickup || effectiveDeliveryStage == "delivered" || eventDateKey.isBlank() || time.isBlank()) return null
         return try {
             SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT)
                 .apply { timeZone = TimeZone.getTimeZone("Asia/Kuala_Lumpur") }

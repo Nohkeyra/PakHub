@@ -66,7 +66,9 @@
     <string name="menu_admin_delete_body">Ia hilang daripada menu semua pelanggan. Untuk sembunyikan sementara, matikan suisnya sahaja.</string>
     <string name="calendar_previous">Bulan sebelum</string>
     <string name="calendar_next">Bulan seterusnya</string>
-    <string name="calendar_no_booking">Tiada tempahan</string>
+    <string name="calendar_no_booking">Kosong</string>
+    <string name="calendar_booked">Ada tempahan</string>
+    <string name="calendar_day_state">%1$s, %2$s</string>
     <plurals name="calendar_bookings">
         <item quantity="other">%1$d tempahan · %2$d pax</item>
     </plurals>
@@ -170,7 +172,7 @@
     <string name="order_hide">Sorok dari senarai saya</string>
     <string name="order_hide_body">Restoran tetap menyimpan rekodnya.</string>
     <string name="order_delete">Padam tempahan</string>
-    <string name="order_delete_body">%1$s akan hilang dari senarai admin. Tempahan yang sudah dibil kekal dalam rekod.</string>
+    <string name="order_delete_body">%1$s keluar dari senarai. Boleh dipulihkan di Lagi, Tempahan dipadam.</string>
     <string name="reject_title">Kenapa tolak tempahan ini?</string>
     <string name="reject_full">Slot penuh pada tarikh itu</string>
     <string name="reject_date">Tidak dapat penuhi tarikh atau masa</string>
@@ -524,4 +526,14 @@
     <string name="pricing_hint_set">Set dengan air %1$s</string>
     <string name="pricing_hint_menu">Harga menu %1$s</string>
     <string name="pricing_market">Pasaran %1$d: %2$s–%3$s</string>
+    <string name="error_invoice_unpaid">Invois ini belum dibayar. Tandakan dibayar atau batalkan tempahan dahulu sebelum memadam.</string>
+    <string name="deleted_title">Tempahan dipadam</string>
+    <string name="deleted_restore">Pulihkan</string>
+    <string name="deleted_empty">Tiada tempahan dipadam</string>
+    <string name="order_done_restored">Tempahan dipulihkan</string>
+    <string name="status_order_removed">Dibuang</string>
+    <string name="order_removed_note">Restoran telah membuang tempahan ini. Tanya restoran jika anda masih memerlukannya.</string>
+    <string name="sheet_group_delivery">Penghantaran</string>
+    <string name="sheet_group_billing">Invois &amp; bayaran</string>
+    <string name="sheet_group_order">Tempahan</string>
 </resources>

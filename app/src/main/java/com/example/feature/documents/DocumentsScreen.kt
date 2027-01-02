@@ -81,6 +81,7 @@ import com.example.domain.model.OrderRecord
 import com.example.domain.model.OrderStatus
 import com.example.domain.model.cancelBlock
 import com.example.domain.model.groupByPeriod
+import com.example.domain.model.isRemovedByRestaurant
 import com.example.ui.AdminFeedbackMessage
 import com.example.ui.theme.WawasanTheme
 import com.example.ui.theme.FigureSize
@@ -560,8 +561,9 @@ fun OrderDocumentCard(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     // A billed order says more with its payment.
-                    if (!order.hasIssuedInvoice || order.status != OrderStatus.BILLED) OrderStatusWord(order)
-                    if (order.hasIssuedInvoice) {
+                    val isRemoved = order.isRemovedByRestaurant
+                    if (isRemoved || !order.hasIssuedInvoice || order.status != OrderStatus.BILLED) OrderStatusWord(order)
+                    if (order.hasIssuedInvoice && !isRemoved) {
                         StatusWord(
                             stringResource(if (order.isPaid) R.string.documents_badge_paid else R.string.documents_badge_unpaid),
                             if (order.isPaid) StatusTone.GOOD else StatusTone.WARNING,

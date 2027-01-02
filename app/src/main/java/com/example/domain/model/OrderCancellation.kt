@@ -27,6 +27,7 @@ object OrderCancellation {
 
 /** Null when the customer may ask to cancel in the app. */
 fun OrderRecord.cancelBlock(now: Long = System.currentTimeMillis()): CancelBlock? {
+    if (isRemovedByRestaurant) return CancelBlock.STATUS
     if (status != OrderStatus.PENDING && status != OrderStatus.APPROVED && status != OrderStatus.BILLED) return CancelBlock.STATUS
     if (effectiveDeliveryStage.isNotBlank()) return CancelBlock.ON_THE_WAY
     // An order without a readable time starts with its day.

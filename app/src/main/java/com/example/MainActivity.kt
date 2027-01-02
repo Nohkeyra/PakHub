@@ -246,6 +246,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                         val bookingState by bookingViewModel.state.collectAsStateWithLifecycle()
                                         val ordersState by workspaceViewModel.ordersState.collectAsStateWithLifecycle()
+                                        val deletedOrders by workspaceViewModel.deletedOrders.collectAsStateWithLifecycle()
                                         val presetsState by workspaceViewModel.presetsState.collectAsStateWithLifecycle()
                                         val profileState by workspaceViewModel.profileState.collectAsStateWithLifecycle()
                                         val pdfViewerState by workspaceViewModel.pdfViewerState.collectAsStateWithLifecycle()
@@ -314,6 +315,7 @@ class MainActivity : ComponentActivity() {
                                             session = state.session,
                                             backendHealth = backendHealth,
                                             ordersState = ordersState,
+                                            deletedOrders = deletedOrders,
                                             presetsState = presetsState,
                                             profileState = profileState,
                                             bookingState = bookingState,

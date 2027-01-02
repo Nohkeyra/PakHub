@@ -75,6 +75,18 @@ class CalendarNotesTest {
         assertEquals("Meja", open().shown)
     }
 
+    @Test
+    fun `a customer has no notes here, so none are asked for`() {
+        server.note = "Nota pejabat"
+        val calendar = CalendarViewModel("u", isAdmin = false, server, phone, now = { clock }).also { settle() }
+        assertEquals(0, server.requests)
+        assertNull(calendar.state.value.notes)
+        // Coming back a moment later asks nothing again.
+        calendar.refresh()
+        settle()
+        assertEquals(1, server.sessionRequests)
+    }
+
     // No network
 
     @Test
@@ -363,6 +375,7 @@ class CalendarNotesTest {
         /** Another phone's note, which arrives after this one has read and before it writes. */
         var arrivesBeforeWrite: String? = null
         var requests = 0
+        var sessionRequests = 0
         var writes = 0
         var isDown = false
         var losesAnswers = false
@@ -370,8 +383,10 @@ class CalendarNotesTest {
         var holdsAnswers: CompletableDeferred<Unit>? = null
         var holdsNextList: CompletableDeferred<Unit>? = null
 
-        override suspend fun sessions(month: CalendarMonth) =
-            AdminActionResult.Success(emptyMap<String, Map<String, com.example.data.remote.SessionCountDto>>())
+        override suspend fun sessions(month: CalendarMonth): AdminActionResult<Map<String, Map<String, com.example.data.remote.SessionCountDto>>> {
+            sessionRequests++
+            return AdminActionResult.Success(emptyMap())
+        }
 
         override suspend fun notes(month: CalendarMonth): AdminActionResult<List<CalendarNoteDto>> {
             requests++

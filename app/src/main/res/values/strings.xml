@@ -31,7 +31,7 @@
     <string name="auth_google_button">Continue with Google</string>
     <string name="auth_signing_in">Signing in…</string>
     <string name="auth_error_generic">Could not sign in with Google. Please try again.</string>
-    <string name="auth_role_verifying">Verifying role…</string>
+    <string name="auth_role_verifying">Checking account…</string>
     <string name="auth_role_admin">Admin verified</string>
     <string name="auth_role_member">Member account</string>
     <string name="auth_role_unreachable">Could not check</string>
@@ -226,7 +226,7 @@
     <string name="settings_storage_clear">Clear</string>
     <string name="settings_section_account">Signed-in account</string>
     <string name="settings_section_appearance">Display and language</string>
-    <string name="settings_verify_role_button">Re-verify role</string>
+    <string name="settings_verify_role_button">Check my account again</string>
 
     <!-- Order sheet -->
     <string name="sheet_no_price">No price yet</string>
