@@ -57,6 +57,8 @@
     <!-- Documents Screen -->
     <string name="documents_title">Documents</string>
     <string name="documents_search_placeholder">Search client or number</string>
+    <string name="documents_search_hint">Search</string>
+    <string name="documents_filter">Filter</string>
     <string name="documents_filter_all">All</string>
     <string name="documents_filter_invoices">Invoices</string>
     <string name="documents_filter_quotations">Quotations</string>

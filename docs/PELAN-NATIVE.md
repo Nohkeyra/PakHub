@@ -73,6 +73,7 @@
 | Delivered automatik pada 50 m, atau manual dengan butang; pilihan rider pada telefon itu (1.16.0). Tiada dalam Pu | Siap, belum diuji di telefon |
 | Butang admin bertukar jadi tanda siap selepas server sahkan; cahaya di tepi kad tempahan yang OTW; gelang dan kilau bila tempahan dihantar atau invois keluar (1.17.0) | Siap, belum diuji di telefon |
 | Dokumen: carian dan penapis melekat di atas bila skrol, kaca kabur pada Android 12+ (1.17.0) | Siap, belum diuji di telefon |
+| Dokumen: lima penapis menjadi satu dropdown di sebelah carian; kiraan ada dalam senarainya dan butangnya emas bila senarai ditapis (1.40.2). Rupa sahaja, pilihan Noh, 2 Jan 2027 | Siap, belum diuji di telefon |
 | Lembaran tempahan: satu langkah seterusnya, ikon untuk yang selalu guna, selebihnya dalam "Lagi"; OTW pada hari lain minta sahkan dahulu (1.19.0). Semua fungsi lama kekal, disemak `ButtonsTest` | Siap, belum diuji di telefon |
 | Tekan lama hidangan: gambar membesar dari kad ke halamannya, dan boleh terus dipilih (1.19.0) | Siap, belum diuji di telefon |
 | Pustaka Android, Compose, Firebase, Glance dan log masuk Google dinaik taraf (1.19.0) | Siap, belum diuji di telefon |

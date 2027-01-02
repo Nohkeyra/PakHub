@@ -55,6 +55,8 @@
     <!-- Documents Screen -->
     <string name="documents_title">Dokumen</string>
     <string name="documents_search_placeholder">Cari pelanggan atau nombor</string>
+    <string name="documents_search_hint">Cari</string>
+    <string name="documents_filter">Tapis</string>
     <string name="documents_filter_all">Semua</string>
     <string name="documents_filter_invoices">Invois</string>
     <string name="documents_filter_quotations">Sebut harga</string>

@@ -375,6 +375,20 @@ class ButtonsTest {
     @Test
     fun `search and filters stay on top of a long list, light`() = longList(AppThemeMode.LIGHT, "cerah")
 
+    @Test
+    fun `with very large letters the filter goes under the search`() {
+        Settings.System.putFloat(compose.activity.contentResolver, Settings.System.FONT_SCALE, 2f)
+        openShell(isAdmin = true)
+        tab("documents")
+        fun place(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        assertTrue(place("documents_filter").top >= place("documents_search_input").bottom)
+        compose.onNodeWithTag("documents_filter").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("documents_filter_quotations").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("documents_filter").assert(hasText("Sebut harga"))
+    }
+
     private fun longList(theme: AppThemeMode, suffix: String) {
         val many = (10..29).map { invoiced.copy(id = "o$it", to = "Syarikat $it Sdn Bhd", officialInvoiceNo = "RW9900$it") } +
             invoiced.copy(id = "road", to = "Atas Jalan Sdn Bhd", deliveryStage = "on_the_way", eventDateRaw = "2099-01-05")
@@ -392,9 +406,16 @@ class ButtonsTest {
         assertEquals(0f, top())
         hardwarePicture("28-dokumen-melekat-$suffix")
 
+        compose.onNodeWithTag("documents_filter").performClick()
+        compose.waitForIdle()
+        save("27A-dokumen-tapis-$suffix", "documents_filter_pending")
         compose.onNodeWithTag("documents_filter_pending").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("order_card_o1").assertIsDisplayed()
+        compose.onNodeWithTag("documents_filter").assert(hasText("Menunggu"))
+        save("27B-dokumen-menunggu-$suffix", "documents_list")
+        compose.onNodeWithTag("documents_filter").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("documents_filter_all").performClick()
         compose.waitForIdle()
         list.performScrollToIndex(12)
